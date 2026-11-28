@@ -4,6 +4,19 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.104 (build 117)
+
+### التسميع (recitation check)
+- **The words follow you live:** what the phone hears is laid over the whole passage instead of being checked one word at a time, so one word the phone mishears no longer stops every word after it. Each word turns green as you say it.
+- **Right and wrong are told apart:** a word said wrongly, a word left out and a whole ayah skipped are counted as missed; reading another passage is not counted as this one. With the tajweed engine, a word counts only when its sounds are close to the word, not just because some sound was laid on it.
+- **Nothing lost when you stop:** the phone is asked to finish the words it is hearing before the result is counted (Android used to drop them), and the last word you said counts.
+- **You can see it listening:** a voice-level bar and the words the phone heard («سمعتُ: …») show while you recite; if nothing comes through after a few seconds, it says so and what to check.
+- The same improvements in the memorisation session's «سمّع».
+
+## 1.2.100 – 1.2.103
+
+- «أفق» home: a daily step («خطوة اليوم») with quick links to الورد، المحاسبة and القضاء; an optional quick-tasbeeh card (Settings → home sections); the floating quick-tasbeeh button back in «أفق»; «السماع» moved higher on the home.
+
 ## 1.2.99 (build 112)
 
 ### «أفق» والقرآن

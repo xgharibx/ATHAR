@@ -27,10 +27,16 @@ import java.util.ArrayList;
  * each repetition.
  *
  * Android's recogniser stops after each pause; a new segment starts straight
- * away until the person stops, and gives up only if it keeps failing.
+ * away until the person stops, and gives up only if it keeps failing. The
+ * recitation check (Tasmee') asks for a shorter pause, so phones that send
+ * words only when a stretch ends still show them as the person goes on.
+ *
+ * Stopping asks the recogniser to finish (not to drop what it heard): the last
+ * words said are sent as final before stop() resolves, or after 1.5 s at most.
  *
  *   available() → { available }
- *   start({ locale })    events: "transcript" { text, segment, final }, "state" { state }
+ *   start({ locale, silenceMs? })
+ *     events: "transcript" { text, segment, final }, "state" { state }, "level" { level 0–1 }
  *   stop()
  */
 @CapacitorPlugin(
@@ -43,6 +49,10 @@ public class VoiceTasbeehPlugin extends Plugin {
     private String locale = "ar-SA";
     private boolean listening = false;
     private int segment = 0;
+    private long silenceMs = 4000L;
+    private long lastLevelAt = 0L;
+    /** A stop waiting for the recogniser's last words. */
+    private PluginCall stopping = null;
     private final ArrayList<Long> recentFailures = new ArrayList<>();
 
     @PluginMethod
@@ -55,6 +65,8 @@ public class VoiceTasbeehPlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         locale = call.getString("locale", "ar-SA");
+        Integer silence = call.getInt("silenceMs");
+        silenceMs = silence == null ? 4000L : Math.max(800L, Math.min(6000L, silence.longValue()));
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
             requestPermissionForAlias("microphone", call, "microphoneCallback");
             return;
@@ -75,9 +87,30 @@ public class VoiceTasbeehPlugin extends Plugin {
     @PluginMethod
     public void stop(PluginCall call) {
         main.post(() -> {
-            stopListening();
-            call.resolve();
+            if (recognizer == null || !listening) {
+                stopListening();
+                call.resolve();
+                return;
+            }
+            // Let the recogniser finish the words it is hearing and send them, then let go.
+            listening = false;
+            main.removeCallbacksAndMessages(null);
+            stopping = call;
+            try {
+                recognizer.stopListening();
+            } catch (RuntimeException e) {
+                finishStop();
+                return;
+            }
+            main.postDelayed(this::finishStop, 1500);
         });
+    }
+
+    private void finishStop() {
+        PluginCall call = stopping;
+        stopping = null;
+        stopListening();
+        if (call != null) call.resolve();
     }
 
     private void begin(PluginCall call) {
@@ -106,9 +139,9 @@ public class VoiceTasbeehPlugin extends Plugin {
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
         intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
-        // Long dhikr sessions: let a pause run on before the segment closes.
-        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
-        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        // How long a pause closes a segment (dhikr: long; recitation: short, so words show sooner).
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, silenceMs);
         try {
             recognizer.startListening(intent);
         } catch (RuntimeException e) {
@@ -134,6 +167,7 @@ public class VoiceTasbeehPlugin extends Plugin {
 
     private void stopListening() {
         listening = false;
+        stopping = null;
         main.removeCallbacksAndMessages(null);
         if (recognizer != null) {
             try {
@@ -165,18 +199,32 @@ public class VoiceTasbeehPlugin extends Plugin {
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle params) {}
         @Override public void onBeginningOfSpeech() {}
-        @Override public void onRmsChanged(float rmsdB) {}
+        @Override public void onRmsChanged(float rmsdB) {
+            if (!listening) return;
+            long now = System.currentTimeMillis();
+            if (now - lastLevelAt < 120L) return;
+            lastLevelAt = now;
+            // Roughly −2 dB (silence) to 10 dB (a clear voice), as 0 to 1.
+            JSObject data = new JSObject();
+            data.put("level", Math.max(0.0, Math.min(1.0, (rmsdB + 2.0) / 12.0)));
+            notifyListeners("level", data);
+        }
         @Override public void onBufferReceived(byte[] buffer) {}
         @Override public void onEndOfSpeech() {}
         @Override public void onEvent(int eventType, Bundle params) {}
 
         @Override
         public void onPartialResults(Bundle partialResults) {
-            if (listening) emitTranscript(partialResults, false);
+            if (listening || stopping != null) emitTranscript(partialResults, false);
         }
 
         @Override
         public void onResults(Bundle results) {
+            if (stopping != null) {
+                emitTranscript(results, true);
+                finishStop();
+                return;
+            }
             if (!listening) return;
             emitTranscript(results, true);
             nextSegment(false);
@@ -184,6 +232,10 @@ public class VoiceTasbeehPlugin extends Plugin {
 
         @Override
         public void onError(int error) {
+            if (stopping != null) {
+                finishStop();
+                return;
+            }
             if (!listening) return;
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 stopListening();

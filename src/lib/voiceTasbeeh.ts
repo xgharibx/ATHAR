@@ -94,10 +94,12 @@ export type TranscriptEvent = { text: string; segment: string; final?: boolean }
 
 type VoiceTasbeehPlugin = {
   available(): Promise<{ available: boolean; onDevice?: boolean }>;
-  start(options: { locale: string; hints: string[] }): Promise<void>;
+  start(options: { locale: string; hints: string[]; silenceMs?: number }): Promise<void>;
+  /** Ends listening; resolves once the last words said have been sent (or a moment has passed). */
   stop(): Promise<void>;
   addListener(event: "transcript", listener: (event: TranscriptEvent) => void): Promise<PluginListenerHandle>;
   addListener(event: "state", listener: (event: { state: VoiceTasbeehState }) => void): Promise<PluginListenerHandle>;
+  addListener(event: "level", listener: (event: { level: number }) => void): Promise<PluginListenerHandle>;
 };
 
 let nativePlugin: VoiceTasbeehPlugin | null = null;
@@ -138,14 +140,24 @@ export type SpeechStreamHandlers = {
   hints: string[];
   onTranscript: (event: TranscriptEvent) => void;
   onState?: (state: VoiceTasbeehState) => void;
+  /** How loud the voice is now, 0 to 1 (Android), so the page can show it is heard. */
+  onLevel?: (level: number) => void;
+  /**
+   * How long a pause ends a stretch of speech (Android). Where the phone sends
+   * no words until a stretch ends, a shorter pause shows them sooner.
+   */
+  silenceMs?: number;
 };
+
+/** Ends listening; resolves once the last words said have been passed on (or after a moment). */
+export type StopSpeech = () => Promise<void>;
 
 /**
  * Listen in Arabic until stopped, sending each segment's growing transcript.
  * Used by voice tasbeeh and by the recitation check (Tasmee'). Resolves to a
  * stop function.
  */
-export async function startSpeechStream(handlers: SpeechStreamHandlers): Promise<() => void> {
+export async function startSpeechStream(handlers: SpeechStreamHandlers): Promise<StopSpeech> {
   const handle = handlers.onTranscript;
 
   const plugin = native();
@@ -153,18 +165,23 @@ export async function startSpeechStream(handlers: SpeechStreamHandlers): Promise
     const listeners = await Promise.all([
       plugin.addListener("transcript", handle),
       plugin.addListener("state", ({ state }) => handlers.onState?.(state)),
+      plugin.addListener("level", ({ level }) => handlers.onLevel?.(level)),
     ]);
     try {
-      await plugin.start({ locale: LOCALE, hints: handlers.hints });
+      await plugin.start({ locale: LOCALE, hints: handlers.hints, ...(handlers.silenceMs ? { silenceMs: handlers.silenceMs } : {}) });
     } catch (error) {
       for (const listener of listeners) void listener.remove();
       throw error;
     }
     handlers.onState?.("listening");
+    let stopped: Promise<void> | null = null;
     return () => {
-      void plugin.stop().catch(() => {});
-      for (const listener of listeners) void listener.remove();
-      handlers.onState?.("stopped");
+      // The phone sends what it heard last before it lets go: keep listening for it.
+      stopped ??= Promise.race([plugin.stop().catch(() => {}), new Promise<void>((r) => setTimeout(r, 2500))]).then(() => {
+        for (const listener of listeners) void listener.remove();
+        handlers.onState?.("stopped");
+      });
+      return stopped;
     };
   }
 
@@ -214,10 +231,35 @@ export async function startSpeechStream(handlers: SpeechStreamHandlers): Promise
   };
   begin();
   handlers.onState?.("listening");
+  let stopped: Promise<void> | null = null;
   return () => {
+    if (stopped) return stopped;
     active = false;
-    recognition?.stop();
-    handlers.onState?.("stopped");
+    const current = recognition;
+    // stop() (not abort()) lets the browser send the last words as final, then end.
+    stopped = new Promise<void>((resolve) => {
+      const done = () => {
+        handlers.onState?.("stopped");
+        resolve();
+      };
+      const timer = setTimeout(done, 1500);
+      if (!current) {
+        clearTimeout(timer);
+        done();
+        return;
+      }
+      current.addEventListener("end", () => {
+        clearTimeout(timer);
+        done();
+      }, { once: true });
+      try {
+        current.stop();
+      } catch {
+        clearTimeout(timer);
+        done();
+      }
+    });
+    return stopped;
   };
 }
 

@@ -69,24 +69,31 @@ export default function Q2HifzSession() {
   const [marks, setMarks] = React.useState<Map<string, "ok" | "missed">>(new Map());
   const [suggested, setSuggested] = React.useState<{ grade: Grade; said: number; total: number } | null>(null);
   const tracker = React.useRef<ReciteTracker | null>(null);
-  const stopListening = React.useRef<(() => void) | null>(null);
+  const stopListening = React.useRef<(() => void | Promise<void>) | null>(null);
+  const finishing = React.useRef(false);
   const wordKeys = React.useMemo(() => ayahs.flatMap(({ ayah }) => ayah.words.map((w) => `${ayah.s}:${ayah.a}:${w.n}`)), [ayahs]);
   React.useEffect(() => {
     void speechAvailable().then(setCanListen, () => setCanListen(false));
   }, []);
-  React.useEffect(() => () => stopListening.current?.(), []);
+  React.useEffect(() => () => void stopListening.current?.(), []);
 
-  const finishListening = React.useCallback(() => {
-    stopListening.current?.();
+  const finishListening = React.useCallback(async () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    const stop = stopListening.current;
     stopListening.current = null;
     setListening(false);
+    // The phone sends the last words said as it lets go: wait for them before judging.
+    await stop?.();
     const t = tracker.current;
     if (t) {
+      t.finalize();
       const sum = t.summary();
       setSuggested({ grade: sum.grade, said: sum.said, total: sum.total });
       // What was not reached is shown too, so the page can be checked.
       setMarks(new Map(wordKeys.map((k, i) => [k, t.marks[i] ?? "missed"] as const)));
     }
+    finishing.current = false;
   }, [wordKeys]);
 
   const startListening = async () => {
@@ -94,7 +101,7 @@ export default function Q2HifzSession() {
     const expected = ayahs.flatMap(({ ayah }) => ayah.words.map((w) => w.text));
     const t = createReciteTracker(expected, () => {
       setMarks(new Map(wordKeys.flatMap((k, i) => (t.marks[i] ? [[k, t.marks[i]!] as const] : []))));
-      if (t.position >= expected.length) finishListening();
+      if (t.position >= expected.length) void finishListening();
     });
     tracker.current = t;
     setMarks(new Map());
@@ -102,6 +109,7 @@ export default function Q2HifzSession() {
     try {
       stopListening.current = await startSpeechStream({
         hints: [...new Set(expected.slice(0, 60))],
+        silenceMs: 1200,
         onTranscript: (e) => t.hear(e.segment, e.text, Boolean(e.final)),
         onState: (state) => {
           if (state === "denied") toast.error("اسمح للتطبيق باستخدام الميكروفون لتسميع حفظك");
@@ -203,7 +211,7 @@ export default function Q2HifzSession() {
             </button>
           ) : null}
           {!isNew && canListen ? (
-            <button type="button" className={`q2-chip q2-press${listening ? " is-on" : ""}`} onClick={() => (listening ? finishListening() : void startListening())}>
+            <button type="button" className={`q2-chip q2-press${listening ? " is-on" : ""}`} onClick={() => (listening ? void finishListening() : void startListening())}>
               {listening ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
               {listening ? "أنهيت" : "سمّع بصوتك"}
             </button>

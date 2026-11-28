@@ -34,7 +34,7 @@ import { judgeRecitation, startFollowing } from "../tajweed/engine";
 import { wordAt } from "../tajweed/follow";
 import { ourWord } from "../tajweed/pieces";
 import { playPcm, stopPcm } from "../tajweed/playback";
-import type { AyahVerdict, JudgedWord } from "../tajweed/analyse";
+import { engineHeardWord, type AyahVerdict, type JudgedWord } from "../tajweed/analyse";
 import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
 import { useEngineInstalled } from "../tasmee/useEngineInstalled";
 
@@ -53,7 +53,7 @@ function noteGroup(rule: string): "madd" | "ghunnah" | "qalqalah" | "shadda" | "
 const GROUP_NAMES = { madd: "المدود", ghunnah: "الغنن والنون الساكنة", qalqalah: "القلقلة", shadda: "الشدة", tafkheem: "التفخيم والترقيق", jali: "أخطاء النطق" } as const;
 
 /** A word's verdicts (a word recited twice, after a stop, has two), merged. */
-type WordVerdict = { notes: JudgedWord["notes"]; madd: JudgedWord["madd"]; at: [number, number] | null; skipped: boolean };
+type WordVerdict = { notes: JudgedWord["notes"]; madd: JudgedWord["madd"]; at: [number, number] | null; skipped: boolean; match: number };
 function byWord(verdicts: AyahVerdict[]): Map<string, WordVerdict> {
   const out = new Map<string, WordVerdict>();
   for (const v of verdicts) {
@@ -62,9 +62,10 @@ function byWord(verdicts: AyahVerdict[]): Map<string, WordVerdict> {
       const old = out.get(key);
       const skipped = w.notes.some((n) => n.rule === "word");
       if (!old) {
-        out.set(key, { notes: [...w.notes], madd: [...w.madd], at: w.at, skipped });
+        out.set(key, { notes: [...w.notes], madd: [...w.madd], at: w.at, skipped, match: w.match });
         continue;
       }
+      old.match = Math.max(old.match, w.match);
       // Said again after a stop: the second time counts when the first was skipped; notes are kept once each.
       for (const n of w.notes) if (!old.notes.some((x) => x.msg === n.msg)) old.notes.push(n);
       if (old.skipped && !skipped) {
@@ -129,7 +130,14 @@ export default function Q2TasmeeSession() {
   const [canListen, setCanListen] = React.useState<boolean | null>(null);
   const [recording, setRecording] = React.useState<string | null>(null);
   const tracker = React.useRef<ReciteTracker | null>(null);
-  const stopRef = React.useRef<(() => void) | null>(null);
+  const stopRef = React.useRef<(() => void | Promise<void>) | null>(null);
+  const finishing = React.useRef(false);
+  // What the phone's recogniser is hearing, and how loud the voice is, so the reciter sees it listens.
+  const [heardLine, setHeardLine] = React.useState("");
+  const [heardAny, setHeardAny] = React.useState(true);
+  const [voiceLevel, setVoiceLevel] = React.useState(0);
+  const [, setListenedFor] = React.useState(0);
+  const [closing, setClosing] = React.useState(false);
   const recorder = React.useRef<MediaRecorder | null>(null);
   const chunks = React.useRef<Blob[]>([]);
   // The tajweed engine: the recitation as samples, then the verdicts.
@@ -173,6 +181,18 @@ export default function Q2TasmeeSession() {
   React.useEffect(() => () => {
     if (recording) URL.revokeObjectURL(recording);
   }, [recording]);
+  // With the phone's recogniser: if nothing at all has come through after a while, say so.
+  React.useEffect(() => {
+    if (phase !== "listening" || engineFollows) return;
+    const id = window.setInterval(() => {
+      setListenedFor((x) => {
+        const next = x + 1;
+        if (next >= 8 && !tracker.current?.heardCount) setHeardAny(false);
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [phase, engineFollows]);
 
   // Keep the word you are on in view.
   React.useEffect(() => {
@@ -180,53 +200,56 @@ export default function Q2TasmeeSession() {
     document.getElementById(`q2-tw-${position}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [position, phase]);
 
-  const finish = React.useCallback(() => {
+  const finish = React.useCallback(async () => {
+    if (finishing.current) return;
+    finishing.current = true;
     followSession.current++;
     window.clearTimeout(followTimer.current);
-    stopRef.current?.();
+    const stop = stopRef.current;
     stopRef.current = null;
     if (recorder.current?.state === "recording") recorder.current.stop();
-    if (!passage) return;
+    const c = capture.current;
+    capture.current = null;
+    if (!passage) {
+      finishing.current = false;
+      return;
+    }
+    setClosing(true);
+    // The phone sends the last words said as it lets go: wait for them, then count them.
+    await stop?.();
     const t = tracker.current;
+    t?.finalize();
     const record = (final: Array<"ok" | "missed">) => {
       setMarks(final);
       const missed = flat.filter((_, i) => final[i] === "missed").map((w) => w.key);
       const said = final.filter((x) => x === "ok").length;
       logTasmee({ at: Date.now(), label: passage.label, target: `/quran/tasmee/session?${params.toString()}`, said, total: flat.length, missed });
     };
-    const c = capture.current;
-    capture.current = null;
+    setClosing(false);
     if (!c) {
-      if (!t) return;
-      record(flat.map((_, i) => t.marks[i] ?? "missed"));
+      record(flat.map((_, i) => t?.marks[i] ?? "missed"));
       setPhase("done");
+      finishing.current = false;
       return;
     }
     // The tajweed engine hears the whole recitation, on the device.
     setPhase("judging");
     setJudged(0);
-    void (async () => {
-      try {
-        const audio = await c.stop();
-        samples.current = audio;
-        setHasSamples(true);
-        const ayahs = passage.ayahs.map((ay) => ({ s: ay.s, a: ay.a }));
-        const v = byWord(await judgeRecitation(audio.slice(), ayahs, (done, total) => setJudged(done / total)));
-        setVerdicts(v);
-        // Without the phone's recogniser, the engine tells which words were said.
-        record(
-          flat.map((w, i) => {
-            if (t?.marks[i] === "ok") return "ok";
-            const vw = v.get(w.key);
-            return vw && !vw.skipped ? "ok" : "missed";
-          }),
-        );
-      } catch {
-        toast.error("تعذّر فحص التجويد هذه المرة");
-        if (t) record(flat.map((_, i) => t.marks[i] ?? "missed"));
-      }
-      setPhase("done");
-    })();
+    try {
+      const audio = await c.stop();
+      samples.current = audio;
+      setHasSamples(true);
+      const ayahs = passage.ayahs.map((ay) => ({ s: ay.s, a: ay.a }));
+      const v = byWord(await judgeRecitation(audio.slice(), ayahs, (done, total) => setJudged(done / total)));
+      setVerdicts(v);
+      // A word is said when the recogniser matched it, or the engine heard it said (not just sounds laid on it).
+      record(flat.map((w, i) => (t?.marks[i] === "ok" || engineHeardWord(v.get(w.key)) ? "ok" : "missed")));
+    } catch {
+      toast.error("تعذّر فحص التجويد هذه المرة");
+      record(flat.map((_, i) => t?.marks[i] ?? "missed"));
+    }
+    setPhase("done");
+    finishing.current = false;
   }, [flat, passage, logTasmee, params]);
 
   /**
@@ -277,7 +300,7 @@ export default function Q2TasmeeSession() {
         }
         // The end of the passage: a moment for the last sound, then the verdict.
         if (at >= f.length - 2) {
-          followTimer.current = window.setTimeout(() => alive() && finish(), 1200);
+          followTimer.current = window.setTimeout(() => alive() && void finish(), 1200);
           return;
         }
       }
@@ -298,6 +321,10 @@ export default function Q2TasmeeSession() {
     setMarks([]);
     setPosition(0);
     setHinted(new Set());
+    setHeardLine("");
+    setHeardAny(true);
+    setVoiceLevel(0);
+    setListenedFor(0);
     if (recording) URL.revokeObjectURL(recording);
     setRecording(null);
     const native = Capacitor.isNativePlatform();
@@ -316,13 +343,18 @@ export default function Q2TasmeeSession() {
       const t = createReciteTracker(flat.map((w) => w.text), () => {
         setMarks([...t.marks]);
         setPosition(t.position);
-        if (t.position >= flat.length) finish();
+        setHeardLine(t.lastHeard);
+        if (t.heardCount) setHeardAny(true);
+        if (t.position >= flat.length) void finish();
       });
       tracker.current = t;
       setFollowing(true);
       try {
         stopRef.current = await startSpeechStream({
           hints: [...new Set(flat.slice(0, 80).map((w) => w.text))],
+          // A short pause ends a stretch, so phones that send words only then still show them as you go.
+          silenceMs: 1200,
+          onLevel: setVoiceLevel,
           onTranscript: (e) => t.hear(e.segment, e.text, Boolean(e.final)),
           onState: (state) => {
             if (state === "denied") toast.error("اسمح باستخدام الميكروفون لتسمّع");
@@ -538,10 +570,22 @@ export default function Q2TasmeeSession() {
           ) : phase === "listening" ? (
             <>
               <span className="q2-small" style={{ flex: 1 }} aria-live="polite">
-                {following ? (
+                {closing ? (
+                  <>لحظة… أجمع آخر ما قلت</>
+                ) : following ? (
                   <>
                     أصغي… الكلمة {arDigits(Math.min(position + 1, flat.length))} من {arDigits(flat.length)}
-                    {engineFollows ? <span className="q2-meter" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, meter.level)})` }} /></span> : null}
+                    <span className="q2-meter" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, engineFollows ? meter.level : voiceLevel)})` }} /></span>
+                    {!engineFollows && heardLine ? (
+                      <span style={{ display: "block", marginTop: 4, fontFamily: "var(--q2-quran)", opacity: 0.75, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }} dir="rtl">
+                        سمعتُ: {heardLine}
+                      </span>
+                    ) : null}
+                    {!engineFollows && !heardAny ? (
+                      <span style={{ display: "block", marginTop: 4, color: "var(--q2-gold)" }}>
+                        لا يصلني كلام بعد: ارفع صوتك قليلًا وقرّب الهاتف، أو تأكد من أن خدمة التعرّف على الكلام من Google مثبّتة.
+                      </span>
+                    ) : null}
                   </>
                 ) : (
                   <>
@@ -550,7 +594,7 @@ export default function Q2TasmeeSession() {
                   </>
                 )}
               </span>
-              <button type="button" className="q2-listen is-on q2-press" style={{ width: 64, height: 64 }} onClick={finish} aria-label="أنهِ التسميع">
+              <button type="button" className="q2-listen is-on q2-press" style={{ width: 64, height: 64 }} onClick={() => void finish()} aria-label="أنهِ التسميع">
                 <Square size={22} aria-hidden="true" />
               </button>
             </>
