@@ -9,6 +9,7 @@
  */
 import { boundaries, expected, listen, recited, soundGroups, TAFKHEEM, type AyahPieces, type Ref, type Tafkheem, type WordResult } from "./imam";
 import type { Heard } from "./ctc";
+import { distance } from "./levenshtein";
 
 export const RATE = 16000;
 const MAX_PIECE = 28;
@@ -182,19 +183,39 @@ export function splitByAyah(scripts: string[], pieces: TimedHeard[]): AyahHeard[
   return parts;
 }
 
-/** A word judged, with when it was said (s, from the start of the recitation), to hear it back. */
-export type JudgedWord = WordResult & { at: [number, number] | null };
+/**
+ * A word judged, with when it was said (s, from the start of the recitation), to hear it back,
+ * and how alike the sounds heard for it are to the word (0 to 1): a word recited wrongly
+ * still has sounds laid on it, so being "not skipped" does not mean it was said.
+ */
+export type JudgedWord = WordResult & { at: [number, number] | null; match: number };
+
+/** A word counts as said from this likeness of its sounds on. */
+export const SAID_MATCH = 0.6;
+
+/** Whether the engine heard a word said: sounds were there for it, and close enough to the word. */
+export function engineHeardWord(v: { skipped: boolean; match: number } | undefined): boolean {
+  return Boolean(v && !v.skipped && v.match >= SAID_MATCH);
+}
+
+/** How alike the heard sounds are to the expected ones: 1 − edits / the longer length. */
+export function soundMatch(want: string, got: string): number {
+  if (!want.length) return 1;
+  if (!got.length) return 0;
+  return Math.max(0, 1 - distance(want, got) / Math.max(want.length, got.length));
+}
 export type AyahVerdict = { s: number; a: number; words: JudgedWord[]; heard: string };
 
 function timed(ref: Ref, heard: string, times: number[], words: WordResult[]): JudgedWord[] {
-  if (!heard.length) return words.map((w) => ({ ...w, at: null }));
+  if (!heard.length) return words.map((w) => ({ ...w, at: null, match: 0 }));
   const b = boundaries(ref.phonemes, heard);
   return words.map((w, k) => {
     const [x, y] = ref.spans[k]!;
     const hs = b[x]!;
     const he = b[y]!;
-    if (he <= hs) return { ...w, at: null };
-    return { ...w, at: [Math.max(0, times[hs]! - 0.08), times[Math.min(he, times.length - 1)]! + 0.12] };
+    const match = soundMatch(ref.phonemes.slice(x, y), heard.slice(hs, Math.max(hs, he)).replace(/ /g, ""));
+    if (he <= hs) return { ...w, at: null, match };
+    return { ...w, at: [Math.max(0, times[hs]! - 0.08), times[Math.min(he, times.length - 1)]! + 0.12], match };
   });
 }
 
