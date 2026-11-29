@@ -15,6 +15,12 @@
         <!-- Match the forest intro while the WebView bootstraps. The window's background
              only: android:background here would paint every view and dialog green. -->
         <item name="android:windowBackground">@color/colorBackground</item>
+        <!-- Athar's mint for what the system draws over the page: the text selection
+             handles, the cursor and switches (Android's default teal otherwise). -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorControlActivated">@color/colorAccent</item>
     </style>
 
 

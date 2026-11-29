@@ -4,6 +4,10 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.108 (build 121)
+
+- **Selecting text on Android:** the copy/paste bar and the selection handles no longer sit on a green box (the same theme setting that coloured the time picker green, removed in 1.2.107), and the handles are in Athar's mint instead of Android's teal.
+
 ## 1.2.107 (build 120)
 
 ### Permissions at the start
