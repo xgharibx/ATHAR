@@ -6,6 +6,7 @@ import { requestMindfulHealth } from "@/lib/mindfulMinutes";
 import { arNum } from "@/lib/formatNumber";
 import { Segmented, SettingsRow, SettingsSection, Stepper, ToggleRow } from "@/components/settings/SettingsUI";
 import { usePlatform } from "@/components/settings/settingsHooks";
+import { DEFAULT_HAPTIC_STRENGTH, playPulse } from "@/lib/haptics";
 
 const GOAL_PRESETS = [33, 100, 200, 500] as const;
 
@@ -15,7 +16,8 @@ export function TasbeehGroup() {
   const sebhaTarget = useNoorStore((s) => s.sebhaTarget);
   const setSebhaTarget = useNoorStore((s) => s.setSebhaTarget);
   const platform = usePlatform();
-  const strength = prefs.hapticStrength ?? "medium";
+  const strength = prefs.hapticStrength ?? DEFAULT_HAPTIC_STRENGTH;
+  const vibrating = prefs.enableHaptics && strength !== "off";
 
   return (
     <>
@@ -23,16 +25,26 @@ export function TasbeehGroup() {
         <ToggleRow
           id="haptics"
           icon={<Vibrate size={17} />}
-          title="الاهتزاز"
-          hint="اهتزاز خفيف مع كل تسبيحة"
-          checked={prefs.enableHaptics && strength !== "off"}
-          onChange={(on) => setPrefs({ enableHaptics: on, ...(on && strength === "off" ? { hapticStrength: "medium" } : {}) })}
+          title="الاهتزاز عند العدّ"
+          hint={platform === "web"
+            ? "مع كل عدّة في الأذكار والتسبيح فقط. في المتصفح يتبع الاهتزاز ما يسمح به المتصفح، ولا يعرف وضع الصامت؛ في تطبيق أثر لا يهتز والهاتف على الصامت."
+            : "مع كل عدّة في الأذكار والتسبيح فقط، ولا يهتز والهاتف على الصامت."}
+          checked={vibrating}
+          onChange={(on) => {
+            const next = on && strength === "off" ? DEFAULT_HAPTIC_STRENGTH : strength;
+            setPrefs({ enableHaptics: on, ...(next !== strength ? { hapticStrength: next } : {}) });
+            if (on && next !== "off") playPulse("tap", next);
+          }}
         >
-          {prefs.enableHaptics && strength !== "off" ? (
+          {vibrating ? (
             <Segmented
               label="قوة الاهتزاز"
               value={strength}
-              onChange={(value) => setPrefs({ hapticStrength: value })}
+              onChange={(value) => {
+                setPrefs({ hapticStrength: value });
+                // Feel the strength just chosen.
+                playPulse("tap", value);
+              }}
               options={[
                 { value: "light", label: "خفيف" },
                 { value: "medium", label: "متوسط" },

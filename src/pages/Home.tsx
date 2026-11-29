@@ -1,5 +1,5 @@
 import * as React from "react";
-import { vibrate } from "@/lib/haptics";
+import { countHaptic } from "@/lib/haptics";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -345,7 +345,6 @@ export function HomePage() {
       setDraggingStripId(id);
       setLiveStripIds((prev) => prev ?? [...defaultStripIds]);
       stripDragWasActive.current = true;
-      if (prefs.enableHaptics) vibrate(20);
     };
     const onEarlyMove = (me: PointerEvent) => {
       const absDx = Math.abs(me.clientX - startX);
@@ -367,7 +366,7 @@ export function HomePage() {
 
     // Fallback: long-press also activates drag (280ms, shorter than before)
     stripLongPressRef.current = window.setTimeout(activateDrag, 280);
-  }, [defaultStripIds, prefs.enableHaptics, reorderStripAtPoint, updateStripAutoScroll]);
+  }, [defaultStripIds, reorderStripAtPoint, updateStripAutoScroll]);
 
   const onStripPointerMove = React.useCallback((pointer: { clientX: number; clientY: number }) => {
     if (!draggingStripId) return;
@@ -1408,7 +1407,9 @@ export function HomePage() {
                 <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
                   <button type="button"
                     onClick={() => {
-                      incQuickTasbeeh(QUICK_TASBEEH[0]!.key, tasbeehTarget);
+                      const key = QUICK_TASBEEH[0]!.key;
+                      const before = Number(useNoorStore.getState().quickTasbeeh[key] ?? 0);
+                      countHaptic(prefs, incQuickTasbeeh(key, tasbeehTarget), before, tasbeehTarget);
                     }}
                     aria-label="تسبيحة سريعة +1"
                     className="press-effect inline-flex items-center justify-center h-11 min-w-[64px] rounded-2xl bg-(--accent) text-(--on-accent) font-bold text-sm shadow-md active:scale-95 transition shrink-0"
@@ -1481,7 +1482,8 @@ export function HomePage() {
                       key={it.key}
                       onClick={() => {
                         setActivePhraseKey(it.key);
-                        incQuickTasbeeh(it.key, tasbeehTarget);
+                        const before = Number(useNoorStore.getState().quickTasbeeh[it.key] ?? 0);
+                        countHaptic(prefs, incQuickTasbeeh(it.key, tasbeehTarget), before, tasbeehTarget);
                       }}
                       className={cn(
                         "glass rounded-3xl p-3 text-right transition border select-none press-effect glass-hover min-h-[120px]",

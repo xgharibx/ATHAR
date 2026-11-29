@@ -10,7 +10,6 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
-import { vibrate } from "@/lib/haptics";
 
 export function DuasPage() {
   const navigate = useNavigate();
@@ -30,7 +29,6 @@ export function DuasPage() {
 
   const duaFavorites = useNoorStore((s) => s.duaFavorites);
   const toggleDuaFavorite = useNoorStore((s) => s.toggleDuaFavorite);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
 
   const showFavorites = activeTab === "__favorites__";
 
@@ -234,7 +232,7 @@ export function DuasPage() {
                   <button type="button"
                     aria-label={isFav ? "إلغاء التفضيل" : "إضافة للمفضلة"}
                     aria-pressed={isFav}
-                    onClick={() => { if (haptics) vibrate(isFav ? 6 : 12); toggleDuaFavorite(dua.id); }}
+                    onClick={() => { toggleDuaFavorite(dua.id); }}
                     className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg transition-colors"
                     style={{ color: isFav ? "#ef4444" : "var(--fg)", opacity: isFav ? 1 : 0.4 }}
                   >

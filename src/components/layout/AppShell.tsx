@@ -1,6 +1,5 @@
 import * as React from "react";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import { vibrate } from "@/lib/haptics";
 import * as Dialog from "@radix-ui/react-dialog";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Menu, Search, Settings2, House, BookOpenText, Heart, LineChart, X, ChevronLeft, CircleDot, Sun, Moon, Clock, BookMarked, Clapperboard, Trophy, Sparkles, Atom } from "lucide-react";
@@ -641,10 +640,7 @@ function ClassicAppShell() {
             <div className="flex items-center gap-2 min-w-0 shrink">
               {/* Mobile menu */}
               <div className="xl:hidden shrink-0" hidden={!SHOW_HEADER_MENU}>
-                <Dialog.Root open={drawerOpen} onOpenChange={(open) => {
-                  setDrawerOpen(open);
-                  if (open) vibrate(10);
-                }}>
+                <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
                   <Dialog.Trigger asChild>
                     <IconButton aria-label="القائمة">
                       <Menu size={18} aria-hidden="true" />

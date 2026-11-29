@@ -1,5 +1,4 @@
 import * as React from "react";
-import { vibrate } from "@/lib/haptics";
 import { NavLink, useLocation } from "react-router-dom";
 import { House, BookOpenText, Sparkles, BookMarked, Atom, Trophy, MoreVertical, Clapperboard, BarChart3, Heart, Zap, TimerReset } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -58,7 +57,6 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
   const moreBtnRef = React.useRef<HTMLButtonElement | null>(null);
   const lastScrollY = React.useRef(0);
   const ticking = React.useRef(false);
-  const prevPath = React.useRef(location.pathname);
   const navUnavailable = hidden || Boolean(drawerOpen) || surfaceHidden;
 
   const activity = useNoorStore((s) => s.activity);
@@ -160,12 +158,8 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
     setMoreOpen(false);
   }, [location.pathname]);
 
-  // Haptic feedback on tab switch
+  // Changing tab does not vibrate: only counting a dhikr or a tasbeeh does.
   React.useEffect(() => {
-    if (prevPath.current !== location.pathname) {
-      prevPath.current = location.pathname;
-      vibrate(8);
-    }
     // Scroll the active tab into view when nav is in compact/scrollable mode
     const activeEl = document.querySelector('.floating-nav-item.active') as HTMLElement | null;
     if (activeEl) {
@@ -280,7 +274,6 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
         onClick={() => {
           const opening = !moreOpen;
           setMoreOpen((v) => !v);
-          vibrate(8);
           // Shorts lives in this menu, and its slowest step is fetching
           // YouTube's IFrame API — measured at ~900ms, and it only started once
           // the feed was already open. Opening this menu is the earliest honest
@@ -316,7 +309,6 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
       <button
         type="button"
         onClick={() => {
-          vibrate(8);
           navigate("/qadaa");
         }}
         className={`floating-nav-dots floating-nav-qadaa ${qadaaActive ? "active" : ""}`}

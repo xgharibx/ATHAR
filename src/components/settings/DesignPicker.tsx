@@ -8,7 +8,6 @@ import { ArrowLeft, Check } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
 import { DEFAULT_DESIGN_MODE, DESIGN_MODES, UFUQ_LOOKS, type DesignMode, type UfuqLook } from "@/lib/design";
 import { cn } from "@/lib/utils";
-import { vibrate } from "@/lib/haptics";
 import { markUfuqArrival, preloadUfuq } from "@/components/ufuq/ufuqLazy";
 
 function ClassicPreview() {
@@ -37,7 +36,6 @@ export function UfuqPreview() {
 function useSetDesign() {
   const setPrefs = useNoorStore((s) => s.setPrefs);
   return React.useCallback(async (mode: DesignMode) => {
-    vibrate(12);
     // «أفق» appears whole: its code, type and garden are made ready first (a moment at most).
     if (mode === "ufuq") {
       await Promise.race([preloadUfuq(), new Promise((r) => setTimeout(r, 1200))]);
@@ -129,7 +127,6 @@ export function UfuqLookPicker() {
             onClick={() => {
               if (active) return;
               setPrefs({ ufuqLook: option.id });
-              vibrate(10);
             }}
             className={cn("design-choice", active && "is-active")}
           >

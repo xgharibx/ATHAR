@@ -17,6 +17,7 @@ import toast from "react-hot-toast";
 const getConfetti = async () => (opts: Record<string, unknown>) => { void celebrate([opts]); };
 
 import { DhikrCard } from "@/components/dhikr/DhikrCard";
+import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { coerceCount, type DhikrItem } from "@/data/types";
@@ -55,6 +56,7 @@ export function DhikrList(props: Readonly<{
   onDeleteCategory?: () => void;
 }>) {
   const resetSection = useNoorStore((s) => s.resetSection);
+  useCountHapticsReady();
   const increment = useNoorStore((s) => s.increment);
   const progressMap = useNoorStore((s) => s.progress);
   const sectionCompletions = useNoorStore((s) => s.sectionCompletions);

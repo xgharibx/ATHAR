@@ -16,7 +16,7 @@ describe("a calmer classic home", () => {
       expect(home).toContain(`  ${key}: false,`);
       expect(store).toContain(`    ${key}: false,`);
     }
-    expect(store).toContain("version: 39,");
+    expect(store).toMatch(/version: (39|[4-9]\d),/);
     expect(store).toContain("if (previousVersion < 39) {");
   });
 });

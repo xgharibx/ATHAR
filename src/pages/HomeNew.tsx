@@ -35,7 +35,7 @@ import { countCompletedKhatmaDays } from "@/lib/quranKhatma";
 import { SURAH_NAMES } from "@/lib/surahNames";
 import { arNum } from "@/lib/formatNumber";
 import { shareText } from "@/lib/shareTargets";
-import { vibrate } from "@/lib/haptics";
+import { countHaptic } from "@/lib/haptics";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { AdhkarLoadStatus } from "@/components/home/AdhkarLoadStatus";
 
@@ -221,7 +221,6 @@ function SkyHero({ hijri }: { hijri: string }) {
   const today = useTodayKey();
   const prayedToday = useNoorStore((s) => s.prayerLog[today]);
   const setPrayerLogged = useNoorStore((s) => s.setPrayerLogged);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics);
   const { data, isLoading } = usePrayerTimes();
   const timings = data?.data?.timings as PrayerTimings | undefined;
   const schedule = React.useMemo(() => (timings ? buildPrayerSchedule(timings, now) : null), [timings, now]);
@@ -288,7 +287,6 @@ function SkyHero({ hijri }: { hijri: string }) {
               className={`nh-prayer${due ? " is-due" : ""}${done ? " is-done" : ""}${isNext ? " is-next" : ""}`}
               onClick={() => {
                 setPrayerLogged(today, prayer.name, !done);
-                if (haptics) vibrate(done ? 8 : [12, 30, 12]);
               }}
             >
               <span className="nh-prayer-mark" aria-hidden="true">{done ? <Check size={12} strokeWidth={3} /> : null}</span>
@@ -311,7 +309,7 @@ function WirdNow({ sections }: { sections: Section[] }) {
   const section = sections.find((s) => s.id === action.id);
   const progress = useNoorStore((s) => s.progress);
   const increment = useNoorStore((s) => s.increment);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics);
+  const prefs = useNoorStore((s) => s.prefs);
   const counts = React.useMemo(() => sectionCounts(section, progress), [section, progress]);
   const index = counts.findIndex((c) => c.have < c.target);
   // Opened for one dhikr only: counting it to the end folds the next one again.
@@ -366,7 +364,7 @@ function WirdNow({ sections }: { sections: Section[] }) {
           aria-label={target > 1 ? `عدّ: ${arNum(have)} من ${arNum(target)}` : "قرأته"}
           onClick={() => {
             const next = increment({ sectionId: section.id, index, target, itemId: item.id });
-            if (haptics) vibrate(next >= target ? [14, 40, 14] : 10);
+            countHaptic(prefs, next, have, target);
           }}
         >
           <svg viewBox="0 0 64 64" aria-hidden="true">

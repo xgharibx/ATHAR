@@ -115,7 +115,7 @@ function QuickSwitches() {
         type="button"
         aria-pressed={vibrating}
         className={chip(vibrating)}
-        onClick={() => setPrefs(vibrating ? { enableHaptics: false } : { enableHaptics: true, hapticStrength: prefs.hapticStrength === "off" ? "medium" : prefs.hapticStrength })}
+        onClick={() => setPrefs(vibrating ? { enableHaptics: false } : { enableHaptics: true, hapticStrength: prefs.hapticStrength === "off" ? "light" : prefs.hapticStrength })}
       >
         <Vibrate size={13} aria-hidden="true" />
         الاهتزاز

@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { arNum } from "@/lib/formatNumber";
-import { vibrate } from "@/lib/haptics";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { useNoorStore, type SharedKhatmaKeys } from "@/store/noorStore";
 import {
@@ -98,7 +97,6 @@ function JuzSheet({
   onClose: () => void;
   onChanged: (k: SharedKhatma) => void;
 }) {
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
   const [busy, setBusy] = React.useState(false);
   const [guestName, setGuestName] = React.useState("");
   const mine = part.memberId !== null && part.memberId === khatma.you.memberId;
@@ -136,7 +134,6 @@ function JuzSheet({
             className="w-full"
             disabled={busy}
             onClick={() => {
-              if (haptics && !part.done) vibrate([15, 60, 30]);
               void run({ action: "done", juz: part.juz, done: !part.done }, part.done ? undefined : "تقبّل الله ✓");
             }}
           >

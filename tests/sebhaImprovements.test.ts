@@ -297,8 +297,9 @@ describe("Dhikr custom palette", () => {
 
 describe("Sebha sound helper", () => {
   it("playCompletionSound is a no-op when disabled", async () => {
-    const { playCompletionSound, doHaptic } = await import("../src/lib/sebhaHaptics");
+    const { playCompletionSound } = await import("../src/lib/sebhaHaptics");
+    const { countHaptic } = await import("../src/lib/haptics");
     expect(() => playCompletionSound(false, { id: "rising_3", label: "x", notes: [] })).not.toThrow();
-    expect(() => doHaptic(1, 10, false, "medium")).not.toThrow();
+    expect(() => countHaptic({ enableHaptics: false, hapticStrength: "medium" }, 1, 0, 10)).not.toThrow();
   });
 });

@@ -10,7 +10,6 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
-import { vibrate } from "@/lib/haptics";
 
 type FilterTab = "all" | "memorized" | "favorites";
 
@@ -31,7 +30,6 @@ export function AsmaAlHusnaPage() {
   const favorites = useNoorStore((s) => s.asmaHusnaFavorites);
   const toggleMemorized = useNoorStore((s) => s.toggleAsmaMemorized);
   const toggleFavorite = useNoorStore((s) => s.toggleAsmaFavorite);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
 
   const dailyAsmaId = React.useMemo(() => getDailyAsmaId(), []);
 
@@ -250,7 +248,7 @@ export function AsmaAlHusnaPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); if (haptics) vibrate(isMem ? 6 : [12, 50, 12]); toggleMemorized(name.id); }}
+                  onClick={(e) => { e.stopPropagation(); toggleMemorized(name.id); }}
                   aria-label={isMem ? "إلغاء الحفظ" : "تمييز كمحفوظ"}
                   aria-pressed={isMem}
                   className="w-10 h-10 flex items-center justify-center rounded-lg transition-colors hover:bg-black/10"
@@ -260,7 +258,7 @@ export function AsmaAlHusnaPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); if (haptics) vibrate(isFav ? 6 : 12); toggleFavorite(name.id); }}
+                  onClick={(e) => { e.stopPropagation(); toggleFavorite(name.id); }}
                   aria-label={isFav ? "إلغاء التفضيل" : "إضافة للمفضلة"}
                   aria-pressed={isFav}
                   className="w-10 h-10 flex items-center justify-center rounded-lg transition-colors hover:bg-black/10"

@@ -2,111 +2,144 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 
 /**
- * One vibration entry point for the whole app.
+ * The one vibration in Athar: a count of a dhikr or a tasbeeh.
  *
- * Patterns use the Vibration API's shape: a duration in milliseconds, or an
- * array alternating vibrate and pause durations. The web plays the pattern
- * as written. The apps play each vibrate step as one crisp native tap, timed
- * to the same rhythm and weighted by the step's duration:
- *   - iOS: a Taptic Engine impact (the web view has no Vibration API).
- *   - Android: one of the phone's predefined tick / click / heavy-click
- *     effects (NativeHapticsPlugin), which feel like the system keyboard
- *     rather than the motor buzz of the Vibration API.
+ * Nothing else in the app vibrates (tabs, buttons, menus, favourites,
+ * switching designs…). Counting is the one place where feeling each count
+ * helps: you can keep counting without looking at the screen.
+ *
+ * - Soft by default; «قوة الاهتزاز» in Settings gives light, medium or strong,
+ *   played as the phone's own strength (Android: a click scaled by strength, or
+ *   the motor's amplitude; iPhone: the Taptic Engine's intensity).
+ * - Never while the phone is on silent: Android's ringer mode and the iPhone's
+ *   silent switch are read natively at the moment of the count. A browser
+ *   cannot read either; the website vibrates where the browser allows it.
+ *
+ * What a count feels like:
+ *   tap   — every count: one tap;
+ *   round — every 33rd and 100th count (without a target reached): two taps;
+ *   done  — the count reaches its target: three taps, the last a little fuller.
  */
-export type VibrationPattern = number | readonly number[];
+export type HapticStrength = "off" | "light" | "medium" | "strong";
+export type CountPulse = "tap" | "round" | "done";
+export type HapticPrefs = { enableHaptics?: boolean; hapticStrength?: HapticStrength };
 
-export type TapWeight = "light" | "medium" | "heavy";
+/** The strength a new install starts with. */
+export const DEFAULT_HAPTIC_STRENGTH: Exclude<HapticStrength, "off"> = "light";
 
-const platform = () => Capacitor.getPlatform();
+/** Time between the taps of one pulse. */
+export const PULSE_GAP_MS = 100;
 
-function weightFor(durationMs: number): TapWeight {
-  if (durationMs <= 12) return "light";
-  if (durationMs <= 30) return "medium";
-  return "heavy";
+/** What a count should feel like, or nothing when the number did not go up (a finished dhikr tapped again). */
+export function pulseFor(next: number, before: number, target: number | null): CountPulse | null {
+  if (!(next > before)) return null;
+  if (target !== null && target > 0 && next >= target) return before < target ? "done" : null;
+  if (next % 100 === 0 || next % 33 === 0) return "round";
+  return "tap";
 }
 
-/** When each tap of a pattern starts and how strong it is. */
-export function nativeTapsFor(pattern: VibrationPattern): Array<{ atMs: number; weight: TapWeight }> {
-  const steps = typeof pattern === "number" ? [pattern] : pattern;
-  const taps: Array<{ atMs: number; weight: TapWeight }> = [];
-  let elapsed = 0;
-  steps.forEach((duration, index) => {
-    const ms = Math.max(0, duration);
-    if (index % 2 === 0 && ms > 0) taps.push({ atMs: elapsed, weight: weightFor(ms) });
-    elapsed += ms;
+const LEVEL: Record<Exclude<HapticStrength, "off">, number> = { light: 0.45, medium: 0.7, strong: 1 };
+
+/** How strong each tap of a pulse is, from 0 to 1. */
+export function intensitiesFor(pulse: CountPulse, strength: Exclude<HapticStrength, "off">): number[] {
+  const base = LEVEL[strength];
+  if (pulse === "tap") return [base];
+  if (pulse === "round") return [base, base];
+  return [base, base, Math.min(1, base + 0.25)];
+}
+
+/** The Vibration API pattern for a pulse: the motor runs longer for a stronger tap. */
+export function webPatternFor(pulse: CountPulse, strength: Exclude<HapticStrength, "off">): number[] {
+  const on = (intensity: number) => Math.round(8 + intensity * 22);
+  const pattern: number[] = [];
+  intensitiesFor(pulse, strength).forEach((intensity, i) => {
+    if (i > 0) pattern.push(PULSE_GAP_MS);
+    pattern.push(on(intensity));
   });
-  return taps;
+  return pattern;
 }
 
-const IOS_STYLE: Record<TapWeight, ImpactStyle> = {
-  light: ImpactStyle.Light,
-  medium: ImpactStyle.Medium,
-  heavy: ImpactStyle.Heavy,
-};
+type PulseOptions = { intensities: number[]; gapMs: number };
+type NativeHaptics = { pulse(options: PulseOptions): Promise<void>; prepare(): Promise<void> };
 
-/** The iOS impacts for a pattern: when each one starts and how strong it is. */
-export function iosImpactsFor(pattern: VibrationPattern): Array<{ atMs: number; style: ImpactStyle }> {
-  return nativeTapsFor(pattern).map(({ atMs, weight }) => ({ atMs, style: IOS_STYLE[weight] }));
+let androidHaptics: NativeHaptics | null = null;
+let iosHaptics: NativeHaptics | null = null;
+/** Set once an app build without the native haptics has been detected. */
+let nativeMissing = false;
+
+function nativePlugin(os: string): NativeHaptics | null {
+  if (nativeMissing) return null;
+  if (os === "android") return (androidHaptics ??= registerPlugin<NativeHaptics>("NativeHaptics"));
+  if (os === "ios") return (iosHaptics ??= registerPlugin<NativeHaptics>("AtharHaptics"));
+  return null;
 }
 
-const ANDROID_EFFECT: Record<TapWeight, "tick" | "click" | "heavy"> = {
-  light: "tick",
-  medium: "click",
-  heavy: "heavy",
-};
-
-type NativeHapticsPlugin = { play(options: { effect: "tick" | "click" | "heavy" }): Promise<void> };
-let androidHaptics: NativeHapticsPlugin | null = null;
-/** Set once an app build without the native plugin has been detected. */
-let androidPluginMissing = false;
-
-function playWebPattern(pattern: VibrationPattern): void {
+function playWeb(pattern: number[]): void {
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   // Browsers refuse (and warn about) vibration before the first tap.
   const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
   if (activation && !activation.hasBeenActive) return;
   try {
-    navigator.vibrate(typeof pattern === "number" ? pattern : [...pattern]);
+    navigator.vibrate(pattern.length === 1 ? pattern[0]! : pattern);
   } catch {
     /* vibration unavailable */
   }
 }
 
-function schedule(atMs: number, fire: () => void): void {
-  if (atMs === 0) fire();
-  else setTimeout(fire, atMs);
-}
-
-export function vibrate(pattern: VibrationPattern): void {
-  const os = platform();
+/** An app build from before the native haptics: the iPhone's plain impacts, or the Vibration API. */
+function playFallback(os: string, pulse: CountPulse, strength: Exclude<HapticStrength, "off">): void {
   if (os === "ios") {
-    for (const { atMs, style } of iosImpactsFor(pattern)) {
-      schedule(atMs, () => void Haptics.impact({ style }).catch(() => {}));
-    }
+    intensitiesFor(pulse, strength).forEach((intensity, i) => {
+      const style = intensity < 0.55 ? ImpactStyle.Light : intensity < 0.85 ? ImpactStyle.Medium : ImpactStyle.Heavy;
+      const fire = () => void Haptics.impact({ style }).catch(() => {});
+      if (i === 0) fire();
+      else setTimeout(fire, i * PULSE_GAP_MS);
+    });
     return;
   }
-  if (os === "android" && !androidPluginMissing) {
-    androidHaptics ??= registerPlugin<NativeHapticsPlugin>("NativeHaptics");
-    const plugin = androidHaptics;
-    for (const { atMs, weight } of nativeTapsFor(pattern)) {
-      schedule(atMs, () => {
-        if (androidPluginMissing) return;
-        plugin.play({ effect: ANDROID_EFFECT[weight] }).catch(() => {
-          // An app build from before the native haptics: use the Vibration API.
-          if (!androidPluginMissing) {
-            androidPluginMissing = true;
-            playWebPattern(pattern);
-          }
-        });
-      });
-    }
-    return;
-  }
-  playWebPattern(pattern);
+  playWeb(webPatternFor(pulse, strength));
 }
 
-/** Whether this device can give any haptic feedback. */
-export function canVibrate(): boolean {
-  const os = platform();
-  return os === "ios" || os === "android" || (typeof navigator !== "undefined" && typeof navigator.vibrate === "function");
+/** Play a pulse at a strength (Settings' preview uses this directly). */
+export function playPulse(pulse: CountPulse, strength: Exclude<HapticStrength, "off">): void {
+  const os = Capacitor.getPlatform();
+  const plugin = nativePlugin(os);
+  if (plugin) {
+    plugin.pulse({ intensities: intensitiesFor(pulse, strength), gapMs: PULSE_GAP_MS }).catch(() => {
+      if (nativeMissing) return;
+      nativeMissing = true;
+      playFallback(os, pulse, strength);
+    });
+    return;
+  }
+  playFallback(os, pulse, strength);
+}
+
+/** The user's strength, or nothing when vibration is off. */
+export function countStrength(prefs: HapticPrefs): Exclude<HapticStrength, "off"> | null {
+  if (prefs.enableHaptics === false) return null;
+  const strength = prefs.hapticStrength ?? DEFAULT_HAPTIC_STRENGTH;
+  return strength === "off" ? null : strength;
+}
+
+/**
+ * The vibration for a count: call it after counting, with the number before
+ * and after and the target (null when counting freely).
+ */
+export function countHaptic(prefs: HapticPrefs, next: number, before: number, target: number | null): void {
+  const strength = countStrength(prefs);
+  if (!strength) return;
+  const pulse = pulseFor(next, before, target);
+  if (pulse) playPulse(pulse, strength);
+}
+
+/**
+ * Get ready to count (a counter came on screen): the iPhone reads its silent
+ * switch now, so the first count already knows it.
+ */
+export function prepareCountHaptics(prefs: HapticPrefs): void {
+  if (!countStrength(prefs)) return;
+  const os = Capacitor.getPlatform();
+  if (os !== "ios") return;
+  nativePlugin(os)?.prepare().catch(() => {});
 }

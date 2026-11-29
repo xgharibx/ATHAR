@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Pickers";
 import { arCount, arNum } from "@/lib/formatNumber";
-import { vibrate } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useNoorStore, ibadahDayKeyOf } from "@/store/noorStore";
@@ -55,12 +54,7 @@ export function WirdPage() {
   const upsert = useNoorStore((s) => s.upsertWirdItem);
   const remove = useNoorStore((s) => s.removeWirdItem);
   const adjustInStore = useNoorStore((s) => s.adjustWird);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
-  // A light tap for each step, and a fuller one when an item reaches its target.
-  const adjust = (id: string, delta: number, onDay: string, completes = false) => {
-    if (haptics) vibrate(completes ? [15, 60, 30] : delta > 0 ? 10 : 6);
-    adjustInStore(id, delta, onDay);
-  };
+  const adjust = (id: string, delta: number, onDay: string) => adjustInStore(id, delta, onDay);
   const external = useExternal();
 
   const [historicalDay, setHistoricalDay] = React.useState<string | null>(null);
@@ -306,10 +300,10 @@ export function WirdPage() {
                   <button type="button" aria-label={`إنقاص ${it.title}`} disabled={(log[`${day}|${it.id}`] ?? 0) <= 0}
                     onClick={() => adjust(it.id, -step, day)}
                     className="w-10 h-9 rounded-xl border border-(--stroke) flex items-center justify-center disabled:opacity-30"><Minus size={15} /></button>
-                  <button type="button" aria-label={`زيادة ${it.title}`} onClick={() => adjust(it.id, step, day, r < 1 && count + step >= it.target)}
+                  <button type="button" aria-label={`زيادة ${it.title}`} onClick={() => adjust(it.id, step, day)}
                     className="w-12 h-9 rounded-xl bg-(--accent) text-(--on-accent) flex items-center justify-center"><Plus size={16} /></button>
                   {r < 1 ? (
-                    <button type="button" className="text-[11px] text-(--muted) underline min-h-[36px] px-2" onClick={() => adjust(it.id, it.target - count, day, true)}>إتمام</button>
+                    <button type="button" className="text-[11px] text-(--muted) underline min-h-[36px] px-2" onClick={() => adjust(it.id, it.target - count, day)}>إتمام</button>
                   ) : (
                     <span className="text-[11px] text-(--accent) flex items-center gap-1"><Check size={13} /> تمّ</span>
                   )}

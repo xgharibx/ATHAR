@@ -6,24 +6,19 @@ import { WUDU_STEPS } from "@/data/wuduGuide";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
-import { vibrate } from "@/lib/haptics";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
-import { useNoorStore } from "@/store/noorStore";
 
 const timesLabel = (times: number) => `يُكرَّر ${arCount(times, { one: "مرة", two: "مرتين", few: "مرات" })}`;
 
 export function WuduGuidePage() {
   const navigate = useNavigate();
   const [done, setDone] = React.useState<Set<number>>(new Set());
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
   useScrollRestoration();
   // The phone is often propped up by the basin while the hands are wet: the
   // screen stays on while the guide is open.
   useKeepScreenAwake(true);
 
   function toggle(id: number) {
-    const marking = !done.has(id);
-    if (haptics && marking) vibrate(done.size + 1 === WUDU_STEPS.length ? [15, 60, 15, 60, 30] : 12);
     setDone((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);

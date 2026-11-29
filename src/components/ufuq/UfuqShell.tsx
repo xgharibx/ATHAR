@@ -8,7 +8,6 @@ import { prefetchWhenIdle } from "@/lib/prefetch";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Pause, Play, Radio, Search, Settings2, Trophy, X } from "lucide-react";
-import { vibrate } from "@/lib/haptics";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { getRadioState, stopRadio, subscribeRadio, toggleRadio } from "@/lib/radioPlayer";
@@ -210,14 +209,6 @@ function UfuqTabBar() {
   const quranDue = Boolean(
     khatmaStartISO && khatmaDays && isKhatmaDateWithinPlan(today, khatmaStartISO, khatmaDays) && !khatmaDone?.[today],
   );
-  const prevPath = React.useRef(location.pathname);
-  React.useEffect(() => {
-    if (prevPath.current !== location.pathname) {
-      prevPath.current = location.pathname;
-      vibrate(6);
-    }
-  }, [location.pathname]);
-
   return (
     <div className={`u-tabbar-wrap ${hiddenByScroll ? "is-hidden" : ""}`}>
       <div className="u-tabbar-stack">

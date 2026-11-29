@@ -35,6 +35,7 @@ final class AtharBridgeViewController: CAPBridgeViewController {
         bridge.registerPluginInstance(NotificationActionsPlugin())
         bridge.registerPluginInstance(SystemSettingsPlugin())
         bridge.registerPluginInstance(NativeUIPlugin())
+        bridge.registerPluginInstance(AtharHapticsPlugin())
         AppDelegate.flushPendingNativeAuthURL()
     }
 }

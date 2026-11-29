@@ -1,5 +1,5 @@
 import * as React from "react";
-import { vibrate } from "@/lib/haptics";
+import { countHaptic } from "@/lib/haptics";
 import { shareText } from "@/lib/shareTargets";
 import { celebrate } from "@/lib/celebrate";
 import { BookOpen, CheckCircle2, Copy, ExternalLink, Heart, ImageDown, Minus, MoreHorizontal, RotateCcw, Share2, ZoomIn, ZoomOut } from "lucide-react";
@@ -12,7 +12,6 @@ import { coerceCount, type DhikrItem } from "@/data/types";
 import { IconButton } from "@/components/ui/IconButton";
 import { isDailySection } from "@/lib/dailySections";
 import { SharePosterModal } from "@/components/dhikr/SharePosterModal";
-import { doHaptic } from "@/lib/sebhaHaptics";
 import { animateDhikrCountPress } from "@/lib/dhikrPressFeedback";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 
@@ -113,10 +112,9 @@ export function DhikrCard(props: {
       if (pct >= m && !milestonesHit.current.has(m)) {
         milestonesHit.current.add(m);
         toast(label, { icon, duration: 2000 });
-        if (prefs.enableHaptics) vibrate([15, 8, 15]);
       }
     }
-  }, [current, target, done, prefs.enableHaptics]);
+  }, [current, target, done]);
 
   // Swipe-to-count gesture handler
   const onSwipeTouchStart = (e: React.TouchEvent) => {
@@ -129,7 +127,6 @@ export function DhikrCard(props: {
       if (!mountedRef.current) return;
       setIsLongPressing(false);
       void doCopy(true);
-      vibrate([20, 10, 20]);
     }, 1000);
   };
   const onSwipeTouchEnd = (e: React.TouchEvent) => {
@@ -147,12 +144,12 @@ export function DhikrCard(props: {
         // De7: Right swipe → complete all remaining (single mutation)
         if (current < target) {
           setItemCount({ sectionId, index, count: target, itemId });
+          countHaptic(prefs, target, current, target);
           props.onCounted?.();
           if (prefs.autoAdvanceDhikr && props.onComplete) {
             setTimeout(() => { if (mountedRef.current) props.onComplete?.(); }, 184);
           }
         }
-        vibrate([15, 10, 15]);
         toast.success("✓ تم إتمام الذكر", { duration: 1500 });
         if (cardRef.current) {
           const el = cardRef.current;
@@ -163,7 +160,6 @@ export function DhikrCard(props: {
       } else {
         // De7: Left swipe → toggle favorite
         toggleFavorite(sectionId, index, itemId);
-        vibrate(10);
         toast(fav ? "💔 أُزيل من المفضلة" : "❤️ أُضيف إلى المفضلة", { duration: 1500 });
         if (cardRef.current) {
           const el = cardRef.current;
@@ -262,16 +258,9 @@ export function DhikrCard(props: {
     tapCountRef.current++;
     props.onCounted?.();
 
-    // Haptic feedback — same helper as Sebha so behaviour is identical
-    // across all counting surfaces (small per-tap, big on completion).
-    // Target arg passed so doHaptic fires the long completion pattern
-    // when the user reaches the goal.
-    doHaptic(next, target, prefs.enableHaptics, prefs.hapticStrength);
-    // Tap-target hit? Extra celebratory pulse with the user's strength
-    // so the milestone feels proportional.
-    if (next === target && prefs.enableHaptics) {
-      vibrate([18, 8, 18]);
-    }
+    // The count's vibration, the same on every counter: a tap, and three when the
+    // target is reached. Nothing when a finished dhikr is tapped again.
+    countHaptic(prefs, next, before, target);
 
     // Per-tap press feedback via the Web Animations API instead of toggling
     // a CSS class. The old class-toggle approach had two real glitches: the
@@ -315,8 +304,7 @@ export function DhikrCard(props: {
 
     // Completion confetti
     if (next === target && before < target) {
-      // Haptic + auto-advance signal after a short delay
-      if (prefs.enableHaptics) vibrate([15, 8, 15]);
+      // Auto-advance after a short delay
       if (prefs.autoAdvanceDhikr && props.onComplete) {
         // Hand-off to the next dhikr: the old 480ms felt like a lag, but
         // 160ms overshot into "too fast to register" — 184ms (15% slower)

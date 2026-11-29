@@ -4,6 +4,17 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.106 (build 119)
+
+### Vibration
+- **Only counting vibrates:** a count of a dhikr or a tasbeeh: the adhkar cards, «السبحة» (with the Asma counter and free counting), the quick tasbeeh, the home cards and Ruqyah. Nothing else does: changing tab (every tab change used to vibrate), menus, switching designs, favourites, الورد، القضاء، المحاسبة, the prayer and wudu guides, Shorts, the shared khatma, and the Qibla lining up.
+- **Soft by default**, with «قوة الاهتزاز» (خفيف، متوسط، قوي) under Settings › التسبيح, which you feel as you choose. Everyone still on the old default («متوسط») moves to «خفيف»; a stronger choice or vibration turned off is kept.
+- **The strengths really differ now:** Android plays a click scaled to the strength (or the motor's amplitude); iPhone uses the Taptic Engine's intensity. Before, «خفيف» and «متوسط» felt the same.
+- **Never with the phone on silent:** Android's silent mode and the iPhone's silent switch are read at each count (vibrate mode still vibrates). The watch's tasbeeh stays still on silent too.
+- **Calmer rhythm:** one tap per count, two at each 33 and 100, three when the target is reached. A finished dhikr tapped again no longer buzzes, and reaching a target no longer fires three vibrations on top of each other.
+- Counting by voice on iPhone vibrates too (iOS muted haptics while the microphone recorded).
+- Free counting in «السبحة» counts in free mode right away after switching to it.
+
 ## 1.2.105 (build 118)
 
 ### التسميع (recitation check), second pass

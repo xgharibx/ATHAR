@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -171,11 +172,14 @@ public class TasbeehActivity extends Activity {
         render();
     }
 
+    /** A soft tick for each count, three short taps at the target; nothing while the watch is on silent. */
     private void buzz(boolean target) {
         Vibrator vibrator = getSystemService(Vibrator.class);
         if (vibrator == null || !vibrator.hasVibrator()) return;
+        AudioManager audio = getSystemService(AudioManager.class);
+        if (audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_SILENT) return;
         vibrator.vibrate(target
-            ? VibrationEffect.createWaveform(new long[] {0, 120, 80, 120}, -1)
+            ? VibrationEffect.createWaveform(new long[] {0, 35, 90, 35, 90, 50}, -1)
             : VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
     }
 

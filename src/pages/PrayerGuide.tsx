@@ -8,9 +8,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
-import { vibrate } from "@/lib/haptics";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
-import { useNoorStore } from "@/store/noorStore";
 
 async function sharePrayerStep(step: { title: string; arabic?: string; description: string }) {
   const text = [step.title, step.arabic, step.description].filter(Boolean).join("\n\n");
@@ -20,14 +18,12 @@ async function sharePrayerStep(step: { title: string; arabic?: string; descripti
 export function PrayerGuidePage() {
   const navigate = useNavigate();
   const [expandedId, setExpandedId] = React.useState<number | null>(1);
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
   useScrollRestoration();
   // Someone learning the prayer reads a step, stands to do it, and looks
   // back: the screen stays on while the guide is open.
   useKeepScreenAwake(true);
 
   const toggleStep = (id: number, isOpen: boolean) => {
-    if (!isOpen && haptics) vibrate(10);
     setExpandedId(isOpen ? null : id);
   };
 
