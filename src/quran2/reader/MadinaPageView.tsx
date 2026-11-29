@@ -10,7 +10,7 @@ import * as React from "react";
 import { hizbQuarterOf, juzOf, pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { arDigits } from "../data/arabic";
 import { juzName, quarterLabel } from "../data/divisions";
-import { madinaLines, type MadinaPage } from "../data/madina";
+import { madinaFontPalette, madinaLines, type MadinaPage } from "../data/madina";
 
 /** Shrink a line wider than the page, so every line stays whole. */
 function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
@@ -81,7 +81,7 @@ export function MadinaPageView({ page, meta, data, family, next, current, select
         <span>سورة {headSurah}</span>
       </header>
       <div className="q2-mframe">
-        <div className="q2-madina-lines" style={{ fontFamily: `"${family}"` }}>
+        <div className="q2-madina-lines" style={{ fontFamily: `"${family}"`, fontPalette: madinaFontPalette(family) }}>
           {shown.map((line, i) => {
             if (line.kind === "surah") {
               return (

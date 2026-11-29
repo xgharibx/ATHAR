@@ -20,6 +20,7 @@ import { MadinaPageView } from "../reader/MadinaPageView";
 import { juzName } from "../data/divisions";
 import { pageAyahs, type PageAyah } from "../data/pages";
 import { usePageAudio } from "../hifz/usePageAudio";
+import { Q2_RECITERS } from "../data/timings";
 import { Q2Sheet } from "../components/ui";
 import { AyahSheet } from "../reader/AyahSheet";
 import { learnPage } from "../hifz/actions";
@@ -196,7 +197,16 @@ export default function Q2MushafPage() {
 
   // Listening to the page(s): the ayah being recited is lit.
   const ayahsShown = React.useMemo<PageAyah[]>(() => (text.data && meta.data ? shown.flatMap((p) => pageAyahs(text.data!, meta.data!, p)) : []), [text.data, meta.data, shown]);
-  const audio = usePageAudio(ayahsShown, reciter, 3, true);
+  // On the lock screen: the page and its first surah, in the chosen reciter's voice.
+  const firstSurah = ayahsShown[0] && meta.data ? meta.data.surahs[ayahsShown[0].ayah.s - 1]?.name : undefined;
+  const pageMedia = React.useMemo(
+    () => ({
+      title: `${firstSurah ? `سورة ${firstSurah}، ` : ""}الصفحة ${arDigits(right)}`,
+      artist: Q2_RECITERS.find((r) => r.id === reciter)?.name ?? "",
+    }),
+    [firstSurah, right, reciter],
+  );
+  const audio = usePageAudio(ayahsShown, reciter, 3, true, pageMedia);
 
   // The controls float over the page and step aside while you read: a tap
   // on the margin brings them back.

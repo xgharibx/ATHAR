@@ -848,6 +848,16 @@
 .q2[data-palette="night"] .q2-mushaf.is-full {
   background: var(--q2-madina-paper);
 }
+/* The night page: no paper sheen (it greyed out the top lines), a faint lamp of gold
+   from above instead, and a page edge that reads on the dark. */
+.q2[data-palette="night"] .q2-madina {
+  background:
+    radial-gradient(130% 70% at 50% 0%, rgba(185, 154, 82, 0.07), transparent 62%),
+    linear-gradient(180deg, transparent 80%, rgba(0, 0, 0, 0.22)),
+    var(--q2-madina-paper);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(185, 154, 82, 0.12);
+}
+.q2[data-palette="night"] .q2-glyph.is-sel { background: color-mix(in srgb, #7fc9a0 16%, transparent); }
 .q2-mstage {
   position: absolute;
   inset-inline: 0;
