@@ -4,6 +4,7 @@
  * See lib/hadithPlans.ts; the reader moves the plan on as you read in order.
  */
 import * as React from "react";
+import { TimeField } from "@/components/ui/Pickers";
 import { useNavigate } from "react-router-dom";
 import { Bell, BellOff, CalendarCheck, ChevronLeft, X } from "lucide-react";
 import toast from "react-hot-toast";
@@ -97,12 +98,12 @@ export function HadithPlanCard() {
         </button>
       </div>
       {native && plan.reminder && (
-        <label className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-(--stroke) px-3 py-2 text-xs">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-(--stroke) px-3 py-2 text-xs">
           <span className="text-(--muted)">وقت التذكير كل يوم</span>
-          <input type="time" value={plan.reminder} aria-label="وقت تذكير الخطة"
+          <TimeField value={plan.reminder} aria-label="وقت تذكير الخطة"
             onChange={(e) => { if (/^\d{2}:\d{2}$/.test(e.target.value)) setPlanReminder(e.target.value); }}
-            className="rounded-lg bg-transparent font-semibold outline-none" dir="ltr" />
-        </label>
+            className="rounded-lg bg-transparent font-semibold outline-none" />
+        </div>
       )}
       {today ? (
         <>

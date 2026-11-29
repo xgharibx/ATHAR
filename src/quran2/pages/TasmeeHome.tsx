@@ -5,6 +5,7 @@
  * the reading itself); then see your past recitations.
  */
 import * as React from "react";
+import { Select } from "@/components/ui/Pickers";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Mic, RotateCcw } from "lucide-react";
 import { useQ2Meta } from "../hooks";
@@ -79,11 +80,11 @@ export default function Q2TasmeeHome() {
 
         {what === "surah" ? (
           <div className="q2-card" style={{ padding: 14, marginTop: 10, display: "grid", gap: 10 }}>
-            <select className="q2-input" value={surah} onChange={(e) => { const s = Number(e.target.value); setSurah(s); setFrom(1); setTo(Math.min(7, m.surahs[s - 1]!.ayahs)); }} aria-label="السورة">
+            <Select className="q2-input" title="اختر السورة" value={surah} onChange={(e) => { const s = Number(e.target.value); setSurah(s); setFrom(1); setTo(Math.min(7, m.surahs[s - 1]!.ayahs)); }} aria-label="السورة">
               {m.surahs.map((x, i) => (
                 <option key={i} value={i + 1}>{arDigits(i + 1)}. {x.name} ({arDigits(x.ayahs)} آية)</option>
               ))}
-            </select>
+            </Select>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label className="q2-small">من الآية
                 <input className="q2-input" type="number" inputMode="numeric" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />

@@ -3,6 +3,7 @@
  * with the tafsir you choose, or ask about an ayah; and what each tafsir is.
  */
 import * as React from "react";
+import { Select } from "@/components/ui/Pickers";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Columns3, Download, MessageCircleQuestion, ScrollText, Trash2 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -109,11 +110,11 @@ export default function Q2TafsirHome() {
       <Niche lamp={false} className="q2-rise" style={{ marginTop: 18, padding: "64px 18px 18px" }}>
         <div className="q2-eyebrow" style={{ textAlign: "center" }}>افتح آية</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 96px", gap: 8, marginTop: 10 }}>
-          <select className="q2-input" value={surah} onChange={(e) => { setSurah(Number(e.target.value)); setAyah(1); }} aria-label="السورة">
+          <Select className="q2-input" title="اختر السورة" value={surah} onChange={(e) => { setSurah(Number(e.target.value)); setAyah(1); }} aria-label="السورة">
             {m.surahs.map((x, i) => (
               <option key={i} value={i + 1}>{arDigits(i + 1)}. {x.name}</option>
             ))}
-          </select>
+          </Select>
           <input
             className="q2-input"
             type="number"

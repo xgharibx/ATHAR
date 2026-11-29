@@ -9,6 +9,8 @@ import { LeaderboardSyncBridge } from "@/components/leaderboard/LeaderboardSyncB
 import { useNoorStore } from "@/store/noorStore";
 import { UfuqHomeLazy } from "@/components/ufuq/ufuqLazy";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
+import { FirstRunPermissions } from "@/components/onboarding/FirstRunPermissions";
+import { AppDialogHost } from "@/components/ui/AppDialogs";
 import { AppLockGate } from "@/components/security/AppLockGate";
 import { getLocalDateKey, getNextIbadahBoundary, getNextLocalMidnight, shiftDateKey } from "@/lib/dayBoundaries";
 import { usePrayerTimes, writeCachedCoords } from "@/hooks/usePrayerTimes";
@@ -600,7 +602,10 @@ function AppContent() {
   return (
     <>
       {!onboardingDone && <OnboardingFlow />}
+      {/* Once on a new phone: the permissions still missing, also when onboarding was skipped or restored as done. */}
+      {onboardingDone && <FirstRunPermissions />}
       <AppLockGate />
+      <AppDialogHost />
       <LeaderboardSyncBridge />
       <PwaInstallBanner />
       <Routes>

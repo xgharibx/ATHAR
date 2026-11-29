@@ -128,6 +128,10 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
         sheet.onClear = { [weak self] in
             self?.finishPicker(value: "")
         }
+        // Light or dark as the app is showing, not as the phone is set.
+        if let dark = call.getBool("dark") {
+            sheet.overrideUserInterfaceStyle = dark ? .dark : .light
+        }
         sheet.modalPresentationStyle = .pageSheet
         if let presentation = sheet.sheetPresentationController {
             let height: CGFloat = mode == .date ? 470 : 320

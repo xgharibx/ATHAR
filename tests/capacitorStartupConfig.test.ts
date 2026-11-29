@@ -28,10 +28,13 @@ describe("Android startup background continuity", () => {
 
   it.each([
     ["AppTheme.NoActionBar", "android:windowBackground"],
-    ["AppTheme.NoActionBar", "android:background"],
     ["AppTheme.NoActionBarLaunch", "windowSplashScreenBackground"],
     ["AppTheme.NoActionBarLaunch", "android:background"],
   ])("keeps %s %s continuous with the intro", (theme, attribute) => {
     expect(themeColor(theme, attribute)).toBe("#2f4f37");
+  });
+
+  it("paints only the window green, not every view and dialog (the time picker came out green)", () => {
+    expect(themeColor("AppTheme.NoActionBar", "android:background")).toBeUndefined();
   });
 });
