@@ -1,5 +1,6 @@
 package com.athar.adhkar;
 
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.Build;
@@ -149,6 +150,8 @@ public class NativeHapticsPlugin extends Plugin {
         }
     }
 
+    /** Called only from the Android 8+ branches above. */
+    @TargetApi(Build.VERSION_CODES.O)
     private void vibrate(VibrationEffect effect) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
