@@ -95,6 +95,15 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       const parts = plan();
       const p = parts?.[cursor.current.part];
       if (!parts || !p || audio.paused || audio.currentTime * 1000 < p.to) return;
+      const following = parts[cursor.current.part + 1];
+      if (!cfg.current.talqeen && following && following.url === p.url && Math.abs(following.from - p.to) < 1500) {
+        // The next ayah follows in the same recitation: carry on without stopping and
+        // jumping back (which stuttered and repeated its first syllable); only the
+        // lit ayah moves.
+        cursor.current.part += 1;
+        setCurrent(cfg.current.follow ? following.key : null);
+        return;
+      }
       audio.pause();
       if (cfg.current.talqeen) {
         // Your turn: as long as the reciter took, and a little more.
@@ -119,11 +128,25 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       else if (cfg.current.loop) start(0);
       else stop();
     };
+    // Checked every frame while playing, not only on «timeupdate» (about four times a
+    // second), so an ayah ends on its last sound and not a quarter-second into the next.
+    let frame = 0;
+    const tick = () => {
+      onTime();
+      frame = audio.paused ? 0 : requestAnimationFrame(tick);
+    };
+    const onPlay = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    };
     audio.addEventListener("timeupdate", onTime);
+    audio.addEventListener("play", onPlay);
     return () => {
       clearGap();
+      cancelAnimationFrame(frame);
       audio.pause();
       audio.removeEventListener("timeupdate", onTime);
+      audio.removeEventListener("play", onPlay);
     };
   }, []);
 

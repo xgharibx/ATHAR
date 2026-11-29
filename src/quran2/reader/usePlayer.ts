@@ -253,6 +253,12 @@ export function useQ2Player(options: {
           return;
         }
         active = true;
+        // Started part-way (a word, an ayah, a resume): until the player reports that place,
+        // its first readings can still say 0:00, which would light the first word.
+        if (start > 0) {
+          seekTarget = start;
+          seekDeadline = Date.now() + 2500;
+        }
         setView((v) => ({ ...v, playing: true }));
         startPolling();
       },

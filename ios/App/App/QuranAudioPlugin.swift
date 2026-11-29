@@ -380,7 +380,8 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         addRemoteCommands()
         loadQueue(at: start)
         if startPositionMs > 0 {
-            player.seek(to: CMTime(seconds: startPositionMs / 1000, preferredTimescale: 1000))
+            // Exactly there: a single word of the Mushaf is asked for by its start, to the millisecond.
+            player.seek(to: CMTime(seconds: startPositionMs / 1000, preferredTimescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
         player.playImmediately(atRate: rate)
         saveQueue()
@@ -417,7 +418,7 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 self.loadQueue(at: index)
                 self.player.playImmediately(atRate: self.rate)
             }
-            self.player.seek(to: CMTime(seconds: positionMs / 1000, preferredTimescale: 1000)) { _ in
+            self.player.seek(to: CMTime(seconds: positionMs / 1000, preferredTimescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
                 self.updateNowPlaying()
                 self.publishWidget()
             }

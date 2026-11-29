@@ -115,8 +115,8 @@ public class LocationAccessPlugin extends Plugin {
             return;
         }
         boolean precise = Boolean.TRUE.equals(call.getBoolean("precise", false));
-        long timeoutMs = Math.max(1000L, call.getLong("timeoutMs", 10_000L));
-        long maxAgeMs = Math.max(0L, call.getLong("maxAgeMs", 0L));
+        long timeoutMs = Math.max(1000L, PluginArgs.getLong(call, "timeoutMs", 10_000L));
+        long maxAgeMs = Math.max(0L, PluginArgs.getLong(call, "maxAgeMs", 0L));
         List<String> providers = providers(manager, precise);
         if (providers.isEmpty()) {
             // Location is switched off in the phone's settings.
