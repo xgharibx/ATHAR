@@ -77,7 +77,7 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
     mediaRef.current = media;
     cfg.current.times = talqeenTimes;
     cfg.current.follow = follow;
-  }, [plans, talqeenTimes, follow]);
+  }, [plans, talqeenTimes, follow, media]);
 
   React.useEffect(() => {
     const audio = new Audio();
