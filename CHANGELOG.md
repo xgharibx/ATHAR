@@ -4,6 +4,14 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.105 (build 118)
+
+### التسميع (recitation check), second pass
+- **Opening letters:** «ألف لام ميم»، «كاف ها يا عين صاد»، «ياسين»، «طاها»، «حا ميم عين سين قاف» and the like, said by their names, count as the opening letters of the mushaf (they were counted as missed before).
+- **A garbled ayah no longer drags the rest down:** a whole ayah the phone did not catch is missed alone; the ayahs after it still count (a test case went from 45% to 97%).
+- **Quicker on long passages:** following al-Baqarah 1–100 takes about 0.7 s of work in all instead of about 11 s.
+- **Clearer while listening:** it says who is following you (the tajweed engine on your phone, or the phone's speech recognition), what the engine does while it gets ready, and when the microphone picks up no sound at all. On Android, when speech recognition is missing, it names the Google service to install.
+
 ## 1.2.104 (build 117)
 
 ### التسميع (recitation check)

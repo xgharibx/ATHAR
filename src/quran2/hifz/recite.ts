@@ -60,14 +60,52 @@ const WRONG = 0.5;
 const LEFT_OUT = 0.5;
 const EXTRA = 0.4;
 /** Heard words further back than this are settled and not compared again. */
-const SETTLE_AFTER = 24;
+const SETTLE_AFTER = 16;
 
 const bare = (text: string) => text.replace(/\s+/g, "");
 
+/**
+ * The opening letters of some surahs («الٓمٓ»، «كٓهيعٓصٓ») are recited by their
+ * names, and the recogniser writes the names: «ألف لام ميم». Runs of letter names
+ * become the letters, as the mushaf writes them; a lone name only where it can be
+ * nothing else («صاد»، «قاف»، «نون»).
+ */
+const LETTER_NAMES: Record<string, string> = {
+  الف: "ا", اليف: "ا", لام: "ل", ميم: "م", صاد: "ص", را: "ر", راء: "ر", كاف: "ك", ها: "ه", هاء: "ه",
+  يا: "ي", ياء: "ي", عين: "ع", طا: "ط", طاء: "ط", سين: "س", حا: "ح", حاء: "ح", قاف: "ق", نون: "ن",
+};
+const LONE_NAMES = new Set(["صاد", "قاف", "نون"]);
+export function lettersByName(words: string[]): string[] {
+  const out: string[] = [];
+  let run: string[] = [];
+  const flush = () => {
+    if (run.length >= 2 || (run.length === 1 && LONE_NAMES.has(bare(plainKey(run[0]!))))) {
+      const letters = run.map((w) => LETTER_NAMES[bare(plainKey(w))]!).join("");
+      // «حمٓ ۝ عٓسٓقٓ» (ash-Shura 1–2) are two words of the mushaf, said in one breath.
+      if (letters === "حمعسق") out.push("حم", "عسق");
+      else out.push(letters);
+    } else out.push(...run);
+    run = [];
+  };
+  for (const w of words) {
+    if (LETTER_NAMES[bare(plainKey(w))]) run.push(w);
+    else {
+      flush();
+      out.push(w);
+    }
+  }
+  flush();
+  return out;
+}
+
 type ExpectedWord = { keys: string[]; skeleton: string };
+
+/** Opening letters the recogniser may write as one word, the way they sound («ياسين» for «يسٓ»). */
+const SPELLED_OPENINGS: Record<string, string[]> = { يس: ["ياسين"], طه: ["طاها"], حم: ["حاميم"], طس: ["طاسين"], طسم: ["طاسينميم"] };
 
 function prepare(word: string): ExpectedWord {
   const keys = [...new Set(wordKeys(word).map(bare))].filter(Boolean);
+  keys.push(...(SPELLED_OPENINGS[bare(plainKey(word))] ?? []));
   return { keys, skeleton: bare(skeletonKey(word)) };
 }
 
@@ -94,7 +132,12 @@ type Step = "said" | "wrong" | "joined" | "left" | "extra";
  * expected ones only as far as they go). Returns, for each expected word
  * reached, whether it was said, and how many expected words were reached.
  */
-export function alignWords(expected: ExpectedWord[], heard: string[]): { said: boolean[]; heardAt: number[]; reached: number } {
+export function alignWords(
+  expected: ExpectedWord[],
+  heard: string[],
+  /** The likeness of expected word i with heard word j (or heard words j−1 and j together); cached by the caller. */
+  likenessOf?: (i: number, j: number, two: boolean) => number,
+): { said: boolean[]; heardAt: number[]; reached: number } {
   const n = expected.length;
   const m = heard.length;
   const w = m + 1;
@@ -104,6 +147,7 @@ export function alignWords(expected: ExpectedWord[], heard: string[]): { said: b
   score[0] = 0;
   const sims = new Map<number, number>();
   const sim = (i: number, j: number, two = false) => {
+    if (likenessOf) return likenessOf(i, j, two);
     const key = (i * w + j) * 2 + (two ? 1 : 0);
     let v = sims.get(key);
     if (v === undefined) {
@@ -183,10 +227,26 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
   let fixedJ = 0;
   let pos = 0;
   let lastHeard = "";
+  // Likeness of an expected word with a heard word, kept across updates (heard words never change once
+  // added): each pair is worked out once. Per heard word, a map from the expected word's index.
+  const single: Array<Map<number, number>> = [];
+  const joined: Array<Map<number, number>> = [];
+  const cachedLikeness = (gi: number, gj: number, two: boolean) => {
+    const store = two ? joined : single;
+    const row = (store[gj] ??= new Map());
+    let v = row.get(gi);
+    if (v === undefined) {
+      v = likeness(expected[gi]!, two ? `${heard[gj - 1]}${heard[gj]}` : heard[gj]!);
+      row.set(gi, v);
+    }
+    return v;
+  };
 
   const update = () => {
     const window = Math.min(n, fixedI + Math.max(30, (heard.length - fixedJ) * 2 + 20));
-    const { said, heardAt, reached } = alignWords(expected.slice(fixedI, window), heard.slice(fixedJ));
+    const i0 = fixedI;
+    const j0 = fixedJ;
+    const { said, heardAt, reached } = alignWords(expected.slice(fixedI, window), heard.slice(fixedJ), (i, j, two) => cachedLikeness(i0 + i, j0 + j, two));
     // Everything before the last word said is settled as said or missed; after it, still to come.
     let last = -1;
     for (let k = 0; k < reached; k++) if (said[k]) last = k;
@@ -214,7 +274,7 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
 
   return {
     hear(segment, text, final) {
-      const words = text.split(/\s+/).filter(Boolean);
+      const words = lettersByName(text.split(/\s+/).filter(Boolean));
       // The last word of an unfinished segment may still change: wait for it.
       const stable = final ? words : words.slice(0, -1);
       const already = consumed.get(segment) ?? 0;
@@ -236,7 +296,7 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
     finalize() {
       const tail: string[] = [];
       for (const [segment, text] of open) {
-        const words = text.split(/\s+/).filter(Boolean);
+        const words = lettersByName(text.split(/\s+/).filter(Boolean));
         tail.push(...words.slice(consumed.get(segment) ?? 0));
         consumed.set(segment, words.length);
       }

@@ -138,6 +138,9 @@ export default function Q2TasmeeSession() {
   const [voiceLevel, setVoiceLevel] = React.useState(0);
   const [, setListenedFor] = React.useState(0);
   const [closing, setClosing] = React.useState(false);
+  // The engine's microphone has picked up nothing for a while (a muted or blocked microphone).
+  const [micSilent, setMicSilent] = React.useState(false);
+  const isNative = Capacitor.isNativePlatform();
   const recorder = React.useRef<MediaRecorder | null>(null);
   const chunks = React.useRef<Blob[]>([]);
   // The tajweed engine: the recitation as samples, then the verdicts.
@@ -172,9 +175,14 @@ export default function Q2TasmeeSession() {
   // The level of the voice while the engine listens.
   React.useEffect(() => {
     if (phase !== "listening" || !withTajweed) return;
+    let lastLoud = performance.now();
     const id = window.setInterval(() => {
       const c = capture.current;
-      if (c) setMeter({ level: c.level(), seconds: c.seconds() });
+      if (!c) return;
+      const level = c.level();
+      setMeter({ level, seconds: c.seconds() });
+      if (level > 0.05) lastLoud = performance.now();
+      setMicSilent(c.seconds() > 6 && performance.now() - lastLoud > 6000);
     }, 200);
     return () => window.clearInterval(id);
   }, [phase, withTajweed]);
@@ -323,6 +331,7 @@ export default function Q2TasmeeSession() {
     setHinted(new Set());
     setHeardLine("");
     setHeardAny(true);
+    setMicSilent(false);
     setVoiceLevel(0);
     setListenedFor(0);
     if (recording) URL.revokeObjectURL(recording);
@@ -575,7 +584,12 @@ export default function Q2TasmeeSession() {
                 ) : following ? (
                   <>
                     أصغي… الكلمة {arDigits(Math.min(position + 1, flat.length))} من {arDigits(flat.length)}
-                    <span className="q2-meter" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, engineFollows ? meter.level : voiceLevel)})` }} /></span>
+                    {engineFollows || isNative ? (
+                      <span className="q2-meter" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, engineFollows ? meter.level : voiceLevel)})` }} /></span>
+                    ) : null}
+                    <span style={{ display: "block", marginTop: 2, opacity: 0.6, fontSize: 11 }}>
+                      {engineFollows ? "يتابعك محرك التجويد على جهازك" : "يتابعك التعرّف على الكلام في هاتفك"}
+                    </span>
                     {!engineFollows && heardLine ? (
                       <span style={{ display: "block", marginTop: 4, fontFamily: "var(--q2-quran)", opacity: 0.75, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }} dir="rtl">
                         سمعتُ: {heardLine}
@@ -591,8 +605,16 @@ export default function Q2TasmeeSession() {
                   <>
                     أصغي… {arDigits(Math.floor(meter.seconds / 60))}:{arDigits(String(Math.floor(meter.seconds % 60)).padStart(2, "0"))}
                     <span className="q2-meter" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.04, meter.level)})` }} /></span>
+                    <span style={{ display: "block", marginTop: 2, opacity: 0.6, fontSize: 11 }}>
+                      يستعد محرك التجويد ليتابعك كلمةً كلمة… وتُحكم تلاوتك كاملةً حين تنتهي.
+                    </span>
                   </>
                 )}
+                {micSilent && !closing ? (
+                  <span style={{ display: "block", marginTop: 4, color: "var(--q2-gold)" }}>
+                    الميكروفون لا يلتقط صوتًا: تأكد من السماح لأثر باستخدامه، وأنه غير مكتوم.
+                  </span>
+                ) : null}
               </span>
               <button type="button" className="q2-listen is-on q2-press" style={{ width: 64, height: 64 }} onClick={() => void finish()} aria-label="أنهِ التسميع">
                 <Square size={22} aria-hidden="true" />
@@ -602,7 +624,9 @@ export default function Q2TasmeeSession() {
             <>
               <span className="q2-small" style={{ flex: 1 }}>
                 {canListen === false && !withTajweed
-                  ? "التسميع بالصوت يحتاج تطبيق أثر أو متصفح Chrome، أو محرك التجويد."
+                  ? isNative
+                    ? "التسميع بالصوت يحتاج خدمة التعرّف على الكلام من Google في هاتفك (تطبيق Google أو «Speech Services by Google» من المتجر)، أو محرك التجويد."
+                    : "التسميع بالصوت يحتاج تطبيق أثر أو متصفح Chrome، أو محرك التجويد."
                   : phase === "done"
                     ? "أعد التسميع، أو المس أي كلمة لتسمعها."
                     : "اضغط الميكروفون وابدأ التلاوة من حفظك."}

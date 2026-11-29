@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseTanzil } from "@/quran2/data/text";
-import { createReciteTracker } from "@/quran2/hifz/recite";
+import { createReciteTracker, lettersByName } from "@/quran2/hifz/recite";
 import { engineHeardWord, soundMatch, SAID_MATCH } from "@/quran2/tajweed/analyse";
 import { plainKey } from "@/quran2/data/arabic";
 
@@ -84,6 +84,48 @@ describe("Tasmee': following the recitation live", () => {
     t.finalize();
     expect(t.position).toBe(4);
     expect(t.summary().done).toBe(true);
+  });
+
+  it("does not stall after a whole ayah heard wrongly", () => {
+    const t = createReciteTracker(fatiha);
+    const said = spoken(fatiha).split(" ");
+    const start = words(1, 1).length + words(1, 2).length + words(1, 3).length;
+    const fourth = words(1, 4).length;
+    for (let k = start; k < start + fourth; k++) said[k] = ["كلام", "اخر", "غير", "مفهوم"][k - start] ?? "شيء";
+    t.hear("a:1", said.join(" "), true);
+    expect(t.summary().said).toBe(fatiha.length - fourth);
+    expect(t.marks.slice(start + fourth).every((m) => m === "ok")).toBe(true);
+  });
+
+  it("counts three words left out in a row as missed and goes on", () => {
+    const t = createReciteTracker(fatiha);
+    const said = spoken(fatiha).split(" ");
+    said.splice(8, 3);
+    t.hear("a:1", said.join(" "), true);
+    expect(t.marks.slice(8, 11)).toEqual(["missed", "missed", "missed"]);
+    expect(t.summary().said).toBe(fatiha.length - 3);
+  });
+
+  it("reads opening letters said by their names («ألف لام ميم»)", () => {
+    expect(lettersByName("الف لام ميم ذلك".split(" "))).toEqual(["الم", "ذلك"]);
+    expect(lettersByName("حا ميم عين سين قاف".split(" "))).toEqual(["حم", "عسق"]);
+    expect(lettersByName("يا ايها الناس".split(" "))).toEqual(["يا", "ايها", "الناس"]);
+    expect(lettersByName("ها انتم".split(" "))).toEqual(["ها", "انتم"]);
+    const cases: Array<[string[], string]> = [
+      [range(2, 1, 2), "الف لام ميم ذلك الكتاب لا ريب فيه هدى للمتقين"],
+      [range(19, 1, 2), "كاف ها يا عين صاد ذكر رحمة ربك عبده زكريا"],
+      [range(36, 1, 2), "ياسين والقران الحكيم"],
+      [range(36, 1, 2), "يا سين والقران الحكيم"],
+      [[...range(42, 1, 2), ...words(42, 3).slice(0, 3)], "حا ميم عين سين قاف كذلك يوحي اليك"],
+      [range(38, 1, 1), "صاد والقران ذي الذكر"],
+      [range(20, 1, 2), "طاها ما انزلنا عليك القران لتشقى"],
+    ];
+    for (const [passage, heard] of cases) {
+      const t = createReciteTracker(passage);
+      t.hear("a:1", heard, true);
+      expect(t.marks[0], heard).toBe("ok");
+      expect(t.summary().said, heard).toBeGreaterThanOrEqual(passage.length - 1);
+    }
   });
 
   it("stays quick on a long passage (al-Baqarah 1–100, fed a few words at a time)", () => {
