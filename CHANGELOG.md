@@ -4,6 +4,15 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.109 (build 122)
+
+### القرآن الكريم: audio that starts where you ask
+- **«اسمعها بصوت القارئ» says the word itself.** On Android the player read every start time sent to it as 0, so a word (or an ayah tapped to play, or a resume) started the surah from the beginning and played on until it reached the word. Android now reads the time whatever number type it arrives as; the iPhone seeks to the exact millisecond.
+- **The same fix, everywhere the Android player is moved:** playing from an ayah while the recitation runs, «كرّر الآية» (it jumped back to the start of the surah instead of the ayah), the next/previous ayah buttons, and in «السماع» the progress bar and «resume where you left off».
+- **The Mushaf page recites straight through:** it no longer stops and jumps back at every ayah boundary (a small stutter that could repeat the start of the next ayah); only the lit ayah moves.
+- **A word ends on its own last sound:** single words (word lens, التسميع) and the end of a page are checked every frame instead of about four times a second, so they no longer run a little into the next word.
+- Android: the per-file download limit and a recent saved location are now honoured (the same number-reading fault).
+
 ## 1.2.108 (build 121)
 
 - **Selecting text on Android:** the copy/paste bar and the selection handles no longer sit on a green box (the same theme setting that coloured the time picker green, removed in 1.2.107), and the handles are in Athar's mint instead of Android's teal.

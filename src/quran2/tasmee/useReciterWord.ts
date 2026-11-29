@@ -21,14 +21,28 @@ export function useReciterWord(reciter: number) {
       }
     };
     const onPause = () => setPlaying(null);
+    // Every frame while playing (not only «timeupdate», about four times a second), so a
+    // single word stops on its own last sound instead of running into the next word.
+    let frame = 0;
+    const tick = () => {
+      onTime();
+      frame = el.paused ? 0 : requestAnimationFrame(tick);
+    };
+    const onPlay = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    };
     el.addEventListener("timeupdate", onTime);
+    el.addEventListener("play", onPlay);
     el.addEventListener("pause", onPause);
     el.addEventListener("ended", onPause);
     audio.current = el;
     return () => {
+      cancelAnimationFrame(frame);
       el.pause();
       el.removeAttribute("src");
       el.removeEventListener("timeupdate", onTime);
+      el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
       el.removeEventListener("ended", onPause);
     };

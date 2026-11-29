@@ -170,7 +170,7 @@ public class QuranAudioPlugin extends Plugin {
         float rate = clampRate(call.getFloat("rate", 1f));
         float volume = clampVolume(call.getFloat("volume", 1f));
         String repeat = call.getString("repeat", "none");
-        long startPosition = Math.max(0L, call.getLong("startPositionMs", 0L));
+        long startPosition = Math.max(0L, PluginArgs.getLong(call, "startPositionMs", 0L));
         withController(call, (player) -> {
             player.setMediaItems(items, start, startPosition);
             player.setRepeatMode(
@@ -295,7 +295,7 @@ public class QuranAudioPlugin extends Plugin {
 
     @PluginMethod
     public void seek(PluginCall call) {
-        long position = Math.max(0L, call.getLong("positionMs", 0L));
+        long position = Math.max(0L, PluginArgs.getLong(call, "positionMs", 0L));
         Integer index = call.getInt("index");
         withController(call, (player) -> {
             if (index != null && index >= 0 && index < player.getMediaItemCount()) player.seekTo(index, position);
@@ -360,13 +360,13 @@ public class QuranAudioPlugin extends Plugin {
             String url = raw.optString(i, null);
             if (url != null) urls.add(url);
         }
-        long maxBytes = Math.max(1, call.getLong("maxBytes", 1024L * 1024 * 1024));
+        long maxBytes = Math.max(1, PluginArgs.getLong(call, "maxBytes", 1024L * 1024 * 1024));
         Context context = getContext();
         downloads.execute(() -> {
             try {
                 String requested = call.getString("kind");
                 String kind = "tafsir".equals(requested) || "listen".equals(requested) || "quran2".equals(requested) ? requested : "audio";
-                long maxFileBytes = Math.max(0, call.getLong("maxFileBytes", 0L));
+                long maxFileBytes = Math.max(0, PluginArgs.getLong(call, "maxFileBytes", 0L));
                 String batch = RecitationDownloadWorker.enqueue(context, urls, maxBytes, call.getString("title"), kind, maxFileBytes);
                 waiting.put(batch, call);
             } catch (Exception e) {
