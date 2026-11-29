@@ -34,7 +34,12 @@ describe("Android startup background continuity", () => {
     expect(themeColor(theme, attribute)).toBe("#2f4f37");
   });
 
-  it("paints only the window green, not every view and dialog (the time picker came out green)", () => {
+  it("paints only the window green, not every view and dialog (the time picker and the copy/paste bar came out green)", () => {
     expect(themeColor("AppTheme.NoActionBar", "android:background")).toBeUndefined();
+  });
+
+  it("draws the text selection handles in Athar's mint, not Android's teal", () => {
+    expect(themeColor("AppTheme.NoActionBar", "colorAccent")).toBe("#7ec8a4");
+    expect(themeColor("AppTheme.NoActionBar", "colorControlActivated")).toBe("#7ec8a4");
   });
 });
