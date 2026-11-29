@@ -4,6 +4,13 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.110 (build 123)
+
+### المصحف (the printed Madina page)
+- **Night with tajweed colours is readable:** on Android the tajweed font's text stayed black at night, so only the coloured letters showed on the dark page. The page now uses the font's own night printing (light text, bright tajweed colours) with the night page's ink.
+- **The night page is even:** the paper's white sheen no longer greys out the top lines; a faint gold light from above and a visible page edge instead. The selected ayah is lit in a colour that reads at night.
+- **The page's recitation uses the phone's player in the app** (like the surah reader): it carries on with the screen off, with lock-screen and headphone controls and the page and reciter's names. On screen it still lights each ayah and stops at the page's end (or repeats the page); if the screen was off when the page ended, the recitation carries on. Talqeen keeps its pauses as before.
+
 ## 1.2.109 (build 122)
 
 ### القرآن الكريم: audio that starts where you ask

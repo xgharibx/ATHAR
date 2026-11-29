@@ -136,6 +136,21 @@ export async function removeMadinaFonts(kind: MadinaFontKind): Promise<void> {
   await cacheDelete(drop);
 }
 
+/** The night ink of the printed page (the same as the plain night page's). */
+const NIGHT_INK = "#ece3cc";
+
+/**
+ * The colour fonts' night printing on Android and Chrome. Those fonts (COLRv1)
+ * are one file for day and night, with six palettes inside: 0 is the day
+ * printing (black text), 1 the night printing (light text, bright tajweed
+ * colours). Unless the page asks for palette 1 the text stays black, which on
+ * the night page left only the coloured letters visible. Apple devices get a
+ * night file of their own (OpenType-SVG) and need nothing here.
+ */
+export function madinaFontPalette(family: string): string | undefined {
+  return family.includes("-tajweed-dark-") && family.endsWith("-c") ? `--${family}` : undefined;
+}
+
 /**
  * The page's own font, loaded once; resolves to its family name. The font's bytes
  * are fetched as data and kept on the device (so a page read once opens offline),
@@ -157,6 +172,13 @@ export function madinaFont(page: number, kind: MadinaFontKind = "plain"): Promis
       const face = new FontFace(family, bytes, { display: "block" });
       await face.load();
       document.fonts.add(face);
+      const palette = madinaFontPalette(family);
+      if (palette && !document.querySelector(`style[data-q2-palette="${family}"]`)) {
+        const style = document.createElement("style");
+        style.dataset.q2Palette = family;
+        style.textContent = `@font-palette-values ${palette} { font-family: "${family}"; base-palette: 1; override-colors: 0 ${NIGHT_INK}; }`;
+        document.head.appendChild(style);
+      }
       return family;
     })().catch((error) => {
       fontLoads.delete(id);

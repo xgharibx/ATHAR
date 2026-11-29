@@ -8,6 +8,7 @@
 import * as React from "react";
 import { useQueries } from "@tanstack/react-query";
 import { loadSurahTiming, type Q2SurahTiming } from "../data/timings";
+import { hasNativeRecitation, nativePlaybackPosition, nativeSeek, startNativeRecitation, type NativeRecitationSession } from "@/lib/nativeRecitation";
 import type { PageAyah } from "../data/pages";
 
 export type Part = { url: string; from: number; to: number; key: string };
@@ -28,8 +29,18 @@ export function pagePlan(ayahs: PageAyah[], timings: Map<number, Q2SurahTiming>,
 
 export type PagePhase = "idle" | "reciting" | "your-turn";
 
-/** `follow`: play ayah by ayah and report the ayah being recited (for a page that lights it). */
-export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 3, follow = false) {
+/**
+ * `follow`: play ayah by ayah and report the ayah being recited (for a page that lights it).
+ * `media`: the title and reciter shown on the lock screen when the phone's player recites.
+ *
+ * In the app, the page (not talqeen) is recited by the phone's own player, like the
+ * surah reader: it carries on with the screen off, with lock-screen and headphone
+ * controls. While the page is on screen its position is read a few times a second to
+ * light the ayah and to stop at the page's end; if the screen was off when the page
+ * ended, the recitation simply carries on. Talqeen (with its silences) and browsers use
+ * an audio element.
+ */
+export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 3, follow = false, media?: { title: string; artist: string }) {
   const surahs = React.useMemo(() => [...new Set(ayahs.map((x) => x.ayah.s))], [ayahs]);
   const queries = useQueries({
     queries: surahs.map((s) => ({
@@ -52,6 +63,7 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
   );
 
   const plansRef = React.useRef(plans);
+  const mediaRef = React.useRef(media);
   const cfg = React.useRef({ loop: false, talqeen: false, times: talqeenTimes, follow });
   const cursor = React.useRef({ part: 0, rep: 0, gap: 0 as ReturnType<typeof setTimeout> | 0 });
   const api = React.useRef<{ start: (part: number) => void; stop: () => void }>({ start: () => {}, stop: () => {} });
@@ -62,9 +74,10 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
 
   React.useLayoutEffect(() => {
     plansRef.current = plans;
+    mediaRef.current = media;
     cfg.current.times = talqeenTimes;
     cfg.current.follow = follow;
-  }, [plans, talqeenTimes, follow]);
+  }, [plans, talqeenTimes, follow, media]);
 
   React.useEffect(() => {
     const audio = new Audio();
@@ -90,7 +103,121 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       setCurrent(cfg.current.talqeen || cfg.current.follow ? p.key : null);
       void audio.play().catch(stop);
     };
-    api.current = { start, stop };
+    // ── The phone's own player (the app, not talqeen) ─────────────────────
+    let session: NativeRecitationSession | null = null;
+    let poll: ReturnType<typeof setInterval> | undefined;
+    let ranOnUnseen = false;
+    let run = 0;
+    const nativeStop = () => {
+      run += 1;
+      if (poll) clearInterval(poll);
+      poll = undefined;
+      const s = session;
+      session = null;
+      s?.pause();
+    };
+    const nativeStart = async (): Promise<boolean> => {
+      const merged = plansRef.current?.page;
+      const byAyah = plansRef.current?.ayahs;
+      if (!merged?.length || !byAyah) return false;
+      nativeStop();
+      const mine = run;
+      ranOnUnseen = false;
+      setPhase("reciting");
+      setCurrent(cfg.current.follow ? byAyah[0]?.key ?? null : null);
+      const meta = mediaRef.current;
+      const started = await startNativeRecitation(
+        {
+          verses: merged.map((p) => ({ id: `q2page:${p.key}`, url: p.url, title: meta?.title ?? "القرآن الكريم", artist: meta?.artist ?? "", album: "القرآن الكريم — أثر" })),
+          startIndex: 0,
+          rate: 1,
+          volume: 1,
+          repeat: "none",
+          startPositionMs: merged[0]!.from,
+        },
+        {
+          onVerse: () => {},
+          onState: () => {},
+          onEnded: () => {
+            if (mine !== run) return;
+            nativeStop();
+            setPhase("idle");
+            setCurrent(null);
+          },
+          onError: () => {
+            if (mine !== run) return;
+            nativeStop();
+            setPhase("idle");
+            setCurrent(null);
+          },
+          onInterrupted: () => {
+            // The radio or another recitation took the player.
+            if (mine !== run) return;
+            session = null;
+            if (poll) clearInterval(poll);
+            poll = undefined;
+            setPhase("idle");
+            setCurrent(null);
+          },
+        },
+      );
+      if (mine !== run) {
+        started?.pause();
+        return true;
+      }
+      if (!started) return false;
+      session = started;
+      // Right after starting, the player can still report 0:00 for a moment: skipped.
+      let settled = false;
+      poll = setInterval(() => {
+        if (document.visibilityState !== "visible") {
+          ranOnUnseen = true;
+          return;
+        }
+        void nativePlaybackPosition().then((pos) => {
+          if (!pos || mine !== run || !session) return;
+          const part = merged[pos.index];
+          if (!part) return;
+          if (!settled) {
+            if (pos.index === 0 && pos.positionMs < part.from - 1500) return;
+            settled = true;
+          }
+          if (cfg.current.follow) {
+            const lit = byAyah.find((a) => a.url === part.url && pos.positionMs >= a.from - 60 && pos.positionMs < a.to);
+            setCurrent(lit?.key ?? null);
+          }
+          if (pos.positionMs < part.to) return;
+          // The page went on while the screen was off: a recitation now, not this page's.
+          if (ranOnUnseen) return;
+          const next = pos.index + 1;
+          if (merged[next]) void nativeSeek(merged[next]!.from, next);
+          else if (cfg.current.loop) void nativeSeek(merged[0]!.from, 0);
+          else {
+            nativeStop();
+            setPhase("idle");
+            setCurrent(null);
+          }
+        });
+      }, 150);
+      return true;
+    };
+
+    api.current = {
+      start: (part) => {
+        if (hasNativeRecitation() && !cfg.current.talqeen) {
+          audio.pause();
+          void nativeStart().then((ok) => {
+            if (!ok) start(part);
+          });
+          return;
+        }
+        start(part);
+      },
+      stop: () => {
+        nativeStop();
+        stop();
+      },
+    };
     const onTime = () => {
       const parts = plan();
       const p = parts?.[cursor.current.part];
@@ -142,6 +269,7 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("play", onPlay);
     return () => {
+      nativeStop();
       clearGap();
       cancelAnimationFrame(frame);
       audio.pause();
