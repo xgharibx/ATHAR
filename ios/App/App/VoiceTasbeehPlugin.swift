@@ -92,6 +92,8 @@ public class VoiceTasbeehPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+        // Each count heard still vibrates (iOS mutes haptics while recording unless allowed).
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
 
         let input = engine.inputNode

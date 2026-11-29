@@ -767,6 +767,8 @@ const DEFAULT_PREFS: Preferences = {
   stripDiacritics: false,
   enable3D: true,
   enableHaptics: true,
+  // The count's vibration is soft unless the user picks stronger (Settings › التسبيح).
+  hapticStrength: "light",
   tasbeehSoundEnabled: true,
   reduceMotion: false,
   transparentMode: true,
@@ -837,7 +839,7 @@ function normalizePrefs(value: unknown): Preferences {
   const source = value && typeof value === "object" ? value as Partial<Preferences> : {};
   const hs = source.hapticStrength;
   const validStrength: Preferences["hapticStrength"] =
-    hs === "off" || hs === "light" || hs === "medium" || hs === "strong" ? hs : "medium";
+    hs === "off" || hs === "light" || hs === "medium" || hs === "strong" ? hs : "light";
   return {
     ...DEFAULT_PREFS,
     ...source,
@@ -2785,7 +2787,7 @@ export const useNoorStore = create<NoorState>()(
       //  1. Bump this version number
       //  2. Add a fallback default for the new key in the `migrate` function below
       //  Failure to do so will silently drop data for users upgrading from older versions.
-      version: 39,
+      version: 40,
       migrate: (persisted: unknown, previousVersion: number) => {
         const state = (persisted ?? {}) as Partial<NoorState> & { lastDailyResetISO?: string | null };
         const persistedPrefs = state.prefs && typeof state.prefs === "object" ? state.prefs : undefined;
@@ -2811,6 +2813,11 @@ export const useNoorStore = create<NoorState>()(
         // A calmer classic home (v39): these cards start hidden once; each can be shown again in Settings → Home.
         if (previousVersion < 39) {
           normalizedPrefs.homeWidgets = { ...normalizedPrefs.homeWidgets, smart: false, checklist: false, tasbeeh: false, dailyWird: false, dailyVerse: false, quests: false };
+        }
+        // 40: the count's vibration is soft by default. «medium» was the old default
+        // (saved for everyone), so it becomes «light»; «strong» and «off» are kept.
+        if (previousVersion < 40 && normalizedPrefs.hapticStrength === "medium") {
+          normalizedPrefs.hapticStrength = "light";
         }
 
         return {

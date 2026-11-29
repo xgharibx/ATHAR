@@ -61,6 +61,7 @@
 		F4A7B13E0D804E928F0C1002 /* birds.caf in Resources */ = {isa = PBXBuildFile; fileRef = F4A7B13E0D804E928F0C2002 /* birds.caf */; };
 		F968CF241BA876B64F5647AB /* SystemSettingsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B041649460E0E938DE20DFE6 /* SystemSettingsPlugin.swift */; };
 		5BF4BBD2FD85EA69205BF080 /* NativeUIPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE71C52871A61DA0BBA13DE7 /* NativeUIPlugin.swift */; };
+		AD1690DF11A93FF41627272F /* AtharHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D710C712AA276C8C0F7D0F /* AtharHapticsPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -130,6 +131,7 @@
 		ACF0538B9505F0274F3CE067 /* AtharDailyWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtharDailyWidgets.swift; sourceTree = "<group>"; };
 		B041649460E0E938DE20DFE6 /* SystemSettingsPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemSettingsPlugin.swift; sourceTree = "<group>"; };
 		DE71C52871A61DA0BBA13DE7 /* NativeUIPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeUIPlugin.swift; sourceTree = "<group>"; };
+		F2D710C712AA276C8C0F7D0F /* AtharHapticsPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtharHapticsPlugin.swift; sourceTree = "<group>"; };
 		B10D03353703029A438FEE40 /* AtharTasbeehWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtharTasbeehWidget.swift; sourceTree = "<group>"; };
 		C7A1E2B3D4F5061728394A5C /* AtharListenWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AtharListenWidget.swift; sourceTree = "<group>"; };
 		C2F93A04E4D4E982A503D758 /* WidgetRefreshPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetRefreshPlugin.swift; sourceTree = "<group>"; };
@@ -249,6 +251,7 @@
 				53597E5F54F7ED6A3ED30096 /* NotificationActionsPlugin.swift */,
 				B041649460E0E938DE20DFE6 /* SystemSettingsPlugin.swift */,
 				DE71C52871A61DA0BBA13DE7 /* NativeUIPlugin.swift */,
+				F2D710C712AA276C8C0F7D0F /* AtharHapticsPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -433,6 +436,7 @@
 				C3BC1A93A069A69AD5E42331 /* NotificationActionsPlugin.swift in Sources */,
 				F968CF241BA876B64F5647AB /* SystemSettingsPlugin.swift in Sources */,
 				5BF4BBD2FD85EA69205BF080 /* NativeUIPlugin.swift in Sources */,
+				AD1690DF11A93FF41627272F /* AtharHapticsPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -613,14 +617,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 118;
+				CURRENT_PROJECT_VERSION = 119;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.105;
+				MARKETING_VERSION = 1.2.106;
 				OTHER_SWIFT_FLAGS = "$(inherited) -DDEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -637,14 +641,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 118;
+				CURRENT_PROJECT_VERSION = 119;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.105;
+				MARKETING_VERSION = 1.2.106;
 				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -660,7 +664,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = AtharWidgets/AtharWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 118;
+				CURRENT_PROJECT_VERSION = 119;
 				INFOPLIST_FILE = AtharWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -668,7 +672,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.105;
+				MARKETING_VERSION = 1.2.106;
 				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar.AtharWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -685,7 +689,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = AtharWidgets/AtharWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 118;
+				CURRENT_PROJECT_VERSION = 119;
 				INFOPLIST_FILE = AtharWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -693,7 +697,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.105;
+				MARKETING_VERSION = 1.2.106;
 				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar.AtharWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

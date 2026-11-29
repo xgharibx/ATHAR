@@ -10,18 +10,19 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
-import { vibrate } from "@/lib/haptics";
+import { countHaptic } from "@/lib/haptics";
+import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { useNoorStore } from "@/store/noorStore";
 
 function RuqyahItemCard({ item, idx }: { item: RuqyahItem; idx: number }) {
   const [count, setCount] = React.useState(0);
   const done = count >= item.count;
-  const haptics = useNoorStore((s) => s.prefs.enableHaptics !== false);
+  const prefs = useNoorStore((s) => s.prefs);
   // A tap for each repetition, and a fuller one when the dhikr is complete.
   const countTo = (next: number) => {
     const value = Math.max(0, Math.min(next, item.count));
-    if (haptics && value > count) vibrate(value >= item.count ? [15, 60, 30] : 10);
+    countHaptic(prefs, value, count, item.count);
     setCount(value);
   };
 
@@ -179,6 +180,7 @@ export function RuqyahPage() {
   useScrollRestoration();
   // Ruqyah is read slowly, often with the phone set down: keep the screen on.
   useKeepScreenAwake(true);
+  useCountHapticsReady();
 
   return (
     <div className="stack-y-4 page-enter" dir="rtl">

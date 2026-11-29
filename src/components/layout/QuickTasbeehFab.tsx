@@ -2,7 +2,8 @@ import * as React from "react";
 import { useLocation } from "react-router-dom";
 import { useNoorStore } from "@/store/noorStore";
 import { cn } from "@/lib/utils";
-import { doHaptic } from "@/lib/sebhaHaptics";
+import { countHaptic } from "@/lib/haptics";
+import { useCountHapticsReady } from "@/lib/useCountHaptics";
 
 const TASBEEHAT = [
   { key: "subhanallah" as const, label: "سُبْحَانَ الله", short: "سبحان الله" },
@@ -25,6 +26,7 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
   const incQuickTasbeeh = useNoorStore((s) => s.incQuickTasbeeh);
   const prefs = useNoorStore((s) => s.prefs);
   const [pulse, setPulse] = React.useState(false);
+  useCountHapticsReady(open);
 
   // Ref for the FAB trigger button (for focus return on dialog close)
   const fabRef = React.useRef<HTMLButtonElement>(null);
@@ -96,9 +98,9 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
   const onCount = () => {
     const before = Number(quickTasbeeh[selected] ?? 0);
     const next = incQuickTasbeeh(selected, target);
-    // No-op if already at target; skip haptic so users don't feel a buzz with no visible change
+    // No-op if already at target; no vibration so users don't feel a buzz with no visible change
     if (next === before) return;
-    doHaptic(next, next >= target ? target : null, !!prefs.enableHaptics, prefs.hapticStrength);
+    countHaptic(prefs, next, before, target);
     setPulse(true);
     setTimeout(() => setPulse(false), 200);
   };

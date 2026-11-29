@@ -24,6 +24,7 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { coerceCount, type Section } from "@/data/types";
 import { SURAH_NAMES } from "@/lib/surahNames";
 import { arNum } from "@/lib/formatNumber";
+import { countHaptic } from "@/lib/haptics";
 import { getHomeAdhkarAction } from "@/lib/homeTimeActions";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { ListenEntry } from "@/components/listen/ListenEntry";
@@ -284,6 +285,7 @@ function QuickTasbeeh() {
   const counts = useNoorStore((s) => s.quickTasbeeh);
   const increment = useNoorStore((s) => s.incQuickTasbeeh);
   const reset = useNoorStore((s) => s.resetAllQuickTasbeeh);
+  const prefs = useNoorStore((s) => s.prefs);
   const [target, setTarget] = React.useState<33 | 100>(100);
   const [confirmReset, setConfirmReset] = React.useState(false);
   const enabled = useNoorStore((s) => s.prefs.homeWidgets.tasbeeh);
@@ -296,7 +298,10 @@ function QuickTasbeeh() {
         {confirmReset ? <><button type="button" className="u-pill-btn" onClick={() => { reset(); setConfirmReset(false); }}>تأكيد التصفير</button><button type="button" className="u-pill-btn is-quiet" onClick={() => setConfirmReset(false)}>إلغاء</button></> : <button type="button" className="u-pill-btn is-quiet" onClick={() => setConfirmReset(true)}>تصفير</button>}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {QUICK_PHRASES.map(({ key, label }) => <button key={key} type="button" className="u-pill-btn is-quiet min-h-14" onClick={() => increment(key, target)} aria-label={`${label}، ${arNum(Math.min(counts[key] ?? 0, target))} من ${arNum(target)}`}>
+        {QUICK_PHRASES.map(({ key, label }) => <button key={key} type="button" className="u-pill-btn is-quiet min-h-14" onClick={() => {
+          const before = Number(useNoorStore.getState().quickTasbeeh[key] ?? 0);
+          countHaptic(prefs, increment(key, target), before, target);
+        }} aria-label={`${label}، ${arNum(Math.min(counts[key] ?? 0, target))} من ${arNum(target)}`}>
           <span>{label}</span><span className="u-num">{arNum(Math.min(counts[key] ?? 0, target))} / {arNum(target)}</span>
         </button>)}
       </div>

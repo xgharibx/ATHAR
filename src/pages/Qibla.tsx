@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { nextAlignment, useCompassHeading } from "@/hooks/useCompassHeading";
 import { readCachedPrayerCoordinates } from "@/lib/prayerLocation";
-import { vibrate } from "@/lib/haptics";
-import { useNoorStore } from "@/store/noorStore";
 import { deviceLocationSupported, getDeviceLocation, type DeviceLocationError } from "@/lib/deviceLocation";
 import { shareOrCopy } from "@/lib/shareTargets";
 
@@ -55,8 +53,6 @@ function initialGeo(): GeoState {
 export function QiblaPage() {
   const navigate = useNavigate();
   const [geo, setGeo] = React.useState<GeoState>(initialGeo);
-  const enableHaptics = useNoorStore((s) => s.prefs.enableHaptics);
-  const hapticStrength = useNoorStore((s) => s.prefs.hapticStrength);
 
   // Request geolocation
   const requestGeo = React.useCallback(() => {
@@ -102,10 +98,6 @@ export function QiblaPage() {
   const [aligned, setAligned] = React.useState(false);
   const nextAligned = nextAlignment(aligned, compass.heading, qiblaBearing);
   if (nextAligned !== aligned) setAligned(nextAligned);
-  React.useEffect(() => {
-    if (!aligned || !enableHaptics || hapticStrength === "off") return;
-    vibrate(hapticStrength === "light" ? 10 : hapticStrength === "strong" ? 40 : 22);
-  }, [aligned, enableHaptics, hapticStrength]);
 
   return (
     <div className="p-4 md:p-5 stack-y-4 max-w-lg mx-auto" dir="rtl">

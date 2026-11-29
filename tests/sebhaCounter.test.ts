@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { useNoorStore } from "@/store/noorStore";
-import { doHaptic } from "../src/lib/sebhaHaptics";
+import { countHaptic } from "../src/lib/haptics";
 
 function sync(fn: () => void): void {
   fn();
@@ -149,69 +149,65 @@ describe("Sebha persistence", () => {
   });
 });
 
-describe("Sebha haptic feedback (doHaptic)", () => {
+describe("Sebha haptic feedback (countHaptic)", () => {
   beforeEach(() => {
     resetStore();
     (navigator as unknown as { vibrate: ReturnType<typeof vi.fn> }).vibrate = vi.fn();
   });
+  const spy = () => navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
 
-  it("does NOT vibrate when enableHaptics is false", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(5, 100, false, "medium");
-    expect(spy).not.toHaveBeenCalled();
+  it("does NOT vibrate when vibration is turned off", () => {
+    spy().mockClear();
+    countHaptic({ enableHaptics: false, hapticStrength: "medium" }, 5, 4, 100);
+    expect(spy()).not.toHaveBeenCalled();
   });
 
   it("respects hapticStrength = 'off'", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(5, 100, true, "off");
-    expect(spy).not.toHaveBeenCalled();
+    spy().mockClear();
+    countHaptic({ enableHaptics: true, hapticStrength: "off" }, 5, 4, 100);
+    expect(spy()).not.toHaveBeenCalled();
   });
 
-  it("fires exactly one vibration per call when hapticStrength = light", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(5, 100, true, "light");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const arg = spy.mock.calls[0]?.[0];
-    expect(typeof arg === "number" ? arg : 0).toBeLessThanOrEqual(8);
+  it("is one short pulse per count, longer as the strength goes up", () => {
+    const lengths = (["light", "medium", "strong"] as const).map((hapticStrength) => {
+      spy().mockClear();
+      countHaptic({ enableHaptics: true, hapticStrength }, 5, 4, 100);
+      expect(spy()).toHaveBeenCalledTimes(1);
+      return spy().mock.calls[0]?.[0] as number;
+    });
+    expect(lengths[0]).toBeLessThan(lengths[1]!);
+    expect(lengths[1]).toBeLessThan(lengths[2]!);
   });
 
-  it("fires a longer pattern on target completion when hapticStrength = strong", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(100, 100, true, "strong");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const lastCall = spy.mock.calls[0];
-    expect(Array.isArray(lastCall?.[0])).toBe(true);
+  it("is soft when the strength was never chosen", () => {
+    spy().mockClear();
+    countHaptic({ enableHaptics: true }, 5, 4, 100);
+    const soft = spy().mock.calls[0]?.[0] as number;
+    spy().mockClear();
+    countHaptic({ enableHaptics: true, hapticStrength: "light" }, 5, 4, 100);
+    expect(spy().mock.calls[0]?.[0]).toBe(soft);
   });
 
-  it("triggers a 33-milestone double-pulse at light strength", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(33, 100, true, "light");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const pattern = spy.mock.calls[0]?.[0];
-    expect(Array.isArray(pattern)).toBe(true);
-    expect((pattern as number[]).length).toBe(3);
+  it("gives two taps at each 33 and three at the target", () => {
+    spy().mockClear();
+    countHaptic({ enableHaptics: true, hapticStrength: "light" }, 33, 32, 100);
+    expect(spy().mock.calls[0]?.[0]).toHaveLength(3);
+    spy().mockClear();
+    countHaptic({ enableHaptics: true, hapticStrength: "light" }, 100, 99, 100);
+    expect(spy().mock.calls[0]?.[0]).toHaveLength(5);
   });
 
-  it("triggers a 100-milestone triple pattern", () => {
-    const spy = navigator.vibrate as unknown as ReturnType<typeof vi.fn>;
-    spy.mockClear();
-    doHaptic(100, 200, true, "medium");
-    expect(spy).toHaveBeenCalledTimes(1);
-    const pattern = spy.mock.calls[0]?.[0];
-    expect(Array.isArray(pattern)).toBe(true);
-    expect((pattern as number[]).length).toBe(5);
+  it("stays still when a finished count is tapped again", () => {
+    spy().mockClear();
+    countHaptic({ enableHaptics: true, hapticStrength: "strong" }, 100, 100, 100);
+    expect(spy()).not.toHaveBeenCalled();
   });
 
   it("is a no-op when navigator.vibrate is unavailable", () => {
     const original = navigator.vibrate;
     delete (navigator as { vibrate?: unknown }).vibrate;
     try {
-      expect(() => doHaptic(5, 100, true, "medium")).not.toThrow();
+      expect(() => countHaptic({ enableHaptics: true, hapticStrength: "medium" }, 5, 4, 100)).not.toThrow();
     } finally {
       (navigator as unknown as { vibrate: typeof original }).vibrate = original;
     }

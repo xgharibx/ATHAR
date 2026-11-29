@@ -1,5 +1,6 @@
 import * as React from "react";
-import { vibrate } from "@/lib/haptics";
+import { countHaptic } from "@/lib/haptics";
+import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { celebrate } from "@/lib/celebrate";
 import {
   ArrowRight,
@@ -40,7 +41,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getDailyTasbeeh } from "@/lib/leaderboardScores";
 import { getLocalDateKey } from "@/lib/dayBoundaries";
 import { customCounterKey, QUICK_SEBHA_PHRASES } from "@/lib/sebhaCustom";
-import { doHaptic, playCompletionSound } from "@/lib/sebhaHaptics";
+import { playCompletionSound } from "@/lib/sebhaHaptics";
 import { SOUND_PROFILES, mascotForPhrase } from "@/lib/dhikrCatalog";
 import type { MascotKey } from "@/lib/dhikrCatalog";
 import { CUSTOM_DHIKR_COLORS, suggestColorForPhrase, isValidHexColor } from "@/lib/dhikrCustom";
@@ -102,11 +103,8 @@ export { customCounterKey } from "@/lib/sebhaCustom";
 
 const TARGETS = [33, 100, 1000] as const;
 
-// ─── Haptic helper (S1) ─────────────────────────────────────────────────────
-
-// `doHaptic` is now imported from @/lib/sebhaHaptics so the Sebha page, the
-// QuickTasbeehFab, and unit tests share a single definition with light /
-// medium / strong / off strengths.
+// The count's vibration is `countHaptic` (@/lib/haptics), the same on every
+// counter in the app: a tap, two at each 33 and 100, three at the target.
 
 // ─── Mascot (decorative animated icon per dhikr) ──────────────────────────
 
@@ -813,21 +811,13 @@ export function SebhaPage() {
       && ("nativeEvent" in (keyOverride as object) || "persist" in (keyOverride as object) || "currentTarget" in (keyOverride as object));
     const override: TasbeehKey | undefined = isSyntheticEvent ? undefined : (keyOverride as TasbeehKey | undefined);
     if (tallyMode) {
-      // وضع حر: count locally + fire the same per-tap haptic every other
-      // mode uses. Target argument is null so doHaptic emits the regular
-      // small pulse (not the long completion / 100 / 33 special patterns,
-      // which only make sense with a target).
+      // وضع حر: count locally, with the same vibration as every other counter
+      // (no target: a tap, and two taps at each 33 and 100).
       const nextCount = tallyCount + 1;
       // Functional update: voice counting can add several in one go.
       setTallyCount((value) => value + 1);
-      doHaptic(nextCount, null, prefs.enableHaptics, prefs.hapticStrength);
+      countHaptic(prefs, nextCount, tallyCount, null);
       mindfulRef.current?.count();
-      if (prefs.enableHaptics) {
-        // Tiny extra buzz every 33 in free mode since the user is
-        // explicitly counting without a target — feels rewarding
-        // without being noisy.
-        if (nextCount % 33 === 0) vibrate(15);
-      }
       return;
     }
     const picked = (override ?? selected) as string;
@@ -844,7 +834,7 @@ export function SebhaPage() {
       toast("اكتملت التسبيحة ✓ اضغط \"تصفير الحالي\" للبدء من جديد", { id: "tasbeeh-blocked" });
       return;
     }
-    doHaptic(next, activeEffTarget, prefs.enableHaptics, prefs.hapticStrength);
+    countHaptic(prefs, next, beforeCount, activeEffTarget);
     mindfulRef.current?.count();
     const reachedTarget = next === activeEffTarget;
     // Streak + activity
@@ -889,7 +879,9 @@ export function SebhaPage() {
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incQuickTasbeeh, prefs.enableHaptics, prefs.hapticStrength, prefs.tasbeehSoundEnabled, prefs.autoAdvanceDhikr, prefs.tasbeehSoundProfile, selected, target, sebhaCustom, current.short, addSebhaSession, setSelected, recordTasbeehActivity, tasbeehDailyGoal, tasbeehGoalCelebratedDate, markTasbeehGoalCelebrated]);
+  }, [tallyMode, tallyCount, incQuickTasbeeh, prefs.enableHaptics, prefs.hapticStrength, prefs.tasbeehSoundEnabled, prefs.autoAdvanceDhikr, prefs.tasbeehSoundProfile, selected, target, sebhaCustom, current.short, addSebhaSession, setSelected, recordTasbeehActivity, tasbeehDailyGoal, tasbeehGoalCelebratedDate, markTasbeehGoalCelebrated]);
+
+  useCountHapticsReady();
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -909,7 +901,7 @@ export function SebhaPage() {
   // menu, no drag-to-count. The pointer handlers on CircularRing still
   // support a single tap-as-click; everything else is dropped.
 
-  // Android-style physical volume-button increment (gated by enableHaptics)
+  // Android-style physical volume-button increment (when turned on in the tasbeeh settings)
   React.useEffect(() => {
     if (!prefs.tasbeehVolumeKeysEnabled) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1706,8 +1698,9 @@ export function SebhaPage() {
         <AsmaHusnaCounter
           counts={asmaHusnaCounts}
           onCount={(id, target) => {
+            const before = Number(useNoorStore.getState().asmaHusnaCounts[id] ?? 0);
             const next = incAsmaHusnaCount(id, target);
-            doHaptic(next, target, prefs.enableHaptics, prefs.hapticStrength);
+            countHaptic(prefs, next, before, target);
             recordTasbeehActivity(getLocalDateKey());
             return next;
           }}

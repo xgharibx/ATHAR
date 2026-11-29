@@ -13,7 +13,6 @@ import { flushSync } from "react-dom";
 import "@/styles/designSwitch.css";
 import { useNoorStore } from "@/store/noorStore";
 import { DEFAULT_DESIGN_MODE, type DesignMode } from "@/lib/design";
-import { vibrate } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { markUfuqArrival, preloadUfuq, preloadUfuqCode } from "@/components/ufuq/ufuqLazy";
@@ -65,7 +64,6 @@ export function DesignSwitch({ className }: { className?: string }) {
 
   const change = async () => {
     if (busy.current) return;
-    vibrate(14);
     if (!seen) {
       setSeen(true);
       try {

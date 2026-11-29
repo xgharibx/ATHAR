@@ -77,7 +77,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "translation", group: "quran", title: "ترجمة القرآن", keywords: ["ترجمة", "إنجليزي", "أردو", "translation", "english", "urdu"] },
 
   // التسبيح
-  { id: "haptics", group: "tasbeeh", title: "الاهتزاز", keywords: ["اهتزاز", "قوة الاهتزاز", "haptic", "vibration"] },
+  { id: "haptics", group: "tasbeeh", title: "الاهتزاز عند العدّ", keywords: ["اهتزاز", "الاهتزاز", "قوة الاهتزاز", "هزاز", "صامت", "haptic", "vibration"] },
   { id: "auto-advance", group: "tasbeeh", title: "الانتقال التلقائي", keywords: ["الذكر التالي", "تلقائي"] },
   { id: "sebha-goal", group: "tasbeeh", title: "هدف السبحة اليومي", keywords: ["هدف", "السبحة", "goal"] },
   { id: "health", group: "tasbeeh", title: "دقائق ذهنية في تطبيق الصحة", keywords: ["الصحة", "Apple Health", "health", "mindful"] },
