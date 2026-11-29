@@ -1075,3 +1075,14 @@
 .q2-dl-bar { display: block; height: 4px; margin-top: 6px; border-radius: 999px; background: var(--q2-line); overflow: hidden; }
 .q2-dl-bar i { display: block; height: 100%; border-radius: inherit; background: var(--q2-green); transition: width 300ms ease; }
 .q2-dl-go { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 999px; color: var(--q2-green); background: var(--q2-green-soft); border: 1px solid color-mix(in srgb, var(--q2-green) 24%, transparent); }
+
+/* The memorisation reminder's time (the app's own picker, not the system's time box). */
+.q2-time-field {
+  font: inherit;
+  color: var(--q2-ink);
+  background: transparent;
+  border: 1px solid var(--q2-line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-width: 120px;
+}

@@ -9,8 +9,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor
 type NativeUIPlugin = {
   setBackSwipe(o: { enabled: boolean }): Promise<void>;
   copyText(o: { text: string }): Promise<{ systemConfirms: boolean }>;
-  pickDate(o: { value?: string; min?: string; max?: string; clearable?: boolean }): Promise<{ value: string }>;
-  pickTime(o: { value?: string }): Promise<{ value: string }>;
+  pickDate(o: { value?: string; min?: string; max?: string; clearable?: boolean; dark?: boolean }): Promise<{ value: string }>;
+  pickTime(o: { value?: string; dark?: boolean }): Promise<{ value: string }>;
   setPullToRefresh(o: { enabled: boolean }): Promise<void>;
   endPullToRefresh(): Promise<void>;
   vaultWrite(o: { key: string; value: string }): Promise<void>;
@@ -75,7 +75,7 @@ export async function pickNativeDate(o: { value?: string; min?: string; max?: st
   if (!hasNativeUI()) return undefined;
   try {
     // «مسح» appears when there is a date to clear, as in the web sheet; it resolves to "".
-    return (await NativeUI.pickDate({ ...clean(o), clearable: Boolean(o.value) })).value;
+    return (await NativeUI.pickDate({ ...clean(o), clearable: Boolean(o.value), dark: appIsDark() })).value;
   } catch {
     return null;
   }
@@ -85,10 +85,16 @@ export async function pickNativeDate(o: { value?: string; min?: string; max?: st
 export async function pickNativeTime(value?: string): Promise<string | null | undefined> {
   if (!hasNativeUI()) return undefined;
   try {
-    return (await NativeUI.pickTime(clean({ value }))).value;
+    return (await NativeUI.pickTime({ ...clean({ value }), dark: appIsDark() })).value;
   } catch {
     return null;
   }
+}
+
+/** Whether the app is showing its dark look now (the pickers follow the app, not the phone). */
+export function appIsDark(): boolean {
+  if (typeof document === "undefined") return false;
+  return !document.documentElement.classList.contains("light");
 }
 
 function clean<T extends Record<string, string | undefined>>(o: T): T {

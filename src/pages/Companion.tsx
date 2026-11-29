@@ -28,6 +28,7 @@ import { toast } from "react-hot-toast";
 import Fuse from "fuse.js";
 import { toPng } from "html-to-image";
 import { getInternalAppRoute } from "@/lib/internalAppRoute";
+import { askConfirm } from "@/lib/appDialogs";
 import { Switch } from "@/components/ui/Switch";
 
 import {
@@ -791,8 +792,8 @@ export function CompanionPage() {
               {history.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (typeof window !== "undefined" && !window.confirm("هل تريد فعلًا مسح كل المحادثات؟ لا يمكن التراجع.")) return;
+                  onClick={async () => {
+                    if (!(await askConfirm({ title: "مسح كل المحادثات؟", body: "لا يمكن التراجع عن هذا.", confirmLabel: "مسح", danger: true }))) return;
                     void clearAllConversations().then(() => { startNewChat(); void refreshHistory(); });
                   }}
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-(--stroke) px-3 py-2 text-xs font-semibold text-(--muted) hover:bg-red-500/10 hover:text-red-500 transition"

@@ -18,6 +18,7 @@ import { useUpdateAvailable } from "@/hooks/useUpdateAvailable";
 import { openStoreListing } from "@/lib/storeIdentity";
 import { completePlayUpdate, onPlayUpdateState, playUpdateDownloaded, startPlayUpdate } from "@/lib/inAppUpdate";
 import { usePwaUpdate } from "@/hooks/usePwaUpdate";
+import { askConfirm } from "@/lib/appDialogs";
 
 export function UpdatePill() {
   return Capacitor.isNativePlatform() ? <NativeUpdatePill /> : <WebUpdatePill />;
@@ -83,8 +84,8 @@ function NativeUpdatePill() {
 function WebUpdatePill() {
   const { available, applying, apply, dismiss } = usePwaUpdate();
   if (!available) return null;
-  const open = () => {
-    if (window.confirm("سيُعاد تحميل التطبيق لتطبيق التحديث. احفظ أي تغييرات غير محفوظة أولًا. هل تريد تطبيق التحديث الآن؟")) apply();
+  const open = async () => {
+    if (await askConfirm({ title: "تطبيق التحديث الآن؟", body: "سيُعاد تحميل التطبيق. احفظ أي تغييرات غير محفوظة أولًا.", confirmLabel: "تحديث" })) apply();
   };
   return <UpdateAction label="تحديث متاح — تطبيق التحديث" title="تطبيق التحديث بعد حفظ تغييراتك" applying={applying} onOpen={open} onDismiss={dismiss} />;
 }

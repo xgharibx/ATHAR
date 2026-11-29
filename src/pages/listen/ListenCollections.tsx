@@ -26,6 +26,7 @@ import { canDownloadListening, reconcileDownloads, removeDownloadedTracks } from
 import { downloadedRecitationBytes } from "@/lib/nativeRecitation";
 import { useListenCatalog } from "@/lib/listen/useListen";
 import { TrackRow } from "@/components/listen/TrackRow";
+import { askConfirm, askText } from "@/lib/appDialogs";
 
 function Loading() {
   return (
@@ -281,8 +282,8 @@ export function ListenPlaylistPage() {
         <button
           type="button"
           className="ls-ghost-btn"
-          onClick={() => {
-            const name = window.prompt("اسم القائمة", playlist.name);
+          onClick={async () => {
+            const name = await askText({ title: "اسم القائمة", initial: playlist.name });
             if (name) renamePlaylist(playlist.id, name);
           }}
         >
@@ -291,8 +292,8 @@ export function ListenPlaylistPage() {
         <button
           type="button"
           className="ls-ghost-btn"
-          onClick={() => {
-            if (window.confirm(`حذف «${playlist.name}»؟`)) {
+          onClick={async () => {
+            if (await askConfirm({ title: `حذف «${playlist.name}»؟`, confirmLabel: "حذف", danger: true })) {
               deletePlaylist(playlist.id);
               navigate("/listen", { replace: true });
             }

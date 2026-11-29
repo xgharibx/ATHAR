@@ -12,8 +12,8 @@
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <!-- Match the forest intro while the WebView bootstraps. -->
-        <item name="android:background">@color/colorBackground</item>
+        <!-- Match the forest intro while the WebView bootstraps. The window's background
+             only: android:background here would paint every view and dialog green. -->
         <item name="android:windowBackground">@color/colorBackground</item>
     </style>
 

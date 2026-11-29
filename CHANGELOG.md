@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.107 (build 120)
+
+### Permissions at the start
+- **Asked once on a new phone:** a sheet lists what Athar still needs and why: notifications (adhan alerts and reminders), location (prayer times and Qibla) and, on Android 12+, alarms on time (adhan at its minute). One «السماح» asks for each in turn. It appears even when onboarding was skipped or came back as done from a restored account, and never asks twice for the same thing.
+- Allowing notifications there turns on the adhan alerts for the five prayers (unless reminders were already set up).
+
+### Pickers and dialogs
+- **Android time and date pickers are Material 3** (the clock and calendar of current Android apps) in Athar's green and gold, light or dark as the app is, with Arabic titles and «تم / إلغاء». They replace the 2014-style teal clock.
+- The app's green no longer leaks into system dialogs (the clock's dark green background).
+- The time boxes in the hadith plan, khatma and memorisation reminders, and the surah lists in التسميع and التفسير, open the app's own pickers instead of the phone's bare ones.
+- «Are you sure?» and «rename» questions (playlists, listening khatma, clearing conversations, applying an update) open the app's own sheet instead of the browser's grey box.
+- iPhone: the date and time sheet follows the app's light or dark look.
+- Qadaa «أنتهي قبل»: a «مسح» next to the date clears it.
+
 ## 1.2.106 (build 119)
 
 ### Vibration

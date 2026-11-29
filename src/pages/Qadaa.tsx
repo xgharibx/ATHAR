@@ -336,6 +336,12 @@ export function QadaaPage() {
                 onChange={(e) => setQadaaSettings({ planFinishBy: e.target.value || null })}
                 className="flex-1 rounded-2xl bg-(--card) border border-(--stroke) px-3 py-2 text-sm"
               />
+              {/* The phone's calendar has no «clear»: clearing the date is here, on every phone. */}
+              {settings.planFinishBy ? (
+                <button type="button" onClick={() => setQadaaSettings({ planFinishBy: null })} className="shrink-0 text-xs text-(--muted) underline min-h-9 px-1">
+                  مسح
+                </button>
+              ) : null}
             </div>
           )}
           <div className="flex items-end gap-1 h-14" aria-label="آخر ١٤ يومًا">

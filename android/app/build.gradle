@@ -7,8 +7,8 @@ android {
         applicationId "com.athar.adhkar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion 36
-        versionCode 119
-        versionName "1.2.106"
+        versionCode 120
+        versionName "1.2.107"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Which store this build is destined for: play (default) or huawei.
         //   ./gradlew bundleRelease -Pstore=huawei
@@ -93,6 +93,8 @@ dependencies {
     implementation "com.google.android.play:app-update:2.1.0"
     // Athar on Wear OS: prayer times to the watch, tasbeeh counts back (WearSync).
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
+    // Material 3 time and date pickers (NativeUIPlugin), in place of the 2014-era system dialogs.
+    implementation "com.google.android.material:material:1.12.0"
 }
 
 apply from: 'capacitor.build.gradle'

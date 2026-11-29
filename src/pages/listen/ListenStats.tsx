@@ -8,6 +8,7 @@ import { Flame, RotateCcw, Sparkles, Trophy } from "lucide-react";
 import "@/styles/listen.css";
 import { arabicDigits, formatListened, surahName } from "@/lib/listen/catalog";
 import { dayKey, lastSevenDays, listeningStreak, useListenStore } from "@/lib/listen/store";
+import { askConfirm } from "@/lib/appDialogs";
 
 const GOALS = [5, 10, 15, 30, 60];
 
@@ -90,8 +91,8 @@ export function ListenStatsPage() {
           <button
             type="button"
             className="ls-ghost-btn mt-3 w-full"
-            onClick={() => {
-              if (window.confirm("بدء ختمة سماع جديدة؟")) s.restartKhatma();
+            onClick={async () => {
+              if (await askConfirm({ title: "بدء ختمة سماع جديدة؟", confirmLabel: "ابدأ" })) s.restartKhatma();
             }}
           >
             <RotateCcw size={16} aria-hidden="true" /> {s.khatma.completedAt ? "ابدأ ختمة جديدة" : "البدء من جديد"}

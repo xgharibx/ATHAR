@@ -6,6 +6,7 @@
  * all read it, and the reading here ticks today's wird off (see bridge.ts).
  */
 import * as React from "react";
+import { TimeField } from "@/components/ui/Pickers";
 import { toast } from "react-hot-toast";
 import { Bell, Check } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
@@ -77,10 +78,10 @@ function ReminderRow({ today }: { today: string }) {
         </button>
       </div>
       {on && reminder ? (
-        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 10 }}>
           <span className="q2-small">وقت التذكير</span>
-          <input className="q2-input" style={{ width: 130 }} type="time" value={time} onChange={(e) => updateCustomReminder(reminder.id, { atTimeOfDay: e.target.value })} />
-        </label>
+          <TimeField className="q2-input" aria-label="وقت تذكير الختمة" value={time} onChange={(e) => updateCustomReminder(reminder.id, { atTimeOfDay: e.target.value })} />
+        </div>
       ) : null}
     </div>
   );

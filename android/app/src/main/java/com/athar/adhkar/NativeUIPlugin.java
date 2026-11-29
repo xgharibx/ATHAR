@@ -1,7 +1,5 @@
 package com.athar.adhkar;
 
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -11,7 +9,15 @@ import android.util.AtomicFile;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import androidx.fragment.app.FragmentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.datepicker.CompositeDateValidator;
+import com.google.android.material.datepicker.DateValidatorPointBackward;
+import com.google.android.material.datepicker.DateValidatorPointForward;
+import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -21,8 +27,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 import org.json.JSONObject;
 
 /**
@@ -31,8 +40,8 @@ import org.json.JSONObject;
  *   setBackSwipe({ enabled })          nothing to do: Android's back gesture already works
  *   copyText({ text })                 the system clipboard → { systemConfirms } (Android 13+
  *                                      shows its own "copied" message, so the app skips its toast)
- *   pickDate({ value?, min?, max? })   the system calendar  → { value: "yyyy-MM-dd" }
- *   pickTime({ value? })               the system clock     → { value: "HH:mm" }
+ *   pickDate({ value?, min?, max?, dark? })  the Material 3 calendar → { value: "yyyy-MM-dd" }
+ *   pickTime({ value?, dark? })              the Material 3 clock    → { value: "HH:mm" }
  *   setPullToRefresh({ enabled })      the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   vaultWrite / vaultRemove / vaultClear
@@ -69,49 +78,74 @@ public class NativeUIPlugin extends Plugin {
     }
 
     // ── Pickers ─────────────────────────────────────────────────────────────
+    //
+    // Material 3: the clock and calendar of current Android apps, in Athar's
+    // green and gold, light or dark as the app is ({ dark } from the page), with
+    // Arabic titles and buttons. They replaced the platform dialogs, which drew
+    // the 2014 look with the app's AppCompat theme.
 
     @PluginMethod
     public void pickDate(PluginCall call) {
         int[] initial = parseDay(call.getString("value"));
         int[] min = parseDay(call.getString("min"));
         int[] max = parseDay(call.getString("max"));
+        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
         getActivity().runOnUiThread(() -> {
-            Calendar now = Calendar.getInstance();
-            int y = initial != null ? initial[0] : now.get(Calendar.YEAR);
-            int m = initial != null ? initial[1] - 1 : now.get(Calendar.MONTH);
-            int d = initial != null ? initial[2] : now.get(Calendar.DAY_OF_MONTH);
-            final boolean[] done = { false };
-            DatePickerDialog dialog = new DatePickerDialog(getActivity(), (view, year, month, day) -> {
-                if (done[0]) return;
-                done[0] = true;
-                JSObject out = new JSObject();
-                out.put("value", String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day));
-                call.resolve(out);
-            }, y, m, d);
-            if (Boolean.TRUE.equals(call.getBoolean("clearable", false))) {
-                dialog.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "مسح", (di, which) -> {
-                    if (done[0]) return;
-                    done[0] = true;
-                    JSObject out = new JSObject();
-                    out.put("value", "");
-                    call.resolve(out);
-                });
+            if (!(getActivity() instanceof FragmentActivity)) {
+                call.reject("unavailable");
+                return;
             }
-            if (min != null) dialog.getDatePicker().setMinDate(millis(min));
-            if (max != null) dialog.getDatePicker().setMaxDate(millis(max));
-            dialog.setOnDismissListener((di) -> {
+            FragmentActivity activity = (FragmentActivity) getActivity();
+            CalendarConstraints.Builder constraints = new CalendarConstraints.Builder();
+            List<CalendarConstraints.DateValidator> validators = new ArrayList<>();
+            if (min != null) {
+                constraints.setStart(utcMillis(min));
+                validators.add(DateValidatorPointForward.from(utcMillis(min)));
+            }
+            if (max != null) {
+                constraints.setEnd(utcMillis(max));
+                validators.add(DateValidatorPointBackward.before(utcMillis(max)));
+            }
+            if (!validators.isEmpty()) constraints.setValidator(CompositeDateValidator.allOf(validators));
+            long selection = initial != null ? utcMillis(initial) : MaterialDatePicker.todayInUtcMilliseconds();
+            MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
+                .setTheme(dark ? R.style.Athar_DatePicker_Dark : R.style.Athar_DatePicker_Light)
+                .setTitleText("اختر التاريخ")
+                .setPositiveButtonText("تم")
+                .setNegativeButtonText("إلغاء")
+                .setSelection(selection)
+                .setCalendarConstraints(constraints.build())
+                .build();
+            final boolean[] done = { false };
+            picker.addOnPositiveButtonClickListener((picked) -> {
+                if (done[0] || picked == null) return;
+                done[0] = true;
+                Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+                c.setTimeInMillis(picked);
+                JSObject out = new JSObject();
+                out.put("value", String.format(Locale.US, "%04d-%02d-%02d",
+                    c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)));
+                call.resolve(out);
+            });
+            picker.addOnDismissListener((di) -> {
                 if (done[0]) return;
                 done[0] = true;
                 call.reject("cancelled");
             });
-            dialog.show();
+            picker.show(activity.getSupportFragmentManager(), "athar-date");
         });
     }
 
     @PluginMethod
     public void pickTime(PluginCall call) {
         String value = call.getString("value");
+        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
         getActivity().runOnUiThread(() -> {
+            if (!(getActivity() instanceof FragmentActivity)) {
+                call.reject("unavailable");
+                return;
+            }
+            FragmentActivity activity = (FragmentActivity) getActivity();
             Calendar now = Calendar.getInstance();
             int h = now.get(Calendar.HOUR_OF_DAY);
             int min = now.get(Calendar.MINUTE);
@@ -120,20 +154,30 @@ public class NativeUIPlugin extends Plugin {
                 h = Integer.parseInt(parts[0]);
                 min = Integer.parseInt(parts[1]);
             }
+            MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTheme(dark ? R.style.Athar_TimePicker_Dark : R.style.Athar_TimePicker_Light)
+                .setTimeFormat(DateFormat.is24HourFormat(getContext()) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
+                .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
+                .setHour(h)
+                .setMinute(min)
+                .setTitleText("اختر الوقت")
+                .setPositiveButtonText("تم")
+                .setNegativeButtonText("إلغاء")
+                .build();
             final boolean[] done = { false };
-            TimePickerDialog dialog = new TimePickerDialog(getActivity(), (view, hour, minute) -> {
+            picker.addOnPositiveButtonClickListener((v) -> {
                 if (done[0]) return;
                 done[0] = true;
                 JSObject out = new JSObject();
-                out.put("value", String.format(Locale.US, "%02d:%02d", hour, minute));
+                out.put("value", String.format(Locale.US, "%02d:%02d", picker.getHour(), picker.getMinute()));
                 call.resolve(out);
-            }, h, min, DateFormat.is24HourFormat(getContext()));
-            dialog.setOnDismissListener((di) -> {
+            });
+            picker.addOnDismissListener((di) -> {
                 if (done[0]) return;
                 done[0] = true;
                 call.reject("cancelled");
             });
-            dialog.show();
+            picker.show(activity.getSupportFragmentManager(), "athar-time");
         });
     }
 
@@ -143,8 +187,9 @@ public class NativeUIPlugin extends Plugin {
         return new int[] { Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]) };
     }
 
-    private static long millis(int[] day) {
-        Calendar c = Calendar.getInstance();
+    /** Midnight UTC of a day: how the Material calendar counts days. */
+    private static long utcMillis(int[] day) {
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         c.clear();
         c.set(day[0], day[1] - 1, day[2]);
         return c.getTimeInMillis();

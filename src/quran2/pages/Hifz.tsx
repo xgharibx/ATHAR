@@ -1,4 +1,5 @@
 import * as React from "react";
+import { TimeField } from "@/components/ui/Pickers";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Bell, BookOpen, Play, Trash2 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
@@ -69,15 +70,15 @@ function ReminderRow() {
         </button>
       </div>
       {reminder.enabled ? (
-        <label className="q2-row" style={{ cursor: "default" }}>
+        <div className="q2-row" style={{ cursor: "default" }}>
           <span style={{ flex: 1 }}>وقت التذكير</span>
-          <input
-            type="time"
+          <TimeField
             value={reminder.time}
+            aria-label="وقت تذكير المراجعة"
             onChange={(e) => e.target.value && void apply({ enabled: true, time: e.target.value })}
-            style={{ font: "inherit", color: "var(--q2-ink)", background: "transparent", border: "1px solid var(--q2-line)", borderRadius: 10, padding: "6px 10px" }}
+            className="q2-time-field"
           />
-        </label>
+        </div>
       ) : null}
     </div>
   );

@@ -8,6 +8,7 @@ import { isNativePlatform, requestNotificationPermission } from "@/lib/reminders
 import { requestPrayerLocation } from "@/hooks/usePrayerTimes";
 import { arNum } from "@/lib/formatNumber";
 import { FocusManagedDialog } from "@/components/ui/FocusManagedDialog";
+import { markPermissionsAsked } from "@/lib/firstRunPermissions";
 
 type ReminderPermission = "granted" | "denied" | "prompt";
 
@@ -47,6 +48,7 @@ const STEPS = [
     description: "هل تريد تذكيراً بالأذكار ومواقيت الصلاة؟ يمكنك تغيير هذا لاحقاً من الإعدادات.",
     action: "السماح",
     onAction: async () => {
+      markPermissionsAsked(["notifications"]);
       await requestReminderPermission();
     },
   },
@@ -87,6 +89,7 @@ export function OnboardingFlow() {
     if (step === 1) {
       // Start geolocation directly from the user's tap, but don't make onboarding
       // wait for a permission prompt or the browser's location timeout.
+      markPermissionsAsked(["location"]);
       void requestPrayerLocation()
         .then((locationSaved) => {
           if (locationSaved) {
@@ -105,6 +108,7 @@ export function OnboardingFlow() {
       }
       if (!mountedRef.current) return;
       if ("prayerReminders" in current && current.prayerReminders) {
+        markPermissionsAsked(["notifications"]);
         const remindersAllowed = (await requestReminderPermission()) === "granted";
         if (!mountedRef.current) return;
         if (!remindersAllowed) {
@@ -130,6 +134,8 @@ export function OnboardingFlow() {
   };
 
   const handleLater = () => {
+    // «ليس الآن» on the location step is an answer: the first-run sheet does not ask again.
+    if (step === 1) markPermissionsAsked(["location"]);
     advanceOrFinish();
   };
 
