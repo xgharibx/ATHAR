@@ -26,12 +26,6 @@ import { PwaInstallBanner } from "@/components/brand/PwaInstallBanner";
 import { useCloudSync } from "@/hooks/useCloudSync";
 import { useQueryClient } from "@tanstack/react-query";
 import { idbPruneQuranTranslationCache } from "@/lib/quranIDB";
-import { ANGELS_SECTION } from "@/data/angels";
-import { DIVINE_BOOKS_SECTION } from "@/data/divineBooks";
-import { ISLAM_PILLARS_SECTION } from "@/data/islamPillars";
-import { FAITH_PILLARS_SECTION } from "@/data/faithPillars";
-import { FAITH_BRANCHES_SECTION } from "@/data/faithBranches";
-import { MAJOR_SINS_SECTION } from "@/data/majorSins";
 import { StartupReady } from "@/components/StartupReady";
 import { useStartupReady } from "@/hooks/useStartupReady";
 import { warmBundledAdhkar } from "@/data/load";
@@ -90,6 +84,16 @@ const DuasPage = React.lazy(() => import("@/pages/Duas").then((m) => ({ default:
 const QuranVocabPage = React.lazy(() => import("@/pages/QuranVocab").then((m) => ({ default: m.QuranVocabPage })));
 const ProphetStoriesPage = React.lazy(() => import("@/pages/ProphetStories").then((m) => ({ default: m.ProphetStoriesPage })));
 const KnowledgeSectionPage = React.lazy(() => import("@/pages/KnowledgeSection").then((m) => ({ default: m.KnowledgeSectionPage })));
+// Each knowledge section's text (~10–25 KB each, ~100 KB together) loads with its own
+// page, not with the app: they used to sit in the bundle every launch has to read.
+const knowledgeSection = (load: () => Promise<{ default: React.ComponentProps<typeof KnowledgeSectionPage>["config"] }>) =>
+  React.lazy(() => load().then((m) => ({ default: () => <KnowledgeSectionPage config={m.default} /> })));
+const AngelsPage = knowledgeSection(() => import("@/data/angels").then((m) => ({ default: m.ANGELS_SECTION })));
+const DivineBooksPage = knowledgeSection(() => import("@/data/divineBooks").then((m) => ({ default: m.DIVINE_BOOKS_SECTION })));
+const IslamPillarsPage = knowledgeSection(() => import("@/data/islamPillars").then((m) => ({ default: m.ISLAM_PILLARS_SECTION })));
+const FaithPillarsPage = knowledgeSection(() => import("@/data/faithPillars").then((m) => ({ default: m.FAITH_PILLARS_SECTION })));
+const FaithBranchesPage = knowledgeSection(() => import("@/data/faithBranches").then((m) => ({ default: m.FAITH_BRANCHES_SECTION })));
+const MajorSinsPage = knowledgeSection(() => import("@/data/majorSins").then((m) => ({ default: m.MAJOR_SINS_SECTION })));
 const PrayerGuidePage = React.lazy(() => import("@/pages/PrayerGuide").then((m) => ({ default: m.PrayerGuidePage })));
 const WuduGuidePage = React.lazy(() => import("@/pages/WuduGuide").then((m) => ({ default: m.WuduGuidePage })));
 const RuqyahPage = React.lazy(() => import("@/pages/Ruqyah").then((m) => ({ default: m.RuqyahPage })));
@@ -694,12 +698,12 @@ function AppContent() {
           <Route path="duas" element={<S><DuasPage /></S>} />
           <Route path="quran-vocab" element={<S><QuranVocabPage /></S>} />
           <Route path="stories" element={<S><ProphetStoriesPage /></S>} />
-          <Route path="angels" element={<S><KnowledgeSectionPage config={ANGELS_SECTION} /></S>} />
-          <Route path="divine-books" element={<S><KnowledgeSectionPage config={DIVINE_BOOKS_SECTION} /></S>} />
-          <Route path="islam-pillars" element={<S><KnowledgeSectionPage config={ISLAM_PILLARS_SECTION} /></S>} />
-          <Route path="faith-pillars" element={<S><KnowledgeSectionPage config={FAITH_PILLARS_SECTION} /></S>} />
-          <Route path="faith-branches" element={<S><KnowledgeSectionPage config={FAITH_BRANCHES_SECTION} /></S>} />
-          <Route path="major-sins" element={<S><KnowledgeSectionPage config={MAJOR_SINS_SECTION} /></S>} />
+          <Route path="angels" element={<S><AngelsPage /></S>} />
+          <Route path="divine-books" element={<S><DivineBooksPage /></S>} />
+          <Route path="islam-pillars" element={<S><IslamPillarsPage /></S>} />
+          <Route path="faith-pillars" element={<S><FaithPillarsPage /></S>} />
+          <Route path="faith-branches" element={<S><FaithBranchesPage /></S>} />
+          <Route path="major-sins" element={<S><MajorSinsPage /></S>} />
           <Route path="prayer-guide" element={<S><PrayerGuidePage /></S>} />
           <Route path="wudu" element={<S><WuduGuidePage /></S>} />
           <Route path="ruqyah" element={<S><RuqyahPage /></S>} />

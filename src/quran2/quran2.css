@@ -474,7 +474,16 @@
   text-align: justify;
   text-align-last: center;
   word-spacing: 0.04em;
+  /* One block per printed page: the pages off screen are not laid out or painted, so a
+     long surah (al-Baqarah: 48 pages, 6,116 words) opens and scrolls without the whole
+     text being laid out at once. The size is a first guess, corrected once seen. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(1100px * var(--q2-scale, 1));
 }
+@media (min-width: 700px) {
+  .q2-text { contain-intrinsic-size: auto calc(560px * var(--q2-scale, 1)); }
+}
+.q2-text.is-ayah { contain-intrinsic-size: auto calc(140px * var(--q2-scale, 1)); }
 .q2-trans {
   margin: 4px 0 14px;
   padding: 0 4px 12px;
