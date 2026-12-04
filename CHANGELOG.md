@@ -4,6 +4,13 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.111 (build 124)
+
+### Less lag
+- **Long surahs open in half the time:** al-Baqarah went from about 1.75 s to about 0.9 s on a mid-range phone. The first pages (and the ayah asked for) are built first and the rest just after, without holding up a tap; pages off screen are no longer laid out or painted until you scroll to them (a long surah used to lay out all 6,116 words at once, ~1 s of measuring alone).
+- **Remembering where you stopped no longer measures every ayah** on each scroll: it finds the page on screen first.
+- **A lighter start:** the texts of six knowledge sections (الملائكة، الكتب، أركان الإسلام والإيمان، شعب الإيمان، الكبائر; ~100 KB) load with their own pages instead of with every launch.
+
 ## 1.2.110 (build 123)
 
 ### المصحف (the printed Madina page)

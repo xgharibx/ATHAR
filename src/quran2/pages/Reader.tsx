@@ -27,8 +27,10 @@ const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
 ];
 
 /** The surah's text as one flow, cut by the mushaf's pages. Memoised: it never re-renders while playing. */
-const SurahText = React.memo(function SurahText({ surah, pages, marks, meanings, meaningDir, meaningLang, onWord, onAyah, translation, translationDir, translationLang }: {
+const SurahText = React.memo(function SurahText({ surah, pages, marks, meanings, meaningDir, meaningLang, onWord, onAyah, translation, translationDir, translationLang, upTo }: {
   surah: Q2Surah;
+  /** Only the ayahs before this index (the rest are added a moment later). */
+  upTo: number;
   pages: number[];
   /** Word-by-word meanings to show under each word, per ayah. */
   meanings?: Array<string[] | null>;
@@ -54,10 +56,11 @@ const SurahText = React.memo(function SurahText({ surah, pages, marks, meanings,
   let current: React.ReactNode[] = [];
   let page = pages[0];
   const flush = (key: string) => {
-    if (current.length) blocks.push(<p className="q2-text" key={key}>{current}</p>);
+    if (current.length) blocks.push(<p className={translation ? "q2-text is-ayah" : "q2-text"} key={key}>{current}</p>);
     current = [];
   };
   surah.ayahs.forEach((ayah, i) => {
+    if (i >= upTo) return;
     const p = pages[i];
     if (i > 0 && p !== page) {
       flush(`t${i}`);
@@ -130,6 +133,17 @@ export default function Q2Reader() {
   const [ayahOpen, setAyahOpen] = React.useState<number | null>(() => (askFirst && target ? target : null));
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const surah = text.data?.surahs[s - 1];
+  // A long surah opens with the first pages (and the ayah asked for), and the rest is
+  // built just after, interruptibly: al-Baqarah no longer waits for all 6,116 words.
+  const ayahCount = surah?.ayahs.length ?? 0;
+  const firstBatch = Math.max(40, (target ?? 0) + 20);
+  const [built, setBuilt] = React.useState<{ s: number; upTo: number }>({ s, upTo: firstBatch });
+  const upTo = built.s === s ? Math.max(built.upTo, firstBatch) : firstBatch;
+  React.useEffect(() => {
+    if (!ayahCount || upTo >= ayahCount) return;
+    const id = window.setTimeout(() => React.startTransition(() => setBuilt({ s, upTo: ayahCount })), 0);
+    return () => window.clearTimeout(id);
+  }, [s, ayahCount, upTo]);
   const info = meta.data?.surahs[s - 1];
   const pages = React.useMemo(() => (meta.data && surah ? surah.ayahs.map((ay) => pageOf(meta.data!, s, ay.a)) : []), [meta.data, surah, s]);
   const followRef = React.useRef(prefs.follow);
@@ -181,11 +195,16 @@ export default function Q2Reader() {
     if (!surah) return;
     let raf = 0;
     const record = () => {
-      const els = document.querySelectorAll<HTMLElement>(".q2-ayah");
-      for (const el of els) {
-        if (el.getBoundingClientRect().bottom > 80) {
-          setLastRead(s, Number(el.dataset.ayah));
-          break;
+      // The page-block first, then the ayahs inside it: blocks off screen are not laid out
+      // (content-visibility), and measuring their ayahs would lay them all out again.
+      const blocks = document.querySelectorAll<HTMLElement>(".q2-text");
+      for (const block of blocks) {
+        if (block.getBoundingClientRect().bottom <= 80) continue;
+        for (const el of block.querySelectorAll<HTMLElement>(".q2-ayah")) {
+          if (el.getBoundingClientRect().bottom > 80) {
+            setLastRead(s, Number(el.dataset.ayah));
+            return;
+          }
         }
       }
     };
@@ -280,6 +299,7 @@ export default function Q2Reader() {
         {translation.isError ? <p className="q2-small" style={{ textAlign: "center" }}>تعذّر تحميل الترجمة؛ يظهر النص وحده.</p> : null}
         <div ref={textRef}>
           <SurahText
+            upTo={upTo}
             surah={surah}
             pages={pages}
             marks={surahMarks}
