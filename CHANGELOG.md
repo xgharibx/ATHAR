@@ -4,6 +4,13 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.112 (build 125)
+
+### A lighter start
+- **The sign-in library no longer loads with every launch** (~56 KB compressed, ~890 KB of code): signed-in people get it just after the first screen to refresh their session; signed-out people only when they sign in. Startup JavaScript drops from about 772 KB to 718 KB compressed.
+- **One full layout less on every start:** the app no longer scrolls its already-top first screen to the top, which made the browser lay out the whole home screen a second time (~115 ms on a mid-range phone, measured at 4× CPU slowdown).
+- **The iPhone and Android apps no longer download YouTube's player script a few seconds after starting.** Their videos play through athark.org's player page, so the script was never used there; the app now only opens the connection to that page.
+
 ## 1.2.111 (build 124)
 
 ### Less lag

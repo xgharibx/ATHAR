@@ -4,13 +4,23 @@ import fs from "node:fs";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } }));
 
-import { BridgedPlayer, PLAYER_PAGE, YT_STATE, embedSrc, newYouTubePlayer } from "@/lib/youtubePlayer";
+import { BridgedPlayer, PLAYER_PAGE, YT_STATE, embedSrc, newYouTubePlayer, warmYouTubeApi } from "@/lib/youtubePlayer";
 
 function fromPage(frame: HTMLIFrameElement, data: Record<string, unknown>, origin = "https://www.athark.org") {
   window.dispatchEvent(new MessageEvent("message", { data: { source: "athar-yt", ...data }, origin, source: frame.contentWindow }));
 }
 
 describe("videos in the apps play through athark.org", () => {
+  it("never loads YouTube's API into the app's own page: it only opens the player page's connection", () => {
+    warmYouTubeApi();
+    warmYouTubeApi();
+    expect(document.querySelector('script[src*="youtube.com/iframe_api"]')).toBeNull();
+    const links = document.querySelectorAll<HTMLLinkElement>("link[data-athar-player-preconnect]");
+    expect(links).toHaveLength(1);
+    expect(links[0].rel).toBe("preconnect");
+    expect(links[0].href).toBe("https://www.athark.org/");
+  });
+
   it("points every player at the athark.org page, never at YouTube directly", () => {
     expect(embedSrc("7IkPGkdpw4o", { autoplay: 1, mute: 1 })).toBe(`${PLAYER_PAGE}?v=7IkPGkdpw4o&vars=${encodeURIComponent('{"autoplay":1,"mute":1}')}`);
   });

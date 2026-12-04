@@ -29,7 +29,7 @@ import { Heart, Volume2, VolumeX, ChevronLeft, Play, Pause, Share2, EyeOff, Book
 import { useShortsDB } from "@/data/useShortsDB";
 import { useNoorStore, type ShortsChannelStat } from "@/store/noorStore";
 import { buildShortsFeed, posterFor, type Short } from "@/lib/shortsFeed";
-import { createPlayer, embedSrc, loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/youtubePlayer";
+import { createPlayer, embedSrc, warmYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/youtubePlayer";
 import { shareText } from "@/lib/shareTargets";
 import { getShortsSeekTarget } from "@/lib/shortsKeyboardControls";
 import { ShortsLibrary } from "@/components/shorts/ShortsLibrary";
@@ -772,8 +772,9 @@ export function ShortsPage() {
   // for the index to arrive and the first card to render before asking for it.
   // It measured ~900ms on its own, and nothing about it depends on our data —
   // so it may as well be in flight the whole time.
+  // (In the apps the players live on the athark.org page: nothing to fetch.)
   React.useEffect(() => {
-    void loadYouTubeApi().catch(() => undefined);
+    warmYouTubeApi();
   }, []);
 
   // The tab bar and its dots would sit on top of a full-screen feed.

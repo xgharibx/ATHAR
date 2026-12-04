@@ -19,7 +19,10 @@
  *     URL type route back into the app for the shared native callback handler.
  */
 import { Capacitor } from "@capacitor/core";
-import { createClient, type AuthChangeEvent, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
+// Types only: the Supabase library (~250 KB) loads on demand (getSupabase), so
+// it never weighs on the app's start. Signed-in people get it right after the
+// first screen; signed-out people only when they sign in.
+import type { AuthChangeEvent, Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { getAccountStorageOwner, normalizeAccountStorageOwner, type AccountStorageOwner } from "@/lib/accountStorageScope";
 import { peekLeaderboardIdentity } from "@/lib/leaderboard";
 
@@ -77,8 +80,22 @@ export function getPersistedAccountStorageOwner(): AccountStorageOwner {
 }
 
 let _client: SupabaseClient | null = null;
+let _loading: Promise<SupabaseClient> | null = null;
 let nativeCallbackInstalled = false;
 const nativeExchanges = new Map<string, Promise<AuthResult>>();
+
+type AuthListener = {
+  cb: (session: Session | null, event?: AuthChangeEvent) => void;
+  sub?: { unsubscribe(): void };
+};
+/** onAuthChange subscribers, attached to the client once it exists. */
+const authListeners = new Set<AuthListener>();
+
+function attachListener(client: SupabaseClient, listener: AuthListener): void {
+  if (listener.sub) return;
+  const { data } = client.auth.onAuthStateChange((event, session) => listener.cb(session, event));
+  listener.sub = data.subscription;
+}
 
 type NativeAuthWindow = Window & {
   __atharPendingAuthUrl?: string;
@@ -110,24 +127,69 @@ function installNativeAuthCallback(): void {
   if (typeof queued === "string") finishNativeAuthCallback(queued);
 }
 
-/** Lazily-created singleton. Returns null when unconfigured. */
-export function getSupabase(): SupabaseClient | null {
-  if (!isAuthConfigured()) return null;
-  if (_client) return _client;
-  _client = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      storageKey: sessionStorageKey() ?? undefined,
-      // On native the session arrives via our custom scheme, which Supabase's
-      // URL detection can't see, so we complete the exchange by hand in
-      // completeNativeSignIn() instead.
-      detectSessionInUrl: !Capacitor.isNativePlatform(),
-      flowType: "pkce",
-    },
-  });
+/**
+ * Whether the auth client is needed now: a saved session to refresh, or (web)
+ * a sign-in redirect in the address bar for the SDK to finish. Otherwise the
+ * person is signed out, every session read is null, and the library can wait
+ * until they sign in.
+ */
+function clientNeededNow(): boolean {
+  if (_client || _loading) return true;
+  const key = sessionStorageKey();
+  try {
+    if (key && typeof globalThis.localStorage !== "undefined" && globalThis.localStorage.getItem(key)) return true;
+  } catch {
+    // Unreadable storage: let the SDK decide.
+    return true;
+  }
+  if (Capacitor.isNativePlatform() || typeof location === "undefined") return false;
+  const query = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  return query.has("code") || query.has("error_description") || hash.has("access_token") || hash.has("error_description");
+}
+
+/**
+ * The shared client, created on first use (the library loads then). Null when
+ * accounts aren't configured; rejects if the library cannot load.
+ */
+export function getSupabase(): Promise<SupabaseClient | null> {
+  if (!isAuthConfigured()) return Promise.resolve(null);
   installNativeAuthCallback();
-  return _client;
+  if (_client) return Promise.resolve(_client);
+  _loading ??= import("@supabase/supabase-js").then(({ createClient }) => {
+    const client = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        storageKey: sessionStorageKey() ?? undefined,
+        // On native the session arrives via our custom scheme, which Supabase's
+        // URL detection can't see, so we complete the exchange by hand in
+        // completeNativeSignIn() instead.
+        detectSessionInUrl: !Capacitor.isNativePlatform(),
+        flowType: "pkce",
+      },
+    });
+    _client = client;
+    for (const listener of authListeners) attachListener(client, listener);
+    return client;
+  }, (error: unknown) => {
+    _loading = null;
+    throw error;
+  });
+  return _loading;
+}
+
+/** For sign-in actions: the client, or the message to show. */
+async function clientFor(): Promise<SupabaseClient | AuthResult> {
+  try {
+    return (await getSupabase()) ?? { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  } catch {
+    return { ok: false, error: "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا" };
+  }
+}
+
+function isResult(value: SupabaseClient | AuthResult): value is AuthResult {
+  return typeof (value as AuthResult).ok === "boolean";
 }
 
 function redirectTarget(): string {
@@ -147,8 +209,8 @@ export type AuthResult = { ok: boolean; error?: string };
  * existing Google session.
  */
 export async function signInWithGoogle(): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  const supabase = await clientFor();
+  if (isResult(supabase)) return supabase;
 
   const native = Capacitor.isNativePlatform();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -196,9 +258,10 @@ export function makeNonce(bytes = 32): string {
  * Apple shares the name only the first time, so it is saved then.
  */
 export async function signInWithApple(): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  if (!isAuthConfigured()) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
   if (!canSignInWithApple()) return { ok: false, error: "تسجيل الدخول عبر Apple متاح في تطبيق iPhone" };
+  // Start loading the library while the Apple sheet is up.
+  const client = clientFor();
 
   const nonce = makeNonce();
   let apple: AppleSignInResult;
@@ -213,6 +276,8 @@ export async function signInWithApple(): Promise<AuthResult> {
     return { ok: false, error: "تعذّر تسجيل الدخول عبر Apple. حاول مجددًا" };
   }
 
+  const supabase = await client;
+  if (isResult(supabase)) return supabase;
   const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: apple.identityToken, nonce });
   if (error) return { ok: false, error: error.message };
 
@@ -225,12 +290,13 @@ export async function signInWithApple(): Promise<AuthResult> {
 
 /** Send a passwordless magic link. */
 export async function signInWithEmail(email: string): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  if (!isAuthConfigured()) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
   const trimmed = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
     return { ok: false, error: "أدخل بريدًا إلكترونيًا صحيحًا" };
   }
+  const supabase = await clientFor();
+  if (isResult(supabase)) return supabase;
   const { error } = await supabase.auth.signInWithOtp({
     email: trimmed,
     options: { emailRedirectTo: redirectTarget() },
@@ -275,8 +341,8 @@ export function completeNativeSignIn(url: string): Promise<AuthResult> {
 }
 
 async function exchangeNativeSignIn(parsed: URL): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  const supabase = await clientFor();
+  if (isResult(supabase)) return supabase;
   try {
     const hash = new URLSearchParams(parsed.hash.replace(/^#/, ""));
     if (parsed.searchParams.has("error") || parsed.searchParams.has("error_description") ||
@@ -296,8 +362,10 @@ async function exchangeNativeSignIn(parsed: URL): Promise<AuthResult> {
 }
 
 export async function signOut(): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: true };
+  // Signed out already when there is no client and no saved session.
+  if (!isAuthConfigured() || !clientNeededNow()) return { ok: true };
+  const supabase = await clientFor();
+  if (isResult(supabase)) return supabase.error ? supabase : { ok: true };
   const { error } = await supabase.auth.signOut();
   if (error) return { ok: false, error: error.message };
   return { ok: true };
@@ -306,12 +374,15 @@ export async function signOut(): Promise<AuthResult> {
 const SESSION_READ_TIMEOUT_MS = 5_000;
 
 export async function getSession(): Promise<Session | null> {
-  const supabase = getSupabase();
-  if (!supabase) return null;
+  if (!isAuthConfigured()) return null;
+  // Signed out with nothing to finish: the SDK would answer null too.
+  if (!clientNeededNow()) return null;
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const { data, error } = await Promise.race([
-      supabase.auth.getSession(),
+      getSupabase().then((supabase) => supabase
+        ? supabase.auth.getSession()
+        : { data: { session: null }, error: null }),
       new Promise<never>((_resolve, reject) => {
         timeoutId = setTimeout(
           () => reject(new Error("تعذّر التحقق من جلسة الحساب")),
@@ -328,10 +399,18 @@ export async function getSession(): Promise<Session | null> {
 
 /** Subscribe to sign-in/sign-out. Returns an unsubscribe function. */
 export function onAuthChange(cb: (session: Session | null, event?: AuthChangeEvent) => void): () => void {
-  const supabase = getSupabase();
-  if (!supabase) return () => {};
-  const { data } = supabase.auth.onAuthStateChange((event, session) => cb(session, event));
-  return () => data.subscription.unsubscribe();
+  if (!isAuthConfigured()) return () => {};
+  installNativeAuthCallback();
+  const listener: AuthListener = { cb };
+  authListeners.add(listener);
+  if (_client) attachListener(_client, listener);
+  // A saved session (or a web sign-in redirect) needs the client now, to
+  // refresh it; the load runs after the first screen, never before it.
+  else if (clientNeededNow()) void getSupabase().catch(() => undefined);
+  return () => {
+    authListeners.delete(listener);
+    listener.sub?.unsubscribe();
+  };
 }
 
 /** A friendly display name for the signed-in user. */
@@ -353,8 +432,7 @@ export function displayNameOf(user: User | null | undefined): string {
  * so this calls an edge function that performs the delete server-side.
  */
 export async function deleteAccount(expectedUserId: string): Promise<AuthResult> {
-  const supabase = getSupabase();
-  if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
+  if (!isAuthConfigured()) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
   const confirmedUserId = expectedUserId.trim();
   if (!confirmedUserId) return { ok: false, error: "تعذّر التحقق من الحساب" };
   let session: Session | null;
@@ -378,6 +456,8 @@ export async function deleteAccount(expectedUserId: string): Promise<AuthResult>
   }
 
   try {
+    const supabase = await getSupabase();
+    if (!supabase) return { ok: false, error: "الحسابات غير مُهيّأة بعد" };
     const { error } = await supabase.functions.invoke("delete-account", {
       headers: { Authorization: `Bearer ${token}` },
       body: { leaderboardIdentity: peekLeaderboardIdentity() },

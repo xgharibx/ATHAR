@@ -123,4 +123,14 @@ describe("adhkar route scroll restoration", () => {
 
     expect(window.sessionStorage.getItem("scroll_y:/c/morning")).toBe("520");
   });
+
+  it("resets on a route change but leaves the app's first screen alone", () => {
+    resetScrollForRouteChange("/");
+    resetScrollForRouteChange("/", "/");
+    expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("scroll_active_path")).toBe("/");
+
+    resetScrollForRouteChange("/c/morning", "/");
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+  });
 });
