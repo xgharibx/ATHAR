@@ -284,5 +284,18 @@ export async function createPlayer(
  * been attempted, and the real call site retries on its own.
  */
 export function warmYouTubeApi(): void {
+  // The apps never use YouTube's API in their own page: their players live on
+  // the athark.org player page (BridgedPlayer). Loading it there only cost a
+  // download and main-thread script time after every start, so open the
+  // connection to that page instead, which costs nothing to run.
+  if (playsThroughAtharPage()) {
+    if (typeof document === "undefined" || document.querySelector("link[data-athar-player-preconnect]")) return;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = PLAYER_ORIGIN;
+    link.dataset.atharPlayerPreconnect = "1";
+    document.head.appendChild(link);
+    return;
+  }
   void loadYouTubeApi().catch(() => undefined);
 }

@@ -138,7 +138,7 @@ function buildChapterIndex(surahId: number, raw: RemoteTranslationPayload): Tran
 }
 
 async function requestRemoteChapter(apiId: number, surahId: number): Promise<TranslationIndex> {
-  const supabase = getSupabase();
+  const supabase = await getSupabase();
   if (!supabase) throw new Error("translation service is not configured");
   const { data, error } = await supabase.functions.invoke("quran-translations", {
     body: { translationId: apiId, chapterNumber: surahId },

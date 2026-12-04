@@ -66,6 +66,11 @@ describe("native authentication callback delivery", () => {
   it("bounds session reads when auth storage never releases its lock", async () => {
     vi.useFakeTimers();
     sessionRead.hangs = true;
+    // A saved session is what makes the SDK read (and lock) its storage.
+    localStorage.setItem("sb-example-auth-token", JSON.stringify({
+      access_token: "synthetic-token", refresh_token: "synthetic-refresh",
+      expires_at: 4_102_444_800, user: { id: "account-a" },
+    }));
     const { getSession } = await import("@/lib/authClient");
 
     const pending = getSession();
@@ -80,6 +85,11 @@ describe("native authentication callback delivery", () => {
   it("returns a recoverable error when account deletion cannot read the saved session", async () => {
     vi.useFakeTimers();
     sessionRead.hangs = true;
+    // A saved session is what makes the SDK read (and lock) its storage.
+    localStorage.setItem("sb-example-auth-token", JSON.stringify({
+      access_token: "synthetic-token", refresh_token: "synthetic-refresh",
+      expires_at: 4_102_444_800, user: { id: "account-a" },
+    }));
     const { deleteAccount } = await import("@/lib/authClient");
 
     const pending = deleteAccount("account-a");
@@ -106,10 +116,10 @@ describe("native authentication callback delivery", () => {
   it("consumes a callback queued before the session consumers mount", async () => {
     callbackWindow.__atharPendingAuthUrl = "app.athar://auth?code=cold-start";
     const { getSupabase } = await import("@/lib/authClient");
-    getSupabase();
-    await Promise.resolve();
-    expect(exchanges).toEqual(["cold-start"]);
+    void getSupabase();
+    // Taken off the window at once; exchanged once the library has loaded.
     expect(callbackWindow.__atharPendingAuthUrl).toBeUndefined();
+    await vi.waitFor(() => expect(exchanges).toEqual(["cold-start"]));
   });
 
   it("completes a callback once across repeated session consumers and bridge delivery", async () => {
@@ -120,7 +130,8 @@ describe("native authentication callback delivery", () => {
     const event = () => new CustomEvent("athar-auth-callback", { detail: { url: "app.athar://auth?code=once" } });
     callbackWindow.dispatchEvent(event());
     callbackWindow.dispatchEvent(event());
-    await Promise.resolve();
+    await vi.waitFor(() => expect(exchanges).toEqual(["once"]));
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(exchanges).toEqual(["once"]);
   });
 

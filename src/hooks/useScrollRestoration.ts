@@ -36,6 +36,11 @@ export function activateScrollRestorationPath(pathname: string, previousPathname
 /** Persist the outgoing page and reset the shared scroll position on navigation. */
 export function resetScrollForRouteChange(pathname: string, previousPathname?: string) {
   activateScrollRestorationPath(pathname, previousPathname);
+  // The app's first screen has nothing to reset: a fresh document is at the
+  // top, and pages that restore a position handle that themselves. Scrolling
+  // there forced a second full layout of the home screen on every start.
+  // (App.tsx seeds the previous path with the first one.)
+  if (previousPathname === undefined || previousPathname === pathname) return;
   window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
 }
 

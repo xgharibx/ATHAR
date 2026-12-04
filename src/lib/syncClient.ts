@@ -367,7 +367,7 @@ function localSnapshot(): SyncBlob {
 }
 
 async function readServerSnapshot(
-  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
   userId: string,
   accessToken: string,
   isCurrent: () => boolean,
@@ -511,7 +511,7 @@ async function storeCommittedTarget(
 
 async function finishCommitted(
   pendingRecord: PendingCommit,
-  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
   accessToken: string,
   isCurrent: () => boolean,
 ): Promise<boolean> {
@@ -730,7 +730,7 @@ async function finishCommitted(
 
 async function recoverFromOversizedPreparedRequest(
   pending: PendingCommit,
-  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
   accessToken: string,
   isCurrent: () => boolean,
 ): Promise<"done" | "again" | "stale"> {
@@ -761,7 +761,7 @@ async function recoverFromOversizedPreparedRequest(
 
 async function processPending(
   pending: PendingCommit,
-  supabase: NonNullable<ReturnType<typeof getSupabase>>,
+  supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
   accessToken: string,
   isCurrent: () => boolean,
 ): Promise<"done" | "conflict" | "again" | "stale"> {
@@ -838,7 +838,14 @@ async function runSync(generation: number): Promise<boolean> {
   const owner = getAccountStorageOwner();
   const isCurrent = () => generation === syncGeneration &&
     getAccountStorageOwner() === owner && getPersistedAccountStorageOwner() === owner;
-  const supabase = getSupabase();
+  // A library that could not load reads like an unreachable server: the
+  // session read below fails too and schedules the retry.
+  let supabase: Awaited<ReturnType<typeof getSupabase>>;
+  try {
+    supabase = await getSupabase();
+  } catch {
+    supabase = null;
+  }
   if (!supabase) return false;
 
   const sessionRead = await readSessionForSync();
