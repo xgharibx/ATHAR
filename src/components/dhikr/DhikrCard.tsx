@@ -37,6 +37,9 @@ function parseHadithGrade(benefit: string): { grade: string; color: string } | n
   return null;
 }
 
+// One card at a time shows the swipe hint (see the effect in DhikrCard).
+let swipeHintClaimed = false;
+
 export function DhikrCard(props: {
   sectionId: string;
   index: number;
@@ -180,15 +183,21 @@ export function DhikrCard(props: {
     }
   };
 
-  // Show swipe hint once
+  // Show the swipe hint once, on one card. Every card used to schedule it, so
+  // a first visit showed it on the whole list at the same moment.
   React.useEffect(() => {
-    if (done) return;
+    if (done || swipeHintClaimed) return;
     const key = "noor_swipe_hint_shown";
-    if (!localStorage.getItem(key)) {
-      const t1 = setTimeout(() => setSwipeHint(true), 1200);
-      const t2 = setTimeout(() => { setSwipeHint(false); localStorage.setItem(key, "1"); }, 4000);
-      return () => { clearTimeout(t1); clearTimeout(t2); };
-    }
+    let seen = true;
+    try { seen = Boolean(localStorage.getItem(key)); } catch { /* storage blocked: skip the hint */ }
+    if (seen) return;
+    swipeHintClaimed = true;
+    const t1 = setTimeout(() => setSwipeHint(true), 1200);
+    const t2 = setTimeout(() => {
+      setSwipeHint(false);
+      try { localStorage.setItem(key, "1"); } catch { /* ignore */ }
+    }, 4000);
+    return () => { clearTimeout(t1); clearTimeout(t2); swipeHintClaimed = false; };
   }, [done]);
 
   // Pre-warm confetti module during idle so first celebration is instant
@@ -474,7 +483,7 @@ export function DhikrCard(props: {
           {displayText}
           {swipeHint && !done && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="bg-(--card-2) backdrop-blur-xs rounded-2xl px-4 py-2 text-sm text-(--fg) flex items-center gap-2 swipe-hint-anim">
+              <div className="rounded-2xl border border-(--stroke) px-4 py-2 text-sm text-(--fg) flex items-center gap-2 swipe-hint-anim" style={{ background: "color-mix(in srgb, var(--bg) 90%, transparent)" }}>
                 <span className="text-lg">←</span>
                 <span>اسحب للعدّ</span>
                 <span className="text-lg">→</span>

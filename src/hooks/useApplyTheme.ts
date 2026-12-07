@@ -5,6 +5,7 @@ import { isAccountStorageOwnerTransitionInProgress } from "@/lib/accountStorageS
 import { getAccessibleAccentForeground, isSupportedOpaqueAccentColor } from "@/lib/accentContrast";
 import { getSamaPhase, SAMA_PHASE_COLORS } from "@/lib/samaTheme";
 import { rememberThemeForFirstPaint } from "@/lib/themeBootstrap";
+import { setCanvasColor } from "@/lib/nativeUI";
 import {
   DEFAULT_DESIGN_MODE,
   rememberDesignForFirstPaint,
@@ -151,6 +152,8 @@ function syncNativeSystemBars(color: string) {
   if (!Capacitor.isNativePlatform()) return;
   const style = systemBarsStyleFor(color);
   if (style) void SystemBars.setStyle({ style }).catch(() => {});
+  // And what shows behind the page where it is not drawn yet.
+  setCanvasColor(color);
 }
 
 function applyAccentForeground(root: HTMLElement) {

@@ -40,7 +40,8 @@ public class InAppBrowserPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private static func color(hex: String) -> UIColor? {
+    /// "#rgb" or "#rrggbb" → an opaque colour. Shared with NativeUIPlugin.
+    static func color(hex: String) -> UIColor? {
         var value = hex.trimmingCharacters(in: .whitespaces)
         if value.hasPrefix("#") { value.removeFirst() }
         if value.count == 3 { value = value.map { "\($0)\($0)" }.joined() }

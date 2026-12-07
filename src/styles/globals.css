@@ -5231,23 +5231,37 @@ body:has([role="dialog"][data-state="open"]) .fab {
   /* -------------------------------------------------------
    Dhikr scroll -- hide app topbar when compact bar shows
    ------------------------------------------------------- */
+  /* Slid out of view, not faded: the bar is frosted (backdrop-filter), and
+     fading a frosted bar makes the iPhone draw it black for a moment. */
   body.dhikr-scrolled header {
     transform: translateY(-100%);
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transition:
+      transform 300ms ease,
+      visibility 0s linear 300ms;
   }
 
   /* Smooth transitions on app topbar for both modes */
   header {
     transition:
       transform 300ms ease,
-      opacity 300ms ease;
+      visibility 0s;
   }
 
   /* -------------------------------------------------------
    Premium floating dhikr progress pill
    ------------------------------------------------------- */
+  /* It drops in from above when the list stops and goes back up when it
+     moves. Only its position animates: it is frosted, and fading or scaling a
+     frosted surface makes the iPhone draw it black for a moment. */
   .dhikr-progress-pill {
+    transform: translateY(calc(-100% - 20px - var(--sat, 0px)));
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 320ms;
     background: color-mix(in srgb, var(--card) 82%, transparent);
     backdrop-filter: blur(18px) saturate(1.4);
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
@@ -5258,6 +5272,20 @@ body:has([role="dialog"][data-state="open"]) .fab {
       0 0 0 1px
         color-mix(in srgb, var(--pill-accent, var(--accent)) 8%, transparent),
       inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .dhikr-progress-pill.is-shown {
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+
+  /* The shine runs only while the pill is on screen. */
+  .dhikr-progress-pill:not(.is-shown) .dhikr-progress-shimmer {
+    animation: none;
   }
 
   .dhikr-progress-track {

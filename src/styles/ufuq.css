@@ -246,6 +246,14 @@
   filter: none;
 }
 
+/* The classic star dust drawn over every dhikr card and down the whole list.
+   On paper it is not seen, yet it was the costliest thing to draw while the
+   list scrolls: with it, a quick fling left strips of the screen undrawn (black
+   on the phone) for a few frames. */
+:root[data-design="ufuq"] :is(.dhikr-card-stars, .dhikr-page-stars) {
+  display: none;
+}
+
 /* ─────────────────────────── App frame ─────────────────────────── */
 
 :root[data-design="ufuq"] {
@@ -377,12 +385,15 @@
   display: flex;
   justify-content: center;
   pointer-events: none;
-  transition: transform 340ms var(--u-spring), opacity 260ms ease;
+  /* Slid away, never faded: fading the parent of a frosted (backdrop-filter)
+     bar makes the iPhone draw the bar black for a moment. */
+  transition: transform 340ms var(--u-spring), visibility 0s;
 }
 
 .u-tabbar-wrap.is-hidden {
   transform: translateY(140%);
-  opacity: 0;
+  visibility: hidden;
+  transition: transform 340ms var(--u-spring), visibility 0s linear 340ms;
 }
 
 .u-tabbar {
@@ -511,6 +522,12 @@
   box-shadow: 0 0 0 2px var(--u-surface);
 }
 
+/* The adhkar progress pill floats like the tab bar, so it wears the same glass:
+   the classic card tint is nearly clear over the text it passes. */
+:root[data-design="ufuq"] .dhikr-progress-pill {
+  background: var(--u-glass);
+}
+
 /* Full-screen and focus surfaces hide the bar, as they hide the classic one. */
 body:has([role="dialog"][data-state="open"]) .u-tabbar-wrap,
 body.quran-focus-mode .u-tabbar-wrap,
@@ -520,8 +537,9 @@ body.companion-focus .u-tabbar-wrap,
 body.shorts-open .u-tabbar-wrap,
 body:has(.sebha-focus) .u-tabbar-wrap {
   transform: translateY(140%);
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition: transform 340ms var(--u-spring), visibility 0s linear 340ms;
 }
 
 /* Keep the floating counter out of immersive reading surfaces. */

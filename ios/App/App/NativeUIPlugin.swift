@@ -12,6 +12,7 @@ import WebKit
  *   pickTime({ value? })                 the system time wheel → { value: "HH:mm" }
  *   setPullToRefresh({ enabled })        the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
+ *   setCanvasColor({ color })            the colour behind the page ("#rrggbb")
  *   vaultWrite({ key, value }) / vaultRemove({ key }) / vaultClear()
  *                                        a copy of the app's saved data in Application
  *                                        Support, which iOS does not clear the way it
@@ -33,7 +34,29 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
         CAPPluginMethod(name: "vaultWrite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vaultRemove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vaultClear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setCanvasColor", returnType: CAPPluginReturnPromise),
     ]
+
+    // MARK: Canvas colour
+
+    /// The colour behind the page. It is what shows for a moment wherever the
+    /// page is not drawn yet (a quick fling, a screen sliding in), so it follows
+    /// the theme: that moment is then the page's own colour, not the near-black
+    /// launch colour from capacitor.config.
+    @objc func setCanvasColor(_ call: CAPPluginCall) {
+        guard let color = InAppBrowserPlugin.color(hex: call.getString("color") ?? "") else {
+            call.reject("bad colour")
+            return
+        }
+        DispatchQueue.main.async {
+            if let webView = self.bridge?.webView {
+                webView.backgroundColor = color
+                webView.scrollView.backgroundColor = color
+            }
+            self.bridge?.viewController?.view.backgroundColor = color
+            call.resolve()
+        }
+    }
 
     // MARK: Back swipe
 

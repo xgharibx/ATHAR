@@ -4,6 +4,21 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.113 (build 126)
+
+### No more black flashes while scrolling
+Scrolling the adhkar in «أفق» sometimes left part of the screen black for a moment. That was the phone showing a stretch of the list it had not drawn yet. Measured with a fling at 4× CPU slowdown:
+- **Frames shown with part of the screen undrawn:** morning adhkar 2–7 → 0–2; a long list (346 items) 20–34 → 2–5. The list costs about 45% less to draw.
+- **The list no longer re-renders every card when a fling starts and stops.** The progress pill, the back-to-top button and the app bar's hiding now keep their own scroll state. On the long list, JavaScript during a fling dropped from about 3.9 s to 0.3 s, and the longest pause from 440–630 ms to about 100 ms.
+- **«أفق» no longer draws the classic star dust** over every card and down the whole list. It is not visible on «أفق»'s paper cards, yet it was the most expensive thing to draw.
+- **Frosted bars slide instead of fading.** This covers the tab bar, the top bar over the adhkar and the progress pill. A fading or shrinking frosted surface can be drawn black for a moment on the iPhone. The pill now drops in from above, and its shine runs only while it is on screen.
+- **The colour behind the page follows the theme** on the iPhone and Android. Any moment that is not drawn yet shows the page's own colour, instead of near-black (iPhone) or the green launch colour (Android).
+- **The «اسحب للعدّ» hint shows on one card,** not on every card at once on a first visit.
+- **The app stops rewriting a page-wide class on every scroll event.**
+
+### Quran
+- **Scrolling a surah no longer saves your place for every ayah it passes.** It saves once when the page is still, and on leaving. A quick fling through al-Baqarah wrote the app's data to the device 173 times (360 KB); now it writes 5 times (10 KB).
+
 ## 1.2.112 (build 125)
 
 ### A lighter start

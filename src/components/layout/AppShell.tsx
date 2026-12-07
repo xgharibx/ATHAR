@@ -456,7 +456,9 @@ export function AppShell() {
   React.useEffect(() => {
     let timer = 0;
     const onScroll = () => {
-      document.body.classList.add("is-scrolling");
+      // Only when it changes: re-adding a class that is already there still
+      // rewrites the attribute, once per scroll event for the whole fling.
+      if (!document.body.classList.contains("is-scrolling")) document.body.classList.add("is-scrolling");
       window.clearTimeout(timer);
       timer = window.setTimeout(() => document.body.classList.remove("is-scrolling"), 450);
     };
