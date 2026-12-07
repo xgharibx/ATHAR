@@ -285,6 +285,29 @@ export function DhikrList(props: Readonly<{
     },
   });
 
+  // The cards are memoised, so their callbacks must not change on every
+  // render: they read the latest section, day and length from a ref.
+  const cardContext = React.useRef({ sectionId: props.sectionId, resumeDayKey, count: orderedEntries.length });
+  React.useLayoutEffect(() => {
+    cardContext.current = { sectionId: props.sectionId, resumeDayKey, count: orderedEntries.length };
+  });
+  const onCardCounted = React.useCallback((position: number) => {
+    const c = cardContext.current;
+    setSectionResume(c.sectionId, position, c.resumeDayKey);
+  }, [setSectionResume]);
+  const onCardComplete = React.useCallback((position: number) => {
+    const c = cardContext.current;
+    setSectionResume(c.sectionId, Math.min(position + 1, c.count - 1), c.resumeDayKey);
+    const nextIdx = position + 1;
+    if (nextIdx < c.count) {
+      // A gentle glide for the auto-advance (default scrollToIndex stays
+      // instant for taps-to-jump), but cut to ~a third of the old 1100ms —
+      // that long a glide made finishing a dhikr feel like waiting for the
+      // app to catch up rather than a brisk hand-off to the next.
+      virtuosoRef.current?.scrollToIndex({ index: nextIdx, align: "center", behavior: "smooth", slowMs: 380 });
+    }
+  }, [setSectionResume]);
+
   // Scroll-driven pieces (progress pill, back-to-top, hiding the app bar) live
   // in DhikrScrollChrome, so scrolling never re-renders this list.
   const backToTop = React.useCallback(() => {
@@ -928,19 +951,9 @@ export function DhikrList(props: Readonly<{
                   autoFocus={props.focusIndex === entry.originalIndex}
                   totalItems={props.items.length}
                   focusMode={focusMode}
-                  onCounted={() => setSectionResume(props.sectionId, displayIndex, resumeDayKey)}
-                  onComplete={() => {
-                    setSectionResume(props.sectionId, Math.min(displayIndex + 1, orderedEntries.length - 1), resumeDayKey);
-                    const nextIdx = displayIndex + 1;
-                    if (nextIdx < orderedEntries.length) {
-                      // A gentle glide for the auto-advance (default
-                      // scrollToIndex stays instant for taps-to-jump), but cut
-                      // to ~a third of the old 1100ms — that long a glide made
-                      // finishing a dhikr feel like waiting for the app to
-                      // catch up rather than a brisk hand-off to the next.
-                      virtuosoRef.current?.scrollToIndex({ index: nextIdx, align: "center", behavior: "smooth", slowMs: 380 });
-                    }
-                  }}
+                  position={displayIndex}
+                  onCounted={onCardCounted}
+                  onComplete={onCardComplete}
                 />
               </div>
             ))}

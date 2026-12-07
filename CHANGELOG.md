@@ -4,6 +4,21 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.114 (build 127)
+
+### Counting without the wait
+On a long adhkar list, the tap that finished a dhikr took most of a second to show. The whole app redrew on every count, and so did every card of the list. Measured at 4× CPU slowdown:
+- **A tap on a long list (346 items) now shows in 0.14–0.26 s instead of 0.7–1.3 s.** Short lists such as the morning adhkar go from 0.11–0.18 s to 0.06–0.14 s.
+- **The app's root no longer watches every count.** It only needs to know whether the morning or evening adhkar have been started, for the reminders.
+- **The cards no longer watch the time of the last celebration**, which changed with every finished dhikr and redrew all of them.
+- **The list page hands the cards the same items between redraws**, so a card redraws only when its own dhikr changes.
+- **The classic side menu is no longer kept running, hidden, on phones.** It added up every count of every section on each tap.
+
+### Fixes
+- **Opening a section that has a finished dhikr no longer throws confetti.** Confetti now comes only when you finish one.
+- **Frosted glass is back on Android.** The build kept only the iPhone's spelling of the blur in 40 style rules (bars, sheets, cards), so Android drew them flat. A test now guards the order.
+- **The Mushaf's top and bottom bars and «أفق»'s now-playing bar slide instead of fading.** Fading a frosted surface can show black for a moment on the iPhone.
+
 ## 1.2.113 (build 126)
 
 ### No more black flashes while scrolling
