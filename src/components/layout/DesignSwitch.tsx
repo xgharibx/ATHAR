@@ -2,9 +2,12 @@
  * One tap between the two designs, from the top of every main page.
  *
  * The pill names where it takes you («أفق» from the classic design,
- * «كلاسيكي» from «أفق»), and its handle carries a small flower that grows
- * and opens, softly, until the switch has been used once — so people notice
- * it without being nagged. The new design then spreads out from the switch
+ * «كلاسيكي» from «أفق»), and in the classic design its handle carries a
+ * small flower that grows and opens, softly, until the switch has been used
+ * once — so people notice it without being nagged. It plays a few times on
+ * each screen and then rests open: an endless loop repainted the header about
+ * a hundred times a second on every screen. Anyone in «أفق» has found it
+ * already, however they got there. The new design then spreads out from the switch
  * in a circle (the browser's View Transitions), or fades in where those are
  * not supported.
  */
@@ -58,6 +61,18 @@ export function DesignSwitch({ className }: { className?: string }) {
   // Back from «أفق» to whichever classic design was in use.
   const target: DesignMode = ufuq ? lastClassic : "ufuq";
   const busy = React.useRef(false);
+
+  // Being in «أفق» counts as having found the switch, whether it was used or
+  // the design was chosen in Settings or at first launch.
+  const hint = !seen && !ufuq;
+  React.useEffect(() => {
+    if (!ufuq || seen) return;
+    try {
+      localStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      // Not remembered; harmless.
+    }
+  }, [ufuq, seen]);
 
   // «أفق»'s code and type come while the classic design is idle, so the switch has nothing to wait for.
   React.useEffect(() => (ufuq ? undefined : prefetchWhenIdle(preloadUfuqCode, 6000)), [ufuq]);
@@ -117,7 +132,7 @@ export function DesignSwitch({ className }: { className?: string }) {
       aria-checked={ufuq}
       aria-label={ufuq ? "التصميم الآن «أفق». اضغط للعودة إلى التصميم الكلاسيكي" : "التصميم الآن الكلاسيكي. اضغط لتجربة تصميم «أفق»"}
       title={ufuq ? "العودة إلى التصميم الكلاسيكي" : "جرّب تصميم «أفق»"}
-      className={cn("ds-switch", ufuq && "is-ufuq", !seen && "is-new", className)}
+      className={cn("ds-switch", ufuq && "is-ufuq", hint && "is-new", className)}
       onPointerDown={() => {
         if (!ufuq) void preloadUfuq();
       }}
@@ -127,7 +142,7 @@ export function DesignSwitch({ className }: { className?: string }) {
         {ufuq ? "كلاسيكي" : "أفق"}
       </span>
       <span className="ds-knob" aria-hidden="true">
-        <Flower growing={!seen} />
+        <Flower growing={hint} />
       </span>
     </button>
   );

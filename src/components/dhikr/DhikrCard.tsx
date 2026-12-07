@@ -509,7 +509,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
         </div>
 
         {/* Counter (under text) */}
-        <div className={cn("mt-4 glass rounded-2xl p-3 border border-(--stroke) relative overflow-hidden", done && "done-shimmer")}>
+        <div className="mt-4 glass rounded-2xl p-3 border border-(--stroke) relative overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 relative">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 relative grid place-items-center shrink-0">

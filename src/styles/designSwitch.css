@@ -79,14 +79,15 @@
   transform: translateX(50px);
 }
 
-/* Not yet tried: a soft ring breathes around it. */
+/* Not yet tried: a soft ring breathes around it, a few times on each screen,
+   then stays faded out (an endless loop kept the header repainting). */
 .ds-switch.is-new::after {
   content: "";
   position: absolute;
   inset: -4px;
   border-radius: 999px;
   border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  animation: ds-ring 2.8s ease-out infinite;
+  animation: ds-ring 2.8s ease-out 4 both;
   pointer-events: none;
 }
 
@@ -157,22 +158,24 @@
   fill: #1d5a48;
 }
 
-/* Growing, then resting open, then growing again — every few seconds. */
+/* Growing, then resting open, then growing again — three times on each
+   screen, stopping three quarters into the last cycle, where the flower is
+   open, and staying there. */
 .ds-flower.is-growing .ds-stem {
   stroke-dasharray: 11;
-  animation: ds-stem 4.8s ease-in-out infinite;
+  animation: ds-stem 4.8s ease-in-out 2.75 both;
 }
 
 .ds-flower.is-growing .ds-leaf-a {
-  animation: ds-leaf 4.8s ease-in-out infinite;
+  animation: ds-leaf 4.8s ease-in-out 2.75 both;
 }
 
 .ds-flower.is-growing .ds-leaf-b {
-  animation: ds-leaf 4.8s ease-in-out 0.15s infinite;
+  animation: ds-leaf 4.8s ease-in-out 0.15s 2.75 both;
 }
 
 .ds-flower.is-growing .ds-bloom {
-  animation: ds-bloom 4.8s cubic-bezier(0.34, 1.5, 0.64, 1) infinite;
+  animation: ds-bloom 4.8s cubic-bezier(0.34, 1.5, 0.64, 1) 2.75 both;
 }
 
 @keyframes ds-stem {

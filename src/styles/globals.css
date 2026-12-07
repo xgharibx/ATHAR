@@ -2638,7 +2638,7 @@
       270px 230px;
     animation:
       sheet-stars-fly-a 46s linear infinite,
-      sheet-stars-twinkle 5s ease-in-out infinite;
+      sheet-stars-twinkle-a 5s ease-in-out infinite;
   }
   .sheet-stars::after {
     opacity: 0.6;
@@ -2664,7 +2664,7 @@
       170px 200px;
     animation:
       sheet-stars-fly-b 29s linear infinite,
-      sheet-stars-twinkle 7s ease-in-out -2s infinite;
+      sheet-stars-twinkle-b 7s ease-in-out -2s infinite;
   }
   @keyframes sheet-stars-fly-a {
     from {
@@ -2682,13 +2682,24 @@
       transform: translate3d(150px, -160px, 0);
     }
   }
-  @keyframes sheet-stars-twinkle {
+  /* The stars twinkle by fading (opacity, on the compositor). A brightness
+     filter re-filtered the whole layer on every frame, inside a frosted sheet. */
+  @keyframes sheet-stars-twinkle-a {
     0%,
     100% {
-      filter: brightness(0.75);
+      opacity: 0.62;
     }
     50% {
-      filter: brightness(1.25);
+      opacity: 1;
+    }
+  }
+  @keyframes sheet-stars-twinkle-b {
+    0%,
+    100% {
+      opacity: 0.42;
+    }
+    50% {
+      opacity: 0.78;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -3069,17 +3080,28 @@
   body.quran-focus-mode header,
 /* A bottom sheet is the whole screen while it is open: the floating nav (z 9999)
    and the quick-tasbeeh button would otherwise sit on top of its buttons. */
-body:has([role="dialog"][data-state="open"]) .floating-nav-row,
 body:has([role="dialog"][data-state="open"]) .fab {
     opacity: 0 !important;
     pointer-events: none !important;
     transition: opacity 0.2s ease !important;
   }
-  body.quran-focus-mode .floating-nav-row,
+/* The frosted nav slides away instead of fading: the iPhone can draw a fading frosted bar black for a moment. */
+body:has([role="dialog"][data-state="open"]) .floating-nav-row {
+    transform: translateY(140%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s !important;
+  }
   body.quran-focus-mode [class*='QuickTasbeeh'] {
     opacity: 0 !important;
     pointer-events: none !important;
     transition: opacity 0.35s ease !important;
+  }
+  body.quran-focus-mode .floating-nav-row {
+    transform: translateY(140%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 0.35s ease, visibility 0s linear 0.35s !important;
   }
   body.quran-focus-mode .quran-surface {
     border-color: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -4140,17 +4162,23 @@ body:has([role="dialog"][data-state="open"]) .fab {
     justify-content: center;
     /* Constant distance between bar and dots on every screen size. */
     gap: 10px;
+    /* It slides; it never fades. The bar is frosted, and the iPhone can draw a
+     fading frosted bar black for a moment. `visibility` comes back at once
+     and goes only once the slide has ended. */
     transition:
       transform 320ms cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 320ms cubic-bezier(0.4, 0, 0.2, 1);
+      visibility 0s;
   }
 
   .floating-nav-row.nav-hidden {
     /* `will-change` only while it is actually animating — see the note below. */
-    will-change: transform, opacity;
+    will-change: transform;
     transform: translateY(120%);
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transition:
+      transform 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s linear 320ms;
   }
 
   .floating-nav {
@@ -4485,20 +4513,33 @@ body:has([role="dialog"][data-state="open"]) .fab {
   /* -------------------------------------------------------
    Streak fire glow
    ------------------------------------------------------- */
+  /* The badge is frosted glass, and the iPhone can draw a frosted surface
+     black for a moment while its opacity or filter animates; animating a
+     filter also repainted it on every frame. So the badge stays still and a
+     glow layer around it breathes (opacity only, on the compositor). */
   @keyframes streakGlow {
     0%,
     100% {
-      filter: drop-shadow(0 0 4px var(--accent));
-      opacity: 0.9;
+      opacity: 0.35;
     }
     50% {
-      filter: drop-shadow(0 0 12px var(--accent));
       opacity: 1;
     }
   }
 
   .streak-fire {
+    position: relative;
+  }
+
+  .streak-fire::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 12px 1px color-mix(in srgb, var(--accent) 55%, transparent);
+    opacity: 0.35;
     animation: streakGlow 2s ease-in-out infinite;
+    pointer-events: none;
   }
 
   /* -------------------------------------------------------
@@ -4758,30 +4799,9 @@ body:has([role="dialog"][data-state="open"]) .fab {
     animation-delay: 310ms;
   }
 
-  /* -------------------------------------------------------
-   Done-state shimmer on DhikrCard
-   ------------------------------------------------------- */
-  @keyframes doneShimmer {
-    0% {
-      background-position: 200% center;
-    }
-    100% {
-      background-position: -200% center;
-    }
-  }
-
-  .done-shimmer {
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--ok) 0%, transparent) 0%,
-      color-mix(in srgb, var(--ok) 12%, transparent) 40%,
-      color-mix(in srgb, var(--ok) 22%, transparent) 50%,
-      color-mix(in srgb, var(--ok) 12%, transparent) 60%,
-      color-mix(in srgb, var(--ok) 0%, transparent) 100%
-    );
-    background-size: 400% 100%;
-    animation: doneShimmer 2.8s ease-in-out infinite;
-  }
+  /* (The finished card's shimmer is gone: the card's glass background always
+     hid its gradient, so it showed nothing while it re-styled the page sixty
+     times a second for as long as a finished card was on screen.) */
 
   /* -------------------------------------------------------
    Swipe hint slide-fade animation
@@ -4847,46 +4867,45 @@ body:has([role="dialog"][data-state="open"]) .fab {
   /* -------------------------------------------------------
    PrayerCountdown live pulse dot
    ------------------------------------------------------- */
+  /* A ring that spreads 6px out of the dot and fades. It is a copy of the dot
+     that grows (transform) and fades (opacity), which the compositor animates
+     on its own; animating box-shadow repainted the countdown on every frame,
+     for as long as the screen was open. */
   @keyframes countdownPing {
     0% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 50%, transparent);
+      transform: scale(1);
+      opacity: 0.5;
     }
-    70% {
-      box-shadow: 0 0 0 6px transparent;
-    }
+    70%,
     100% {
-      box-shadow: 0 0 0 0 transparent;
+      transform: scale(2.7);
+      opacity: 0;
     }
   }
 
   .countdown-live-dot {
+    position: relative;
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--ok);
-    animation: countdownPing 1.6s ease-out infinite;
     flex-shrink: 0;
+  }
+
+  .countdown-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--ok);
+    opacity: 0;
+    animation: countdownPing 1.6s ease-out infinite;
+    pointer-events: none;
   }
 
   /* -------------------------------------------------------
    Prayer imminent pulse
    ------------------------------------------------------- */
-  @keyframes prayerPulse {
-    0%,
-    100% {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent);
-    }
-    50% {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
-    }
-  }
-
-  .prayer-pulse {
-    animation: prayerPulse 1.8s ease-in-out infinite;
-  }
-
   /* -------------------------------------------------------
    Card search-focus ring pulse (triggered via class toggle)
    ------------------------------------------------------- */
@@ -4936,9 +4955,8 @@ body:has([role="dialog"][data-state="open"]) .fab {
     }
     .drawer-content-enter,
     .drawer-stagger > *,
-    .done-shimmer,
     .skeleton,
-    .streak-fire,
+    .streak-fire::after,
     .swipe-hint-anim {
       animation: none !important;
     }
@@ -5187,18 +5205,17 @@ body:has([role="dialog"][data-state="open"]) .fab {
   }
 
   body.focus-mode .floating-nav-row {
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transform: translateY(100%);
+    transform: translateY(120%);
     transition:
-      opacity 300ms ease,
-      transform 300ms ease;
+      transform 300ms ease,
+      visibility 0s linear 300ms;
   }
 
   /* While the floating أثر sheet is open it owns the whole screen, so the
    tab-bar and FABs get out of its way (the nav used to sit visibly on top of
    the sheet). Paired with the body scroll-lock in CompanionModal. */
-  body.companion-sheet-open .floating-nav-row,
   body.companion-sheet-open .fab {
     opacity: 0 !important;
     pointer-events: none !important;
@@ -5207,12 +5224,19 @@ body:has([role="dialog"][data-state="open"]) .fab {
       opacity 220ms ease,
       transform 220ms ease;
   }
+  body.companion-sheet-open .floating-nav-row {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(120%) !important;
+    transition:
+      transform 220ms ease,
+      visibility 0s linear 220ms !important;
+  }
 
   /* Companion (أثر) chat is a focused surface: the composer owns the bottom of
    the screen like a real chat app, so the global tab-bar and floating FABs
    step aside to stop the "two stacked bars fighting over the bottom" clutter.
    The top bar's menu still covers navigation away. */
-  body.companion-focus .floating-nav-row,
   body.companion-focus .fab {
     opacity: 0 !important;
     pointer-events: none !important;
@@ -5220,6 +5244,14 @@ body:has([role="dialog"][data-state="open"]) .fab {
     transition:
       opacity 300ms ease,
       transform 300ms ease;
+  }
+  body.companion-focus .floating-nav-row {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(120%) !important;
+    transition:
+      transform 300ms ease,
+      visibility 0s linear 300ms !important;
   }
 
   /* The fixed chat composer owns the lower edge on this route. The charity
@@ -5349,13 +5381,17 @@ body:has([role="dialog"][data-state="open"]) .fab {
     }
   }
 
+  /* A ring spreads out of the button and fades. The button is frosted glass:
+     animating its own shadow re-blurred what is behind it on every frame. */
   @keyframes focusModePulse {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgba(var(--accent-rgb, 212, 175, 55), 0.3);
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
     }
-    50% {
-      box-shadow: 0 0 0 8px rgba(var(--accent-rgb, 212, 175, 55), 0);
+    50%,
+    100% {
+      transform: scale(1.12, 1.4);
+      opacity: 0;
     }
   }
 
@@ -5390,8 +5426,20 @@ body:has([role="dialog"][data-state="open"]) .fab {
   }
 
   /* Focus mode exit button */
-  .focus-mode-exit {
-    animation: focusModePulse 2.5s ease-in-out infinite;
+  .focus-mode-exit::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 2px solid rgba(var(--accent-rgb, 212, 175, 55), 0.45);
+    animation: focusModePulse 2.5s ease-out infinite;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .focus-mode-exit::after {
+      animation: none;
+      opacity: 0;
+    }
   }
 
   /* ═══════════════════════════════════════════════════════════════
@@ -9427,9 +9475,13 @@ body:has([role="dialog"][data-state="open"]) .fab {
 }
 
 /* A full-screen feed owns the screen: the tab bar and its dots step aside. */
-body.shorts-open .floating-nav-row,
 body.shorts-open .fab {
   opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(140%) !important;
+}
+body.shorts-open .floating-nav-row {
+  visibility: hidden !important;
   pointer-events: none !important;
   transform: translateY(140%) !important;
 }
@@ -9718,7 +9770,21 @@ body.shorts-open header.sticky {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 140ms ease, background 200ms ease;
+  position: relative;
+}
+
+/* A ring that spreads out of the pill and fades (transform and opacity, on
+   the compositor); animating the pill's shadow repainted the header on every
+   frame for as long as an update was waiting. */
+.update-pill::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  opacity: 0;
   animation: update-pill-breathe 3.6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .update-pill:active {
@@ -9727,13 +9793,14 @@ body.shorts-open header.sticky {
 }
 
 @keyframes update-pill-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); }
-  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent); }
+  0%, 100% { transform: scale(1); opacity: 0; }
+  10% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1, 1.33); opacity: 0; }
 }
 
 /* A halo that pulses forever is a distraction, not an invitation. */
 @media (prefers-reduced-motion: reduce) {
-  .update-pill { animation: none; }
+  .update-pill::after { animation: none; }
 }
 
 .update-pill-dismiss {
@@ -9840,20 +9907,37 @@ body.shorts-open header.sticky {
 .sebha-focus-exit:active { transform: scale(0.94); }
 
 /* The floating nav and its dots would sit on top of a full-screen counter. */
-body:has(.sebha-focus) .floating-nav-row,
 body:has(.sebha-focus) .fab {
   opacity: 0;
   pointer-events: none;
 }
+body:has(.sebha-focus) .floating-nav-row {
+  transform: translateY(140%);
+  visibility: hidden;
+  pointer-events: none;
+}
 
-/* Newly added entry points: a slow gold halo around the button and a tiny gilded "جديد". */
+/* Newly added entry points: a slow gold halo around the button and a tiny gilded "جديد".
+   The halo's bright phase is a layer that fades in and out (opacity, which
+   the compositor animates); animating the box-shadow itself repainted the
+   home screen on every frame. The button is already `relative`. */
 .new-glow {
   border-color: rgba(232, 185, 35, 0.55) !important;
+  box-shadow: 0 0 8px 0 rgba(232, 185, 35, 0.28);
+}
+.new-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px rgba(232, 185, 35, 0.12), 0 0 16px 2px rgba(232, 185, 35, 0.5);
+  opacity: 0;
   animation: new-glow-breathe 3.2s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes new-glow-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 185, 35, 0), 0 0 8px 0 rgba(232, 185, 35, 0.28); }
-  50% { box-shadow: 0 0 0 2px rgba(232, 185, 35, 0.12), 0 0 16px 2px rgba(232, 185, 35, 0.5); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 .new-mark {
   font-size: 7px;
@@ -9867,7 +9951,8 @@ body:has(.sebha-focus) .fab {
   filter: drop-shadow(0 0 3px rgba(232, 185, 35, 0.7));
 }
 @media (prefers-reduced-motion: reduce) {
-  .new-glow { animation: none; box-shadow: 0 0 10px 1px rgba(232, 185, 35, 0.35); }
+  .new-glow { box-shadow: 0 0 10px 1px rgba(232, 185, 35, 0.35); }
+  .new-glow::after { animation: none; }
 }
 
 /* ── «حبر من نور»: an answer from أثر is written onto the screen ─────────────

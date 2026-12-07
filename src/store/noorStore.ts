@@ -1673,6 +1673,9 @@ export const useNoorStore = create<NoorState>()(
       tasbeehStreakBest: 0,
       tasbeehLastActiveDate: null,
       recordTasbeehActivity: (dateKey) => {
+        // Runs on every tasbeeh tap; only the day's first tap changes anything,
+        // and even an update that changes nothing saves the whole store.
+        if (get().tasbeehLastActiveDate === dateKey) return;
         set((s) => {
           if (s.tasbeehLastActiveDate === dateKey) return {};
           const prev = s.tasbeehLastActiveDate;
@@ -1921,10 +1924,13 @@ export const useNoorStore = create<NoorState>()(
         if (current >= target) return current;
         const next = current + 1;
 
-        set((s) => ({ progress: { ...s.progress, [key]: next } }));
-
-        // Activity tracking (for streaks / insights)
-        get().bumpActivityToday();
+        // The count and today's activity (for streaks and insights) in one
+        // update: every update saves the whole store, and a tap needs one.
+        const day = todayISO();
+        set((s) => ({
+          progress: { ...s.progress, [key]: next },
+          activity: { ...s.activity, [day]: (s.activity[day] ?? 0) + 1 },
+        }));
 
         return next;
       },
@@ -2454,12 +2460,13 @@ export const useNoorStore = create<NoorState>()(
       setLastVisitedSectionId: (sectionId) => set({ lastVisitedSectionId: sectionId }),
 
       sectionResume: {},
-      setSectionResume: (sectionId, index, dayKey) =>
-        set((s) => {
-          const prev = s.sectionResume[sectionId];
-          if (prev && prev.index === index && prev.dayKey === dayKey) return {};
-          return { sectionResume: { ...s.sectionResume, [sectionId]: { index, dayKey } } };
-        }),
+      setSectionResume: (sectionId, index, dayKey) => {
+        // Checked before updating: even an update that changes nothing saves
+        // the whole store, and this runs on every tap.
+        const prev = get().sectionResume[sectionId];
+        if (prev && prev.index === index && prev.dayKey === dayKey) return;
+        set((s) => ({ sectionResume: { ...s.sectionResume, [sectionId]: { index, dayKey } } }));
+      },
 
       hadithBookmarks: {},
       toggleHadithBookmark: (bookKey, n) => {

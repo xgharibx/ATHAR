@@ -4,6 +4,24 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.115 (build 128)
+
+### A still screen stays still
+Several screens kept redrawing themselves while nobody touched them, which costs battery and leaves the phone less ready to scroll. Measured over 3 seconds at rest:
+- **The classic home: animation frames 206 → 0, repaints 1084 → about 6.** The design switch's flower and ring looped forever, redrawing the header about a hundred times a second; they now play a few times on each screen and rest open, and only in the classic design (being in «أفق» counts as having found the switch). The pulse behind the greeting was a Lottie animation drawn by script on every frame; it is now drawn in CSS on the compositor, and the 325 KB animation library is gone.
+- **Prayer times: repaints 543 → 6.** The countdown's live dot animated its shadow; it now pulses with a growing copy of itself.
+- **The Quran, the Sebha and the «أفق» home: repaints 360 → 0,** the same design-switch loop, which ran in the header of every page.
+- **The gold halo of a new entry on the classic home** animated its shadow; it now fades a layer in and out.
+- **A finished dhikr card no longer re-styles the page sixty times a second.** Its shimmer was always hidden behind the card's glass, so it showed nothing; it is gone (style recalculations 180 → 0).
+- **The streak badge, the focus-mode exit button, the update pill and the stars in bottom sheets** pulse with transform and opacity only. The streak badge and the exit button are frosted glass, and animating a frosted surface's opacity or filter can show black for a moment on the iPhone.
+
+### Fewer saves per tap
+Every update to the app's data saves all of it to the device, even an update that changes nothing.
+- **A count and today's activity are now one update.** Unchanged places and the day's later tasbeeh taps no longer save anything. On the morning adhkar, saves per tap go from 3.3 (257 KB) to 1.5 (122 KB); on a long list from 3.3 to 2.3.
+
+### Fixes
+- **The classic floating nav slides away instead of fading** when a sheet opens, in focus modes and on full-screen pages. It is frosted, and fading it could flash black on the iPhone.
+
 ## 1.2.114 (build 127)
 
 ### Counting without the wait
