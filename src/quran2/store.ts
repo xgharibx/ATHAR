@@ -152,7 +152,9 @@ export const useQ2Store = create<State>()(
       tasmeeLog: [],
       adoptedOld: false,
       setPrefs: (patch) => set((s) => ({ prefs: { ...s.prefs, ...patch } })),
-      setLastRead: (s, a) => set({ lastRead: { s, a, at: Date.now() } }),
+      // Called on every scroll frame of the reader: only a new ayah is saved, or
+      // the whole store was written to storage once per frame while reading.
+      setLastRead: (s, a) => set((st) => (st.lastRead?.s === s && st.lastRead?.a === a ? st : { lastRead: { s, a, at: Date.now() } })),
       putHifz: (page, card) => set((s) => ({ hifz: { ...s.hifz, [page]: card } })),
       removeHifz: (page) =>
         set((s) => {

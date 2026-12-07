@@ -190,10 +190,15 @@ export default function Q2Reader() {
     return () => window.clearTimeout(id);
   }, [surah, target]);
 
-  // Remember where you stopped: the first ayah at the top of the screen.
+  // Remember where you stopped: the first ayah at the top of the screen. It is
+  // read every frame but saved once the page is still (and on leaving): saving
+  // it wrote the app's whole store to the device once per ayah passed, dozens
+  // of times in a single fling, while the screen was trying to keep up.
   React.useEffect(() => {
     if (!surah) return;
     let raf = 0;
+    let timer = 0;
+    let pending = 0;
     const record = () => {
       // The page-block first, then the ayahs inside it: blocks off screen are not laid out
       // (content-visibility), and measuring their ayahs would lay them all out again.
@@ -202,21 +207,30 @@ export default function Q2Reader() {
         if (block.getBoundingClientRect().bottom <= 80) continue;
         for (const el of block.querySelectorAll<HTMLElement>(".q2-ayah")) {
           if (el.getBoundingClientRect().bottom > 80) {
-            setLastRead(s, Number(el.dataset.ayah));
+            pending = Number(el.dataset.ayah) || pending;
             return;
           }
         }
       }
     };
+    const save = () => {
+      timer = 0;
+      if (pending) setLastRead(s, pending);
+    };
     const onScroll = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(record);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(save, 400);
     };
     record();
+    save();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      save();
     };
   }, [surah, s, setLastRead]);
 

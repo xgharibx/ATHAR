@@ -2,10 +2,9 @@ import { Select } from "@/components/ui/Pickers";
 import * as React from "react";
 import { shareText } from "@/lib/shareTargets";
 import { celebrate } from "@/lib/celebrate";
-import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Lock, Copy, List, ChevronsDown, ArrowUp, Focus, ChevronRight, ChevronLeft, CheckCheck, Plus, X, ArrowUpDown, MoveUp, MoveDown, Timer, Square, MoreHorizontal, Trash2, Share2, Pencil } from "lucide-react";
+import { RotateCcw, Lock, Copy, List, ChevronsDown, Focus, ChevronRight, ChevronLeft, CheckCheck, Plus, X, ArrowUpDown, MoveUp, MoveDown, Timer, Square, MoreHorizontal, Trash2, Share2, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 
 /**
@@ -17,6 +16,7 @@ import toast from "react-hot-toast";
 const getConfetti = async () => (opts: Record<string, unknown>) => { void celebrate([opts]); };
 
 import { DhikrCard } from "@/components/dhikr/DhikrCard";
+import { DhikrScrollChrome } from "@/components/dhikr/DhikrScrollChrome";
 import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -225,12 +225,8 @@ export function DhikrList(props: Readonly<{
   const [copiedAll, setCopiedAll] = React.useState(false);
   const [compact, setCompact] = React.useState(false);
   const [reorderMode, setReorderMode] = React.useState(false);
-  const [showBackToTop, setShowBackToTop] = React.useState(false);
   const [focusMode, setFocusMode] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
-  const [headerVisible, setHeaderVisible] = React.useState(true);
-  // Premium compact bar: hidden while actively scrolling, slides back in when scrolling stops
-  const [isScrolling, setIsScrolling] = React.useState(false);
   const headerCardRef = React.useRef<HTMLDivElement>(null);
   // Plain-list scroll controller. This used to be react-virtuoso's
   // VirtuosoHandle. Its window-scroll mode renders zero items whenever the
@@ -289,42 +285,10 @@ export function DhikrList(props: Readonly<{
     },
   });
 
-  // Unified scroll handler: track header visibility + active-scroll state
-  React.useEffect(() => {
-    let idleTimer: number | null = null;
-
-    const checkState = () => {
-      const el = headerCardRef.current;
-      const y = window.scrollY;
-
-      // Header visible = its bottom edge is still below the sticky topbar
-      if (el) {
-        const topbarH = parseFloat(
-          document.documentElement.style.getPropertyValue("--topbar-h") || "80"
-        );
-        setHeaderVisible(el.getBoundingClientRect().bottom > topbarH);
-      }
-
-      // Back-to-top affordance (was Virtuoso's atTopStateChange)
-      setShowBackToTop(y > 400);
-
-      // Mark as actively scrolling, then clear shortly after the last scroll event
-      if (y > 4) {
-        setIsScrolling(true);
-        if (idleTimer !== null) clearTimeout(idleTimer);
-        idleTimer = window.setTimeout(() => setIsScrolling(false), 380);
-      } else {
-        // At the very top — never treat as scrolling
-        setIsScrolling(false);
-      }
-    };
-
-    checkState();
-    window.addEventListener("scroll", checkState, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", checkState);
-      if (idleTimer !== null) clearTimeout(idleTimer);
-    };
+  // Scroll-driven pieces (progress pill, back-to-top, hiding the app bar) live
+  // in DhikrScrollChrome, so scrolling never re-renders this list.
+  const backToTop = React.useCallback(() => {
+    virtuosoRef.current?.scrollToIndex({ index: 0, behavior: "smooth" });
   }, []);
 
   // D2: category completion confetti + 3E record completion
@@ -422,14 +386,6 @@ export function DhikrList(props: Readonly<{
     };
   }, [focusMode]);
 
-  // Once the header card scrolls under the topbar, keep the app topbar hidden.
-  const scrolledPastHeader = !headerVisible;
-  // The premium progress bar slides in only when scrolling has stopped.
-  const compactBarVisible = scrolledPastHeader && !isScrolling;
-  React.useEffect(() => {
-    document.body.classList.toggle("dhikr-scrolled", scrolledPastHeader);
-    return () => { document.body.classList.remove("dhikr-scrolled"); };
-  }, [scrolledPastHeader]);
 
   // Prev / next sections for quick navigation
   const { prevSection, nextSection } = React.useMemo(() => {
@@ -588,46 +544,14 @@ export function DhikrList(props: Readonly<{
     <div className="relative isolate">
       <div className="dhikr-page-stars absolute inset-0 pointer-events-none" />
 
-      {/* Premium floating progress bar — portalled to body to escape framer-motion's containing block.
-          Hidden while scrolling, slides in with a live animated fill when scrolling stops. */}
-      {createPortal(
-        <div
-          className={[
-            "fixed left-3 right-3 z-100 flex items-center gap-3",
-            "rounded-2xl px-4 py-2.5",
-            "dhikr-progress-pill",
-            "transition-all duration-300 ease-out",
-            compactBarVisible
-              ? "opacity-100 translate-y-0 scale-100"
-              : "opacity-0 -translate-y-3 scale-[0.97] pointer-events-none",
-          ].join(" ")}
-          style={{
-            top: "calc(var(--sat, 0px) + 8px)",
-            // @ts-expect-error custom property for accent-driven styling
-            "--pill-accent": identity.accent,
-          }}
-          aria-hidden={compactBarVisible ? undefined : "true"}
-        >
-          <span className="text-lg leading-none shrink-0" aria-hidden="true">{identity.icon}</span>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-[13px] font-semibold truncate" style={{ color: identity.accent }}>{props.title}</div>
-              <div className="text-[12px] font-bold tabular-nums shrink-0" style={{ color: identity.accent }}>
-                {stats.percent}%
-              </div>
-            </div>
-            <div className="mt-1.5 dhikr-progress-track">
-              <div
-                className="dhikr-progress-glow"
-                style={{ width: `${stats.percent}%` }}
-              >
-                <span className="dhikr-progress-shimmer" aria-hidden="true" />
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <DhikrScrollChrome
+        headerRef={headerCardRef}
+        title={props.title}
+        icon={identity.icon}
+        accent={identity.accent}
+        percent={stats.percent}
+        onBackToTop={backToTop}
+      />
 
       <div className="relative z-1 stack-y-4">
       <div ref={headerCardRef}>
@@ -1126,21 +1050,6 @@ export function DhikrList(props: Readonly<{
             </div>
           </div>
         ) : null}
-        {showBackToTop && (
-          <button type="button"
-            onClick={() => virtuosoRef.current?.scrollToIndex({ index: 0, behavior: "smooth" })}
-            aria-label="العودة إلى أعلى"
-            style={{ bottom: "calc(var(--dhikr-fixed-bottom, 26px) + 48px + 8px)" }}
-            className={[
-              "fixed left-4 z-40",
-              "w-11 h-11 rounded-2xl glass-strong border border-(--stroke) shadow-xl",
-              "flex items-center justify-center transition-all duration-200",
-              "hover:scale-105 active:scale-95",
-            ].join(" ")}
-          >
-            <ArrowUp size={18} aria-hidden="true" />
-          </button>
-        )}
         {focusMode && (
           <button type="button"
             onClick={() => setFocusMode(false)}

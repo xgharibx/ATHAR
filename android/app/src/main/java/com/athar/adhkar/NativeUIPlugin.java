@@ -44,6 +44,7 @@ import org.json.JSONObject;
  *   pickTime({ value?, dark? })              the Material 3 clock    → { value: "HH:mm" }
  *   setPullToRefresh({ enabled })      the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
+ *   setCanvasColor({ color })          the colour behind the page ("#rrggbb")
  *   vaultWrite / vaultRemove / vaultClear
  *                                      a copy of the app's saved data in the app's own files,
  *                                      which Android does not clear the way it may clear a
@@ -59,6 +60,29 @@ public class NativeUIPlugin extends Plugin {
     @PluginMethod
     public void setBackSwipe(PluginCall call) {
         call.resolve();
+    }
+
+    /**
+     * The colour behind the page. It is what shows for a moment wherever the
+     * page is not drawn yet (a quick fling, a screen sliding in), so it follows
+     * the theme: that moment is then the page's own colour, not the green
+     * launch colour from capacitor.config.
+     */
+    @PluginMethod
+    public void setCanvasColor(PluginCall call) {
+        final int color;
+        try {
+            color = android.graphics.Color.parseColor(call.getString("color", ""));
+        } catch (IllegalArgumentException e) {
+            call.reject("bad colour");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+            if (webView != null) webView.setBackgroundColor(color);
+            if (refreshLayout != null) refreshLayout.setBackgroundColor(color);
+            call.resolve();
+        });
     }
 
     @PluginMethod

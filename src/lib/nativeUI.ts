@@ -16,6 +16,7 @@ type NativeUIPlugin = {
   vaultWrite(o: { key: string; value: string }): Promise<void>;
   vaultRemove(o: { key: string }): Promise<void>;
   vaultClear(): Promise<void>;
+  setCanvasColor(o: { color: string }): Promise<void>;
   addListener(event: "pullToRefresh", cb: () => void): Promise<PluginListenerHandle>;
 };
 
@@ -36,6 +37,20 @@ export function hasNativeUI(): boolean {
 export function nativePlatform(): "ios" | "android" | "web" {
   const p = Capacitor.getPlatform();
   return p === "ios" || p === "android" ? p : "web";
+}
+
+let canvasColor = "";
+/**
+ * The colour the app paints behind the page, kept to the theme's colour. It
+ * shows for a moment wherever the page is not drawn yet (a quick fling, a
+ * screen sliding in); before this it was the launch colour, near-black on the
+ * iPhone and green on Android, whatever the theme. Only "#rgb"/"#rrggbb".
+ */
+export function setCanvasColor(color: string): void {
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) || color === canvasColor) return;
+  if (!hasNativeUI()) return;
+  canvasColor = color;
+  void NativeUI.setCanvasColor({ color }).catch(() => { canvasColor = ""; });
 }
 
 /** iPhone: the edge swipe that goes back. Off on screens that swipe sideways themselves. */
