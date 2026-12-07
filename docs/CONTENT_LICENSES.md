@@ -30,7 +30,7 @@ The screens of the Quran section and «السماع» show no source lines; ever
 | Brand font subset (Noto Naskh Arabic) | `public/fonts/intro/` | Google Fonts | SIL Open Font License 1.1 (`OFL.txt` alongside) | Confirmed |
 | Adhan recording (Ahmad al-Nafees) | `public/sounds/prayer-alerts/`, `android/app/src/main/res/raw/` | `Kiwifu/adhan-mp3` | The collection is described as free for Islamic apps but carries no licence file | Unresolved |
 | Bird sounds | `public/sounds/reminders/birds.mp3` | Not recorded | None recorded | Unresolved |
-| Pulse animation | `public/lottie/noor-pulse.json` | Created for Athar | Owned by Athar | To confirm authorship |
+| Pulse animation | `src/styles/homePulse.css` (drawn in CSS) | Created for Athar | Owned by Athar | Confirmed |
 | Expected pronunciation of every word for the tajweed check (with the tafkhim / tarqiq of its ر, ل and ا) | `public/data/quran2/tajweed/*.json.gz` | Computed with quran-transcript 0.6.4's phonetizer (`tools/quran2/tajweed/pieces.py`) from its Uthmani text | MIT (quran-transcript); the Quran text itself is reproduced exactly | Confirmed |
 | Tajweed rule engine | `src/quran2/tajweed/imam.ts` | Port of `imam.py` from HisnLabs Tajweed v2 | Apache-2.0: notice kept in the source and credited in the app | Confirmed |
 | Madina page border and vine ornaments | `public/data/quran2/ornament/` | Drawn for Athar | Owned by Athar | Confirmed |

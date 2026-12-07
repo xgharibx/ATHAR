@@ -53,11 +53,12 @@ import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
 import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import HomePulse from "@/components/brand/HomePulse";
 
 // Shared empty value, so the store selectors return the same object each time.
 const NO_CHECKLIST: Record<string, boolean> = {};
 
-const HomePulse = React.lazy(() => import("@/components/brand/HomePulse"));
+
 
 
 
@@ -887,9 +888,7 @@ export function HomePage() {
       <Card className="p-5 overflow-hidden relative">
         <div className="absolute -top-10 -left-8 opacity-80" aria-hidden="true">
           <div className="w-32 h-32">
-            <React.Suspense fallback={null}>
-              <HomePulse />
-            </React.Suspense>
+            <HomePulse />
           </div>
         </div>
 

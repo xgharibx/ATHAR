@@ -156,7 +156,7 @@ export default defineConfig(({ mode }) => {
         ],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
       },
-      includeAssets: ["icons/*", "lottie/*"],
+      includeAssets: ["icons/*"],
       manifest: {
         name: "Athar — Adhkar",
         short_name: "Athar",

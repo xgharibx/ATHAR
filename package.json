@@ -1,7 +1,7 @@
 {
   "name": "athar-adhkar",
   "private": true,
-  "version": "1.2.114",
+  "version": "1.2.115",
   "released": {
     "android": "1.2.82",
     "ios": null,
@@ -91,7 +91,6 @@
     "howler": "^2.2.4",
     "html-to-image": "^1.11.11",
     "lenis": "^1.3.23",
-    "lottie-react": "^3.1.2",
     "lucide-react": "^1.74.0",
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
