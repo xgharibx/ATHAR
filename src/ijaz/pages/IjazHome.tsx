@@ -361,6 +361,8 @@ function StaticStarsBackdrop({
             background: sparkle.color,
             boxShadow: `0 0 ${sparkle.size * 5}px ${sparkle.color}`,
             opacity: 0.75,
+            // The glow's blur is set once; only its opacity breathes.
+            filter: 'blur(25px)',
             animation: `glowPulse ${sparkle.duration} ease-in-out ${sparkle.delay} infinite`,
           }}
         />

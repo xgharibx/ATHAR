@@ -1,22 +1,27 @@
-
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /**
- * Returns true when the viewport is narrower than `breakpoint` pixels.
- * Starts as `false` on both server and client to avoid hydration mismatches,
- * then updates synchronously after the first paint via useEffect.
+ * True when the viewport is narrower than `breakpoint` pixels.
+ *
+ * Read synchronously from the first render. It used to start as `false` and
+ * correct itself after the first paint (a precaution for server rendering,
+ * which this app does not do), so every phone first mounted the desktop
+ * version of each الإعجاز page — its blur transitions, its larger star
+ * fields and its desktop-only endless animations — and then switched.
  */
 export function useIsMobile(breakpoint = 768) {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    setIsMobile(mq.matches); // set correct value after hydration
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, [breakpoint]);
-
-  return isMobile;
+  const query = `(max-width: ${breakpoint - 1}px)`;
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    },
+    [query],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }
-

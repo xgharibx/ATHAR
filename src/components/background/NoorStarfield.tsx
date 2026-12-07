@@ -58,9 +58,11 @@ function Starfield(props: { count?: number; size?: number; opacity?: number; col
 }
 
 /**
- * The stars turn very slowly, so 15 frames a second looks the same as 60 and
- * leaves the main thread free; they also hold still for a moment while the
- * person is touching or scrolling, so taps never wait on a frame.
+ * The stars turn very slowly (about 1.7° a second), so 10 frames a second
+ * looks the same as 60 — about a pixel per frame on a phone — and leaves the
+ * main thread free. At 15 the field cost about 14% of the main thread on a
+ * screen at rest. They also hold still for a moment while the person is
+ * touching or scrolling, so taps never wait on a frame.
  */
 function GentleFrames() {
   const invalidate = useThree((s) => s.invalidate);
@@ -72,7 +74,7 @@ function GentleFrames() {
     const timer = window.setInterval(() => {
       if (document.hidden || performance.now() < holdUntil) return;
       invalidate();
-    }, 66);
+    }, 100);
     window.addEventListener("pointerdown", hold, { passive: true });
     window.addEventListener("scroll", hold, { passive: true });
     window.addEventListener("keydown", hold);
