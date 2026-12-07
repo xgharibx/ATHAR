@@ -26,6 +26,28 @@ export function CategoryPage() {
     useNoorStore.getState().setLastVisitedSectionId(id);
   }, [id]);
 
+  // The same list objects for as long as the section is the same, so the
+  // cards (which skip redrawing when their dhikr has not changed) are not all
+  // redrawn whenever this page is.
+  const customItems = React.useMemo<DhikrItem[] | null>(() => customPack
+    ? customPack.items.map((it) => ({
+      id: it.id,
+      text: it.text,
+      count: it.count,
+      benefit: "",
+      source: "",
+      source_label: "",
+      source_url: "",
+      minimal: false,
+      count_description: "",
+    }))
+    : null, [customPack]);
+  const section = data?.db.sections.find((s) => s.id === id);
+  const sectionItems = React.useMemo(
+    () => section?.content.map((i) => ({ ...i, count: coerceCount(i.count) })) ?? [],
+    [section],
+  );
+
   const focusIndex = React.useMemo(() => {
     const raw = sp.get("focus");
     if (!raw) return null;
@@ -45,18 +67,7 @@ export function CategoryPage() {
 
   // Custom packs live in the local app store. Resolve them before consulting
   // the bundled catalog so a failed or still-loading catalog cannot hide them.
-  if (customPack) {
-    const customItems: DhikrItem[] = customPack.items.map((it) => ({
-      id: it.id,
-      text: it.text,
-      count: it.count,
-      benefit: "",
-      source: "",
-      source_label: "",
-      source_url: "",
-      minimal: false,
-      count_description: "",
-    }));
+  if (customPack && customItems) {
     return (
       <DhikrList
         sectionId={customPack.id}
@@ -109,7 +120,6 @@ export function CategoryPage() {
     );
   }
 
-  const section = data.db.sections.find((s) => s.id === id);
   if (!section) {
     return (
       <div className="p-6">
@@ -134,7 +144,7 @@ export function CategoryPage() {
     <DhikrList
       sectionId={section.id}
       title={section.title}
-      items={section.content.map((i) => ({ ...i, count: coerceCount(i.count) }))}
+      items={sectionItems}
       focusIndex={focusIndex}
     />
   );

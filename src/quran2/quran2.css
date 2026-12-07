@@ -126,8 +126,8 @@
   gap: 8px;
   padding: calc(var(--q2-top) + 8px) 12px 8px;
   background: color-mix(in srgb, var(--q2-bg) 76%, transparent);
-  backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
   border-bottom: 1px solid var(--q2-line);
 }
 .q2-top-title { flex: 1; min-width: 0; text-align: center; font-family: var(--q2-title); font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -545,8 +545,8 @@
   z-index: 45;
   padding: 10px 12px calc(var(--q2-bottom) + 10px);
   background: color-mix(in srgb, var(--q2-card) 96%, transparent);
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-top: 1px solid var(--q2-line);
 }
 .q2-player-row { display: flex; align-items: center; gap: 6px; max-width: 760px; margin: 0 auto; }
@@ -998,14 +998,21 @@
     0 12px 30px rgba(35, 42, 32, 0.13),
     0 2px 7px rgba(35, 42, 32, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(18px) saturate(1.18);
   -webkit-backdrop-filter: blur(18px) saturate(1.18);
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+  backdrop-filter: blur(18px) saturate(1.18);
+  /* Slid off the screen, never faded: a fading frosted bar is drawn black
+     for a moment on the iPhone. */
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
 }
 .q2-mchrome.is-top { top: calc(var(--q2-top) + 10px); }
 .q2-mchrome.is-bottom { bottom: calc(var(--q2-bottom) + 10px); }
-.q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-top { transform: translateY(-110%); opacity: 0; pointer-events: none; }
-.q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-bottom { transform: translateY(110%); opacity: 0; pointer-events: none; }
+.q2-mushaf.is-full:not(.has-chrome) .q2-mchrome {
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.28s;
+}
+.q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-top { transform: translateY(calc(-100% - var(--q2-top) - 16px)); }
+.q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-bottom { transform: translateY(calc(100% + var(--q2-bottom) + 16px)); }
 .q2-mchrome-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
 .q2-mchrome-title b { font-family: var(--q2-display); font-size: 15px; font-weight: 700; color: var(--q2-madina-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .q2-mchrome-title span { font-size: 10.5px; color: var(--q2-madina-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -1049,8 +1056,8 @@
   color: var(--q2-green);
   background: var(--q2-glass);
   border: 1px solid var(--q2-line);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 @media (max-width: 380px) {
   .q2-mchrome { inset-inline: 8px; gap: 5px; padding-inline: 7px; }

@@ -40,18 +40,30 @@ function parseHadithGrade(benefit: string): { grade: string; color: string } | n
 // One card at a time shows the swipe hint (see the effect in DhikrCard).
 let swipeHintClaimed = false;
 
-export function DhikrCard(props: {
+type DhikrCardProps = {
   sectionId: string;
   index: number;
   item: DhikrItem;
   sectionTitle?: string;
   autoFocus?: boolean;
   totalItems?: number;
-  onComplete?: () => void;
+  /** Where the card stands in the list as shown (the callbacks receive it). */
+  position?: number;
+  onComplete?: (position: number) => void;
   /** Every tap, so the list can remember where the reader had got to. */
-  onCounted?: () => void;
+  onCounted?: (position: number) => void;
   focusMode?: boolean;
-}) {
+};
+
+/**
+ * Memoised: a tap re-renders only the card that was tapped. The list re-renders
+ * on every count (its progress bar), and re-rendering every card with it made
+ * each tap on a long list (346 cards) take half a second to a second to show.
+ * The list passes stable callbacks for that reason.
+ */
+export const DhikrCard = React.memo(DhikrCardImpl);
+
+function DhikrCardImpl(props: DhikrCardProps) {
   const { sectionId, index, item, focusMode, sectionTitle } = props;
 
   const itemId = item.id;
@@ -64,8 +76,6 @@ export function DhikrCard(props: {
   const resetItem = useNoorStore((s) => s.resetItem);
   const toggleFavorite = useNoorStore((s) => s.toggleFavorite);
   const fav = useNoorStore((s) => !!s.favorites[key]);
-  const lastCelebrationAt = useNoorStore((s) => s.lastCelebrationAt);
-  const setLastCelebrationAt = useNoorStore((s) => s.setLastCelebrationAt);
 
   const target = coerceCount(item.count);
   const current = clamp(progress, 0, target);
@@ -148,9 +158,9 @@ export function DhikrCard(props: {
         if (current < target) {
           setItemCount({ sectionId, index, count: target, itemId });
           countHaptic(prefs, target, current, target);
-          props.onCounted?.();
+          props.onCounted?.(props.position ?? props.index);
           if (prefs.autoAdvanceDhikr && props.onComplete) {
-            setTimeout(() => { if (mountedRef.current) props.onComplete?.(); }, 184);
+            setTimeout(() => { if (mountedRef.current) props.onComplete?.(props.position ?? props.index); }, 184);
           }
         }
         toast.success("✓ تم إتمام الذكر", { duration: 1500 });
@@ -206,10 +216,17 @@ export function DhikrCard(props: {
     return () => clearTimeout(tid);
   }, []);
 
-  // Celebrate on completion (throttled)
+  // Celebrate when this dhikr is finished now — not when a card that was
+  // already finished appears (opening a section used to throw confetti).
+  // The time of the last celebration is read when needed, not watched: every
+  // card watching it redrew the whole list on each finished dhikr.
+  const wasDone = React.useRef(done);
   React.useEffect(() => {
-    if (!done) return;
+    const finishedNow = done && !wasDone.current;
+    wasDone.current = done;
+    if (!finishedNow) return;
     const now = Date.now();
+    const { lastCelebrationAt, setLastCelebrationAt } = useNoorStore.getState();
     if (now - lastCelebrationAt < 2500) return;
     setLastCelebrationAt(now);
 
@@ -236,7 +253,6 @@ export function DhikrCard(props: {
         c({ particleCount: 26, angle: 120, spread: 60, startVelocity: 38, scalar: 0.9, gravity: 1.3, ticks: 140, origin: { x: 1, y: 0.95 }, disableForReducedMotion: true });
       }, 110);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
   // Auto-scroll / highlight when focused from search
@@ -265,7 +281,7 @@ export function DhikrCard(props: {
     const before = progress;
     const next = increment({ sectionId, index, target, itemId });
     tapCountRef.current++;
-    props.onCounted?.();
+    props.onCounted?.(props.position ?? props.index);
 
     // The count's vibration, the same on every counter: a tap, and three when the
     // target is reached. Nothing when a finished dhikr is tapped again.
@@ -319,7 +335,7 @@ export function DhikrCard(props: {
         // 160ms overshot into "too fast to register" — 184ms (15% slower)
         // lets the completion haptic/checkmark land without making the user
         // wait, and gives the celebration a beat to start before the scroll.
-        setTimeout(() => { if (mountedRef.current) props.onComplete?.(); }, 184);
+        setTimeout(() => { if (mountedRef.current) props.onComplete?.(props.position ?? props.index); }, 184);
       }
     }
   };

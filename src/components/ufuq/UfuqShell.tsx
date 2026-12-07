@@ -173,9 +173,11 @@ function NowPlaying() {
       {active ? (
         <motion.div
           key="now-playing"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
+          // Rises from behind the tab bar; never faded, because a fading
+          // frosted surface is drawn black for a moment on the iPhone.
+          initial={{ y: 64 }}
+          animate={{ y: 0 }}
+          exit={{ y: 64 }}
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           className="u-now-playing"
           role="region"

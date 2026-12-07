@@ -8,8 +8,8 @@
   align-items: flex-end;
   justify-content: center;
   background: rgba(4, 6, 10, 0.72);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   animation: premium-share-fade 180ms ease-out;
 }
 

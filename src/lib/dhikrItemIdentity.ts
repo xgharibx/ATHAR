@@ -24,3 +24,16 @@ export function dhikrStateKey(sectionId: string, index: number, itemId?: string 
     ? `${sectionId}:item:${encodeURIComponent(itemId)}`
     : `${sectionId}:${index}`;
 }
+
+/** Whether any dhikr of the section has been counted (ignoring carried-over keys). */
+export function sectionStarted(
+  progress: Record<string, number>,
+  migrated: Record<string, unknown> | undefined,
+  sectionId: string,
+): boolean {
+  const prefix = `${sectionId}:`;
+  for (const key in progress) {
+    if (key.startsWith(prefix) && !migrated?.[key] && Number(progress[key]) > 0) return true;
+  }
+  return false;
+}

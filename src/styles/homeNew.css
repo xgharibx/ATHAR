@@ -72,8 +72,8 @@ html.light .nh {
   background:
     radial-gradient(90% 70% at 85% 0%, color-mix(in srgb, var(--nh-sun) 12%, transparent), transparent 70%),
     color-mix(in srgb, var(--card) 90%, transparent);
-  backdrop-filter: blur(14px) saturate(1.1);
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
 }
 /* A vine of leaves, as around the Madina mushaf's pages, faint behind the title. */
 .nh-hero::before {
@@ -170,8 +170,8 @@ html.light .nh-hero::before {
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--stroke) 70%, transparent);
   background: color-mix(in srgb, var(--card) 86%, transparent);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 .nh-wird-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .nh-wird-title { font-family: var(--nh-serif); font-size: 22px; font-weight: 700; color: var(--fg); text-align: start; }
@@ -249,8 +249,8 @@ html.light .nh-hero::before {
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--stroke) 70%, transparent);
   background: color-mix(in srgb, var(--card) 86%, transparent);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 /* The surah banner of a printed mushaf: a double rule around the name. */
 .nh-banner {

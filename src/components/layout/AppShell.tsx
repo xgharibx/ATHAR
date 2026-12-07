@@ -238,20 +238,41 @@ function todayISO() {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+/** The section's percent, as a number, so a row redraws only when it changes. */
 function useSectionProgress(section: import("@/data/types").Section) {
-  const progress = useNoorStore((s) => s.progress);
-  return React.useMemo(() => {
+  const percent = useNoorStore((s) => {
     let done = 0;
     let total = 0;
     section.content.forEach((item, i) => {
       const key = dhikrStateKey(section.id, i, item.id);
       const target = coerceCount(item.count);
-      const c = Math.max(0, Number(progress[key]) || 0);
+      const c = Math.max(0, Number(s.progress[key]) || 0);
       total += target;
       done += Math.min(c, target);
     });
-    return { done, total, percent: pct(done, total) };
-  }, [progress, section]);
+    return pct(done, total);
+  });
+  return { percent };
+}
+
+const WIDE_QUERY = "(min-width: 80rem)";
+function subscribeWide(onChange: () => void) {
+  if (typeof matchMedia === "undefined") return () => undefined;
+  const mq = matchMedia(WIDE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+/**
+ * Whether the side menu is on screen (wide screens). On a phone it is hidden,
+ * and keeping it mounted anyway added up every count of every section on
+ * each tap of a dhikr.
+ */
+function useWideScreen(): boolean {
+  return React.useSyncExternalStore(
+    subscribeWide,
+    () => typeof matchMedia !== "undefined" && matchMedia(WIDE_QUERY).matches,
+    () => false,
+  );
 }
 
 function SidebarItem({ s, onNavigate }: { s: import("@/data/types").Section; onNavigate?: () => void }) {
@@ -302,27 +323,27 @@ function SidebarItem({ s, onNavigate }: { s: import("@/data/types").Section; onN
 
 function SidebarContent(props: { onNavigate?: () => void; mobile?: boolean }) {
   const { data } = useAdhkarDB();
-  const progress = useNoorStore((s) => s.progress);
   const activityToday = useNoorStore((s) => s.activity[todayISO()] ?? 0);
   const prefs = useNoorStore((s) => s.prefs);
   const setPrefs = useNoorStore((s) => s.setPrefs);
 
-  const smartSummary = React.useMemo(() => {
-    if (!data) return { percent: 0, done: 0, total: 0 };
-    const { db } = data;
+  // A single number, so the menu redraws only when the overall percent moves.
+  const smartPercent = useNoorStore((st) => {
+    if (!data) return 0;
     let done = 0;
     let total = 0;
-    for (const s of db.sections) {
+    for (const s of data.db.sections) {
       for (let i = 0; i < s.content.length; i++) {
         const target = coerceCount(s.content[i]?.count);
         const key = dhikrStateKey(s.id, i, s.content[i]?.id);
-        const current = Math.min(Math.max(0, Number(progress[key]) || 0), target);
+        const current = Math.min(Math.max(0, Number(st.progress[key]) || 0), target);
         total += target;
         done += current;
       }
     }
-    return { percent: pct(done, total), done, total };
-  }, [data, progress]);
+    return pct(done, total);
+  });
+  const smartSummary = { percent: smartPercent };
 
   if (!data) return null;
   const { db } = data;
@@ -476,6 +497,7 @@ export function AppShell() {
 
 function ClassicAppShell() {
   const location = useLocation();
+  const wide = useWideScreen();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [isPrimaryShell, setIsPrimaryShell] = React.useState(true);
@@ -717,7 +739,7 @@ function ClassicAppShell() {
           {/* Desktop Sidebar */}
           <aside className="hidden xl:block col-span-3 2xl:col-span-2">
             <div className="glass-strong rounded-3xl sticky top-[96px] overflow-hidden" style={{ height: "calc(100dvh - 120px)" }}>
-              <SidebarContent />
+              {wide && <SidebarContent />}
             </div>
           </aside>
 

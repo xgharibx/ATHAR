@@ -30,6 +30,7 @@ import { StartupReady } from "@/components/StartupReady";
 import { useStartupReady } from "@/hooks/useStartupReady";
 import { warmBundledAdhkar } from "@/data/load";
 import { afterStartupReady } from "@/lib/startup";
+import { sectionStarted } from "@/lib/dhikrItemIdentity";
 import { isRamadan } from "@/lib/ramadan";
 import { indexAppForSpotlight } from "@/lib/spotlight";
 import { followTravel } from "@/lib/travelLocation";
@@ -256,8 +257,11 @@ function AppContent() {
   const customReminders = useNoorStore((s) => s.customReminders);
   const onboardingDone = useNoorStore((s) => s.onboardingDone);
   const sectionCompletions = useNoorStore((s) => s.sectionCompletions);
-  const progress = useNoorStore((s) => s.progress);
-  const migratedDhikrStateKeys = useNoorStore((s) => s.migratedDhikrStateKeys);
+  // Two yes/no answers, not the whole count map: every tap on a dhikr changes
+  // that map, and watching it here redrew the whole app (and every card of a
+  // long list) on each tap.
+  const morningStarted = useNoorStore((s) => sectionStarted(s.progress, s.migratedDhikrStateKeys, "morning"));
+  const eveningStarted = useNoorStore((s) => sectionStarted(s.progress, s.migratedDhikrStateKeys, "evening"));
   const location = useLocation();
   const previousScrollPathname = React.useRef(location.pathname);
   const prayerTimes = usePrayerTimes();
@@ -351,17 +355,13 @@ function AppContent() {
     const now = new Date();
     const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const doneToday = (id: string) => (sectionCompletions[id] ?? []).includes(todayISO);
-    const startedToday = (id: string) =>
-      Object.entries(progress).some(([k, v]) =>
-        k.startsWith(`${id}:`) && !migratedDhikrStateKeys[k] && Number(v) > 0,
-      );
     return {
       morningDone: doneToday("morning"),
-      morningStarted: startedToday("morning"),
+      morningStarted,
       eveningDone: doneToday("evening"),
-      eveningStarted: startedToday("evening"),
+      eveningStarted,
     };
-  }, [sectionCompletions, migratedDhikrStateKeys, progress]);
+  }, [sectionCompletions, morningStarted, eveningStarted]);
 
   // Persist the outgoing page before resetting the shared window scroll. Its
   // exit animation may keep the old route mounted for 180ms.
