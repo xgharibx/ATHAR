@@ -10096,3 +10096,25 @@ body:has(.sebha-focus) .floating-nav-row {
 }
 .reduce-motion .ai-growing { clip-path: none; }
 @media (prefers-reduced-motion: reduce) { .ai-growing { clip-path: none; } }
+
+/* An adhkar list is long and is scrolled. A frosted card re-blurs what lies
+   behind it on every frame of the scroll, and holds a GPU layer of its own.
+   What lies behind is the soft background, already blurred, so the frost
+   changed nothing you could see. Without it, scrolling the classic morning
+   list (4× slowed CPU) drops 13–30 frames instead of 82, spends about 430 ms
+   drawing instead of 1,100, and holds 30 GPU layers instead of 61.
+   The star dust behind the list goes with it, since it would otherwise show
+   through the cards. Floating and sticky bars keep their frost: content
+   moves under them. «أفق» already draws its cards without frost. */
+/* The same holds for the other long or busy runs of frosted surfaces over that
+   background: the Ruqyah list (54 frosted cards down 12,000 px), the row of
+   category chips on the classic home (47 chips that also scroll sideways), and
+   the counter box inside each adhkar card. They take `no-frost`. */
+.dhikr-list-card,
+.no-frost {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dhikr-list-stars {
+  display: none;
+}

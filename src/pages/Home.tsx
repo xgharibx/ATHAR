@@ -990,7 +990,7 @@ export function HomePage() {
             {/* ── Fixed "+" add custom button (not draggable) — always first ── */}
             <button type="button"
               onClick={() => { trackUxEvent("home_strip:custom_manage"); navigate("/adhkar/custom"); }}
-              className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass border min-w-[60px] active:scale-[.91] transition-all"
+              className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass no-frost border min-w-[60px] active:scale-[.91] transition-all"
               style={{ borderColor: "var(--stroke)", opacity: draggingStripId ? 0.3 : 0.7 }}
             >
               <span className="text-[22px] leading-none">＋</span>
@@ -1019,7 +1019,7 @@ export function HomePage() {
                       data-strip-id={id}
                       onPointerDown={(e) => onStripItemPointerDown(id, e)}
                       onClick={() => { if (stripDragWasActive.current) return; trackUxEvent(`home_strip:${id}`); navigate(`/c/${id}`); }}
-                      className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass border min-w-[60px] active:scale-[.91] transition-all"
+                      className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass no-frost border min-w-[60px] active:scale-[.91] transition-all"
                       style={{
                         borderColor: isDragging
                           ? "color-mix(in srgb, var(--accent) 60%, transparent)"
@@ -1061,7 +1061,7 @@ export function HomePage() {
                       data-strip-id={id}
                       onPointerDown={(e) => onStripItemPointerDown(id, e)}
                       onClick={() => { if (stripDragWasActive.current) return; trackUxEvent(`home_strip:${id}`); navigate(`/c/${id}`); }}
-                      className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass border min-w-[60px] active:scale-[.91] transition-all"
+                      className="press-effect flex-none flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl glass no-frost border min-w-[60px] active:scale-[.91] transition-all"
                       style={{
                         borderColor: isDragging
                           ? "color-mix(in srgb, var(--accent) 60%, transparent)"

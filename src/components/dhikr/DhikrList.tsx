@@ -565,7 +565,7 @@ export function DhikrList(props: Readonly<{
 
   return (
     <div className="relative isolate">
-      <div className="dhikr-page-stars absolute inset-0 pointer-events-none" />
+      <div className="dhikr-page-stars dhikr-list-stars absolute inset-0 pointer-events-none" />
 
       <DhikrScrollChrome
         headerRef={headerCardRef}

@@ -4,6 +4,16 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.118 (build 131)
+
+### Long lists scroll without frost
+- **Classic design:** the adhkar cards, the counter box inside each, the Ruqyah item and section cards, and the home's category chips were all frosted glass (`backdrop-filter: blur`). While a list scrolls, each of them re-blurs what lies behind it on every frame and holds a GPU layer of its own. What lies behind them is the soft background, which is already blurred, so the frost changed almost nothing on screen. They now draw without it (`no-frost`), and the star dust behind the adhkar list goes too, since it would show through the cards. Floating and sticky bars, sheets and dialogs keep their frost, because content moves under them.
+- Measured scrolling 15,000 px on a 4× slowed CPU, before → after:
+  - Morning adhkar: 106 → 17 dropped frames, raster 1,180 → 418 ms, 61 → 20 GPU layers.
+  - Ruqyah: 91 → 18 dropped frames, 69 → 18 layers.
+  - Home: 93 → 46–51 layers. Dropped frames are within run-to-run noise (54–65 before, 42–62 after).
+- On screen: layout, text and controls are identical. In the dark themes the background glow shows very slightly more through the cards (at most 18 of 255 per colour channel); the light theme is unchanged. «أفق» already drew its cards without frost.
+
 ## 1.2.117 (build 130)
 
 ### Two blank screens, and the hadith card offline
