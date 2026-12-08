@@ -37,6 +37,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var nativeAuthDeliveryAttempts = 0
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // The Apple Watch app: prayer times out, tasbeeh counts in.
+        WatchBridge.shared.activate()
         // Keep the Adhan queued past the app's own week, also while it stays closed.
         // Downloads iOS carried on while the app was closed.
         RecitationBackgroundDownloads.shared.reconnect()
@@ -109,6 +111,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
+        WatchBridge.shared.sendPrayers()
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {

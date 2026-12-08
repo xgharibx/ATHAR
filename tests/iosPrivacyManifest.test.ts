@@ -54,7 +54,16 @@ describe("iOS privacy manifest", () => {
     expect(widgetSwift).toMatch(/UserDefaults\(suiteName:/);
     expect(widgetManifest).toContain("<string>NSPrivacyAccessedAPICategoryUserDefaults</string>");
     expect(widgetManifest).toContain("<string>1C8F.1</string>");
-    // One copy bundled in the app, one in the widget extension.
-    expect(project.match(/PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile/g)?.length).toBe(2);
+    // One copy each in the app, the widget extension, the watch app and its complications.
+    expect(project.match(/PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile/g)?.length).toBe(4);
+  });
+
+  it("gives the watch app and its complications manifests for their App Group reads", () => {
+    for (const dir of ["ios/App/AtharWatch", "ios/App/AtharWatchWidgets"]) {
+      const watchManifest = fs.readFileSync(path.resolve(dir, "PrivacyInfo.xcprivacy"), "utf8");
+      expect(watchManifest).toContain("<string>NSPrivacyAccessedAPICategoryUserDefaults</string>");
+      expect(watchManifest).toContain("<string>1C8F.1</string>");
+    }
+    expect(swiftSources("ios/App/AtharWatch")).toMatch(/UserDefaults\(suiteName:/);
   });
 });

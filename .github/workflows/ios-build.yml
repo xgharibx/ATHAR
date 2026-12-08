@@ -93,6 +93,14 @@ jobs:
             exit 1
           fi
 
+      - name: Make sure the watchOS SDK is installed (for the Apple Watch app)
+        run: |
+          set -euo pipefail
+          if ! xcrun --sdk watchos --show-sdk-version >/dev/null 2>&1; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          echo "watchOS SDK $(xcrun --sdk watchos --show-sdk-version)"
+
       - name: Check account-backed Companion config
         run: |
           if [ -z "${{ secrets.VITE_SUPABASE_ANON_KEY }}" ]; then
