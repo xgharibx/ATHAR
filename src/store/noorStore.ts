@@ -2795,7 +2795,21 @@ export const useNoorStore = create<NoorState>()(
       //  2. Add a fallback default for the new key in the `migrate` function below
       //  Failure to do so will silently drop data for users upgrading from older versions.
       version: 40,
-      migrate: (persisted: unknown, previousVersion: number) => {
+      // Every load, not only on a version bump: the default merge replaces
+      // `prefs` and `reminders` with the saved objects as they are, so a
+      // setting added since the last save read `undefined` and its screen
+      // crashed (Settings → Appearance, the «أفق» home). Saved values win;
+      // anything missing takes its default.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<NoorState>;
+        return {
+          ...current,
+          ...saved,
+          prefs: normalizePrefs(saved.prefs),
+          reminders: { ...current.reminders, ...(saved.reminders && typeof saved.reminders === "object" ? saved.reminders : {}) },
+        };
+      },
+      migrate:(persisted: unknown, previousVersion: number) => {
         const state = (persisted ?? {}) as Partial<NoorState> & { lastDailyResetISO?: string | null };
         const persistedPrefs = state.prefs && typeof state.prefs === "object" ? state.prefs : undefined;
         const persistedReminders =

@@ -224,7 +224,6 @@
   transition:
     transform 160ms ease,
     filter 160ms ease;
-  will-change: transform;
 
   &:hover {
     transform: translateY(-1px);
@@ -4663,7 +4662,9 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     transition:
       transform 90ms ease,
       filter 90ms ease;
-    will-change: transform;
+    /* No permanent will-change: a list of these held one GPU layer per
+       button (58 on the classic home). The press transition promotes the
+       button for as long as it runs. */
   }
 
   .press-effect:active {
@@ -4846,7 +4847,6 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     transition:
       transform 100ms ease,
       background 100ms;
-    will-change: transform;
   }
 
   .btn-count-big:active {
@@ -8010,18 +8010,11 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     }
   }
 
-  /* ═══════════════════════════════════════════════════════════════
-   De14 — Page transition animations via Framer Motion wrapper
-   NOTE: only opacity is animated by the parent <motion.div>, so we
-   deliberately avoid `will-change: transform` here — that would create
-   a new containing block for `position: fixed` descendants and push
-   FloatingAthar/FloatingMedia/QuickTasbeehFab off the viewport (they
-   would be positioned relative to the route wrapper instead of the
-   viewport, sitting below the page on long-scroll screens like Home).
-   ═══════════════════════════════════════════════════════════════ */
-  .route-page-wrapper {
-    will-change: opacity;
-  }
+  /* De14: the page transition. The route wrapper only fades in, and the
+     running animation gives it a layer for its 0.2 s. A permanent
+     `will-change` kept the whole page, however long, in one more GPU
+     layer for as long as it was open: on the morning adhkar that layer
+     alone took two thirds of the raster work while scrolling. */
 
   /* ═══════════════════════════════════════════════════════════════
    De13 — Enhanced focus-visible ring for accessibility
