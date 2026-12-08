@@ -372,7 +372,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.18 }}
       className={cn(
-        "glass-strong rounded-3xl border border-(--stroke) overflow-hidden cv-auto glass-hover",
+        "dhikr-list-card glass-strong rounded-3xl border border-(--stroke) overflow-hidden cv-auto glass-hover",
         done && "border-ok-25"
       )}
     >
@@ -509,7 +509,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
         </div>
 
         {/* Counter (under text) */}
-        <div className="mt-4 glass rounded-2xl p-3 border border-(--stroke) relative overflow-hidden">
+        <div className="mt-4 glass no-frost rounded-2xl p-3 border border-(--stroke) relative overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 relative">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 relative grid place-items-center shrink-0">

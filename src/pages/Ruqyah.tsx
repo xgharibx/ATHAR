@@ -51,7 +51,7 @@ function RuqyahItemCard({ item, idx }: { item: RuqyahItem; idx: number }) {
         "rounded-3xl border p-4 transition-all",
         done
           ? "border-ok-30 bg-ok-5"
-          : "border-(--stroke) glass"
+          : "border-(--stroke) glass no-frost"
       )}
     >
       <div className="flex items-start justify-between gap-3 mb-3">
@@ -142,7 +142,7 @@ function RuqyahSectionCard({ section }: { section: RuqyahSection }) {
   const [expanded, setExpanded] = React.useState(true);
 
   return (
-    <Card className="p-0 overflow-hidden">
+    <Card className="no-frost p-0 overflow-hidden">
       <button type="button"
         aria-expanded={expanded}
         aria-controls={`ruqyah-panel-${section.id}`}
