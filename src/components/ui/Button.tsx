@@ -11,7 +11,7 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", ...props }, ref) => {
     const base =
-      "inline-flex items-center justify-center gap-2 rounded-2xl font-medium transition will-change-transform active:scale-[.99] disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center gap-2 rounded-2xl font-medium transition active:scale-[.99] disabled:opacity-50 disabled:cursor-not-allowed";
     const variants: Record<Variant, string> = {
       primary: "bg-(--accent) text-(--on-accent) hover:brightness-[1.02]",
       secondary: "bg-(--card) hover:bg-(--card-2) border border-(--stroke)",

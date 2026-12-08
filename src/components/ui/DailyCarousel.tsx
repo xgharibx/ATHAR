@@ -199,6 +199,8 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
         if (!alive) return;
         setDailyHadith(h);
       })
+      // Offline with nothing cached: the card keeps its empty state.
+      .catch(() => undefined)
       .finally(() => { if (alive) setHadithLoading(false); });
     return () => { alive = false; };
   }, [dateKey]);
@@ -309,7 +311,11 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
       pauseUntilRef.current = Date.now() + 15000;
       setShowHadithExplanation(false);
       setHadithLoading(true);
-      void fetchRandomHadith(hadith?.id).then((h) => { setHadithOverride(h); setHadithLoading(false); });
+      // Offline, the shuffle keeps the hadith on screen instead of spinning forever.
+      void fetchRandomHadith(hadith?.id)
+        .then((h) => { if (h) setHadithOverride(h); })
+        .catch(() => undefined)
+        .finally(() => setHadithLoading(false));
       return;
     }
 

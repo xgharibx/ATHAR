@@ -1,7 +1,7 @@
 {
   "name": "athar-adhkar",
   "private": true,
-  "version": "1.2.116",
+  "version": "1.2.117",
   "released": {
     "android": "1.2.82",
     "ios": null,
@@ -136,10 +136,11 @@
   },
   "overrides": {
     "@capacitor/cli": {
-      "tar": "^7.5.22"
+      "tar": "^8.1.5"
     },
     "workbox-build": {
       "glob": "^14.0.6"
-    }
+    },
+    "terser": "^5.51.4"
   }
 }

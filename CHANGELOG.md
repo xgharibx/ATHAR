@@ -4,6 +4,23 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.117 (build 130)
+
+### Two blank screens, and the hadith card offline
+- **Settings → Appearance and the «أفق» home could open blank.** On every launch the app replaced its settings with the saved copy as it was. A setting added since that copy was saved read as missing, and the screens that used it stopped with an error. Saved settings now load over the defaults: what you chose is kept, and anything newer takes its default. The theme and text size of anyone affected are also restored (they were read as missing too).
+- **The daily hadith card offline:** with no connection and nothing cached, loading it raised an unhandled error, and tapping shuffle left its spinner turning forever. Both now fail quietly and keep what is on screen.
+
+### Fewer GPU layers while scrolling
+- Every button held a GPU layer of its own for as long as it was on screen (`will-change: transform`), and the page wrapper kept the whole page in one more (`will-change: opacity`). A press or a page fade gets a layer only while it runs.
+  - Classic home: 112 → 65 layers.
+  - Hadith: 37 → 29 (classic) and 32 → 14 («أفق»). Repaints while scrolling drop by a third to a half.
+  - Morning adhkar in «أفق»: 23 → 16 layers.
+  - Fewer layers means less GPU memory, which on the iPhone is what leaves blank tiles behind a fast scroll. Raster time is unchanged.
+- Checked on 36 routes in both designs: no element moved and nothing changes on screen.
+
+### Security
+- All 35 open dependency alerts are fixed: `tar` 8.1.5 (used by the Capacitor command line; its template extraction is tested), `terser` 5.51.4, `minimatch` 11.0.12, and the iOS tooling's `addressable` 2.10.0.
+
 ## 1.2.116 (build 129)
 
 ### الإعجاز no longer runs on after you leave it
