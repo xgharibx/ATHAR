@@ -1,7 +1,7 @@
 {
   "name": "athar-adhkar",
   "private": true,
-  "version": "1.2.115",
+  "version": "1.2.116",
   "released": {
     "android": "1.2.103",
     "ios": null,
@@ -98,7 +98,6 @@
     "react-hot-toast": "^2.4.1",
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.4",
-    "react-type-animation": "^3.2.0",
     "react-virtuoso": "^4.18.22",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.7.0",

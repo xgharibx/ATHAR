@@ -74,15 +74,15 @@
       background-position: 100% 50%;
     }
   }
+  /* Opacity only: the blur these glows wear is set once on the element.
+     Animating the blur radius re-rendered the blur on every frame. */
   @keyframes glowPulse {
     0%,
     100% {
       opacity: 0.4;
-      filter: blur(20px);
     }
     50% {
       opacity: 0.8;
-      filter: blur(30px);
     }
   }
   @keyframes float {
@@ -8427,7 +8427,10 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   background-size: 200% auto;
-  animation: ijazShimmerText 6s linear infinite;
+  /* Sweeps twice as the section opens, then rests: a gradient moving
+     through text repaints the text on every frame. The gradient repeats,
+     so it ends where it began. */
+  animation: ijazShimmerText 6s linear 2;
 }
 @keyframes ijazShimmerText {
   to { background-position: 200% center; }
@@ -8436,7 +8439,13 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   color: var(--ijaz-gold);
   font-size: 17px;
   text-shadow: 0 0 12px var(--ijaz-gold-glow);
-  animation: glowPulse 3s ease-in-out infinite;
+  /* It shared the background glows' animation, which blurred the star
+     itself by 20–30px (all but invisible) and re-blurred it every frame. */
+  animation: ijazIconPulse 3s ease-in-out infinite;
+}
+@keyframes ijazIconPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
 }
 
 /* ── Sub-nav ── */
@@ -8719,7 +8728,10 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
 
 /* Breathing glow */
 .ijaz-shell .breathing-glow {
-  animation: ijazBreathe 4s ease-in-out infinite;
+  /* Breathes three times, then keeps its soft glow: an animated shadow
+     repaints the button on every frame. */
+  animation: ijazBreathe 4s ease-in-out 3;
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.18), 0 0 60px rgba(232, 121, 249, 0.06), 0 0 40px rgba(45, 212, 168, 0.05);
 }
 @keyframes ijazBreathe {
   0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.18), 0 0 60px rgba(232, 121, 249, 0.06), 0 0 40px rgba(45, 212, 168, 0.05); }
@@ -8728,7 +8740,10 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
 
 /* Verse glow pulse */
 .ijaz-shell .verse-glow-pulse {
-  animation: ijazVerseGlow 3s ease-in-out infinite;
+  /* Glows in three times, then holds its soft glow: an animated text
+     shadow repaints the verse on every frame. */
+  animation: ijazVerseGlow 3s ease-in-out 3;
+  text-shadow: 0 0 20px rgba(45, 212, 168, 0.15);
 }
 @keyframes ijazVerseGlow {
   0%, 100% { text-shadow: 0 0 20px rgba(45, 212, 168, 0.15); }
@@ -8886,7 +8901,7 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: ijazShimmerText 9s linear infinite;
+  animation: ijazShimmerText 9s linear 2;
 }
 
 /* Quranic verse text */
@@ -9915,6 +9930,19 @@ body:has(.sebha-focus) .floating-nav-row {
   transform: translateY(140%);
   visibility: hidden;
   pointer-events: none;
+}
+
+/* The typewriter's cursor (الإعجاز): blinks by fading, on the compositor. */
+.typewriter-cursor {
+  display: inline-block;
+  margin-inline-start: 1px;
+  animation: typewriter-blink 1s steps(1, end) infinite;
+}
+@keyframes typewriter-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-cursor { animation: none; }
 }
 
 /* Newly added entry points: a slow gold halo around the button and a tiny gilded "جديد".

@@ -4,6 +4,23 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.116 (build 129)
+
+### الإعجاز no longer runs on after you leave it
+- **One visit to الإعجاز left the whole app drawing 60 frames a second, on every screen, until it was closed.** GSAP's ScrollTrigger keeps an empty animation-frame loop alive once loaded, and the hero typewriter (react-type-animation) kept typing after its page had gone. After a visit, the home went from 245 animation frames per 3 seconds to 0. The reveals now use an IntersectionObserver with no loop. The typewriter is a small one of our own that stops with its page and waits while it is off screen or the app is in the background. ScrollTrigger and react-type-animation are no longer used.
+- **The section's pages at rest (repaints per 3 seconds):** the الإعجاز home 1,327 → 70; the timeline and search about 725 → 33; the miracles list 540 → 37; the journey 537 → 32. Animation frames drop from 100–370 to 64–72, which is the star field alone.
+  - The background sparkles animated a 20–30 px blur filter, re-blurring every frame; their blur is now set once and only their opacity breathes.
+  - The gradient titles, the verse glow and the glowing buttons sweep or breathe a few times as a page opens, then rest. They used to repaint their text or shadow on every frame forever.
+  - The blur reveal now rises and settles without a blur filter.
+- **Phones get the phone version of each page from the first render.** The section started every page as desktop and switched after the first paint, so phones first mounted the desktop blur transitions and larger star fields.
+- **The star field behind الإعجاز, the companion and the classic background draws 10 frames a second instead of 15.** It turns about 1.7° a second, so the motion looks the same.
+
+### Fixes
+- **The ✦ beside «الإعجاز العلمي» is visible again.** It shared the background glows' animation, which blurred it by 20–30 px.
+
+### Guard
+- **A new test checks every stylesheet in the app.** An endless animation may only move or fade (the compositor's work), never animate a shadow, filter, colour or background, except while something is loading or listening.
+
 ## 1.2.115 (build 128)
 
 ### A still screen stays still
