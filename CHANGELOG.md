@@ -4,6 +4,17 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.119 (build 132)
+
+### أثر on the Apple Watch
+- **A watch app** (watchOS 10 and later), installed with the iPhone app:
+  - **The next prayer** with a live countdown, and today's times; prayers that have passed are dimmed.
+  - **A tasbeeh**: tap the ring or turn the Digital Crown; a tick with each count and a stronger tap at the target. It uses the same four phrases and targets as the Home Screen tasbeeh and the Wear OS app, moves to the next phrase at its target, and starts again each day. Buttons to reset the count and to skip to the next phrase.
+- **Watch-face complications** for the next prayer, in every shape (circular, corner, inline, rectangular). Each prayer is a timeline entry, so the complication moves on by itself.
+- **From the iPhone:** the same prayer payload the widgets read, sent over WatchConnectivity whenever it changes. Unchanged times are not sent again. When a complication is on the watch face, the watch is woken so it updates at once (Apple allows 50 of these a day).
+- **To the iPhone:** counts made on the watch are queued, so they arrive even if the phone is out of reach. They join the app's tasbeeh statistics through the same per-day ledger the Home Screen tasbeeh widget keeps, as the Wear OS counts do on Android.
+- This is the Apple Watch side of what Wear OS already had (tile, complication and tasbeeh). The iOS build job now installs the watchOS SDK if the runner lacks it.
+
 ## 1.2.118 (build 131)
 
 ### Long lists scroll without frost
