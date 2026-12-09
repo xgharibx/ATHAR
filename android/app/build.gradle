@@ -1,6 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
+    // `resValue` (the store name below) needs this on; it is no longer on by default.
+    buildFeatures {
+        resValues = true
+    }
     namespace = "com.athar.adhkar"
     compileSdk = 36
     defaultConfig {

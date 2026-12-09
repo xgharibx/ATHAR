@@ -1237,7 +1237,7 @@ function OnboardingCard({ onDone, onSkip, initial }: { onDone: (p: Partial<Compa
       </button>
       <button type="button"
         onClick={onSkip}
-        className="w-full text-[11px] text-(--muted-2) hover:text-(--accent) transition">
+        className="w-full min-h-11 text-[11px] text-(--muted-2) hover:text-(--accent) transition">
         أكمل لاحقًا
       </button>
     </div>

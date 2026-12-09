@@ -345,7 +345,7 @@ export function HadithReaderPage() {
               <h1 className="font-bold text-base text-(--fg) font-arabic truncate">
                 {meta?.title ?? bookKey}
               </h1>
-              <button type="button" onClick={() => navigate(`/hadith/${bookKey}`)} className="mt-0.5 flex max-w-full items-center gap-1.5 text-[12px] text-(--muted) text-right">
+              <button type="button" onClick={() => navigate(`/hadith/${bookKey}`)} className="flex max-w-full min-h-8 items-center gap-1.5 text-[12px] text-(--muted) text-right">
                 <BookOpenText size={13} aria-hidden="true" className="shrink-0" style={{ color: accentColor }} />
                 <span className="truncate">
                   {sectionTitle ? `${sectionTitle}، ` : ""}{hadith ? hadithPlaceLabel(hadith) : `الحديث ${Number.isFinite(n) ? arNum(n) : "—"}`}

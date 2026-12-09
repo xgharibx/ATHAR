@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { availableVersionFor } from "@/hooks/useUpdateAvailable";
-import { extractPlayVersion, isNewer as scraperIsNewer } from "../tools/scripts/sync-store-version.mjs";
+import { extractAppStoreVersion, extractPlayVersion, isNewer as scraperIsNewer } from "../tools/scripts/sync-store-version.mjs";
 
 const manifest = {
   version: "1.2.57",   // the web build — deployed, therefore installable
@@ -59,6 +59,18 @@ describe("reading the version off the Play listing", () => {
     expect(extractPlayVersion("<html>no data blob here 1.2.99</html>")).toBeNull();
     expect(extractPlayVersion("")).toBeNull();
     expect(extractPlayVersion(null)).toBeNull();
+  });
+
+  it("reads the App Store version from Apple's lookup, only for this app and only when certain", () => {
+    const one = (r: Record<string, unknown>) => ({ resultCount: 1, results: [{ bundleId: "com.athar.adhkar", ...r }] });
+    expect(extractAppStoreVersion(one({ version: "1.2.91" }))).toBe("1.2.91");
+    expect(extractAppStoreVersion(one({ version: "  1.2.122 " }))).toBe("1.2.122");
+    // Another app, no result, several results, or an odd version: no answer.
+    expect(extractAppStoreVersion({ results: [{ bundleId: "com.other.app", version: "9.9.9" }] })).toBeNull();
+    expect(extractAppStoreVersion({ resultCount: 0, results: [] })).toBeNull();
+    expect(extractAppStoreVersion({ results: [{ bundleId: "com.athar.adhkar", version: "1.2.91" }, { bundleId: "com.athar.adhkar", version: "1.2.92" }] })).toBeNull();
+    expect(extractAppStoreVersion(one({ version: "1.2 beta" }))).toBeNull();
+    expect(extractAppStoreVersion(null)).toBeNull();
   });
 
   it("compares versions numerically", () => {

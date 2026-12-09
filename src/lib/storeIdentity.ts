@@ -25,6 +25,9 @@ export const HUAWEI_APPGALLERY_APP_ID = "";
 
 export const PLAY_LISTING_URL = "https://play.google.com/store/apps/details?id=com.athar.adhkar";
 export const WEB_URL = "https://www.athark.org";
+/** «أثر» on the App Store (the id Apple gives the app; the link opens the App Store app on an iPhone). */
+export const APP_STORE_ID = "6832864610";
+export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 type StoreInfoPlugin = {
   get(): Promise<{ store?: string }>;
@@ -85,6 +88,8 @@ export function storeListingUrl(store: StoreName = currentStore()): string {
       return PLAY_LISTING_URL;
     case "huawei":
       return appGalleryUrl();
+    case "ios":
+      return APP_STORE_URL;
     default:
       return WEB_URL;
   }
@@ -92,7 +97,7 @@ export function storeListingUrl(store: StoreName = currentStore()): string {
 
 /** Every link this app might ever put in a shared message, for de-duplication. */
 export function allKnownStoreLinks(): string[] {
-  return [PLAY_LISTING_URL, appGalleryUrl(), WEB_URL].filter(Boolean);
+  return [PLAY_LISTING_URL, APP_STORE_URL, appGalleryUrl(), WEB_URL].filter(Boolean);
 }
 
 /**

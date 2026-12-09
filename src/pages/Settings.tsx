@@ -163,6 +163,8 @@ function SettingsHome() {
 
   return (
     <div className="settings-page page-enter">
+      {/* The page's name for screen readers (the design shows the search first). */}
+      <h1 className="sr-only">الإعدادات</h1>
       <div className="settings-search">
         <div className="settings-search-box">
           <Search size={16} className="opacity-55" aria-hidden="true" />

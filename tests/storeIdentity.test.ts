@@ -80,9 +80,12 @@ describe("where each store sends people", () => {
     expect(mod.storeListingUrl("huawei")).toBe(mod.WEB_URL);
   });
 
-  it("sends iOS and the web to the website", () => {
-    expect(mod.storeListingUrl("ios")).toBe(mod.WEB_URL);
+  it("sends iPhones to the App Store listing and the web to the website", () => {
+    // «أثر» is on the App Store (id 6832864610): the update prompt and shared links lead there.
+    expect(mod.storeListingUrl("ios")).toBe("https://apps.apple.com/app/id6832864610");
+    expect(mod.storeListingUrl("ios")).toBe(mod.APP_STORE_URL);
     expect(mod.storeListingUrl("web")).toBe(mod.WEB_URL);
+    expect(mod.allKnownStoreLinks()).toContain(mod.APP_STORE_URL);
   });
 
   it("recognises every link it might have appended, so none is added twice", () => {

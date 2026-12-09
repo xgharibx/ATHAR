@@ -43,10 +43,10 @@ export function HomeGroup() {
           <div key={key} role="listitem" className="settings-row">
             <div className="settings-row-head">
               <span className="flex flex-col">
-                <button type="button" className="p-1 disabled:opacity-25" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`تحريك ${HOME_WIDGET_LABELS[key]} للأعلى`}>
+                <button type="button" className="w-8 h-8 grid place-items-center rounded-lg disabled:opacity-25" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`تحريك ${HOME_WIDGET_LABELS[key]} للأعلى`}>
                   <ArrowUp size={14} aria-hidden="true" />
                 </button>
-                <button type="button" className="p-1 disabled:opacity-25" disabled={index === order.length - 1} onClick={() => move(index, 1)} aria-label={`تحريك ${HOME_WIDGET_LABELS[key]} للأسفل`}>
+                <button type="button" className="w-8 h-8 grid place-items-center rounded-lg disabled:opacity-25" disabled={index === order.length - 1} onClick={() => move(index, 1)} aria-label={`تحريك ${HOME_WIDGET_LABELS[key]} للأسفل`}>
                   <ArrowDown size={14} aria-hidden="true" />
                 </button>
               </span>

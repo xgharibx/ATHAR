@@ -802,6 +802,7 @@ export function ShortsPage() {
 
   return (
     <div className="shorts-root" dir="rtl">
+      <h1 className="sr-only">المقاطع القصيرة</h1>
       {/* An X in a corner does not say what closing leads back TO. This does. */}
       <button
         type="button"
