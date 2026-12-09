@@ -4,6 +4,17 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.124 (build 137)
+
+### iPhone: Apple Health removed
+- **The optional «دقائق ذهنية في تطبيق الصحة» setting is gone, and with it every use of HealthKit.** App Review (Guideline 2.5.1) asks apps without a health or fitness feature at their core not to use HealthKit. The removal covers:
+  - the switch in Settings › التسبيح and the code that saved tasbeeh sessions as mindful minutes;
+  - the native plugin;
+  - the HealthKit entitlement;
+  - the two Health usage texts, in English and Arabic.
+
+  Tasbeeh works exactly as before. Entries already saved in the Health app stay there; the app no longer adds new ones. A test now keeps HealthKit out of the iPhone app.
+
 ## 1.2.123 (build 136)
 
 ### Sheets you can pull down

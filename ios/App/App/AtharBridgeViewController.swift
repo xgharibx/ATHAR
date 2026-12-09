@@ -29,7 +29,6 @@ final class AtharBridgeViewController: CAPBridgeViewController {
         bridge.registerPluginInstance(SpotlightPlugin())
         bridge.registerPluginInstance(AdhanAlarmPlugin())
         bridge.registerPluginInstance(LocationAccessPlugin())
-        bridge.registerPluginInstance(MindfulHealthPlugin())
         bridge.registerPluginInstance(ScreenAwakePlugin())
         bridge.registerPluginInstance(InAppBrowserPlugin())
         bridge.registerPluginInstance(NotificationActionsPlugin())

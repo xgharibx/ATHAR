@@ -1,8 +1,6 @@
 import * as React from "react";
-import toast from "react-hot-toast";
-import { Vibrate, Target, HeartPulse, SkipForward } from "lucide-react";
+import { Vibrate, Target, SkipForward } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
-import { requestMindfulHealth } from "@/lib/mindfulMinutes";
 import { arNum } from "@/lib/formatNumber";
 import { Segmented, SettingsRow, SettingsSection, Stepper, ToggleRow } from "@/components/settings/SettingsUI";
 import { usePlatform } from "@/components/settings/settingsHooks";
@@ -89,29 +87,6 @@ export function TasbeehGroup() {
         </SettingsRow>
       </SettingsSection>
 
-      {platform === "ios" ? (
-        <SettingsSection title="تطبيق الصحة" footer="أثر يكتب في «الدقائق الذهنية» فقط، ولا يقرأ أيًّا من بياناتك الصحية.">
-          <ToggleRow
-            id="health"
-            icon={<HeartPulse size={17} />}
-            title="دقائق ذهنية في تطبيق الصحة"
-            hint="تُحفظ جلسات التسبيح التي تطول دقيقة فأكثر"
-            checked={prefs.healthMindful === true}
-            onChange={async (on) => {
-              if (!on) {
-                setPrefs({ healthMindful: false });
-                return;
-              }
-              if (await requestMindfulHealth()) {
-                setPrefs({ healthMindful: true });
-                toast.success("ستُحفظ جلسات التسبيح في تطبيق الصحة");
-              } else {
-                toast.error("اسمح لأثر بالكتابة في «الدقائق الذهنية» من تطبيق الصحة");
-              }
-            }}
-          />
-        </SettingsSection>
-      ) : null}
     </>
   );
 }
