@@ -39,7 +39,6 @@ vi.mock("@/components/ui/NewBadge", () => ({
 }));
 vi.mock("@/components/layout/PrayerWidget", () => ({ PrayerWidget: () => null }));
 vi.mock("@/components/ui/DailyCarousel", () => ({ DailyCarousel: () => null }));
-vi.mock("@/components/brand/HomePulse", () => ({ default: () => null }));
 vi.mock("@/lib/radioPlayer", () => ({
   getRadioState: () => ({ playing: false, loading: false }),
   subscribeRadio: () => () => undefined,

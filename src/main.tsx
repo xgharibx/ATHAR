@@ -20,6 +20,7 @@ import { parseWebReminderActionFragment } from "@/lib/webReminderActions";
 import { markStartupReady } from "@/lib/startup";
 import { startKeyboardInset } from "@/lib/keyboardInset";
 import { startNativeVault } from "@/lib/nativeVault";
+import { DESIGN_BOOTSTRAP_STORAGE_KEY } from "@/lib/design";
 
 const APP_RUNTIME_VERSION = (import.meta.env.VITE_RUNTIME_VERSION as string | undefined) ?? "local-dev";
 const APP_RUNTIME_VERSION_KEY = "noor_app_runtime_version";
@@ -197,6 +198,16 @@ if (rootContainer) {
     // Suppress browser-only affordances (page pinch-zoom, double-tap zoom) on
     // touch devices, so the app does not behave like a web page inside itself.
     installAppShellBehaviour();
+    // In «أفق», its garden (code and drawing worker) starts loading with the
+    // app instead of after the first screen, so it is ready sooner.
+    try {
+      const remembered = JSON.parse(localStorage.getItem(DESIGN_BOOTSTRAP_STORAGE_KEY) ?? "null") as { design?: string; look?: string } | null;
+      if (remembered?.design === "ufuq" && remembered.look !== "plain") {
+        void import("@/components/ufuq/ufuqLazy").then((m) => m.preloadUfuq()).catch(() => undefined);
+      }
+    } catch {
+      // Storage unavailable: the garden loads as the shell draws, as before.
+    }
     // Learn which store this build is for before anyone can tap share or an
     // update prompt; both read it. Never blocks startup and never throws.
     void loadStoreIdentity();

@@ -4,7 +4,7 @@ import { shareText } from "@/lib/shareTargets";
 import { celebrate } from "@/lib/celebrate";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw, Lock, Copy, List, ChevronsDown, Focus, ChevronRight, ChevronLeft, CheckCheck, Plus, X, ArrowUpDown, MoveUp, MoveDown, Timer, Square, MoreHorizontal, Trash2, Share2, Pencil } from "lucide-react";
+import { RotateCcw, Lock, Copy, List, ChevronsDown, Focus, ChevronRight, ChevronLeft, CheckCheck, Plus, X, ArrowUpDown, Timer, Square, MoreHorizontal, Trash2, Share2, Pencil } from "lucide-react";
 import toast from "react-hot-toast";
 
 /**
@@ -34,6 +34,9 @@ import { getNextIbadahBoundary, getNextLocalMidnight } from "@/lib/dayBoundaries
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { writeClipboard } from "@/lib/nativeUI";
+import { Modal } from "@/components/ui/Modal";
+import { SortableList } from "@/components/ui/SortableList";
+import { arNum } from "@/lib/formatNumber";
 
 /**
  * Toolbar controls hidden for now at the owner's request.
@@ -44,7 +47,6 @@ import { writeClipboard } from "@/lib/nativeUI";
  * is why the whole feature is gated on one flag rather than just its button.
  */
 const SHOW_MARK_ALL_DONE = false;
-const SHOW_REORDER = false;
 const SHOW_AUTO_READ = false;
 
 /** Cards drawn in the first paint of a section; the rest follow right after. */
@@ -244,7 +246,9 @@ export function DhikrList(props: Readonly<{
 
   const [copiedAll, setCopiedAll] = React.useState(false);
   const [compact, setCompact] = React.useState(false);
-  const [reorderMode, setReorderMode] = React.useState(false);
+  // «ترتيب»: a sheet where the adhkar are reordered by dragging.
+  const [orderOpen, setOrderOpen] = React.useState(false);
+  const orderScrollRef = React.useRef<HTMLDivElement>(null);
   const [focusMode, setFocusMode] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
   const headerCardRef = React.useRef<HTMLDivElement>(null);
@@ -717,6 +721,16 @@ export function DhikrList(props: Readonly<{
                     إكمال
                   </Button>
                 ))}
+                <Button
+                  variant="secondary"
+                  className="shrink-0"
+                  onClick={() => { setMoreOpen(false); setOrderOpen(true); }}
+                  disabled={orderedEntries.length < 2}
+                  aria-haspopup="dialog"
+                >
+                  <ArrowUpDown size={16} aria-hidden="true" />
+                  ترتيب
+                </Button>
                 <Button variant="secondary" className="shrink-0" onClick={copyAllText} disabled={!hasItems}>
                   <Copy size={16} aria-hidden="true" />
                   {copiedAll ? "تم ✓" : "نسخ الكل"}
@@ -753,23 +767,6 @@ export function DhikrList(props: Readonly<{
                 >
                   <List size={16} aria-hidden="true" />
                 </Button>
-                {SHOW_REORDER && (
-                  <Button
-                    variant={reorderMode ? "primary" : "secondary"}
-                    className="shrink-0"
-                    onClick={() => setReorderMode((prev) => !prev)}
-                    disabled={!hasItems}
-                    aria-label="ترتيب الأذكار"
-                  >
-                    <ArrowUpDown size={16} aria-hidden="true" />
-                    ترتيب
-                  </Button>
-                )}
-                {reorderMode && savedItemOrder?.length ? (
-                  <Button variant="ghost" className="shrink-0" onClick={() => resetSectionItemOrder(props.sectionId)} aria-label="إعادة الترتيب">
-                    <RotateCcw size={16} aria-hidden="true" />
-                  </Button>
-                ) : null}
                 {/* D12: auto-read mode */}
                 {SHOW_AUTO_READ && !autoReadActive && (
                   <>
@@ -894,32 +891,7 @@ export function DhikrList(props: Readonly<{
                 ref={(el) => { itemElsRef.current[displayIndex] = el; }}
                 className="pb-4"
               >
-                {reorderMode ? (
-                  <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-(--stroke) bg-(--card) px-3 py-2">
-                    <div className="text-xs tabular-nums opacity-65">{displayIndex + 1}</div>
-                    <div className="flex items-center gap-1.5">
-                      <button type="button"
-                        onClick={() => moveSectionItem(props.sectionId, displayIndex, displayIndex - 1, props.items.length)}
-                        disabled={displayIndex === 0}
-                        className="h-9 w-9 rounded-xl border border-(--stroke) bg-(--card) grid place-items-center disabled:opacity-30"
-                        aria-label="رفع الذكر"
-                
-                      >
-                        <MoveUp size={15} aria-hidden="true" />
-                      </button>
-                      <button type="button"
-                        onClick={() => moveSectionItem(props.sectionId, displayIndex, displayIndex + 1, props.items.length)}
-                        disabled={displayIndex >= orderedEntries.length - 1}
-                        className="h-9 w-9 rounded-xl border border-(--stroke) bg-(--card) grid place-items-center disabled:opacity-30"
-                        aria-label="خفض الذكر"
-                
-                      >
-                        <MoveDown size={15} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-                {(props.isCustomSection || isMyAdhkarSection || entry.originalIndex >= firstCustomItemIndex) && !reorderMode && (
+                {(props.isCustomSection || isMyAdhkarSection || entry.originalIndex >= firstCustomItemIndex) && (
                   <div className="flex justify-end mb-1.5 px-1 gap-1.5">
                     {deletingItemIdx === entry.originalIndex ? (
                       <>
@@ -992,6 +964,40 @@ export function DhikrList(props: Readonly<{
             </button>
           )
         ) : null}
+        <Modal open={orderOpen} onClose={() => setOrderOpen(false)} ariaLabel={`ترتيب ${props.title}`}>
+          <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+            <div className="min-w-0">
+              <div className="text-base font-bold">ترتيب الأذكار</div>
+              <div className="mt-1 text-xs opacity-65 leading-relaxed">اسحب من ⋮⋮ أو اضغط مطوّلًا على أي ذكر، ثم حرّكه إلى مكانه.</div>
+            </div>
+            <Button variant="primary" className="shrink-0" onClick={() => setOrderOpen(false)}>تم</Button>
+          </div>
+          <div ref={orderScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+            <SortableList
+              label={`ترتيب ${props.title}`}
+              scroller={orderScrollRef}
+              items={orderedEntries.map(({ item, originalIndex }) => {
+                const count = coerceCount(item.count);
+                return {
+                  id: String(originalIndex),
+                  title: item.text.replace(/\s+/g, " ").trim(),
+                  meta: count > 1 ? `${arNum(count)} مرات` : "مرة واحدة",
+                };
+              })}
+              onMove={(from, to) => moveSectionItem(props.sectionId, from, to, props.items.length)}
+            />
+            {savedItemOrder?.length ? (
+              <button
+                type="button"
+                className="mx-auto mt-4 flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs opacity-70 hover:opacity-100"
+                onClick={() => resetSectionItemOrder(props.sectionId)}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                الترتيب الأصلي
+              </button>
+            ) : null}
+          </div>
+        </Modal>
         {addOpen ? (
           <div className="fixed inset-0 z-10000 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <button type="button" className="absolute inset-0" aria-label="إغلاق" onClick={() => { setAddOpen(false); setEditingItemIdx(null); }} />

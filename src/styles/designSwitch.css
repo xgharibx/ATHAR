@@ -158,36 +158,38 @@
   fill: #1d5a48;
 }
 
-/* Growing, then resting open, then growing again — three times on each
-   screen, stopping three quarters into the last cycle, where the flower is
-   open, and staying there. */
+/* Growing, then resting open, then growing again, for as long as the switch
+   is on screen. Only small shapes move (transform and a stroke), and the
+   phone's reduce-motion setting stops it. */
 .ds-flower.is-growing .ds-stem {
-  stroke-dasharray: 11;
-  animation: ds-stem 4.8s ease-in-out 2.75 both;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ds-stem 4.8s ease-in-out infinite;
 }
 
 .ds-flower.is-growing .ds-leaf-a {
-  animation: ds-leaf 4.8s ease-in-out 2.75 both;
+  animation: ds-leaf 4.8s ease-in-out infinite;
 }
 
 .ds-flower.is-growing .ds-leaf-b {
-  animation: ds-leaf 4.8s ease-in-out 0.15s 2.75 both;
+  animation: ds-leaf 4.8s ease-in-out 0.15s infinite;
 }
 
 .ds-flower.is-growing .ds-bloom {
-  animation: ds-bloom 4.8s cubic-bezier(0.34, 1.5, 0.64, 1) 2.75 both;
+  animation: ds-bloom 4.8s cubic-bezier(0.34, 1.5, 0.64, 1) infinite;
 }
 
+/* The stem rises from its base (a scale, so only the compositor's work). */
 @keyframes ds-stem {
   0% {
-    stroke-dashoffset: 11;
+    transform: scaleY(0);
   }
   22%,
   86% {
-    stroke-dashoffset: 0;
+    transform: scaleY(1);
   }
   100% {
-    stroke-dashoffset: 11;
+    transform: scaleY(0);
   }
 }
 
@@ -235,42 +237,29 @@
   }
 }
 
-/* ── The change of design: the new one spreads out from the switch ── */
-
-:root.ds-transition::view-transition-old(root),
-:root.ds-transition::view-transition-new(root) {
+/* ── The change of design: a curtain in the new design's colour grows from
+   the switch, the design changes under it, then it fades. Transform and
+   opacity only, so the compositor keeps it moving while the page is busy. */
+.ds-curtain {
+  position: fixed;
+  z-index: 2147483000;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: scale(0.001);
+  animation: ds-curtain-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ds-curtain.is-out {
+  transform: scale(1);
   animation: none;
-  mix-blend-mode: normal;
+  opacity: 0;
+  transition: opacity 300ms ease;
 }
-
-:root.ds-transition::view-transition-new(root) {
-  animation: ds-reveal 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes ds-reveal {
+@keyframes ds-curtain-grow {
   from {
-    clip-path: circle(0 at var(--ds-x, 50%) var(--ds-y, 40px));
+    transform: scale(0.001);
   }
   to {
-    clip-path: circle(150vmax at var(--ds-x, 50%) var(--ds-y, 40px));
+    transform: scale(1);
   }
-}
-
-/* Without View Transitions: a short veil. */
-:root.ds-fade body {
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-
-:root body {
-  transition: opacity 260ms ease;
-}
-
-/* «أفق»: on the main pages the centre of the bar holds the switch, always shown. */
-.u-topbar.is-root .u-topbar-title {
-  opacity: 1;
-  transform: none;
-  overflow: visible;
-  display: flex;
-  justify-content: center;
 }

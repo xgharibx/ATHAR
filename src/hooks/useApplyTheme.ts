@@ -205,6 +205,26 @@ function resolveAvailableTheme(theme: NoorTheme): NoorTheme {
   return theme === "midad" ? "forest" : theme;
 }
 
+/**
+ * The colour the design switch's curtain grows in: the top colour of the
+ * design being switched to, worked out before it is applied (nothing changes).
+ */
+export function designCurtainColor(
+  target: DesignMode,
+  prefs: { theme: NoorTheme; ufuqPalette?: UfuqPalette; ufuqLook?: UfuqLook },
+): string {
+  const dark = Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+  const phase = getSamaPhase();
+  if (target === "ufuq") {
+    const resolved = resolveUfuqPalette(prefs.ufuqPalette, dark, phase === "fajr" || phase === "isha");
+    return (prefs.ufuqLook ?? "live") !== "plain" ? UFUQ_GARDEN_META_COLORS[resolved] : UFUQ_META_COLORS[resolved];
+  }
+  const theme = resolveAvailableTheme(prefs.theme);
+  if (theme === "system") return dark ? "#07080b" : "#f7f8ff";
+  if (theme === "sama") return SAMA_PHASE_COLORS[phase] ?? THEME_META_COLORS.sama;
+  return THEME_META_COLORS[theme] ?? "#07080b";
+}
+
 /** Exported for tests: applying a theme must also retint the browser chrome. */
 export function applyThemeForTest(theme: NoorTheme) {
   apply(theme);

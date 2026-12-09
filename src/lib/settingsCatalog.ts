@@ -80,7 +80,6 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "haptics", group: "tasbeeh", title: "الاهتزاز عند العدّ", keywords: ["اهتزاز", "الاهتزاز", "قوة الاهتزاز", "هزاز", "صامت", "haptic", "vibration"] },
   { id: "auto-advance", group: "tasbeeh", title: "الانتقال التلقائي", keywords: ["الذكر التالي", "تلقائي"] },
   { id: "sebha-goal", group: "tasbeeh", title: "هدف السبحة اليومي", keywords: ["هدف", "السبحة", "goal"] },
-  { id: "health", group: "tasbeeh", title: "دقائق ذهنية في تطبيق الصحة", keywords: ["الصحة", "Apple Health", "health", "mindful"] },
 
   // المظهر
   { id: "design", group: "appearance", title: "تصميم التطبيق", keywords: ["تصميم", "التصميم الجديد", "أفق", "الكلاسيكي", "القديم", "شكل التطبيق", "design", "new design", "classic"] },

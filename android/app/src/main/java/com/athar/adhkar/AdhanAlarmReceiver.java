@@ -6,7 +6,7 @@ import android.content.Intent;
 
 import androidx.core.content.ContextCompat;
 
-/** Rings the Adhan alarm, and sets it again after a reboot or a clock change. */
+/** Rings the Adhan alarm, and sets it again after a reboot, a clock change or an app update. */
 public class AdhanAlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -22,7 +22,7 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                 // Android refused (no exact-alarm permission): nothing can ring now.
             }
         }
-        // The next prayer's alarm, also after boot, clock or time-zone changes;
+        // The next prayer's alarm, also after boot, clock or time-zone changes and app updates;
         // the prayer silence re-arms on the same events.
         AdhanAlarm.sync(context);
         if (!AdhanAlarm.ACTION_RING.equals(intent.getAction())) {

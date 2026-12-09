@@ -4131,6 +4131,27 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     }
   }
 
+  /* The stars' layer, a little taller than the screen so its drift never shows an edge. */
+  .athar-stars-drift {
+    position: absolute;
+    inset: -64px 0;
+  }
+  @supports (animation-timeline: scroll()) {
+    .athar-stars-drift {
+      animation: athar-stars-drift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 2400px;
+    }
+  }
+  @keyframes athar-stars-drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, -60px, 0);
+    }
+  }
+
   .athar-bg-blob {
     position: absolute;
     border-radius: 9999px;

@@ -53,7 +53,6 @@ import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
 import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
-import HomePulse from "@/components/brand/HomePulse";
 
 // Shared empty value, so the store selectors return the same object each time.
 const NO_CHECKLIST: Record<string, boolean> = {};
@@ -886,12 +885,6 @@ export function HomePage() {
     <div className={initialLaunch ? "stack-y-3" : "stack-y-3 page-enter"}>
       <AdhkarLoadStatus hasData error={error} isFetching={isFetching} onRetry={() => { void refetch(); }} />
       <Card className="p-5 overflow-hidden relative">
-        <div className="absolute -top-10 -left-8 opacity-80" aria-hidden="true">
-          <div className="w-32 h-32">
-            <HomePulse />
-          </div>
-        </div>
-
         <motion.div initial={initialLaunch ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
           <div>
             <div>
