@@ -142,7 +142,7 @@ export function DesignSwitch({ className }: { className?: string }) {
         {ufuq ? "كلاسيكي" : "أفق"}
       </span>
       <span className="ds-knob" aria-hidden="true">
-        <Flower growing={hint} />
+        <Flower growing />
       </span>
     </button>
   );

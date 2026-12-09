@@ -133,24 +133,21 @@ describe("nothing on a still screen repaints itself forever", () => {
     expect(read("src/components/dhikr/DhikrCard.tsx")).not.toMatch(/done-shimmer/);
   });
 
-  it("the design switch's ring and flower play a few times, then rest", () => {
+  it("the design switch's ring plays a few times; its flower keeps growing and resting", () => {
     const css = strip(read("src/styles/designSwitch.css"));
-    const animations = [...css.matchAll(/animation:\s*(ds-[\w-]+)[^;]*;/g)].map((m) => m[0]);
-    expect(animations.length).toBeGreaterThanOrEqual(5);
-    for (const a of animations) expect(a).not.toMatch(/infinite/);
     expect(css).toMatch(/ds-ring 2\.8s ease-out 4 both/);
-    // The flower stops three quarters through a cycle, where it is open.
-    expect(css).toMatch(/ds-stem 4\.8s ease-in-out 2\.75 both/);
-    expect(css).toMatch(/ds-bloom 4\.8s cubic-bezier\([^)]*\) 2\.75 both/);
+    // The flower loops for as long as the switch is shown (asked for), moving
+    // only small shapes; reduce-motion stops it.
+    expect(css).toMatch(/ds-stem 4\.8s ease-in-out infinite/);
+    expect(css).toMatch(/ds-bloom 4\.8s cubic-bezier\([^)]*\) infinite/);
+    for (const name of ["ds-leaf", "ds-bloom"]) expect(keyframes(css, name), name).not.toMatch(paint);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.ds-flower\.is-growing \*/);
+    expect(read("src/components/layout/DesignSwitch.tsx")).toMatch(/<Flower growing \/>/);
   });
 
-  it("the home pulse is drawn in CSS, with no animation library running each frame", () => {
-    const pulse = read("src/components/brand/HomePulse.tsx");
-    expect(pulse).not.toMatch(/from "lottie|import\("lottie/);
-    const css = read("src/styles/homePulse.css");
-    expect(keyframes(css, "home-pulse")).not.toMatch(paint);
+  it("the classic home has no pulsing circle behind its greeting", () => {
+    expect(read("src/pages/Home.tsx")).not.toMatch(/HomePulse|home-pulse/);
     expect(read("package.json")).not.toMatch(/lottie-react/);
-    expect(read("src/pages/Home.tsx")).not.toMatch(/lazy\(\(\) => import\("@\/components\/brand\/HomePulse"\)\)/);
   });
 });
 
@@ -184,7 +181,8 @@ describe("the design switch's hint", () => {
     setDesign("ufuq");
     act(() => root.render(<DesignSwitch />));
     expect(button().classList.contains("is-new")).toBe(false);
-    expect(host.querySelector(".ds-flower.is-growing")).toBeNull();
+    // The flower itself keeps growing in both designs; only the hint ring is off.
+    expect(host.querySelector(".ds-flower.is-growing")).not.toBeNull();
     expect(localStorage.getItem("athar_design_switch_seen")).toBe("1");
   });
 });
