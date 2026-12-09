@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { plainSurahName } from "./generate-ios-surahs.mjs";
+import { readSurahs } from "./generate-ios-surahs.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -20,8 +20,7 @@ export function buildCatalog() {
   const radioSource = fs.readFileSync(path.join(root, "src/lib/radioPlayer.ts"), "utf8");
   const block = radioSource.slice(radioSource.indexOf("QURAN_RADIO_STATIONS"), radioSource.indexOf("];"));
   const radios = [...block.matchAll(/\{\s*label:\s*"([^"]+)",\s*url:\s*"([^"]+)"\s*\}/g)].map((m) => ({ label: m[1], url: m[2] }));
-  const quran = JSON.parse(fs.readFileSync(path.join(root, "public/data/quran.json"), "utf8"));
-  const surahs = quran.surahs.map((surah) => ({ name: plainSurahName(surah.name), ayahs: surah.ayahs.length }));
+  const surahs = readSurahs().map((surah) => ({ name: surah.arabic, ayahs: surah.ayahs }));
   if (!reciters.length || !radios.length || surahs.length !== 114) throw new Error("incomplete catalog");
   return { version: 1, reciters, radios, surahs };
 }

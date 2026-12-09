@@ -4,6 +4,31 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.121 (build 134)
+
+### The Quran: «مصحف المدينة» (the printed page)
+- **Three page colours, chosen in its top bar:** «فاتح» (cream), «أخضر» (the deep green night page, as before, and still the default at night) and «أسود» (true black, for OLED screens). The dot in the bar shows the three papers and rings the one in use.
+- **One colour from edge to edge.** The page, the space around it, the bars and the phone's status bar now share the page's own colour in every look. Before, the night page sat on a darker frame with a sheen at the top, and the bars changed colour as they hid.
+- **The «T» button is gone.** It switched to a second page drawn in another font. The printed page is always the Madina mushaf now.
+- **A real page turn.** The page follows your finger, and you can stop halfway with both pages showing. Let go past a fifth of the width, or flick, and it turns; otherwise it springs back. The pages on either side are drawn in advance, so a turn never shows a loading page.
+- **The page fonts come with the iPhone and Android apps** (604 fonts, about 93 MB), so every page opens at once, with or without internet. The tajweed colour fonts are still an optional download. On the website the fonts still come from the Quran service and are kept on the device.
+- **Tapping an ayah highlights it**, with a bar to colour it (green, gold, rose, blue), save it, copy it with its reference, or open its tafsir and more. Your colours stay on the page.
+- **No garden is drawn behind the printed page** in «أفق»: it was hidden under it and still being animated.
+
+### The Quran: the reader («المصحف المرتّل»)
+- **Its bars hide while you read**, as on the printed page: scrolling down hides them, scrolling back up or tapping the page brings them back, and they also hide after a few seconds' rest. While the recitation plays, a small «يُتلى» shows where it is.
+- **«لون الصفحة» in its settings:** «أفق», «فاتح» or «داكن». The old switch there wrote the classic design's colour, so in «أفق» it did nothing.
+- **«تكرار مقطع»:** choose ayahs from…to and how many times (2, 3, 5, 10, or until stopped). The reciter goes back to the first ayah each time, shows «المرة ٢ من ٣», and stops at the end.
+
+### The Quran: memorising
+- **«مواضع تعثّرك»** in «التسميع»: the ayahs where words were missed or said again, gathered from every recitation kept, with the words and how often. One button recites them together. An ayah leaves the list once you recite it without a slip.
+- **Strict «التسميع» (optional):** the recitation does not move past a word said wrongly or left out. The word waits, lit, to be said again; after three tries it is counted as missed and the recitation goes on. These words also go to «مواضع تعثّرك».
+- **The memory map** is thirty juz squares, each a small map of its pages, instead of 604 tiny buttons. It is one stop for the keyboard (the arrows move between juz, Enter opens one), and a juz opens to its pages as 48 px buttons.
+
+### The Quran: one bar, one text
+- **One top bar.** The Quran's own buttons (search, «السماع», the page colour, and the way back in the classic design) now sit in the app's top bar, in place of its search and theme. Quran pages start about 45–50 px higher.
+- **One Quran text in the whole app.** The home's ayah, the app's search, saved ayahs, Spotlight and «اسأل أثر» now read the same verified Tanzil text as the Quran section. The second copy (1.4 MB) and its page map (190 KB) left the app, and nothing is fetched from other sites any more. The website keeps the old file for «اسأل أثر»'s server until its next deploy.
+
 ## 1.2.120 (build 133)
 
 ### The Quran: search finds what you type

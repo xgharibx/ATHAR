@@ -13,7 +13,7 @@ import { useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
 import { arDigits } from "../data/arabic";
 import { cacheDelete, cachedKeys, cacheGet } from "../data/cache";
-import { madinaFontsSaved, madinaTajweedIsSvg, removeMadinaFonts, saveMadinaFonts, type MadinaFontKind } from "../data/madina";
+import { madinaFontsBundled, madinaFontsSaved, madinaTajweedIsSvg, removeMadinaFonts, saveMadinaFonts, type MadinaFontKind } from "../data/madina";
 import { Q2_BUNDLED_TAFSIR, Q2_TAFSIRS, removeTafsirOffline, saveTafsirOffline, savedTafsirSurahCount } from "../data/tafsir";
 import { Q2_TRANSLATIONS, loadSurahTranslation } from "../data/translations";
 import { Q2_WORD_LANGS, loadWordMeanings } from "../data/wordMeanings";
@@ -189,8 +189,11 @@ export default function Q2Downloads() {
   const { look } = useQuranLook();
   const translation = useQ2Store((s) => s.prefs.translation);
   const [usage, setUsage] = React.useState<number | null>(null);
+  // The phone apps carry every page's font: nothing to download for the plain mushaf.
+  const [bundled, setBundled] = React.useState(false);
   React.useEffect(() => {
     void navigator.storage?.estimate?.().then((e) => setUsage(e.usage ?? null), () => undefined);
+    void madinaFontsBundled().then(setBundled);
   }, []);
 
   const ayahCounts = React.useMemo(() => meta.data?.surahs.map((s) => s.ayahs) ?? [], [meta.data]);
@@ -214,7 +217,7 @@ export default function Q2Downloads() {
         <b>مع التطبيق، دون إنترنت</b>
         <ul>
           <li><Check size={15} aria-hidden="true" /> المصحف كاملًا بالرسم العثماني</li>
-          <li><Check size={15} aria-hidden="true" /> صفحات مصحف المدينة بأسطرها الخمسة عشر</li>
+          <li><Check size={15} aria-hidden="true" /> {bundled ? "صفحات مصحف المدينة الـ٦٠٤ بخط مجمع الملك فهد" : "صفحات مصحف المدينة بأسطرها الخمسة عشر"}</li>
           <li><Check size={15} aria-hidden="true" /> التفسير الميسّر</li>
           <li><Check size={15} aria-hidden="true" /> بيانات التجويد لكل كلمة</li>
         </ul>
@@ -223,8 +226,11 @@ export default function Q2Downloads() {
 
       {ready ? (
         <>
-          <Group title="مصحف المدينة" note="خطوط مجمع الملك فهد لكل صفحة، لتفتح صفحات المصحف بخطها دون اتصال. تُحفظ الصفحة أيضًا كلما قرأتها.">
-            <DownloadRow title="بخطه الأصلي" sub="٦٠٤ صفحة، نحو ٧٠ م.ب" unit="صفحة" job={fontJob("plain")} />
+          <Group
+            title="مصحف المدينة"
+            note={bundled ? "خطه الأصلي مع التطبيق لكل الصفحات؛ ونزّل ألوان التجويد لتراها دون اتصال." : "خطوط مجمع الملك فهد لكل صفحة، لتفتح صفحات المصحف بخطها دون اتصال. تُحفظ الصفحة أيضًا كلما قرأتها."}
+          >
+            {bundled ? null : <DownloadRow title="بخطه الأصلي" sub="٦٠٤ صفحة، نحو ٩٠ م.ب" unit="صفحة" job={fontJob("plain")} />}
             <DownloadRow title="بألوان التجويد" sub={`٦٠٤ صفحة، نحو ${svg ? "١٩٠" : "٤٠"} م.ب${look === "night" ? "، بطبعة الليل" : ""}`} unit="صفحة" job={fontJob(tajweedKind)} />
           </Group>
 

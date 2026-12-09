@@ -82,6 +82,10 @@ jobs:
           npm run support:check
           npm run build
 
+      - name: Put the Madina page fonts in the app
+        # All 604 pages open at once, with or without a connection (not on the website).
+        run: node tools/scripts/fetch-madina-fonts.mjs
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 

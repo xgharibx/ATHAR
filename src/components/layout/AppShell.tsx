@@ -681,6 +681,9 @@ function ClassicAppShell() {
 
               <UpdatePill />
 
+              {/* A section's own way back (the Quran's) comes here. */}
+              <div data-topbar-slot="start" className="contents" />
+
               <NavLink to="/" className="flex items-center gap-2 min-w-0" aria-label="أثر — همسة تطمئن قلبك، وتترك أثرًا">
                 <AtharLogo className="w-12 h-12" />
                 {/* The line beside the mark gives way to the design switch on narrow phones. */}
@@ -694,8 +697,12 @@ function ClassicAppShell() {
             </div>
 
             {/* Action buttons — shrink-0 so they stay visible, hide non-essential ones at high zoom */}
-            <div className="flex items-center gap-2 shrink-0">
-              <IconButton aria-label="بحث (Ctrl+K)" aria-keyshortcuts="Control+k" onClick={() => setPaletteOpen(true)}>
+            <div data-app-tools="" className="flex items-center gap-2 shrink-0">
+              {/* A section's own tools come here (the Quran's search, «السماع», page colour),
+                  in place of the app's search and theme while it is shown. */}
+              <div data-topbar-slot="tools" className="contents" />
+
+              <IconButton data-app-search="" aria-label="بحث (Ctrl+K)" aria-keyshortcuts="Control+k" onClick={() => setPaletteOpen(true)}>
                 <Search size={18} aria-hidden="true" />
               </IconButton>
 
@@ -711,6 +718,7 @@ function ClassicAppShell() {
 
               {/* Theme toggle: hide at very narrow viewport */}
               <IconButton
+                data-app-theme=""
                 aria-label={`تبديل المظهر (${themeLabel(prefs.theme)})`}
                 className="max-[340px]:hidden"
                 onClick={() => {

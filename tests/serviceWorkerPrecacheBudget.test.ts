@@ -7,8 +7,10 @@ describe("PWA offline asset policy", () => {
     const config = readFileSync(resolve(process.cwd(), "vite.config.ts"), "utf8");
 
     expect(config).toContain('"data/adhkar.json"');
-    expect(config).toContain('"data/quran.json"');
-    expect(config).toContain('"data/quran_page_map.json"');
+    // The one Quran text the whole app reads, and its metadata (pages, juz, names).
+    expect(config).toContain('"data/quran2/tanzil-uthmani.txt"');
+    expect(config).toContain('"data/quran2/tanzil-meta.json"');
+    expect(config).not.toContain('"data/quran.json"');
     expect(config).toContain('"data/quran-en-sahih.json"');
     expect(config).toContain('"data/hadith/index.json"');
     expect(config).not.toContain('"data/*"');

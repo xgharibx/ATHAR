@@ -8,11 +8,12 @@ import * as React from "react";
 import { Select } from "@/components/ui/Pickers";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Mic, RotateCcw } from "lucide-react";
-import { useQ2Meta } from "../hooks";
+import { useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
 import { pageOf } from "../data/meta";
 import { arDigits } from "../data/arabic";
 import { useHifzToday } from "../hifz/useHifzToday";
+import { weakSessionTarget, weakSpots } from "../hifz/weakSpots";
 import { Q2Error, Q2Loading } from "../components/ui";
 import { Niche, Rosette } from "../components/Mishkat";
 import type { TasmeeMode } from "../tasmee/types";
@@ -29,6 +30,7 @@ const MODES: Array<{ id: TasmeeMode; label: string; hint: string }> = [
 export default function Q2TasmeeHome() {
   const navigate = useNavigate();
   const meta = useQ2Meta();
+  const text = useQ2Text();
   const lastRead = useQ2Store((s) => s.lastRead);
   const log = useQ2Store((s) => s.tasmeeLog);
   const today = useHifzToday();
@@ -47,6 +49,8 @@ export default function Q2TasmeeHome() {
   const t = Math.min(Math.max(f, to), count);
   const p = page ?? (lastRead ? pageOf(m, lastRead.s, lastRead.a) : 1);
   const duePages = [...today.plan.near, ...today.plan.far];
+  const words = text.data;
+  const spots = words ? weakSpots(log, m, (s, a) => words.surahs[s - 1]?.ayahs[a - 1]?.words.length ?? 0) : [];
 
   const start = () => {
     if (what === "surah") navigate(`/quran/tasmee/session?s=${surah}&from=${f}&to=${t}&mode=${mode}`);
@@ -140,6 +144,35 @@ export default function Q2TasmeeHome() {
         </button>
       ) : null}
 
+      {spots.length ? (
+        <section className="q2-section" aria-labelledby="q2-weak-title">
+          <div className="q2-section-title" id="q2-weak-title"><Rosette size={14} /> مواضع تعثّرك</div>
+          <p className="q2-small" style={{ margin: "6px 2px 0" }}>
+            الآيات التي فاتتك فيها كلمات أو أعدتها في تسميعك. تخرج من هنا حين تسمّعها دون خطأ.
+          </p>
+          <div className="q2-card" style={{ marginTop: 10 }}>
+            {spots.slice(0, 6).map((x) => {
+              const said = words?.surahs[x.s - 1]?.ayahs[x.a - 1]?.words;
+              const named = [...x.words.keys()].sort((p, q) => p - q).slice(0, 4).map((w) => said?.find((y) => y.n === w)?.text).filter((y): y is string => !!y);
+              return (
+                <button key={`${x.s}:${x.a}`} type="button" className="q2-row q2-press" onClick={() => navigate(`/quran/tasmee/session?s=${x.s}&from=${x.a}&to=${x.a}&mode=hidden`)}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b style={{ display: "block" }}>{m.surahs[x.s - 1]!.name}، الآية {arDigits(x.a)}</b>
+                    <span className="q2-small">
+                      {named.length ? `«${named.join("»، «")}»، ` : ""}فاتك {arDigits(x.misses)} {x.misses === 1 ? "مرة" : "مرات"}
+                    </span>
+                  </span>
+                  <Mic size={15} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="q2-btn is-ghost q2-press" style={{ width: "100%", marginTop: 10, minHeight: 48 }} onClick={() => navigate(weakSessionTarget(spots.slice(0, 20)))}>
+            <RotateCcw size={16} aria-hidden="true" /> سمّع مواضع تعثّرك {spots.length > 1 ? `(${arDigits(Math.min(20, spots.length))} آيات)` : ""}
+          </button>
+        </section>
+      ) : null}
+
       {log.length ? (
         <section className="q2-section">
           <div className="q2-section-title"><Rosette size={14} /> تسميعك الأخير</div>
@@ -151,7 +184,7 @@ export default function Q2TasmeeHome() {
                   <span style={{ flex: 1 }}>
                     <b style={{ display: "block" }}>{e.label}</b>
                     <span className="q2-small">
-                      {new Date(e.at).toLocaleDateString("ar-u-nu-arab", { day: "numeric", month: "long" })}، {e.missed.length ? `فاتك ${arDigits(e.missed.length)}` : "دون خطأ"}
+                      {new Date(e.at).toLocaleDateString("ar-u-nu-arab", { day: "numeric", month: "long" })}، {e.missed.length ? `فاتك ${arDigits(e.missed.length)}` : "دون خطأ"}{e.slips?.length ? `، وأعدتَ ${arDigits(e.slips.length)}` : ""}
                     </span>
                   </span>
                   <b style={{ fontFamily: "var(--q2-display)", color: pct >= 90 ? "var(--q2-green)" : "var(--q2-gold)" }}>{arDigits(pct)}٪</b>

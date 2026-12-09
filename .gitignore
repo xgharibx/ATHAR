@@ -60,3 +60,6 @@ public/data/video-library.rejected.json
 # Python bytecode (tools)
 __pycache__/
 *.pyc
+
+# Downloaded build inputs (Madina page fonts for the phone apps)
+.cache/

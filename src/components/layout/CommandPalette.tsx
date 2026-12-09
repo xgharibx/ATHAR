@@ -95,7 +95,7 @@ export function CommandPalette(props: Props) {
   /* eslint-disable no-misleading-character-class */
   const normalizeArabic = React.useCallback((text: string) =>
     text
-      .replace(/[\u064B-\u065F\u0610-\u061A\u06D6-\u06EF\u0670]/g, "")
+      .replace(/[\u064B-\u065F\u0610-\u061A\u06D6-\u06EF\u0670\u0640]/g, "")
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي"),

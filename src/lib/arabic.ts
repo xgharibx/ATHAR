@@ -2,8 +2,9 @@
  * Arabic helpers for better reading controls.
  */
 
+/** Harakat, Quranic marks, and the tatweel (ـ), which the Quran text writes before a dagger alef («ٱلرَّحْمَـٰنِ»). */
 const ARABIC_DIACRITICS =
-  /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+  /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 
 /** Alef variants: madda (آ), hamza above (أ), hamza below (إ), wasla (ٱ) → plain alef (ا) */
 const ALEF_VARIANTS = /[\u0622\u0623\u0625\u0671]/g;

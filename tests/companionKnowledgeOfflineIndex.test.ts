@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { idbGetExtras, idbSetExtras } = vi.hoisted(() => ({
@@ -8,6 +9,8 @@ const { idbGetExtras, idbSetExtras } = vi.hoisted(() => ({
 
 vi.mock("@/lib/quranIDB", () => ({ idbGetExtras, idbSetExtras }));
 
+const TANZIL_TEXT = readFileSync("public/data/quran2/tanzil-uthmani.txt", "utf8");
+const TANZIL_META = readFileSync("public/data/quran2/tanzil-meta.json", "utf8");
 const DAY_MS = 24 * 60 * 60 * 1000;
 const cachedAt = Date.UTC(2026, 0, 1);
 const oldIndex = [{ source: "cache:old", sourceLabel: "فهرس سابق", text: "عنصر قديم محفوظ للاستعمال دون اتصال" }];
@@ -36,13 +39,12 @@ function sourceResponse(path: string) {
       "1": ["", "تفسير مطول كلمةفريدة لهذه الآية يحتوي على أكثر من أربعين حرفاً لاجتياز التحقق"],
     }) };
   }
-  if (path.endsWith("/data/quran.json")) {
-    return { ok: true, json: async () => ({
-      surahs: [
-        { id: 1, name: "الفاتحة", ayahs: ["بسم الله الرحمن الرحيم"] },
-        { id: 2, name: "البقرة", ayahs: ["الم", "ذلك الكتاب"] },
-      ],
-    }) };
+  // The one Quran text the app ships (Tanzil's), read as the app reads it.
+  if (path.endsWith("/data/quran2/tanzil-uthmani.txt")) {
+    return { ok: true, text: async () => TANZIL_TEXT };
+  }
+  if (path.endsWith("/data/quran2/tanzil-meta.json")) {
+    return { ok: true, json: async () => JSON.parse(TANZIL_META) };
   }
   throw new Error(`Unexpected knowledge source: ${path}`);
 }
@@ -73,7 +75,7 @@ describe("Companion knowledge index cache", () => {
     expect(passages).toContainEqual(expect.objectContaining({ source: "tafsir:1:1" }));
   });
 
-  it("verifies Quran references from the bundled surahs[].ayahs arrays", async () => {
+  it("verifies Quran references against the bundled Quran text", async () => {
     idbGetExtras.mockResolvedValue(null);
     const { verifyAnswerAsync } = await loadKnowledgeModule();
 
@@ -86,7 +88,7 @@ describe("Companion knowledge index cache", () => {
     let quranRequests = 0;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const path = String(input);
-      if (path.endsWith("/data/quran.json") && quranRequests++ === 0) {
+      if (path.endsWith("/data/quran2/tanzil-uthmani.txt") && quranRequests++ === 0) {
         throw new TypeError("Failed to fetch");
       }
       return sourceResponse(path);

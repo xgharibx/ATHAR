@@ -7,7 +7,7 @@ import { QuranCorpus } from "../supabase/functions/companion/quran";
 import { guardMessage, guardSseEvent, newStreamState } from "../supabase/functions/companion/stream";
 import { skeleton } from "../supabase/functions/companion/text";
 
-const quran = new QuranCorpus(JSON.parse(readFileSync("public/data/quran.json", "utf8")));
+const quran = new QuranCorpus(JSON.parse(readFileSync("data/website/data/quran.json", "utf8")));
 
 const DORAR_HTML = `<div class="hadith" style="text-align:justify;">1 -  صيامُ يومِ عرفةَ يكفِّرُ سنتَينِ  .</div>
 <div class="hadith-info">

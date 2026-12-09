@@ -145,7 +145,9 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
               <Trophy size={19} aria-hidden="true" />
             </NavLink>
           ) : null}
-          <button type="button" className="u-icon-btn" aria-label="بحث" onClick={onSearch}>
+          {/* A section's own tools come here (the Quran's), in place of the app's search. */}
+          <span data-topbar-slot="tools" className="contents" />
+          <button type="button" className="u-icon-btn" data-app-search="" aria-label="بحث" onClick={onSearch}>
             <Search size={19} aria-hidden="true" />
           </button>
           <NavLink to="/settings" className="u-icon-btn" aria-label="الإعدادات">
