@@ -1,5 +1,6 @@
 /**
- * Keep `package.json > released.android` equal to what Google Play is serving.
+ * Keep `package.json > released.android` and `released.ios` equal to what
+ * Google Play and the App Store are serving.
  *
  * The update prompt has to be about the store, not about git. A release is
  * pushed, reviewed and rolled out over days, so the only number worth telling
@@ -7,7 +8,9 @@
  * update a number by hand, which is exactly how a prompt starts lying.
  *
  * Play does not offer an API for this, but the public listing carries the
- * version in its serialised page data. So this reads it, and:
+ * version in its serialised page data. The App Store answers Apple's public
+ * lookup (itunes.apple.com/lookup, by bundle id) with the version it serves.
+ * So this reads both, and for each:
  *
  *   - writes it only when it differs and is genuinely newer,
  *   - leaves the existing value alone on ANY doubt — no match, a shape that
@@ -27,6 +30,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const PKG = path.join(ROOT, "package.json");
 const LISTING =
   "https://play.google.com/store/apps/details?id=com.athar.adhkar&hl=en";
+/** Apple's public lookup; the app is listed in Egypt (its first storefront) and elsewhere. */
+const APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?bundleId=com.athar.adhkar&country=eg";
 
 /** `1.2.54` → [1,2,54] */
 function parts(v) {
@@ -56,53 +61,81 @@ export function extractPlayVersion(html) {
   return m ? m[1] : null;
 }
 
-async function main() {
-  const write = process.argv.includes("--write");
-  const pkg = JSON.parse(fs.readFileSync(PKG, "utf-8"));
-  const current = pkg.released?.android ?? null;
+/**
+ * The version in Apple's lookup answer, only when it is exactly one result for
+ * this app and the version looks like ours (`1.2.91`); otherwise null.
+ */
+export function extractAppStoreVersion(json) {
+  const results = json && typeof json === "object" ? json.results : null;
+  if (!Array.isArray(results) || results.length !== 1) return null;
+  const r = results[0];
+  if (!r || r.bundleId !== "com.athar.adhkar") return null;
+  const v = typeof r.version === "string" ? r.version.trim() : "";
+  return /^\d+\.\d+(?:\.\d+)?$/.test(v) ? v : null;
+}
 
-  let html = "";
+/** One store: write `released[key]` only when `found` is genuinely newer; any doubt leaves it alone. */
+function apply(pkg, key, found, store) {
+  const current = pkg.released?.[key] ?? null;
+  if (!found) {
+    console.log(`${store}: no version found; leaving ${current} alone`);
+    return false;
+  }
+  if (found === current) {
+    console.log(`${store} is on ${found}; unchanged`);
+    return false;
+  }
+  if (current && !isNewer(found, current)) {
+    console.log(`${store} says ${found}, which is not newer than ${current}; leaving it alone`);
+    return false;
+  }
+  console.log(`${store} moved: ${current ?? "(unset)"} -> ${found}`);
+  // Written from its numbers only, never the store's own text.
+  pkg.released = { ...(pkg.released ?? {}), [key]: parts(found).join(".") };
+  return true;
+}
+
+async function appStoreVersion() {
+  try {
+    const res = await fetch(APP_STORE_LOOKUP, { headers: { accept: "application/json" } });
+    if (!res.ok) {
+      console.log(`app store lookup returned ${res.status}`);
+      return null;
+    }
+    return extractAppStoreVersion(await res.json());
+  } catch (e) {
+    console.log(`could not reach the app store lookup (${e})`);
+    return null;
+  }
+}
+
+async function playVersion() {
   try {
     const res = await fetch(LISTING, {
       headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
     });
     if (!res.ok) {
-      console.log(`play listing returned ${res.status}; leaving ${current} alone`);
-      return;
+      console.log(`play listing returned ${res.status}`);
+      return null;
     }
-    html = await res.text();
+    // The markup changed, or the page came without its data blob: no answer, never a guess.
+    return extractPlayVersion(await res.text());
   } catch (e) {
-    console.log(`could not reach the play listing (${e}); leaving ${current} alone`);
-    return;
+    console.log(`could not reach the play listing (${e})`);
+    return null;
   }
+}
 
-  const found = extractPlayVersion(html);
-  if (!found) {
-    // The markup changed, or the page was served without the data blob. Either
-    // way this script no longer knows the answer, and guessing is the one thing
-    // it must not do.
-    console.log(`no version found in the listing; leaving ${current} alone`);
-    return;
-  }
-
-  if (found === current) {
-    console.log(`play is on ${found}; unchanged`);
-    return;
-  }
-
-  if (current && !isNewer(found, current)) {
-    console.log(`listing says ${found}, which is not newer than ${current}; leaving it alone`);
-    return;
-  }
-
-  console.log(`play moved: ${current ?? "(unset)"} -> ${found}`);
+async function main() {
+  const write = process.argv.includes("--write");
+  const pkg = JSON.parse(fs.readFileSync(PKG, "utf-8"));
+  const [play, appStore] = await Promise.all([playVersion(), appStoreVersion()]);
+  const changed = [apply(pkg, "android", play, "play"), apply(pkg, "ios", appStore, "app store")].some(Boolean);
+  if (!changed) return;
   if (!write) {
     console.log("dry run; pass --write to apply");
     return;
   }
-
-  // Written from its numbers only, never the listing's own text.
-  pkg.released = { ...(pkg.released ?? {}), android: parts(found).join(".") };
   fs.writeFileSync(PKG, `${JSON.stringify(pkg, null, 2)}\n`, "utf-8");
   console.log("package.json updated");
 }

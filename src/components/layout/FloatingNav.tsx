@@ -159,12 +159,27 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
   }, [location.pathname]);
 
   // Changing tab does not vibrate: only counting a dhikr or a tasbeeh does.
+  // Scroll the active tab into view when nav is in compact/scrollable mode.
+  // On the first screen this waits for a quiet moment: asking where the tab
+  // is makes the browser lay out the whole page while it is still being built.
+  const navScrolledOnce = React.useRef(false);
   React.useEffect(() => {
-    // Scroll the active tab into view when nav is in compact/scrollable mode
-    const activeEl = document.querySelector('.floating-nav-item.active') as HTMLElement | null;
-    if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    const reveal = (behavior: ScrollBehavior) => {
+      const activeEl = document.querySelector('.floating-nav-item.active') as HTMLElement | null;
+      activeEl?.scrollIntoView({ behavior, block: 'nearest', inline: 'center' });
+    };
+    if (navScrolledOnce.current) {
+      reveal('smooth');
+      return;
     }
+    navScrolledOnce.current = true;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => reveal('auto'), { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => reveal('auto'), 600);
+    return () => window.clearTimeout(id);
   }, [location.pathname]);
 
   const isActive = (path: string) => {

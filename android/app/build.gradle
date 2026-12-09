@@ -1,14 +1,18 @@
 apply plugin: 'com.android.application'
 
 android {
+    // `resValue` (the store name below) needs this on; it is no longer on by default.
+    buildFeatures {
+        resValues = true
+    }
     namespace = "com.athar.adhkar"
     compileSdk = 36
     defaultConfig {
         applicationId "com.athar.adhkar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion 36
-        versionCode 135
-        versionName "1.2.122"
+        versionCode 136
+        versionName "1.2.123"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Which store this build is destined for: play (default) or huawei.
         //   ./gradlew bundleRelease -Pstore=huawei

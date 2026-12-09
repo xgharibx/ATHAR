@@ -1223,7 +1223,7 @@ function SheikhScreen({
           <button
             type="button"
             onClick={() => navigate("/video-library")}
-            className="flex items-center gap-1.5 text-xs opacity-50 hover:opacity-80 mb-3.5 transition-opacity press-effect"
+            className="flex items-center gap-1.5 min-h-8 text-xs opacity-50 hover:opacity-80 mb-3.5 transition-opacity press-effect"
           >
             <ArrowRight size={14} aria-hidden="true" />
             <span>المكتبة</span>
@@ -1485,7 +1485,7 @@ function CourseScreen({
             <button
               type="button"
               onClick={() => navigate("/video-library")}
-              className="hover:opacity-80 transition-opacity press-effect"
+              className="min-h-8 hover:opacity-80 transition-opacity press-effect"
             >
               المكتبة
             </button>
@@ -1495,7 +1495,7 @@ function CourseScreen({
                 <button
                   type="button"
                   onClick={() => navigate(`/video-library/${channel.id}`)}
-                  className="hover:opacity-80 transition-opacity press-effect"
+                  className="min-h-8 hover:opacity-80 transition-opacity press-effect"
                 >
                   {channel.displayName}
                 </button>
@@ -1710,12 +1710,14 @@ function WatchScreen({
 
   return (
     <div className="stack-y-3 page-enter" dir="rtl">
-      {/* ── Breadcrumb ── */}
+      {/* The page's name for screen readers: the lesson being watched. */}
+      <h1 className="sr-only">{video.title}</h1>
+      {/* ── Breadcrumb ── (each link a 32 px target) */}
       <div className="flex items-center gap-1.5 text-[11px] opacity-45 flex-wrap">
         <button
           type="button"
           onClick={() => navigate("/video-library")}
-          className="hover:opacity-80 transition-opacity press-effect"
+          className="min-h-8 hover:opacity-80 transition-opacity press-effect"
         >
           المكتبة
         </button>
@@ -1725,7 +1727,7 @@ function WatchScreen({
             <button
               type="button"
               onClick={() => navigate(`/video-library/${channel.id}`)}
-              className="hover:opacity-80 transition-opacity press-effect"
+              className="min-h-8 hover:opacity-80 transition-opacity press-effect"
             >
               {channel.displayName}
             </button>
@@ -1737,7 +1739,7 @@ function WatchScreen({
             <button
               type="button"
               onClick={() => navigate(`/video-library/course/${course.id}`)}
-              className="hover:opacity-80 transition-opacity press-effect max-w-[130px] truncate"
+              className="min-h-8 hover:opacity-80 transition-opacity press-effect max-w-[130px] truncate"
             >
               {course.title}
             </button>
@@ -1938,7 +1940,7 @@ function TopicScreen({
           <button
             type="button"
             onClick={() => navigate("/video-library")}
-            className="flex items-center gap-1.5 text-xs opacity-50 hover:opacity-80 mb-3 transition-opacity press-effect"
+            className="flex items-center gap-1.5 min-h-8 text-xs opacity-50 hover:opacity-80 mb-3 transition-opacity press-effect"
           >
             <ArrowRight size={14} aria-hidden="true" /><span>المكتبة</span>
           </button>

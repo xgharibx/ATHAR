@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Adds explanation records to public/data/hadith/sharh-bundled.json from
+ * Adds explanation records to the bundled explanations (public/data/hadith/sharh/) from
  * local copies, so they open offline:
  *
  *   node tools/scripts/bundle-sharh.mjs <dir>
@@ -10,11 +10,10 @@
  * sharh-links.mjs lists the ids still missing. Each record is checked and
  * reduced to the fields the app shows (explanationRecord) before it is kept.
  */
-import { readFileSync, readdirSync, writeFileSync } from "fs";
-import { join, dirname } from "path";
+import { readFileSync, readdirSync } from "fs";
+import { join } from "path";
 import { fileURLToPath } from "url";
-
-const BUNDLE = join(dirname(fileURLToPath(import.meta.url)), "../../public/data/hadith/sharh-bundled.json");
+import { readSharhBundle, writeSharhBundle } from "./sharh-shards.mjs";
 
 const text = (value, max) => (typeof value === "string" ? value.replace(/[<>]/g, "").slice(0, max) : "");
 
@@ -48,7 +47,7 @@ export function explanationRecord(h, id) {
 function main() {
   const dir = process.argv[2];
   if (!dir) throw new Error("usage: node tools/scripts/bundle-sharh.mjs <dir>");
-  const bundle = JSON.parse(readFileSync(BUNDLE, "utf8"));
+  const bundle = readSharhBundle();
   let added = 0;
   for (const file of readdirSync(dir)) {
     const id = /^(\d{1,7})\.json$/.exec(file)?.[1];
@@ -61,7 +60,7 @@ function main() {
     bundle[id] = record;
     added++;
   }
-  writeFileSync(BUNDLE, JSON.stringify(bundle), "utf8");
+  writeSharhBundle(bundle);
   console.log(`bundled explanations: +${added} (${Object.keys(bundle).length})`);
 }
 

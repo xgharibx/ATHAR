@@ -335,7 +335,7 @@ export async function requestPrayerLocation(): Promise<boolean> {
 
 export function usePrayerTimes() {
   const dayKey = useTodayKey();
-  const [clockContext, setClockContext] = React.useState(getPrayerWidgetClockContext);
+  const [clockContext, setClockContext] = React.useState(() => getPrayerWidgetClockContext());
   const method = useNoorStore((s) => s.prefs.prayerCalcMethod ?? 5);
   const school = useNoorStore((s) => s.prefs.asrMadhab ?? 0);
   // The person's minute adjustments (Settings › الصلاة), applied to every time handed out.
@@ -350,7 +350,7 @@ export function usePrayerTimes() {
 
   React.useEffect(() => {
     const refreshClockContext = () => {
-      const next = getPrayerWidgetClockContext();
+      const next = getPrayerWidgetClockContext(true);
       setClockContext((current) =>
         current.timeZoneId === next.timeZoneId && current.utcOffsetMinutes === next.utcOffsetMinutes
           ? current

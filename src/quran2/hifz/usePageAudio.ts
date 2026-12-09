@@ -39,8 +39,22 @@ export type PagePhase = "idle" | "reciting" | "your-turn";
  * light the ayah and to stop at the page's end; if the screen was off when the page
  * ended, the recitation simply carries on. Talqeen (with its silences) and browsers use
  * an audio element.
+ *
+ * `flow.onReach` (the Madina page): the recitation does not stop at the page's end.
+ * When it walks off the shown page it reports the ayah it has reached, and the page
+ * turns there (the same recording plays on, without a gap); when a surah's recording
+ * ends, the next surah starts once its page is shown. Only a recitation that has just
+ * left the shown page moves it: a page the reader turned to themselves stays put.
+ * Talqeen and «repeat the page» keep stopping (or looping) at the page.
  */
-export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 3, follow = false, media?: { title: string; artist: string }) {
+export function usePageAudio(
+  ayahs: PageAyah[],
+  reciter: number,
+  talqeenTimes = 3,
+  follow = false,
+  media?: { title: string; artist: string },
+  flow?: { onReach?: (key: string) => void },
+) {
   const surahs = React.useMemo(() => [...new Set(ayahs.map((x) => x.ayah.s))], [ayahs]);
   const queries = useQueries({
     queries: surahs.map((s) => ({
@@ -63,10 +77,18 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
   );
 
   const plansRef = React.useRef(plans);
+  const timingsRef = React.useRef(timings);
+  const flowRef = React.useRef(flow);
+  /** The ayah to start from once its page's plan is ready (the next surah). */
+  const pending = React.useRef<string | null>(null);
   const mediaRef = React.useRef(media);
   const cfg = React.useRef({ loop: false, talqeen: false, times: talqeenTimes, follow });
   const cursor = React.useRef({ part: 0, rep: 0, gap: 0 as ReturnType<typeof setTimeout> | 0 });
-  const api = React.useRef<{ start: (part: number) => void; stop: () => void }>({ start: () => {}, stop: () => {} });
+  const api = React.useRef<{ start: (part: number) => void; startAt: (key: string) => void; stop: () => void }>({
+    start: () => {},
+    startAt: () => {},
+    stop: () => {},
+  });
   const [phase, setPhase] = React.useState<PagePhase>("idle");
   const [current, setCurrent] = React.useState<string | null>(null);
   const [loop, setLoopState] = React.useState(false);
@@ -74,10 +96,18 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
 
   React.useLayoutEffect(() => {
     plansRef.current = plans;
+    timingsRef.current = timings;
+    flowRef.current = flow;
     mediaRef.current = media;
     cfg.current.times = talqeenTimes;
     cfg.current.follow = follow;
-  }, [plans, talqeenTimes, follow, media]);
+    // The page with the next surah is shown and ready: start it.
+    const key = pending.current;
+    if (key && plans?.ayahs?.some((p) => p.key === key)) {
+      pending.current = null;
+      api.current.startAt(key);
+    }
+  }, [plans, timings, flow, talqeenTimes, follow, media]);
 
   React.useEffect(() => {
     const audio = new Audio();
@@ -92,17 +122,80 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       setPhase("idle");
       setCurrent(null);
     };
-    const start = (part: number) => {
+    const start = (part: number, fromMs?: number) => {
       const p = plan()?.[part];
       if (!p) return stop();
       clearGap();
       cursor.current.part = part;
+      onShownPage();
       if (audio.src !== p.url) audio.src = p.url;
-      audio.currentTime = p.from / 1000;
+      audio.currentTime = (fromMs ?? p.from) / 1000;
       setPhase("reciting");
       setCurrent(cfg.current.talqeen || cfg.current.follow ? p.key : null);
       void audio.play().catch(stop);
     };
+    // ── Carrying on past the page (flow.onReach) ──────────────────────────
+    /**
+     * Was the recitation, at the last look, on the shown page, and is that page still
+     * shown? Only then may it move the page: if the reader turned the page themselves,
+     * the recitation plays on where it is and the page stays where they put it.
+     */
+    let lastOnPage = false;
+    let planAtLit: unknown = null;
+    const onShownPage = () => {
+      lastOnPage = true;
+      planAtLit = plansRef.current;
+    };
+    let reached: string | null = null;
+    const continuing = () => Boolean(flowRef.current?.onReach) && !cfg.current.talqeen && !cfg.current.loop;
+    const onPage = (key: string) => plansRef.current?.ayahs?.some((p) => p.key === key) ?? false;
+    /** The ayah ("s:a") at this point of a recitation file, from the timings loaded. */
+    const keyAt = (url: string, ms: number): string | null => {
+      for (const [s, t] of timingsRef.current) {
+        if (t.audioUrl !== url) continue;
+        const v = t.verses.find((x) => ms >= x.from - 60 && ms < x.to);
+        return v ? `${s}:${v.a}` : null;
+      }
+      return null;
+    };
+    const surahOf = (url: string): number | null => {
+      for (const [s, t] of timingsRef.current) if (t.audioUrl === url) return s;
+      return null;
+    };
+    /** The recitation has walked off the shown page to `key`: the page follows it there. */
+    const reach = (key: string) => {
+      if (!lastOnPage || reached === key) return;
+      if (plansRef.current !== planAtLit) {
+        // The page was turned by hand: leave it there.
+        lastOnPage = false;
+        return;
+      }
+      reached = key;
+      lastOnPage = false;
+      flowRef.current?.onReach?.(key);
+    };
+    /** A surah's recording ended: the next surah starts once its page is shown. False: nothing follows. */
+    const nextSurah = (url: string): boolean => {
+      const s = surahOf(url);
+      if (!continuing() || !s || s >= 114) return false;
+      const key = `${s + 1}:1`;
+      if (onPage(key)) {
+        api.current.startAt(key);
+        return true;
+      }
+      pending.current = key;
+      onShownPage();
+      reach(key);
+      // Its page never came (turned away, or no data): stop waiting.
+      window.setTimeout(() => {
+        if (pending.current !== key) return;
+        pending.current = null;
+        setPhase("idle");
+        setCurrent(null);
+      }, 15000);
+      return true;
+    };
+
     // ── The phone's own player (the app, not talqeen) ─────────────────────
     let session: NativeRecitationSession | null = null;
     let poll: ReturnType<typeof setInterval> | undefined;
@@ -116,24 +209,30 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       session = null;
       s?.pause();
     };
-    const nativeStart = async (): Promise<boolean> => {
+    const nativeStart = async (fromKey?: string): Promise<boolean> => {
       const merged = plansRef.current?.page;
       const byAyah = plansRef.current?.ayahs;
       if (!merged?.length || !byAyah) return false;
+      // From an ayah of the page (its part, and its place in that part), or from the top.
+      const from = fromKey ? byAyah.find((a) => a.key === fromKey) : undefined;
+      const startIndex = from ? Math.max(0, merged.findIndex((p) => p.url === from.url && from.from >= p.from - 5 && from.from < p.to)) : 0;
       nativeStop();
       const mine = run;
       ranOnUnseen = false;
+      onShownPage();
+      reached = null;
+      let lastUrl = merged[startIndex]!.url;
       setPhase("reciting");
-      setCurrent(cfg.current.follow ? byAyah[0]?.key ?? null : null);
+      setCurrent(cfg.current.follow ? (from?.key ?? byAyah[0]?.key ?? null) : null);
       const meta = mediaRef.current;
       const started = await startNativeRecitation(
         {
           verses: merged.map((p) => ({ id: `q2page:${p.key}`, url: p.url, title: meta?.title ?? "القرآن الكريم", artist: meta?.artist ?? "", album: "القرآن الكريم — أثر" })),
-          startIndex: 0,
+          startIndex,
           rate: 1,
           volume: 1,
           repeat: "none",
-          startPositionMs: merged[0]!.from,
+          startPositionMs: from?.from ?? merged[startIndex]!.from,
         },
         {
           onVerse: () => {},
@@ -141,6 +240,8 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
           onEnded: () => {
             if (mine !== run) return;
             nativeStop();
+            // Carrying on: the next surah, once its page is shown.
+            if (nextSurah(lastUrl)) return;
             setPhase("idle");
             setCurrent(null);
           },
@@ -179,8 +280,22 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
           const part = merged[pos.index];
           if (!part) return;
           if (!settled) {
-            if (pos.index === 0 && pos.positionMs < part.from - 1500) return;
+            if (pos.index === startIndex && pos.positionMs < (from?.from ?? part.from) - 1500) return;
             settled = true;
+          }
+          lastUrl = part.url;
+          if (continuing()) {
+            // Mapped by recording and time against the page shown now (it may have turned).
+            const lit = plansRef.current?.ayahs?.find((a) => a.url === part.url && pos.positionMs >= a.from - 60 && pos.positionMs < a.to);
+            if (lit) {
+              onShownPage();
+              setCurrent(cfg.current.follow ? lit.key : null);
+              return;
+            }
+            const key = keyAt(part.url, pos.positionMs);
+            if (key && !onPage(key)) reach(key);
+            // Between ayahs, or past the last one: the recording plays on; its end starts the next surah.
+            return;
           }
           if (cfg.current.follow) {
             const lit = byAyah.find((a) => a.url === part.url && pos.positionMs >= a.from - 60 && pos.positionMs < a.to);
@@ -202,8 +317,20 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       return true;
     };
 
+    /** In the audio element: the part of this page's plan holding `key`, and where in it that ayah begins. */
+    const webStartAt = (key: string) => {
+      const parts = plan();
+      const ayah = plansRef.current?.ayahs?.find((a) => a.key === key);
+      if (!parts || !ayah) return;
+      const idx = parts.findIndex((p) => p.url === ayah.url && ayah.from >= p.from - 5 && ayah.from < p.to);
+      if (idx < 0) return;
+      cursor.current.rep = 0;
+      reached = null;
+      start(idx, ayah.from);
+    };
     api.current = {
       start: (part) => {
+        reached = null;
         if (hasNativeRecitation() && !cfg.current.talqeen) {
           audio.pause();
           void nativeStart().then((ok) => {
@@ -213,13 +340,45 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
         }
         start(part);
       },
+      startAt: (key) => {
+        pending.current = null;
+        if (hasNativeRecitation() && !cfg.current.talqeen) {
+          audio.pause();
+          void nativeStart(key).then((ok) => {
+            if (!ok) webStartAt(key);
+          });
+          return;
+        }
+        webStartAt(key);
+      },
       stop: () => {
+        pending.current = null;
         nativeStop();
         stop();
       },
     };
     const onTime = () => {
       const parts = plan();
+      if (parts && !audio.paused && continuing()) {
+        // Mapped by recording and time against the page shown now (it may have turned).
+        const ms = audio.currentTime * 1000;
+        const idx = parts.findIndex((q) => q.url === audio.src && ms >= q.from - 60 && ms < q.to);
+        if (idx >= 0) {
+          onShownPage();
+          if (idx !== cursor.current.part) {
+            cursor.current.part = idx;
+            setCurrent(cfg.current.follow ? parts[idx]!.key : null);
+          }
+          return;
+        }
+        const key = keyAt(audio.src, ms);
+        if (key && !onPage(key)) {
+          // Walked off the page: it plays on, and the page follows.
+          reach(key);
+          return;
+        }
+        if (!lastOnPage) return;
+      }
       const p = parts?.[cursor.current.part];
       if (!parts || !p || audio.paused || audio.currentTime * 1000 < p.to) return;
       const following = parts[cursor.current.part + 1];
@@ -253,7 +412,12 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       const next = cursor.current.part + 1;
       if (parts[next]) start(next);
       else if (cfg.current.loop) start(0);
-      else stop();
+      else if (!nextSurah(p.url)) stop();
+    };
+    // The recording ran out before the page's end was seen (its last ayah ends the file).
+    const onEnded = () => {
+      if (cfg.current.talqeen) return;
+      if (!nextSurah(audio.src)) stop();
     };
     // Checked every frame while playing, not only on «timeupdate» (about four times a
     // second), so an ayah ends on its last sound and not a quarter-second into the next.
@@ -268,6 +432,7 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
     };
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("play", onPlay);
+    audio.addEventListener("ended", onEnded);
     return () => {
       nativeStop();
       clearGap();
@@ -275,6 +440,7 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
       audio.pause();
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("ended", onEnded);
     };
   }, []);
 
@@ -293,6 +459,11 @@ export function usePageAudio(ayahs: PageAyah[], reciter: number, talqeenTimes = 
         cursor.current.rep = 0;
         api.current.start(0);
       }
+    },
+    /** Recite from this ayah of the shown page ("s:a"). */
+    startAt(key: string) {
+      cursor.current.rep = 0;
+      api.current.startAt(key);
     },
     setLoop(next: boolean) {
       cfg.current.loop = next;

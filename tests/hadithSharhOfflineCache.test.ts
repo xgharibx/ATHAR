@@ -79,7 +79,7 @@ describe("Hadith sharh offline cache", () => {
     vi.resetModules();
     vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request) => ({
       ok: true,
-      json: async () => String(url).includes("sharh-bundled.json") ? null : validHadith,
+      json: async () => String(url).includes("data/hadith/sharh/") ? null : validHadith,
     })));
 
     const { fetchSharhHadith: fetchHadith } = await import("@/lib/hadithSharhAPI");
@@ -90,7 +90,7 @@ describe("Hadith sharh offline cache", () => {
     vi.resetModules();
     vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request) => ({
       ok: true,
-      json: async () => String(url).includes("sharh-bundled.json") ? {} : { ...validHadith, id: "456" },
+      json: async () => String(url).includes("data/hadith/sharh/") ? {} : { ...validHadith, id: "456" },
     })));
 
     const { fetchSharhHadith: fetchHadith } = await import("@/lib/hadithSharhAPI");

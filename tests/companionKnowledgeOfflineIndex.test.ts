@@ -16,7 +16,7 @@ const cachedAt = Date.UTC(2026, 0, 1);
 const oldIndex = [{ source: "cache:old", sourceLabel: "فهرس سابق", text: "عنصر قديم محفوظ للاستعمال دون اتصال" }];
 
 function sourceResponse(path: string) {
-  if (path.includes("sharh-bundled.json")) {
+  if (path.includes("data/hadith/sharh/")) {
     return { ok: true, json: async () => ({
       "hadith-1": {
         id: "hadith-1",

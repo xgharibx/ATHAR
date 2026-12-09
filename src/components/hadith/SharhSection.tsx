@@ -69,7 +69,7 @@ export function SharhSection({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="w-full flex items-center justify-between gap-2"
+          className="w-full min-h-11 flex items-center justify-between gap-2"
         >
           <span className="text-[11px] font-semibold opacity-55 font-arabic flex items-center gap-1.5">
             <BookOpenText size={13} aria-hidden="true" />
@@ -142,7 +142,7 @@ export function SharhSection({
                 onClick={() => navigate(`/companion?ask=${encodeURIComponent(
                   `قرأت هذا الحديث وشرحه، ساعدني أن أعيشه عمليًا هذا الأسبوع بخطوات محددة تناسب حالي:\n«${(matn ?? data.hadeeth).slice(0, 500)}»`,
                 )}`)}
-                className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80"
+                className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80 min-h-9"
                 style={{ color: accentColor }}
               >
                 <Sparkles size={13} aria-hidden="true" />
@@ -150,7 +150,7 @@ export function SharhSection({
               </button>
               {onAsk && (
                 <button type="button" onClick={onAsk}
-                  className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80"
+                  className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80 min-h-9"
                   style={{ color: accentColor }}
                 >
                   <Sparkles size={13} aria-hidden="true" />
@@ -160,7 +160,7 @@ export function SharhSection({
               <button
                 type="button"
                 onClick={() => navigate(`/library/sharh?h=${sharhId}`)}
-                className="flex items-center gap-1.5 text-[11px] opacity-55 transition hover:opacity-90"
+                className="flex items-center gap-1.5 text-[11px] opacity-55 transition hover:opacity-90 min-h-9"
               >
                 الشرح كاملًا
                 <ChevronLeft size={11} aria-hidden="true" />

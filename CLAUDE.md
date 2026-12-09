@@ -1,0 +1,82 @@
+# أثر (Athar): notes for working on this repository
+
+An Arabic-first Islamic companion app: prayer times and adhan, adhkar,
+tasbeeh, the Quran (reader, Madina mushaf, memorising, recitation check,
+tafsir), listening and radio, hadith, the Quran's miracles, an AI companion
+(«اسأل أثر»), stories, duas, tracking, reminders. One React codebase ships as
+the website (www.athark.org, GitHub Pages) and as iOS and Android apps
+(Capacitor 8), with native widgets, an Apple Watch app and a Wear OS tile.
+
+## Stack
+
+- React 19, TypeScript (`npx tsc -b`), Vite 8, Tailwind 4, zustand (persisted
+  stores), @tanstack/react-query, Capacitor 8.
+- Tests: Vitest (`npx vitest run`, ~340 files). Many tests read source files
+  and assert on them; jsdom tests start with `// @vitest-environment jsdom`.
+- Lint: `npm run lint` (0 errors expected; ~120 warnings are known).
+- Full check: `npm run verify`.
+- Chromium and Playwright are preinstalled in the cloud sessions: never run
+  `playwright install`.
+
+## Layout
+
+- `src/App.tsx`: routes. `src/main.tsx`: start-up. `src/lib/packedData.ts`
+  is imported first (iPhone data unpacking).
+- `src/pages/`: most sections. `src/quran2/`: the Quran section (data,
+  pages, reader, hifz, tasmee, tajweed engine; see `docs/QURAN_V2*.md`).
+- `src/components/ufuq/`: the «أفق» design. Three designs exist: classic,
+  the new classic home, and «أفق» (`prefs.designMode`).
+- `src/store/noorStore.ts`: the main persisted store (`noor_store_v1`).
+  `src/quran2/store.ts`: the Quran's (`athar_quran2_v1`).
+- `public/data/`: bundled data (hadith ~70 MB, Tanzil Quran text, tafsir,
+  adhkar, video lists). `data/website/`: files only the website serves.
+- `ios/App/`: the app, widgets (`AtharWidgets`), the Watch app
+  (`AtharWatch`), Swift plugins. `android/`: the app, widgets, Wear OS
+  (`wear/`), Java plugins.
+- `supabase/functions/`: server functions (companion, leaderboard, khatma).
+- `tools/scripts/`: build, release and data scripts.
+
+## Rules that matter
+
+- Arabic UI, right to left. Test at 360–430 px wide.
+- Never change religious text (Quran, hadith wording); sources and licences
+  are tracked in `docs/CONTENT_LICENSES.md`. The app reads one Quran text:
+  Tanzil Uthmani (`public/data/quran2/`).
+- Native-only behaviour goes through `Capacitor.isNativePlatform()` or
+  `getPlatform()`. The website must keep working without it.
+- Native builds run `tools/scripts/prepare-native-web.mjs ios|android` after
+  `npm run build` and before `cap sync`. It leaves out web-only files and the
+  sounds Android carries in `res/raw`, and packs iPhone data files as `.gz`.
+- The Madina page fonts (604, about 93 MB) are not in the apps: phones fetch
+  them after first open (`src/quran2/data/madinaAutoDownload.ts`).
+- Pin GitHub Actions to full commit SHAs (a test checks this).
+
+## Releasing (every user-facing change)
+
+1. `node tools/scripts/bump-version.mjs` (patch, and build +1), then
+   `--check`.
+2. `CHANGELOG.md`: a new top section, `## x.y.z (build n)`.
+   `docs/PLAY_WHATS_NEW_x.y.z.txt`: Arabic, at most 500 characters (a test
+   checks the length).
+3. PR (draft) using `.github/PULL_REQUEST_TEMPLATE.md` headings; checks:
+   CI (typecheck, lint, tests, build), iOS build, Android validation,
+   CodeQL. A Maven Central 429 in the Android job is an outside flake.
+4. Merging to `main` deploys the website (Deploy GitHub Pages); confirm with
+   `https://www.athark.org/version.json`.
+5. TestFlight: dispatch `ios-build.yml` on `main` with `upload=true`.
+6. Google Play: dispatch `android-release.yml` on `main` (track `internal`).
+   It signs with the upload key secrets and uploads keyless through Workload
+   Identity Federation (`PLAY_WIF_PROVIDER`, `PLAY_SERVICE_ACCOUNT`
+   variables); see `docs/ANDROID_RELEASE_AR.md`.
+
+## Testing in a browser
+
+Build (`npm run build`), serve `dist` with an SPA fallback, and drive it with
+Playwright at phone size. Seed `localStorage`:
+
+- `noor_store_v1`: onboarding done, `designMode`, theme.
+- `athar_first_run_permissions_v1 = "done"`.
+- `athar_design_switch_seen = "1"`.
+
+To look like the iPhone app, set `window.CapacitorCustomPlatform = { name:
+"ios", plugins: {} }` before load (native plugins then do nothing).

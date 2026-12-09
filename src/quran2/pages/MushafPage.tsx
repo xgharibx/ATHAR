@@ -221,7 +221,14 @@ export default function Q2MushafPage() {
     }),
     [firstSurah, right, reciter],
   );
-  const audio = usePageAudio(ayahsShown, reciter, 3, true, pageMedia);
+  // The recitation carries on past the page (the reader's «تابع إلى السورة التالية»): the page
+  // turns where it has got to, and the next surah follows the last.
+  const continuous = useQ2Store((s) => s.prefs.continuous);
+  const followRef = React.useRef<(key: string) => void>(() => {});
+  const turnRef = React.useRef<(dir: 1 | -1) => void>(() => {});
+  const onReach = React.useCallback((key: string) => followRef.current(key), []);
+  const flow = React.useMemo(() => (continuous ? { onReach } : undefined), [continuous, onReach]);
+  const audio = usePageAudio(ayahsShown, reciter, 3, true, pageMedia, flow);
   // The screen stays on while the page is read (Settings › الشاشة): ten minutes after the last touch,
   // or for as long as the recitation plays, when nobody touches it.
   useKeepScreenAwake(true, { idleMinutes: audio.playing ? null : undefined });
@@ -273,6 +280,19 @@ export default function Q2MushafPage() {
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const open = React.useCallback((p: number) => navigate(`/quran/page/${Math.min(604, Math.max(1, p))}`, { replace: true }), [navigate]);
   /** Turn to the next page (1, towards the left) or the one before (-1), from `from` px along the way. */
+  // Where the recitation has got to: the next page turns over; farther (it went on with
+  // the screen off), straight there.
+  React.useLayoutEffect(() => {
+    followRef.current = (key: string) => {
+      const md = meta.data;
+      const [s, a] = key.split(":").map(Number);
+      if (!md || !s || !a) return;
+      const p = pageOf(md, s, a);
+      if (shown.includes(p)) return;
+      if (nextUnit && p >= nextUnit && p < nextUnit + step) turnRef.current(1);
+      else open(p);
+    };
+  });
   const turn = React.useCallback(
     (dir: 1 | -1, from = 0, speed = 0) => {
       const target = dir > 0 ? nextUnit : prevUnit;
@@ -296,6 +316,9 @@ export default function Q2MushafPage() {
     },
     [nextUnit, prevUnit, reduced, span, place, open],
   );
+  React.useLayoutEffect(() => {
+    turnRef.current = (dir) => void turn(dir);
+  }, [turn]);
 
   // The finger on the page.
   const drag = React.useRef<{ id: number; x: number; y: number; dx: number; axis: "x" | "y" | null; samples: Array<{ x: number; t: number }> } | null>(null);
@@ -416,7 +439,12 @@ export default function Q2MushafPage() {
           page={pageOf(m, picked.s, picked.a)}
           inHifz={Boolean(hifz[pageOf(m, picked.s, picked.a)])}
           canPlay
-          onPlay={() => navigate(`/quran/read/${picked.s}?a=${picked.a}`)}
+          onPlay={() => {
+            // On this page, from this ayah (it carries on past the page).
+            const key = `${picked.s}:${picked.a}`;
+            setPicked(null);
+            audio.startAt(key);
+          }}
           onLastRead={() => setLastRead(picked.s, picked.a)}
           onHifz={() => learnPage(pageOf(m, picked.s, picked.a))}
         />

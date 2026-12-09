@@ -226,12 +226,12 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
               <Field label="أيام النفاس"><input type="number" inputMode="numeric" value={nifasDays} onChange={(e) => setNifasDays(e.target.value)} className={inputCls} /></Field>
             </div>
           )}
-          <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" checked={includeWitr} onChange={(e) => setIncludeWitr(e.target.checked)} />
+          <label className="flex items-center gap-3 text-sm min-h-11 cursor-pointer">
+            <input type="checkbox" className="w-6 h-6 shrink-0 accent-(--accent)" checked={includeWitr} onChange={(e) => setIncludeWitr(e.target.checked)} />
             احسب الوتر
           </label>
-          <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" checked={withFasts} onChange={(e) => setWithFasts(e.target.checked)} />
+          <label className="flex items-center gap-3 text-sm min-h-11 cursor-pointer">
+            <input type="checkbox" className="w-6 h-6 shrink-0 accent-(--accent)" checked={withFasts} onChange={(e) => setWithFasts(e.target.checked)} />
             احسب أيام رمضان الفائتة أيضًا
           </label>
           {withFasts && (
@@ -294,8 +294,8 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
               </Field>
             ))}
           </div>
-          <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" checked={includeWitr} onChange={(e) => setIncludeWitr(e.target.checked)} />
+          <label className="flex items-center gap-3 text-sm min-h-11 cursor-pointer">
+            <input type="checkbox" className="w-6 h-6 shrink-0 accent-(--accent)" checked={includeWitr} onChange={(e) => setIncludeWitr(e.target.checked)} />
             احسب الوتر
           </label>
           <Field label="أيام صيام عليّ (اختياري)">

@@ -574,19 +574,28 @@ export default function JourneyPage() {
           </AnimatePresence>
 
           {/* ===== MOBILE STEP DOTS ===== */}
-          <div className="flex lg:hidden items-center justify-center gap-2 mt-12">
+          {/* Each dot sits in a 32 px target and says which question it is. */}
+          <div className="flex lg:hidden items-center justify-center mt-12" role="group" aria-label="أسئلة الرحلة">
             {journeySteps.map((s, i) => (
               <button
                 key={s.id}
+                type="button"
                 onClick={() => unlockedSteps.includes(i) && goToStep(i)}
                 disabled={!unlockedSteps.includes(i)}
-                className="w-2.5 h-2.5 rounded-full transition-all"
-                style={{
-                  background: i === currentStep ? s.gradientFrom : unlockedSteps.includes(i) ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.05)',
-                  transform: i === currentStep ? 'scale(1.4)' : 'scale(1)',
-                  boxShadow: i === currentStep ? `0 0 12px ${s.gradientFrom}50` : 'none',
-                }}
-              />
+                aria-label={`السؤال ${(i + 1).toLocaleString('ar-EG')} من ${journeySteps.length.toLocaleString('ar-EG')}${unlockedSteps.includes(i) ? '' : '، لم يُفتح بعد'}`}
+                aria-current={i === currentStep ? 'step' : undefined}
+                className="w-8 h-8 grid place-items-center"
+              >
+                <span
+                  aria-hidden="true"
+                  className="block w-2.5 h-2.5 rounded-full transition-all"
+                  style={{
+                    background: i === currentStep ? s.gradientFrom : unlockedSteps.includes(i) ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.05)',
+                    transform: i === currentStep ? 'scale(1.4)' : 'scale(1)',
+                    boxShadow: i === currentStep ? `0 0 12px ${s.gradientFrom}50` : 'none',
+                  }}
+                />
+              </button>
             ))}
           </div>
         </div>

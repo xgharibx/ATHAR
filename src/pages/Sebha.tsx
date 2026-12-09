@@ -346,7 +346,7 @@ function DailyGoalCard({
         <button
           type="button"
           onClick={() => { setEditing(true); }}
-          className="text-[11px] opacity-60 hover:opacity-90 transition"
+          className="text-[11px] opacity-60 hover:opacity-90 transition min-h-9 px-2"
         >
           + تعيين هدف يومي (مثال: ١٠٠ تسبيحة)
         </button>

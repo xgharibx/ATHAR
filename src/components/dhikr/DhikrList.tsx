@@ -47,6 +47,9 @@ const SHOW_MARK_ALL_DONE = false;
 const SHOW_REORDER = false;
 const SHOW_AUTO_READ = false;
 
+/** Cards drawn in the first paint of a section; the rest follow right after. */
+const FIRST_CARDS = 6;
+
 export function DhikrList(props: Readonly<{
   sectionId: string;
   title: string;
@@ -186,6 +189,23 @@ export function DhikrList(props: Readonly<{
   const sectionResume = useNoorStore((s) => s.sectionResume?.[props.sectionId]);
   const setSectionResume = useNoorStore((s) => s.setSectionResume);
   const restoredRef = React.useRef(false);
+
+  // The first cards are drawn at once and the rest just after the first
+  // paint, in a transition React can slice, so a long section (31 cards in
+  // the morning) opens without a pause. A list that must scroll on the way
+  // in (a resumed position, a linked dhikr) is drawn whole from the start.
+  const [renderAll, setRenderAll] = React.useState(
+    () =>
+      orderedEntries.length <= FIRST_CARDS ||
+      props.focusIndex != null ||
+      (sectionResume?.dayKey === resumeDayKey && (sectionResume?.index ?? 0) > 0),
+  );
+  React.useEffect(() => {
+    if (renderAll) return;
+    const id = requestAnimationFrame(() => React.startTransition(() => setRenderAll(true)));
+    return () => cancelAnimationFrame(id);
+  }, [renderAll]);
+  const shownEntries = renderAll ? orderedEntries : orderedEntries.slice(0, FIRST_CARDS);
 
   React.useEffect(() => {
     if (restoredRef.current) return;
@@ -868,7 +888,7 @@ export function DhikrList(props: Readonly<{
           </div>
         ) : (
           <div>
-            {orderedEntries.map((entry, displayIndex) => (
+            {shownEntries.map((entry, displayIndex) => (
               <div
                 key={entry.originalIndex}
                 ref={(el) => { itemElsRef.current[displayIndex] = el; }}

@@ -594,6 +594,12 @@ body.quran-focus-mode .u-topbar {
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
+  /* A 32 px target around the small words, without moving them. */
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  margin-inline: -6px;
 }
 
 .u-card {

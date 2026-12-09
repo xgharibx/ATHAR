@@ -50,11 +50,11 @@ export default function CategoryPage() {
 
         <div className="relative z-10 container mx-auto px-6 pb-12">
           <nav className="flex items-center gap-2 text-sm font-tajawal text-text-muted mb-4">
-            <Link to="/ijaz" className="hover:text-gold-primary transition-colors">
+            <Link to="/ijaz" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
               الرئيسية
             </Link>
             <span>/</span>
-            <Link to="/ijaz/miracles" className="hover:text-gold-primary transition-colors">
+            <Link to="/ijaz/miracles" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
               المعجزات
             </Link>
             <span>/</span>

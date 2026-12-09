@@ -109,7 +109,7 @@ export default function SearchBar({ large = false, autoFocus = false }: SearchBa
           onFocus={() => query.length >= 2 && setIsOpen(true)}
           placeholder="ابحث عن معجزة... كيف بدأ الكون؟ ما هي مراحل الجنين؟"
           autoFocus={autoFocus}
-          className={`flex-1 bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted font-tajawal ${
+          className={`flex-1 min-h-10 bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted font-tajawal ${
             large ? 'text-lg' : 'text-sm'
           }`}
           dir="rtl"

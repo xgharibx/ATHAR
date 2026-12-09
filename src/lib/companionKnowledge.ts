@@ -2,7 +2,7 @@
  * Athar knowledge layer — retrieval + verification.
  *
  * Retrieval: a tiny in-memory inverted index over the bundled Islamic library
- * (sharh-bundled.json, the hadith search text, and the Quran). Built lazily on
+ * (the bundled hadith explanations, the hadith search text, and the Quran). Built lazily on
  * first access and kept in module memory (rebuilt on app start). The index is
  * plain JS — no embeddings, no network — so it's instant, private, and free.
  *
@@ -19,6 +19,7 @@
 import { idbGetExtras, idbSetExtras } from "@/lib/quranIDB";
 import { idbGetHadithPackEntry } from "@/lib/hadithIDB";
 import { useNoorStore } from "@/store/noorStore";
+import { SHARH_SHARDS, sharhShardPath } from "@/lib/sharhShards";
 
 type Passage = { source: string; sourceLabel: string; text: string };
 
@@ -58,7 +59,7 @@ async function fetchJSON<T>(path: string): Promise<T> {
 }
 
 async function buildSharhIndex(): Promise<Passage[]> {
-  const raw = await fetchJSON<Record<string, {
+  type Bundled = Record<string, {
     id: string;
     title: string;
     hadeeth: string;
@@ -66,7 +67,11 @@ async function buildSharhIndex(): Promise<Passage[]> {
     grade?: string;
     explanation: string;
     hints?: string[];
-  }>>("/data/hadith/sharh-bundled.json");
+  }>;
+  const shards = await Promise.all(
+    Array.from({ length: SHARH_SHARDS }, (_, n) => fetchJSON<Bundled>(`/${sharhShardPath(n)}`)),
+  );
+  const raw: Bundled = Object.assign({}, ...shards);
   const out: Passage[] = [];
   for (const id of Object.keys(raw)) {
     const h = raw[id];

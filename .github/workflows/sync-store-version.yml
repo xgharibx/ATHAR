@@ -1,11 +1,12 @@
 # Keep the update prompt honest.
 #
-# `released.android` in package.json is what Google Play is actually serving,
-# and it is what the app compares itself against before telling anyone to
-# update. It moves when a release finishes rolling out — not when a commit is
+# `released.android` and `released.ios` in package.json are what Google Play
+# and the App Store are actually serving, and they are what the app compares
+# itself against before telling anyone to update. It moves when a release finishes rolling out — not when a commit is
 # pushed — so nothing in the normal build can know it.
 #
-# This asks the Play listing once a day and commits the change if there is one.
+# This asks the Play listing and Apple's App Store lookup every six hours and
+# commits the change if there is one.
 # Committing to main triggers the pages deploy, which republishes version.json,
 # which is where the app reads it from.
 #
@@ -39,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
 
@@ -57,7 +58,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json
-          git commit -m "Play is now serving $(node -p "require('./package.json').released.android")"
+          git commit -m "Stores now serve: Play $(node -p "require('./package.json').released.android"), App Store $(node -p "require('./package.json').released.ios")"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

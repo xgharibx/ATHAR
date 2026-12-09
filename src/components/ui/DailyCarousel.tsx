@@ -9,7 +9,7 @@ import { useAdhkarDB } from "@/data/useAdhkarDB";
 import { useQuranDB } from "@/data/useQuranDB";
 import { searchAyah } from "@/data/quranAyahIndex";
 import { Button } from "@/components/ui/Button";
-import { fetchDailyHadith, fetchRandomHadith, fetchSharhHadith, prewarmSharhBundle, type SharhHadith } from "@/lib/hadithSharhAPI";
+import { fetchDailyHadith, fetchRandomHadith, fetchSharhHadith, type SharhHadith } from "@/lib/hadithSharhAPI";
 import { syncSunnahWidget } from "@/lib/widgetDataBridge";
 import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
@@ -85,10 +85,6 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
     if (typeof window === "undefined") return false;
     return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
   };
-
-  // Warm the offline explanation bundle as soon as the home screen mounts, so
-  // the first sharh the user opens (here or in the reader) is instant.
-  React.useEffect(() => { prewarmSharhBundle(); }, []);
 
   const [activeIdx, setActiveIdx] = React.useState(1);
   const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(prefersReducedMotionByDefault);

@@ -4,6 +4,41 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.123 (build 136)
+
+### Sheets you can pull down
+- **Every Quran sheet (the ayah sheet, tafsir, settings…) follows your finger.** Hold the bar at its top and pull: the sheet moves with you and the dimming behind it fades. Let go past about a third of its height, or flick, and it slides away; otherwise it springs back. Pulling down from the top of its content works the same way. The close button now slides it away too, instead of making it vanish.
+
+### The Madina page: listening
+- **«استمع من هنا»:** the ayah sheet's listen button now starts the recitation at that ayah, not at the top of the page.
+- **The recitation turns the pages** (with «تابع إلى السورة التالية», which is on by default). When it reaches the next page's first ayah, the page turns by itself, and it carries on into the next surah. Turning a page by hand while it plays is respected: the recitation does not pull you back.
+
+### Faster start
+Measured on a phone-speed setting, old and new builds in alternating runs:
+
+| Screen | Time the screen was busy | Downloaded at start |
+|---|---|---|
+| Classic home | 1.75 s → 1.37 s | 12.2 MB → 7.1 MB |
+| «أفق» home | 1.10 s → 0.77 s | 9.7 MB → 4.5 MB |
+| Morning adhkar («أفق») | 1.23 s → 0.71 s; first dhikr 2.26 s → 1.69 s | |
+| Morning adhkar (classic) | 1.35 s → 1.07 s; first dhikr 2.21 s → 1.96 s | |
+| Hadith (classic) | 1.37 s → 1.08 s | 10.5 MB → 5.4 MB |
+
+- **The hadith explanations are in 16 small files instead of one of 5.5 MB.** The home's daily hadith used to download and read all of them; one explanation now reads about 350 KB.
+- **The adhkar draw their first six cards at once** and the rest right after, in small steps, so a long section opens without a pause. A list that opens at a saved place is still drawn whole, so it can scroll there.
+- **The first screens are fetched in the background one at a time**, not seven at once as the home finishes drawing.
+- Smaller things: the bottom bar's first scroll waits for a quiet moment, the time zone is read once for all the prayer widgets on a screen, and the star background waits a little longer and gives back the graphics memory its check used.
+
+### Easier to use
+- **The iPhone app now tells you when the App Store has a newer version**, as Android already did (the website now records the App Store's version as well as Google Play's).
+- **Screen readers:** Settings, the short videos and the video player now have a screen title; the question dots in «رحلة الإعجاز» are buttons named «السؤال ٣ من ١٠».
+- **Bigger touch areas** for small links and buttons: «المزيد» in listening and home sections, breadcrumbs in the video library and miracles, search boxes, the Qadaa checkboxes, reordering home groups, the tasbeeh daily goal and «أكمل لاحقًا». Small targets across both designs: about 100 → under 10.
+
+### Behind the scenes
+- 28 library updates (Capacitor 8.6.3 among them) and updated GitHub Actions.
+- The weekly video sync, which had stopped with a script error, runs again; every workflow's shell steps are now checked by a test.
+- Android: four build settings that Gradle has deprecated were removed.
+
 ## 1.2.122 (build 135)
 
 ### Smaller apps from the stores

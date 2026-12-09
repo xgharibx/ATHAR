@@ -111,7 +111,7 @@ export function DuasPage() {
             <div
               role="search"
               aria-label="بحث في الأدعية"
-              className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3"
+              className="flex items-center gap-2 px-3 rounded-xl mb-3"
               style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
             >
               <Search size={15} style={{ color: "#059669" }} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function DuasPage() {
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="flex-1 bg-transparent text-sm outline-hidden"
+                className="flex-1 bg-transparent text-sm outline-hidden min-h-10 py-2.5"
                 style={{ color: "var(--fg)" }}
               />
               {query && (
