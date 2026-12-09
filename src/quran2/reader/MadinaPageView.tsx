@@ -12,6 +12,7 @@ import { arDigits } from "../data/arabic";
 import { juzName, quarterLabel } from "../data/divisions";
 import { madinaFontPalette, madinaLines, type MadinaPage } from "../data/madina";
 import type { Q2MarkColor, Q2NightTone } from "../store";
+import { SurahBanner } from "./SurahBanner";
 
 /** Shrink a line wider than the page, so every line stays whole. */
 function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
@@ -92,13 +93,10 @@ export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, d
         <div className={`q2-madina-lines${family ? "" : " is-text"}`} style={family ? { fontFamily: `"${family}"`, fontPalette: madinaFontPalette(family, tone) } : undefined}>
           {shown.map((line, i) => {
             if (line.kind === "surah") {
+              const surah = meta.surahs[line.s - 1]!;
               return (
-                <div key={i} className="q2-mline is-surah">
-                  <span className="q2-cartouche">
-                    <i aria-hidden="true" />
-                    <b>سورة {meta.surahs[line.s - 1]!.name}</b>
-                    <i aria-hidden="true" />
-                  </span>
+                <div key={i} className="q2-mline is-surah" role="heading" aria-level={2} aria-label={`سورة ${surah.name}`}>
+                  <SurahBanner name={surah.name} ayahs={surah.ayahs} type={surah.type} />
                 </div>
               );
             }

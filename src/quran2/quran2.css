@@ -227,6 +227,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   --q2-madina-paper: #f8f3e8;
   --q2-madina-ink: #100f0c;
   --q2-madina-rule: #3c624b;
+  --q2-madina-gold: #a8843f;
   --q2-madina-soft: #425a47;
   background: transparent;
   color-scheme: inherit;
@@ -925,6 +926,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   --q2-madina-paper: #f8f3e8;
   --q2-madina-ink: #100f0c;
   --q2-madina-rule: #3c624b;
+  --q2-madina-gold: #a8843f;
   --q2-madina-soft: #425a47;
   --q2-madina-sel: rgba(47, 122, 85, 0.16);
 }
@@ -935,6 +937,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   --q2-madina-paper: #0d1713;
   --q2-madina-ink: #ece3cc;
   --q2-madina-rule: #b99a52;
+  --q2-madina-gold: #c9a65c;
   --q2-madina-soft: #c9b27a;
   --q2-madina-sel: rgba(201, 178, 122, 0.2);
 }
@@ -942,6 +945,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   --q2-madina-paper: #000;
   --q2-madina-ink: #ebe6da;
   --q2-madina-rule: #7db896;
+  --q2-madina-gold: #c9ab6b;
   --q2-madina-soft: #a8c9b4;
   --q2-madina-sel: rgba(127, 201, 160, 0.2);
 }
@@ -1065,26 +1069,22 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-mline.is-surah, .q2-mline.is-basmala { justify-content: center; }
 .q2-mline.is-basmala { font-family: "UthmanicHafs", "Amiri Quran", serif; font-size: 0.86em; }
 
-/* A quiet divider marks the beginning of a surah without a printed ornament. */
-.q2-cartouche {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  width: 100%;
-  min-height: 1.35em;
-  font-family: "Amiri", var(--q2-serif);
-  font-size: 0.66em;
-  color: var(--q2-madina-ink);
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--q2-madina-rule) 7%, transparent) 20%, color-mix(in srgb, var(--q2-madina-rule) 7%, transparent) 80%, transparent);
-  border-block: 1px solid color-mix(in srgb, var(--q2-madina-rule) 35%, transparent);
-}
-.q2-cartouche b { font-weight: 700; padding-inline: 0.6em; }
-.q2-cartouche i { display: none; }
-.q2-cartouche::before, .q2-cartouche::after {
-  content: none;
-}
+/* A surah's title (SurahBanner): a framed band one line tall, a lobed
+   medallion with the name, and a roundel at each end. */
+.q2-mline.is-surah { align-self: stretch; }
+.q2-sbanner { display: block; width: 100%; height: 100%; overflow: visible; }
+.q2-madina.is-opening .q2-sbanner { height: auto; aspect-ratio: 1000 / 116; }
+.q2-sb-frame { fill: color-mix(in srgb, var(--q2-madina-gold) 8%, var(--q2-madina-paper)); stroke: var(--q2-madina-rule); stroke-width: 2.4; stroke-linejoin: round; }
+.q2-sb-fine { fill: none; stroke: color-mix(in srgb, var(--q2-madina-rule) 55%, transparent); stroke-width: 1; }
+.q2-sb-vine { fill: none; stroke: var(--q2-madina-gold); stroke-width: 1.6; stroke-linecap: round; }
+.q2-sb-gold { fill: var(--q2-madina-gold); }
+.q2-sb-disc { fill: var(--q2-madina-paper); stroke: var(--q2-madina-gold); stroke-width: 1.8; }
+.q2-sb-medallion { fill: var(--q2-madina-paper); stroke: var(--q2-madina-gold); stroke-width: 2.2; stroke-linejoin: round; }
+.q2-sbanner text { fill: var(--q2-madina-ink); font-family: "Amiri", var(--q2-serif); text-anchor: middle; dominant-baseline: central; direction: rtl; unicode-bidi: plaintext; }
+.q2-sb-name { font-size: 47px; font-weight: 700; }
+.q2-sb-small { font-size: 23px; font-weight: 700; }
+.q2-sb-tiny { font-size: 15px; opacity: 0.8; }
+.q2-sb-num { font-size: 27px; font-weight: 700; }
 
 /* The hizb marks, in the outer margin, at their line. */
 .q2-hizb {
