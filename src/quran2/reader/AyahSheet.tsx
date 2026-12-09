@@ -6,7 +6,7 @@ import { toast } from "react-hot-toast";
 import { useQ2Tafsir, useQ2Translation } from "../hooks";
 import { Q2_TAFSIRS } from "../data/tafsir";
 import { Q2_TRANSLATIONS, getTranslation } from "../data/translations";
-import { useQ2Store } from "../store";
+import { markKey, useQ2Store } from "../store";
 import { SimilarList } from "./SimilarList";
 import { MarkPanel } from "./MarkPanel";
 
@@ -68,6 +68,7 @@ export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay
   initialTab?: Tab;
 }) {
   const navigate = useNavigate();
+  const color = useQ2Store((st) => st.marks[markKey(s, a)]?.color);
   const [tab, setTab] = React.useState<Tab>(initialTab ?? "tafsir");
   const [imageOpen, setImageOpen] = React.useState(false);
   const [tafsir, setTafsir] = React.useState(Q2_TAFSIRS[0]!.id);
@@ -83,7 +84,10 @@ export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay
       <div className="q2-eyebrow">
         {surahName}، الآية {arDigits(a)}، الصفحة {arDigits(page)}
       </div>
-      <p style={{ fontFamily: "var(--q2-quran)", fontSize: 23, lineHeight: 2.1, marginTop: 6 }}>{text}</p>
+      {/* In the colour you gave it, as on the page: the sheet covers the page, so it shows here at once. */}
+      <p style={{ fontFamily: "var(--q2-quran)", fontSize: 23, lineHeight: 2.1, marginTop: 6 }}>
+        <span className={`q2-sheet-ayah${color ? ` q2-hl-${color}` : ""}`}>{text}</span>
+      </p>
 
       <div className="q2-chips" style={{ marginTop: 10 }}>
         <button type="button" className="q2-chip q2-press" onClick={onPlay} disabled={!canPlay}>

@@ -568,6 +568,12 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-ayah.q2-hl-gold { background: var(--q2-hl-gold); }
 .q2-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
 .q2-ayah.q2-hl-blue { background: var(--q2-hl-blue); }
+/* The ayah at the head of its sheet, in the colour you gave it. */
+.q2-sheet-ayah { border-radius: 8px; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color 0.2s ease; }
+.q2-sheet-ayah.q2-hl-green { background: var(--q2-hl-green); }
+.q2-sheet-ayah.q2-hl-gold { background: var(--q2-hl-gold); }
+.q2-sheet-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
+.q2-sheet-ayah.q2-hl-blue { background: var(--q2-hl-blue); }
 .q2-swatch { width: 30px; height: 30px; border-radius: 999px; border: 2px solid var(--q2-card); display: inline-grid; place-items: center; color: #fff; box-shadow: 0 0 0 1px var(--q2-line); }
 .q2-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q2-ink); }
 /* A bookmark: a small gold ribbon after the ayah number. */
@@ -1231,49 +1237,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-tone-page i { display: block; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.75; }
 .q2-tone-check { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 1px; border-radius: 50%; color: #fff; background: var(--q2-madina-rule); }
 
-/* The ayah touched: its bar, with the page still in view. */
-.q2-mayah {
-  position: absolute;
-  inset-inline: 12px;
-  bottom: calc(var(--q2-bottom) + 10px);
-  max-width: 560px;
-  margin-inline: auto;
-  z-index: 3;
-  display: grid;
-  gap: 6px;
-  padding: 8px 10px 10px;
-  color: var(--q2-madina-ink);
-  background: color-mix(in srgb, var(--q2-madina-paper) 92%, white 8%);
-  border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 18%, transparent);
-  border-radius: 22px;
-  box-shadow: 0 12px 30px rgba(35, 42, 32, 0.16), 0 2px 7px rgba(35, 42, 32, 0.06);
-  animation: q2-rise 0.2s ease;
-}
-.q2-mayah.is-top { bottom: auto; top: calc(var(--q2-top) + 10px); }
-.q2[data-palette="night"] .q2-mayah { background: color-mix(in srgb, var(--q2-madina-paper) 90%, white 10%); border-color: color-mix(in srgb, var(--q2-madina-ink) 12%, transparent); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); }
-.q2-mayah-head { display: flex; align-items: center; gap: 8px; padding-inline-start: 4px; }
-.q2-mayah-head b { font-family: var(--q2-display); font-size: 15px; }
-.q2-mayah-head span { font-size: 12.5px; color: var(--q2-madina-soft); flex: 1; }
-.q2-mayah-row { display: flex; align-items: center; gap: 8px; }
-.q2-mayah-colors { display: inline-flex; gap: 8px; align-items: center; margin-inline-end: auto; }
-.q2-mayah .q2-swatch { width: 32px; height: 32px; border-color: color-mix(in srgb, var(--q2-madina-paper) 80%, white); box-shadow: 0 0 0 1px color-mix(in srgb, var(--q2-madina-ink) 14%, transparent); }
-.q2-mayah .q2-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q2-madina-ink); }
-.q2-mayah .q2-icon-btn {
-  width: 40px;
-  height: 40px;
-  border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 12%, transparent);
-  border-radius: 14px;
-  color: color-mix(in srgb, var(--q2-madina-ink) 78%, var(--q2-madina-rule));
-  background: color-mix(in srgb, var(--q2-madina-rule) 6%, transparent);
-}
-.q2-mayah .q2-icon-btn.is-on { color: var(--q2-madina-rule); background: color-mix(in srgb, var(--q2-madina-rule) 14%, transparent); }
-.q2-mayah .q2-icon-btn:focus-visible, .q2-mayah .q2-swatch:focus-visible { outline: 2px solid var(--q2-madina-rule); outline-offset: 2px; }
-.q2-mayah-head .q2-icon-btn { width: 36px; height: 36px; border-color: transparent; background: transparent; }
-
 @media (max-width: 380px) {
-  .q2-mayah { inset-inline: 8px; padding-inline: 8px; }
-  .q2-mayah-row, .q2-mayah-colors { gap: 6px; }
-  .q2-mayah .q2-swatch { width: 30px; height: 30px; }
   .q2-mchrome { inset-inline: 8px; gap: 5px; padding-inline: 7px; }
   .q2-mchrome .q2-icon-btn { width: 38px; height: 38px; border-radius: 13px; }
   .q2-mslider { gap: 6px; }
@@ -1281,7 +1245,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   .q2-mchrome-title b { font-size: 14px; }
   .q2-mchrome-title span { font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .q2-mchrome, .q2-mchrome .q2-icon-btn, .q2-mstage { transition: none; } .q2-tones, .q2-mayah { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .q2-mchrome, .q2-mchrome .q2-icon-btn, .q2-mstage { transition: none; } .q2-tones { animation: none; } }
 
 /* A tafsir kept on the phone. */
 .q2-offline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--q2-soft); }

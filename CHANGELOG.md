@@ -12,7 +12,7 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 - **The «T» button is gone.** It switched to a second page drawn in another font. The printed page is always the Madina mushaf now.
 - **A real page turn.** The page follows your finger, and you can stop halfway with both pages showing. Let go past a fifth of the width, or flick, and it turns; otherwise it springs back. The pages on either side are drawn in advance, so a turn never shows a loading page.
 - **The page fonts come with the iPhone and Android apps** (604 fonts, about 93 MB), so every page opens at once, with or without internet. The tajweed colour fonts are still an optional download. On the website the fonts still come from the Quran service and are kept on the device.
-- **Tapping an ayah highlights it**, with a bar to colour it (green, gold, rose, blue), save it, copy it with its reference, or open its tafsir and more. Your colours stay on the page.
+- **Your colours now show on the page.** Tapping an ayah lights it and opens its sheet as before, with listen, «وقفتُ هنا», memorise, copy, share, bookmark, colours, note and tafsir. The colour chosen there used to be ignored by the Madina page; now it stays on the page. The ayah at the head of the sheet also takes the colour at once, since the sheet covers the page.
 - **No garden is drawn behind the printed page** in «أفق»: it was hidden under it and still being animated.
 
 ### The Quran: the reader («المصحف المرتّل»)

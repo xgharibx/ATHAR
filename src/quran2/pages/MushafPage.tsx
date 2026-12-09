@@ -16,8 +16,7 @@
 import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "react-hot-toast";
-import { ArrowRight, Bookmark, BookmarkCheck, BookOpen, Check, ChevronLeft, ChevronRight, Copy, Palette, Pause, Play, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Palette, Pause, Play } from "lucide-react";
 import { loadMadinaPage, madinaFont, type MadinaFontKind, type MadinaPage } from "../data/madina";
 import { useQuranLook } from "../look";
 import { QuranPrint } from "../components/QuranPrint";
@@ -31,7 +30,7 @@ import { AyahSheet } from "../reader/AyahSheet";
 import { learnPage } from "../hifz/actions";
 import { ayahText, type Q2Text } from "../data/text";
 import { dayKey, useQ2Meta, useQ2Text } from "../hooks";
-import { markKey, Q2_MARK_COLORS, Q2_MARK_COLOR_NAMES, useQ2Store, type Q2MarkColor, type Q2NightTone } from "../store";
+import { useQ2Store, type Q2MarkColor, type Q2NightTone } from "../store";
 import { juzOf, pageOf, pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { arDigits } from "../data/arabic";
 import { countAyahsRead } from "../bridge";
@@ -159,7 +158,6 @@ export default function Q2MushafPage() {
   const tajweed = useQ2Store((s) => s.prefs.tajweed);
   const nightTone = useQ2Store((s) => s.prefs.nightTone ?? "green");
   const marks = useQ2Store((s) => s.marks);
-  const setMark = useQ2Store((s) => s.setMark);
   const { look, setDark } = useQuranLook();
   const dark = look === "night";
   const tone: PageTone = dark ? nightTone : "light";
@@ -167,9 +165,8 @@ export default function Q2MushafPage() {
   const reciter = useQ2Store((s) => s.prefs.reciter);
   const hifz = useQ2Store((s) => s.hifz);
   const setPrefs = useQ2Store((s) => s.setPrefs);
-  // The ayah touched (lit, with its bar), and its full sheet.
+  // The ayah touched: lit on the page, with its sheet open (colours, bookmark, note, tafsir, and more).
   const [picked, setPicked] = React.useState<{ s: number; a: number } | null>(null);
-  const [sheetOpen, setSheetOpen] = React.useState(false);
   const [toneOpen, setToneOpen] = React.useState(false);
 
   // One colour to the very edge: the phone's bars take the page's colour.
@@ -349,14 +346,14 @@ export default function Q2MushafPage() {
   // Keyboard: the left arrow turns to the next page, as the mushaf opens.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (sheetOpen) return;
+      // With an ayah's sheet open the keys are the sheet's (Escape closes it).
+      if (picked) return;
       if (e.key === "ArrowLeft") turn(1);
       if (e.key === "ArrowRight") turn(-1);
-      if (e.key === "Escape") setPicked(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [turn, sheetOpen]);
+  }, [turn, picked]);
 
   // Where you stopped, and the khatma: a page counts once it stayed open for
   // about the time it takes to read (a quarter second a word, 10 to 90 seconds).
@@ -396,15 +393,10 @@ export default function Q2MushafPage() {
     for (const [k, mk] of Object.entries(marks)) if (mk.color) out[k] = mk.color;
     return out;
   }, [marks]);
-  // The ayah's bar stays clear of it: at the foot of the screen, or at its head for an ayah low on the page.
-  const [barTop, setBarTop] = React.useState(false);
   const onAyah = React.useCallback((s: number, a: number) => {
     setChrome(false);
     setToneOpen(false);
-    const glyph = document.querySelector(`.q2-mslot:not([inert]) [data-ayah="${s}:${a}"]`);
-    const top = glyph?.getBoundingClientRect().top ?? 0;
-    setBarTop(top > window.innerHeight * 0.55);
-    setPicked((old) => (old && old.s === s && old.a === a ? null : { s, a }));
+    setPicked({ s, a });
   }, []);
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
@@ -412,10 +404,9 @@ export default function Q2MushafPage() {
   const m = meta.data;
   const t = text.data;
 
-  const pickedMark = picked ? marks[markKey(picked.s, picked.a)] : undefined;
   const pickedName = picked ? `سورة ${m.surahs[picked.s - 1]!.name}` : "";
   const ayahSheet = (
-    <Q2Sheet open={Boolean(picked) && sheetOpen} onClose={() => setSheetOpen(false)} label="الآية">
+    <Q2Sheet open={Boolean(picked)} onClose={() => setPicked(null)} label="الآية">
       {picked ? (
         <AyahSheet
           s={picked.s}
@@ -528,10 +519,9 @@ export default function Q2MushafPage() {
           }
         }}
         onClick={(e) => {
-          // A tap beside the words: lets go of the ayah, or shows and hides the controls.
+          // A tap beside the words shows and hides the controls.
           if ((e.target as HTMLElement).closest(".q2-glyph")) return;
-          if (picked) setPicked(null);
-          else setChrome((v) => !v);
+          setChrome((v) => !v);
         }}
       >
         {sheet && stage ? (
@@ -584,57 +574,6 @@ export default function Q2MushafPage() {
         </button>
       </footer>
 
-      {picked ? (
-        <div className={`q2-mayah${barTop ? " is-top" : ""}`} role="toolbar" aria-label={`${pickedName}، الآية ${arDigits(picked.a)}`}>
-          <div className="q2-mayah-head">
-            <b>{pickedName}</b>
-            <span>الآية {arDigits(picked.a)}</span>
-            <button type="button" className="q2-icon-btn q2-press" onClick={() => setPicked(null)} aria-label="إغلاق">
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          <div className="q2-mayah-row">
-            <span className="q2-mayah-colors" role="group" aria-label="لوّن الآية">
-              {Q2_MARK_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className="q2-swatch q2-press"
-                  style={{ background: `var(--q2-sw-${c})` }}
-                  aria-pressed={pickedMark?.color === c}
-                  aria-label={`لوّنها بالـ${Q2_MARK_COLOR_NAMES[c]}`}
-                  onClick={() => setMark(picked.s, picked.a, { color: pickedMark?.color === c ? undefined : c })}
-                >
-                  {pickedMark?.color === c ? <Check size={14} aria-hidden="true" /> : null}
-                </button>
-              ))}
-            </span>
-            <button
-              type="button"
-              className={`q2-icon-btn q2-press${pickedMark?.bookmark ? " is-on" : ""}`}
-              aria-pressed={Boolean(pickedMark?.bookmark)}
-              onClick={() => setMark(picked.s, picked.a, { bookmark: !pickedMark?.bookmark })}
-              aria-label={pickedMark?.bookmark ? "عليها علامة" : "ضع عليها علامة"}
-            >
-              {pickedMark?.bookmark ? <BookmarkCheck size={19} aria-hidden="true" /> : <Bookmark size={19} aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
-              className="q2-icon-btn q2-press"
-              aria-label="انسخ الآية"
-              onClick={() => {
-                const quote = `﴿${ayahText(t.surahs[picked.s - 1]!.ayahs[picked.a - 1]!)}﴾ [${pickedName}: ${arDigits(picked.a)}]`;
-                void navigator.clipboard?.writeText(quote).then(() => toast.success("نُسخت الآية"), () => toast.error("تعذّر النسخ"));
-              }}
-            >
-              <Copy size={18} aria-hidden="true" />
-            </button>
-            <button type="button" className="q2-icon-btn q2-press q2-mayah-more" onClick={() => setSheetOpen(true)} aria-label="التفسير والمزيد">
-              <BookOpen size={19} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
       {audio.playing && !chrome && !picked ? (
         <button type="button" className="q2-mplaying q2-press" onClick={audio.toggle} aria-label="أوقف التلاوة">
           <Pause size={15} aria-hidden="true" /> يُتلى

@@ -93,11 +93,21 @@ describe("turning the page", () => {
 });
 
 describe("an ayah touched", () => {
-  it("is lit on the page, with a bar of colours, bookmark, copy and tafsir, the page still in view", () => {
-    expect(page).toContain('className={`q2-mayah${barTop ? " is-top" : ""}`} role="toolbar"');
-    expect(page).toContain("setMark(picked.s, picked.a, { color:");
-    expect(page).toContain('aria-label="التفسير والمزيد"');
+  it("is lit on the page and opens its one sheet at once (no second menu in front of it)", () => {
+    // The sheet the reader uses: listen, «وقفتُ هنا», memorise, copy, share, bookmark, colours, note, tafsir.
+    expect(page).toContain('<Q2Sheet open={Boolean(picked)} onClose={() => setPicked(null)} label="الآية">');
+    expect(page).toContain("setPicked({ s, a });");
+    expect(page).not.toContain("q2-mayah");
+    expect(page).not.toContain("sheetOpen");
+    expect(css).not.toContain("q2-mayah");
     expect(css).toContain('.q2-glyph.is-sel:not([class*="q2-hl-"]) { background: var(--q2-madina-sel); }');
+  });
+
+  it("shows the colour chosen in the sheet on the ayah at its head at once (the sheet covers the page)", () => {
+    const sheet = read("src/quran2/reader/AyahSheet.tsx");
+    expect(sheet).toContain("const color = useQ2Store((st) => st.marks[markKey(s, a)]?.color);");
+    expect(sheet).toContain('className={`q2-sheet-ayah${color ? ` q2-hl-${color}` : ""}`}');
+    for (const c of ["green", "gold", "rose", "blue"]) expect(css).toContain(`.q2-sheet-ayah.q2-hl-${c} { background: var(--q2-hl-${c}); }`);
   });
 
   it("shows your colours on the printed page, as the reader does", () => {
