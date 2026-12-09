@@ -1,0 +1,33 @@
+# Gets the App Store version ready for review: the version number, the build
+# (after it is processed), and «What's New» from ios/fastlane/metadata.
+# Run it from the Actions tab on main after the TestFlight upload. «submit»
+# also sends it for review; without it, press «Add for Review» in App Store Connect.
+name: App Store release
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "Also submit for review"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Prepare the App Store version
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          SUBMIT: ${{ inputs.submit }}
+        run: node tools/scripts/asc-prepare-release.mjs $([ "$SUBMIT" = "true" ] && echo --submit)
