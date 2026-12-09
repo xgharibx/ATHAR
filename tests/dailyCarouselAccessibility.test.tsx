@@ -8,7 +8,6 @@ const hadithMocks = vi.hoisted(() => ({
   fetchDailyHadith: vi.fn(),
   fetchRandomHadith: vi.fn(),
   fetchSharhHadith: vi.fn(),
-  prewarmSharhBundle: vi.fn(),
 }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/lib/hadithSharhAPI", () => ({
@@ -39,7 +38,6 @@ beforeEach(() => {
   hadithMocks.fetchDailyHadith.mockReset().mockResolvedValue(dailyHadith);
   hadithMocks.fetchRandomHadith.mockReset().mockResolvedValue({ ...dailyHadith, id: "random-1" });
   hadithMocks.fetchSharhHadith.mockReset();
-  hadithMocks.prewarmSharhBundle.mockReset();
   container = document.createElement("div");
   document.body.appendChild(container);
 });

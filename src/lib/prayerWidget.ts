@@ -64,11 +64,20 @@ export type PrayerWidgetClockContext = {
   utcOffsetMinutes: number;
 };
 
-export function getPrayerWidgetClockContext(): PrayerWidgetClockContext {
-  return {
-    timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
-    utcOffsetMinutes: -new Date().getTimezoneOffset(),
-  };
+// Every prayer-times widget on a screen asks for the time zone as it mounts;
+// building a date formatter to read it is slow, so one answer serves them for
+// a few seconds. It is read again whenever the clock's offset moves, and on
+// every return to the app (`fresh`), so travel is never missed.
+let zoneCache: { id: string; offset: number; at: number } | null = null;
+const ZONE_CACHE_MS = 5000;
+
+export function getPrayerWidgetClockContext(fresh = false): PrayerWidgetClockContext {
+  const now = Date.now();
+  const utcOffsetMinutes = -new Date().getTimezoneOffset();
+  if (fresh || !zoneCache || zoneCache.offset !== utcOffsetMinutes || now - zoneCache.at > ZONE_CACHE_MS || now < zoneCache.at) {
+    zoneCache = { id: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "", offset: utcOffsetMinutes, at: now };
+  }
+  return { timeZoneId: zoneCache.id, utcOffsetMinutes };
 }
 
 function hhmmToMinutes(hhmm: string): number {

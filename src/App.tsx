@@ -378,20 +378,21 @@ function AppContent() {
     };
 
     // The pages people open first, so the first tap on a tab is as quick as the rest.
-    const runPrefetch = () => {
-      void import("@/quran2/pages/Hub");
-      void import("@/pages/PrayerTimes");
-      void import("@/pages/Sebha");
-      void import("@/quran2/pages/Reader");
-      void import("@/pages/listen/ListenHome");
-      void import("@/pages/Leaderboard");
-      void import("@/pages/VideoLibrary");
-    };
+    // One page per idle moment: each import also runs that page's code, and all
+    // seven at once made one long pause just as the home finished drawing.
+    const pages: Array<() => Promise<unknown>> = [
+      () => import("@/quran2/pages/Hub"),
+      () => import("@/pages/PrayerTimes"),
+      () => import("@/pages/Sebha"),
+      () => import("@/quran2/pages/Reader"),
+      () => import("@/pages/listen/ListenHome"),
+      () => import("@/pages/Leaderboard"),
+      () => import("@/pages/VideoLibrary"),
+    ];
 
     let active = true;
     let cancelScheduled: (() => void) | undefined;
-    const cancelWaiting = afterStartupReady(() => {
-      const run = () => { if (active) runPrefetch(); };
+    const schedule = (run: () => void) => {
       if (typeof w.requestIdleCallback === "function") {
         const id = w.requestIdleCallback(run);
         cancelScheduled = () => w.cancelIdleCallback?.(id);
@@ -399,7 +400,13 @@ function AppContent() {
         const id = setTimeout(run, 1200);
         cancelScheduled = () => clearTimeout(id);
       }
-    });
+    };
+    const next = (i: number) => {
+      if (!active || i >= pages.length) return;
+      // Whether it loads or not (offline), move on to the next page.
+      void pages[i]!().catch(() => {}).finally(() => { if (active) schedule(() => next(i + 1)); });
+    };
+    const cancelWaiting = afterStartupReady(() => schedule(() => next(0)));
     return () => {
       active = false;
       cancelWaiting();

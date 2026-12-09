@@ -9,12 +9,13 @@
  * Everything the user opens is cached locally, so revisits work offline.
  *
  * The explanations our sharh-links map points to are ALSO pre-bundled into
- * the app (public/data/hadith/sharh-bundled.json) so they render offline on
+ * the app (public/data/hadith/sharh/, one small file per group of ids) so they render offline on
  * first view without any network — see the bundle loader below. Anything not
  * in the bundle still falls back to a live hadeethenc fetch.
  */
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { publicDataUrl } from "@/data/publicAssetUrl";
+import { SHARH_SHARDS, sharhShardOf, sharhShardPath } from "@/lib/sharhShards";
 
 const BASE = "https://hadeethenc.com/api/v1";
 const CACHE_PREFIX = "noor_sharh_v1:";
@@ -224,41 +225,39 @@ export async function fetchSharhList(categoryId: string, page: number): Promise<
   return { items, hasMore };
 }
 
-// Pre-bundled explanations (offline). Loaded once, lazily, on first sharh open.
-let bundle: Record<string, SharhHadith> | null = null;
-let bundleLoading: Promise<Record<string, SharhHadith>> | null = null;
-function loadSharhBundle(): Promise<Record<string, SharhHadith>> {
-  if (bundle) return Promise.resolve(bundle);
-  if (!bundleLoading) {
-    bundleLoading = fetch(publicDataUrl("data/hadith/sharh-bundled.json"))
+// Pre-bundled explanations (offline), in SHARH_SHARDS small files chosen by
+// id. Each file is read once, the first time a record in it is needed.
+const shardLoads = new Map<number, Promise<Record<string, SharhHadith>>>();
+function loadSharhShard(shard: number): Promise<Record<string, SharhHadith>> {
+  let loading = shardLoads.get(shard);
+  if (!loading) {
+    loading = fetch(publicDataUrl(sharhShardPath(shard)))
       .then((res) => (res.ok ? res.json() : {}))
-      .then((data: unknown) => {
-        bundle = isRecord(data) ? data as Record<string, SharhHadith> : {};
-        return bundle;
-      })
-      .catch(() => ({}));
+      .then((data: unknown) => (isRecord(data) ? data as Record<string, SharhHadith> : {}))
+      .catch(() => {
+        // Offline on the website, say: try again next time.
+        shardLoads.delete(shard);
+        return {};
+      });
+    shardLoads.set(shard, loading);
   }
-  return bundleLoading;
+  return loading;
 }
 
 /** Every explanation that ships with the app (offline): id, title and the hadith's text. */
 export async function loadBundledSharhList(): Promise<Array<{ id: string; title: string; text: string }>> {
-  const b = await loadSharhBundle();
-  return Object.values(b)
+  const shards = await Promise.all(Array.from({ length: SHARH_SHARDS }, (_, n) => loadSharhShard(n)));
+  return shards
+    .flatMap((b) => Object.values(b))
     .filter((h) => h && h.id && h.hadeeth)
     .map((h) => ({ id: String(h.id), title: String(h.title ?? ""), text: String(h.hadeeth) }));
-}
-
-/** Kick off the bundle load in the background so the first sharh is instant. */
-export function prewarmSharhBundle(): void {
-  void loadSharhBundle();
 }
 
 /** Full hadith with شرح/فوائد/غريب. Bundled offline first (instant, no
  *  network), then localStorage cache, then a live hadeethenc fetch. */
 export async function fetchSharhHadith(id: string): Promise<SharhHadith> {
-  const b = await loadSharhBundle();
-  const hit = b[String(id)];
+  const shard = sharhShardOf(id);
+  const hit = shard === null ? undefined : (await loadSharhShard(shard))[String(id)];
   if (hit) {
     try {
       return parseSharhHadith(hit, id);

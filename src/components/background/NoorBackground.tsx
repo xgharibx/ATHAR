@@ -45,6 +45,12 @@ export function NoorBackground() {
         const gl2 = canvas.getContext("webgl2");
         const gl1 = gl2 ? null : canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
         setWebglOk(!!(gl2 || gl1));
+        // The probe only asks whether WebGL works; give its GPU context back at once.
+        try {
+          (gl2 || gl1 as WebGLRenderingContext | null)?.getExtension?.("WEBGL_lose_context")?.loseContext?.();
+        } catch {
+          // Nothing to give back.
+        }
       } catch {
         setWebglOk(false);
       }
@@ -52,7 +58,8 @@ export function NoorBackground() {
     };
     const cancelWaiting = afterStartupReady(() => {
       if (typeof w.requestIdleCallback === "function") {
-        const id = w.requestIdleCallback(prepareStarfield, { timeout: 1500 });
+        // The stars fade in; they can wait until the home's own data has loaded and drawn.
+        const id = w.requestIdleCallback(prepareStarfield, { timeout: 4000 });
         cancelScheduled = () => w.cancelIdleCallback?.(id);
       } else {
         const id = setTimeout(prepareStarfield, 1500);

@@ -31,6 +31,9 @@ import {
 
 const BOOKS = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik", "nawawi", "qudsi"];
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+/** The bundled explanations, read from all their shard files. */
+const sharhBundle = (): Record<string, unknown> =>
+  Object.assign({}, ...readdirSync("public/data/hadith/sharh").filter((f) => f.endsWith(".json")).map((f) => json(`public/data/hadith/sharh/${f}`)));
 
 type Item = { n: number; a: number | string; s: number; t: string; r?: string; g?: string };
 
@@ -123,7 +126,7 @@ describe("A3: grade filter groups", () => {
 
 describe("E1: explanations", () => {
   const links = json("public/data/hadith/sharh-links.json") as Record<string, string>;
-  const bundled = json("public/data/hadith/sharh-bundled.json") as Record<string, unknown>;
+  const bundled = sharhBundle();
 
   it("explains every hadith of the Nawawi forty, offline", () => {
     for (let n = 1; n <= 42; n++) {
@@ -267,7 +270,7 @@ describe("J1: «اسأل عن الحديث» on the server", () => {
     if (url.startsWith("https://www.athark.org/") && existsSync(local)) return new Response(readFileSync(local, "utf8"), { status: 200 });
     if (url.startsWith("https://hadeethenc.com/")) {
       const id = new URL(url).searchParams.get("id")!;
-      const bundled = json("public/data/hadith/sharh-bundled.json") as Record<string, unknown>;
+      const bundled = sharhBundle();
       return bundled[id] ? new Response(JSON.stringify(bundled[id]), { status: 200 }) : new Response("", { status: 404 });
     }
     return new Response("", { status: 404 });

@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { fold } from "./hadith-bundle-v2.mjs";
+import { readSharhBundle } from "./sharh-shards.mjs";
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), "../../public/data/hadith");
 const API = "https://hadeethenc.com/api/v1";
@@ -125,7 +126,7 @@ async function main() {
   // The forties' explanations are bundled so they open offline. The script
   // never writes downloaded records into the app itself: it lists the ones
   // still missing, and bundle-sharh.mjs adds them from local copies.
-  const bundle = JSON.parse(readFileSync(join(PUBLIC, "sharh-bundled.json"), "utf8"));
+  const bundle = readSharhBundle();
   const missing = [...new Set(Object.entries(links)
     .filter(([k, id]) => BUNDLE_BOOKS.has(k.split(":")[0]) && !bundle[id])
     .map(([, id]) => id))];
