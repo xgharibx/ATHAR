@@ -1,11 +1,20 @@
 #!/usr/bin/env node
 /**
  * Upload a signed Android App Bundle to Google Play (a testing track), with
- * no dependencies: a service-account token (RS256 JWT), then the Play
- * Developer API's edit flow: open an edit, upload the bundle, put it on the
- * track with this version's «what's new», commit.
+ * no dependencies: a token for the service account, then the Play Developer
+ * API's edit flow: open an edit, upload the bundle, put it on the track with
+ * this version's «what's new», commit.
  *
- *   PLAY_SERVICE_ACCOUNT_JSON  the service account key (JSON text)
+ * The service account is reached in one of two ways:
+ *   - Keyless (recommended, and the only way where the Google Cloud
+ *     organisation forbids key files): GitHub's own sign-in token for this
+ *     run is exchanged with Google (Workload Identity Federation) for a
+ *     short-lived token of the service account. Nothing secret is stored.
+ *       PLAY_WIF_PROVIDER     projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+ *       PLAY_SERVICE_ACCOUNT  the service account's email
+ *     (the job needs `permissions: id-token: write`)
+ *   - A key file: PLAY_SERVICE_ACCOUNT_JSON, the service account key (JSON text).
+ *
  *   node tools/scripts/play-upload.mjs <app-release.aab> [track] [status]
  *
  * track:  internal (default), alpha, beta, production
@@ -25,21 +34,25 @@ if (!bundlePath || !existsSync(bundlePath)) {
   console.error(`No bundle at ${bundlePath ?? "(none given)"}`);
   process.exit(2);
 }
-const raw = process.env.PLAY_SERVICE_ACCOUNT_JSON;
-if (!raw) {
-  console.error("PLAY_SERVICE_ACCOUNT_JSON is not set.");
+const raw = process.env.PLAY_SERVICE_ACCOUNT_JSON?.trim();
+const wifProvider = process.env.PLAY_WIF_PROVIDER?.trim().replace(/^(https:)?\/\/iam\.googleapis\.com\//, "");
+const wifAccount = process.env.PLAY_SERVICE_ACCOUNT?.trim();
+if (!raw && !(wifProvider && wifAccount)) {
+  console.error("Set PLAY_WIF_PROVIDER and PLAY_SERVICE_ACCOUNT (keyless), or PLAY_SERVICE_ACCOUNT_JSON (a key file).");
   process.exit(2);
 }
-const account = JSON.parse(raw);
+const account = raw ? JSON.parse(raw) : null;
+const PLAY_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 
 const b64url = (data) => Buffer.from(data).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-async function accessToken() {
+/** A token from the service account's key file (a signed JWT). */
+async function keyFileToken() {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = b64url(JSON.stringify({
     iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/androidpublisher",
+    scope: PLAY_SCOPE,
     aud: "https://oauth2.googleapis.com/token",
     iat: now,
     exp: now + 3600,
@@ -57,6 +70,61 @@ async function accessToken() {
   return body.access_token;
 }
 
+async function json(res, what, hint) {
+  const text = await res.text();
+  let body = {};
+  try {
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok) throw new Error(`${what}: ${res.status} ${body?.error_description ?? body?.error?.message ?? text}${hint ? `\n  → ${hint}` : ""}`);
+  return body;
+}
+
+/**
+ * Keyless: this run's GitHub sign-in token → Google's token exchange (the
+ * workload identity pool trusts this repository) → a one-hour token of the
+ * service account, for Google Play only.
+ */
+async function keylessToken() {
+  const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!requestUrl || !requestToken) throw new Error("No GitHub sign-in token for this run: the job needs `permissions: id-token: write`.");
+  const oidc = await json(
+    await fetch(`${requestUrl}&audience=${encodeURIComponent(`https://iam.googleapis.com/${wifProvider}`)}`, { headers: { authorization: `bearer ${requestToken}` } }),
+    "GitHub sign-in token",
+  );
+  const federated = await json(
+    await fetch("https://sts.googleapis.com/v1/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        audience: `//iam.googleapis.com/${wifProvider}`,
+        grantType: "urn:ietf:params:oauth:grant-type:token-exchange",
+        requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+        scope: "https://www.googleapis.com/auth/cloud-platform",
+        subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+        subjectToken: oidc.value,
+      }),
+    }),
+    "Google token exchange",
+    "Check PLAY_WIF_PROVIDER, and that the provider accepts this repository (its attribute condition).",
+  );
+  const minted = await json(
+    await fetch(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(wifAccount)}:generateAccessToken`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${federated.access_token}`, "content-type": "application/json" },
+      body: JSON.stringify({ scope: [PLAY_SCOPE], lifetime: "3600s" }),
+    }),
+    "Service account token",
+    "Give the pool «Workload Identity User» on the service account, and enable the IAM Service Account Credentials API.",
+  );
+  return minted.accessToken;
+}
+
+const accessToken = () => (account ? keyFileToken() : keylessToken());
+
 async function call(token, url, init = {}) {
   const res = await fetch(url, { ...init, headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) } });
   const text = await res.text();
@@ -64,6 +132,9 @@ async function call(token, url, init = {}) {
   if (!res.ok) {
     const error = new Error(`${init.method ?? "GET"} ${url.replace(API, "").replace(UPLOAD, "")}: ${res.status} ${body?.error?.message ?? text}`);
     error.status = res.status;
+    if (res.status === 401 || res.status === 403) {
+      error.message += "\n  → In Play Console › Users and permissions, invite the service account and let it release to testing tracks.";
+    }
     error.detail = body?.error?.message ?? text;
     throw error;
   }

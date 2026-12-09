@@ -23,6 +23,21 @@ describe("Android release workflow", () => {
     expect(script).toContain('await release(token, "draft")');
   });
 
+  it("reaches Google Play without a key file: GitHub's sign-in token, exchanged for the service account", () => {
+    // Where the Google Cloud organisation forbids service-account keys (Secure by Default), this is the only way.
+    expect(wf).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)*\s+id-token: write/);
+    expect(wf).toContain("PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER }}");
+    expect(wf).toContain("PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT }}");
+    expect(wf).toContain("HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' || ((vars.PLAY_WIF_PROVIDER");
+    expect(script).toContain("process.env.ACTIONS_ID_TOKEN_REQUEST_URL");
+    expect(script).toContain('"https://sts.googleapis.com/v1/token"');
+    expect(script).toContain(":generateAccessToken`");
+    expect(script).toContain("const accessToken = () => (account ? keyFileToken() : keylessToken());");
+    // The guide's setup trusts this repository's main branch only.
+    const guide = readFileSync("docs/ANDROID_RELEASE_AR.md", "utf8");
+    expect(guide).toContain("assertion.repository_id=='1131394531' && assertion.ref=='refs/heads/main'");
+  });
+
   it("has «what's new» for this version within Play's 500 characters", () => {
     const version = JSON.parse(readFileSync("package.json", "utf8")).version as string;
     const notes = readFileSync(`docs/PLAY_WHATS_NEW_${version}.txt`, "utf8").trim();

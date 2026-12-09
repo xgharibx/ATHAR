@@ -9,9 +9,17 @@ name: Android release
 #   ATHAR_KEYSTORE_PASSWORD       its store password
 #   ATHAR_KEY_ALIAS               the key alias
 #   ATHAR_KEY_PASSWORD            the key password (optional: the store password)
-#   PLAY_SERVICE_ACCOUNT_JSON     a Play Console service account key (optional:
-#                                 without it the signed bundle is only attached
-#                                 to the run, to upload by hand)
+#
+# Sending it to Google Play (optional: without either, the signed bundle is
+# only attached to the run, to upload by hand). Either
+#   keyless (recommended; needed where Google Cloud forbids key files):
+#     PLAY_WIF_PROVIDER     the workload identity provider that trusts this
+#                           repository: projects/<number>/locations/global/
+#                           workloadIdentityPools/<pool>/providers/<provider>
+#     PLAY_SERVICE_ACCOUNT  the service account's email, invited in Play Console
+#     (variables or secrets; see docs/ANDROID_RELEASE_AR.md)
+#   or a key file:
+#     PLAY_SERVICE_ACCOUNT_JSON     a service account key (JSON text)
 #
 # Run it from the Actions tab (Android release → Run workflow) on main.
 
@@ -40,9 +48,16 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # GitHub's sign-in token for this run, exchanged with Google for the
+      # service account (keyless Play upload). Nothing else uses it.
+      id-token: write
     env:
       HAS_KEYSTORE: ${{ secrets.ATHAR_UPLOAD_KEYSTORE_BASE64 != '' }}
-      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER }}
+      PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' || ((vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER) != '' && (vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT) != '') }}
     steps:
       - name: Check signing secrets
         if: ${{ env.HAS_KEYSTORE != 'true' }}
@@ -124,7 +139,7 @@ jobs:
 
       - name: Say how to upload by hand
         if: ${{ env.HAS_PLAY != 'true' }}
-        run: echo "::notice title=Signed bundle ready::PLAY_SERVICE_ACCOUNT_JSON is not set, so nothing was sent to Google Play. Download 'android-release-aab-signed' from this run and upload it in Play Console → Testing → Internal testing → Create new release."
+        run: echo "::notice title=Signed bundle ready::No Google Play access is set (PLAY_WIF_PROVIDER and PLAY_SERVICE_ACCOUNT, or PLAY_SERVICE_ACCOUNT_JSON), so nothing was sent to Google Play. Download 'android-release-aab-signed' from this run and upload it in Play Console → Testing → Internal testing → Create new release."
 
       - name: Remove the keystore
         if: always()
