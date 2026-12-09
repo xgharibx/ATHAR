@@ -16,6 +16,11 @@ import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X as XIcon } from "lucide-react";
 import { sheetEventProps } from "@/components/ui/FocusManagedDialog";
+import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
+
+function isPhoneSheet(): boolean {
+  return Boolean(globalThis.matchMedia?.("(max-width: 639px)")?.matches);
+}
 
 export function Modal(props: {
   open: boolean;
@@ -31,6 +36,39 @@ export function Modal(props: {
   maxHeightClass?: string;
 }) {
   const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+  const sheetRef = React.useRef<HTMLDivElement>(null);
+  const handleRef = React.useRef<HTMLDivElement>(null);
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+
+  // On a phone the sheet slides away when closed (by X, the backdrop, back, or
+  // a pull), still showing what it held, instead of vanishing.
+  const [mounted, setMounted] = React.useState(props.open);
+  const [kept, setKept] = React.useState<React.ReactNode>(props.children);
+  if (props.open && !mounted) setMounted(true);
+  if (props.open && kept !== props.children) setKept(props.children);
+  const leaving = mounted && !props.open;
+  React.useEffect(() => {
+    if (!leaving) return;
+    const done = () => setMounted(false);
+    if (isPhoneSheet()) slideSheetOut(sheetRef.current, backdropRef.current, done);
+    else done();
+  }, [leaving]);
+  // Opened again: drop the offsets a drag or a slide left behind.
+  React.useLayoutEffect(() => {
+    if (!props.open) return;
+    for (const el of [sheetRef.current, backdropRef.current]) {
+      if (!el) continue;
+      el.style.transition = "";
+      el.style.transform = "";
+      el.style.opacity = "";
+    }
+  }, [props.open]);
+  const onCloseRef = React.useRef(props.onClose);
+  React.useLayoutEffect(() => {
+    onCloseRef.current = props.onClose;
+  });
+  const dragClose = React.useCallback(() => onCloseRef.current(), []);
+  useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
   React.useEffect(() => {
     if (!props.open) return;
@@ -45,19 +83,21 @@ export function Modal(props: {
     };
   }, [props.open]);
 
-  if (!props.open) return null;
+  if (!mounted) return null;
 
   return (
-    <Dialog.Root open={props.open} onOpenChange={(open) => { if (!open) props.onClose(); }}>
+    <Dialog.Root open={mounted} onOpenChange={(open) => { if (!open && props.open) props.onClose(); }}>
       <Dialog.Portal>
         <div className={["fixed inset-0 z-50 sm:flex sm:items-center sm:justify-center", props.portalClassName ?? ""].join(" ")} dir="rtl">
           <Dialog.Overlay
+            ref={backdropRef}
             aria-hidden="true"
-            onClick={props.onClose}
+            onClick={() => { if (props.open) props.onClose(); }}
             style={{ touchAction: "none" }}
             className="absolute inset-0 bg-black/20 animate-athar-modal-fade"
           />
           <Dialog.Content
+            ref={sheetRef}
             tabIndex={-1}
             onOpenAutoFocus={() => {
               restoreFocusRef.current = document.activeElement instanceof HTMLElement
@@ -74,6 +114,7 @@ export function Modal(props: {
               "max-h-[88vh] animate-athar-modal-sheet",
               "sm:relative sm:inset-auto sm:mx-auto sm:my-auto sm:max-h-[85vh] sm:w-full sm:max-w-xl sm:rounded-3xl sm:shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)]",
               props.className ?? "",
+              leaving ? "pointer-events-none" : "",
             ].join(" ")}
             // `--kb`: on iPhone the keyboard covers the page, so a sheet with a field lifts above it.
             style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)", bottom: "var(--kb, 0px)", maxHeight: "calc(88dvh - var(--kb, 0px))", overscrollBehavior: "contain" }}
@@ -83,11 +124,11 @@ export function Modal(props: {
             {/* The sheet is glass, but a blurred backdrop smears the sky into nothing, so it brings its own stars. */}
             <div aria-hidden="true" className="sheet-stars pointer-events-none absolute inset-0 -z-10" />
             <Dialog.Title className="sr-only">{props.ariaLabel}</Dialog.Title>
-            {/* Drag handle on mobile for affordance */}
-            <div className="flex justify-center pt-2 pb-1 sm:hidden">
-              <div className="h-1 w-10 rounded-full bg-(--muted-2)/40" />
+            {/* The handle: pull the sheet down by it (or by its content from the top). */}
+            <div ref={handleRef} data-sheet-handle="" className="flex justify-center pt-2.5 pb-2 sm:hidden" style={{ touchAction: "none", cursor: "grab" }}>
+              <div className="h-1.5 w-10 rounded-full bg-(--muted-2)/40" />
             </div>
-            {props.children}
+            {leaving ? kept : props.children}
           </Dialog.Content>
         </div>
       </Dialog.Portal>

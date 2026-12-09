@@ -22,6 +22,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 
 /* ------------------------------------------------------------------ */
@@ -317,17 +318,13 @@ export function HadithMemoPage() {
       )}
 
       {viewMode === "add" && (
-        <div className="relative z-10 mx-4 mb-4 flex gap-2" role="radiogroup" aria-label="الكتاب">
-          {([["nawawi", "الأربعون النووية"], ["qudsi", "الأربعون القدسية"]] as const).map(([k, label]) => (
-            <button key={k} type="button" role="radio" aria-checked={deckBook === k}
-              onClick={() => { setDeckBook(k); setCardIndex(0); setIsFlipped(false); }}
-              className="flex-1 rounded-2xl border px-3 py-2 text-[13px]"
-              style={deckBook === k ? { background: "color-mix(in srgb, var(--accent) 16%, transparent)", borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)", color: accentColor, fontWeight: 700 } : { background: "var(--card)", borderColor: "var(--stroke)" }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="relative z-10 mx-4 mb-4"
+          label="الكتاب"
+          value={deckBook}
+          onChange={(k) => { setDeckBook(k); setCardIndex(0); setIsFlipped(false); }}
+          options={[{ value: "nawawi", label: "الأربعون النووية" }, { value: "qudsi", label: "الأربعون القدسية" }]}
+        />
       )}
 
       {/* Flip card area */}

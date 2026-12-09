@@ -117,6 +117,7 @@ const ShortsPage = React.lazy(() => import("@/pages/Shorts").then((m) => ({ defa
 
 // ── الإعجاز العلمي (MIRC) section ──
 import { IjazShell } from "@/components/layout/IjazShell";
+import { syncBackSwipe } from "@/lib/backSwipe";
 // «القرآن الكريم»: a second Quran section, built separately from the first (docs/QURAN_V2.md).
 const Quran2Shell = React.lazy(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.Quran2Shell })));
 const QuranReadingShell = React.lazy(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.QuranReadingShell })));
@@ -370,6 +371,9 @@ function AppContent() {
     resetScrollForRouteChange(location.pathname, previousPathname);
     previousScrollPathname.current = location.pathname;
   }, [location.pathname]);
+
+  // The iPhone's edge swipe back: on where a sideways swipe means nothing else.
+  React.useEffect(() => syncBackSwipe(location.pathname), [location.pathname]);
 
   React.useEffect(() => {
     const w = globalThis as typeof globalThis & {

@@ -7,6 +7,7 @@ import * as React from "react";
 import { ChevronLeft } from "lucide-react";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function SettingsSection(props: { title?: string; footer?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
@@ -92,23 +93,8 @@ export function Segmented<T extends string | number>(props: {
   onChange: (value: T) => void;
   disabled?: boolean;
 }) {
-  return (
-    <div className="settings-segment" role="radiogroup" aria-label={props.label}>
-      {props.options.map((option) => (
-        <button
-          key={String(option.value)}
-          type="button"
-          role="radio"
-          aria-checked={props.value === option.value}
-          disabled={props.disabled}
-          onClick={() => props.onChange(option.value)}
-          className={cn(props.value === option.value && "is-active")}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
+  // The iOS segmented control: one track, a thumb that slides to the choice.
+  return <SegmentedControl {...props} className="settings-segment-ios" />;
 }
 
 export function Stepper(props: {

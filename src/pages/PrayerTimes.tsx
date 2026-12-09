@@ -30,6 +30,7 @@ import { clearCachedPrayerCoordinates, DEFAULT_PRAYER_CITY, getPrayerLocationIde
 import { adjustTimings, hasAdjustments, type PrayerTimeAdjust } from "@/lib/prayerAdjust";
 import { PRAYER_CALC_METHODS } from "@/lib/prayerCalcMethods";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -1446,20 +1447,13 @@ export function PrayerTimesPage() {
                 <div className="text-sm font-semibold">تفاصيل اليوم</div>
                 <div className="text-[10px] opacity-40 mt-0.5">الإقامة بعد الأذان بالدقائق المحددة</div>
               </div>
-              <div className="flex rounded-xl bg-(--card) border border-(--stroke) overflow-hidden text-xs" role="radiogroup" aria-label="ما يُعرض">
-                {([["prayers", "الصلوات"], ["all", "كل الأوقات"]] as const).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={dayView === key}
-                    onClick={() => setDayView(key)}
-                    className={cn("px-3 h-8 transition", dayView === key ? "bg-accent-20 text-(--accent) font-semibold" : "opacity-60")}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                size="sm"
+                label="ما يُعرض"
+                value={dayView}
+                onChange={setDayView}
+                options={[{ value: "prayers", label: "الصلوات" }, { value: "all", label: "كل الأوقات" }]}
+              />
             </div>
             {schedule.detailRows.filter((row) => dayView === "all" || row.type === "prayer" || row.id === schedule.currentPhase.id).map((row) => {
               const Icon = rowIcon(row);

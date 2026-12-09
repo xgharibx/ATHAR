@@ -471,6 +471,45 @@ function MobileSidebarContent(props: { onNavigate?: () => void }) {
  * design, src/components/ufuq/UfuqShell.tsx) when the person has chosen it in
  * Settings. The classic frame is unchanged.
  */
+/**
+ * iOS's large title: on an inner page, once the page's own heading has
+ * scrolled under the top bar, its title takes the middle of the bar (where
+ * the design switch sits); scrolling back up brings the switch back. Not on
+ * the home, which always keeps the switch.
+ */
+function useCompactTitle(pathname: string, topBar: React.RefObject<HTMLElement | null>): string | null {
+  // Kept with the page it belongs to, so a new page starts with none.
+  const [shown, setShown] = React.useState<{ path: string; text: string | null }>({ path: "", text: null });
+  React.useEffect(() => {
+    if (pathname === "/") return;
+    let io: IntersectionObserver | null = null;
+    let timer = 0;
+    let tries = 0;
+    const attach = () => {
+      const h1 = document.querySelector<HTMLElement>("#main-content h1:not(.sr-only)");
+      if (!h1 || h1.getBoundingClientRect().height < 2) {
+        // A page's code may still be arriving.
+        if (tries++ < 12) timer = window.setTimeout(attach, 250);
+        return;
+      }
+      const text = (h1.textContent ?? "").trim().replace(/\s+/g, " ");
+      if (!text || typeof IntersectionObserver === "undefined") return;
+      const top = Math.round(topBar.current?.getBoundingClientRect().bottom ?? 80);
+      io = new IntersectionObserver(
+        ([entry]) => setShown({ path: pathname, text: entry && !entry.isIntersecting && entry.boundingClientRect.top < top ? text : null }),
+        { rootMargin: `-${top}px 0px 0px 0px` },
+      );
+      io.observe(h1);
+    };
+    attach();
+    return () => {
+      window.clearTimeout(timer);
+      io?.disconnect();
+    };
+  }, [pathname, topBar]);
+  return shown.path === pathname ? shown.text : null;
+}
+
 export function AppShell() {
   // The floating buttons step aside while the page scrolls, so they never sit
   // over what is being read; they come back as soon as it stops.
@@ -503,6 +542,7 @@ function ClassicAppShell() {
   const [isPrimaryShell, setIsPrimaryShell] = React.useState(true);
   const [footerExpanded, setFooterExpanded] = React.useState(false);
   const topBarRef = React.useRef<HTMLElement>(null);
+  const compactTitle = useCompactTitle(location.pathname, topBarRef);
 
   // Measure top bar height and expose it as --topbar-h so children can position below it
   React.useEffect(() => {
@@ -691,9 +731,17 @@ function ClassicAppShell() {
               </NavLink>
             </div>
 
-            {/* One tap to «أفق», in the middle of the bar */}
-            <div className="flex-1 flex justify-center min-w-0">
-              <DesignSwitch />
+            {/* One tap to «أفق», in the middle of the bar; on an inner page
+                scrolled past its heading, the page's title takes its place. */}
+            <div className="flex-1 flex justify-center min-w-0 relative">
+              <div className={cn("transition-[opacity,transform] duration-300 ease-(--spring)", compactTitle ? "opacity-0 scale-95 pointer-events-none" : "opacity-100")} aria-hidden={compactTitle ? true : undefined}>
+                <DesignSwitch />
+              </div>
+              {compactTitle ? (
+                <div className="absolute inset-0 grid place-items-center px-1 text-[15px] font-semibold truncate compact-title-in" aria-hidden="true">
+                  <span className="truncate max-w-full">{compactTitle}</span>
+                </div>
+              ) : null}
             </div>
 
             {/* Action buttons — shrink-0 so they stay visible, hide non-essential ones at high zoom */}

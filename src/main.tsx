@@ -5,6 +5,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast, Toaster } from "react-hot-toast";
+import { SwipeBanner } from "@/components/ui/SwipeBanner";
 
 // Must run before any module that validates data.
 import "@/lib/validationConfig";
@@ -251,12 +252,14 @@ if (rootContainer) {
                     background: "color-mix(in srgb, var(--bg) 88%, var(--fg))",
                     color: "var(--fg)",
                     border: "1px solid var(--stroke)",
-                    borderRadius: "16px",
+                    borderRadius: "20px",
                     direction: "rtl",
                     fontSize: "0.875rem",
+                    fontWeight: 500,
                     padding: "12px 16px",
-                    boxShadow: "0 8px 32px rgba(0,0,0,.3)",
-                    backdropFilter: "blur(12px)",
+                    minWidth: "min(340px, calc(100vw - 32px))",
+                    boxShadow: "0 12px 36px rgba(0,0,0,.32)",
+                    backdropFilter: "blur(20px) saturate(1.6)",
                   },
                   success: {
                     iconTheme: {
@@ -271,7 +274,9 @@ if (rootContainer) {
                     },
                   },
                 }}
-              />
+              >
+                {(t) => <SwipeBanner t={t} />}
+              </Toaster>
             </BrowserRouter>
           </QueryClientProvider>
         </AppErrorBoundary>
