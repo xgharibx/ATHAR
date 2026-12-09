@@ -12,14 +12,43 @@
 | `ATHAR_KEYSTORE_PASSWORD` | كلمة سر الملف |
 | `ATHAR_KEY_ALIAS` | اسم المفتاح (alias) |
 | `ATHAR_KEY_PASSWORD` | كلمة سر المفتاح (إن اختلفت عن كلمة سر الملف) |
-| `PLAY_SERVICE_ACCOUNT_JSON` | (اختياري) مفتاح حساب خدمة من Play Console، كامل نص ملف JSON |
 
-**حساب الخدمة:**
-1. في Google Cloud Console أنشئ حساب خدمة (Service account) وأنشئ له مفتاح JSON.
-2. فعّل **Google Play Android Developer API** للمشروع نفسه.
-3. في Play Console: **Users and permissions ← Invite new users**، أضف بريد حساب الخدمة. امنحه صلاحية التطبيق «Release to testing tracks» (ومعها production إن أردت).
+## الرفع إلى Google Play دون ملف مفتاح (الطريقة الموصى بها)
 
-دون `PLAY_SERVICE_ACCOUNT_JSON` يُبنى الملف الموقّع ويُرفق بالتشغيل فقط (اسمه `android-release-aab-signed`) لترفعه بيدك.
+يدخل GitHub إلى Google بنفسه في كل تشغيل (Workload Identity Federation)، فلا يُحفظ مفتاح في أي مكان. وهي الطريقة الوحيدة حين تمنع مؤسسة Google Cloud إنشاء مفاتيح حسابات الخدمة (`iam.disableServiceAccountKeyCreation`).
+
+1. في [console.cloud.google.com](https://console.cloud.google.com) اختر المشروع من أعلى الصفحة، ثم افتح **Cloud Shell** (أيقونة الطرفية أعلى اليمين)، والصق هذا كله (غيّر `athar-play` إن سمّيت حساب الخدمة باسم آخر):
+
+```bash
+SA_NAME=athar-play
+PROJECT_ID=$(gcloud config get-value project)
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+SA="$SA_NAME@$PROJECT_ID.iam.gserviceaccount.com"
+gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || gcloud iam service-accounts create "$SA_NAME" --display-name="Athar Play upload"
+gcloud iam workload-identity-pools create github --location=global --display-name="GitHub"
+gcloud iam workload-identity-pools providers create-oidc athar-repo --location=global --workload-identity-pool=github \
+  --display-name="ATHAR repository" --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository_id=='1131394531' && assertion.ref=='refs/heads/main'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository_id/1131394531"
+echo; echo "PLAY_WIF_PROVIDER = projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/athar-repo"; echo "PLAY_SERVICE_ACCOUNT = $SA"
+```
+
+   الشرط يقصر الدخول على هذا المستودع (رقمه `1131394531`) وفرعه الرئيسي `main` فقط.
+
+2. في Play Console: **Users and permissions ← Invite new users**، أضف بريد حساب الخدمة (السطر الأخير `PLAY_SERVICE_ACCOUNT`)، وامنحه للتطبيق «Release apps to testing tracks» (ومعها production إن أردت).
+3. في GitHub: **Settings ← Secrets and variables ← Actions ← تبويب Variables ← New repository variable**، أضف السطرين الأخيرين كما ظهرا:
+
+| الاسم | القيمة |
+|---|---|
+| `PLAY_WIF_PROVIDER` | `projects/<رقم المشروع>/locations/global/workloadIdentityPools/github/providers/athar-repo` |
+| `PLAY_SERVICE_ACCOUNT` | بريد حساب الخدمة |
+
+**أو بملف مفتاح** (إن كانت مؤسستك تسمح به): أنشئ لحساب الخدمة مفتاح JSON، وضع نصه كاملًا في السرّ `PLAY_SERVICE_ACCOUNT_JSON`، ثم ادعُه في Play Console كما في الخطوة 2.
+
+دون أيٍّ منهما يُبنى الملف الموقّع ويُرفق بالتشغيل فقط (اسمه `android-release-aab-signed`) لترفعه بيدك.
 
 ## كل إصدار
 
