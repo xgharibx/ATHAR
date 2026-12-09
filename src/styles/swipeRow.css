@@ -1,0 +1,40 @@
+/* SwipeRow: actions revealed in the space the row slides away from. */
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.swipe-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 0;
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: 24px;
+  transition: width 300ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+.swipe-action {
+  flex: 0 0 78px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fff;
+  background: color-mix(in srgb, var(--fg) 30%, var(--bg));
+}
+.swipe-action.is-danger { background: #e5484d; }
+.swipe-action.is-accent { background: var(--accent); color: var(--on-accent, #fff); }
+.swipe-action:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.swipe-content {
+  position: relative;
+  touch-action: pan-y;
+  transition: transform 300ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-content, .swipe-actions { transition: none; }
+}

@@ -2,6 +2,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The one curve the app moves with (sheets, cards, lists, switches): iOS-like. */
+:root {
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
 @theme {
   /* Keep Tailwind CSS v3's fixed line heights. v4 uses ratios, which nested
      smaller text inherits as a tighter line height. */
@@ -28,6 +34,9 @@
   --animate-glow-pulse: glowPulse 3s ease-in-out infinite;
   --animate-float: float 6s ease-in-out infinite;
   --animate-stars-drift: starsDrift 120s linear infinite;
+  /* Sheets rise on the app's one spring curve (--spring) and their backdrop fades. */
+  --animate-athar-modal-sheet: athar-modal-sheet 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-athar-modal-fade: athar-modal-fade 260ms ease both;
   --animate-verse-reveal: verseReveal 1.5s ease-out forwards;
   --animate-particle-rise: particleRise 4s ease-out infinite;
   --animate-orbit: orbit 20s linear infinite;
@@ -10138,4 +10147,24 @@ body:has(.sebha-focus) .floating-nav-row {
 }
 .dhikr-list-stars {
   display: none;
+}
+
+/* The page's title arriving in the classic top bar (useCompactTitle in AppShell). */
+@keyframes compact-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.compact-title-in {
+  animation: compact-title-in 300ms var(--spring) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .compact-title-in {
+    animation: none;
+  }
 }

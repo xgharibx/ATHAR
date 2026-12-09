@@ -4,6 +4,25 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.125 (build 138)
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### iOS-style touches, everywhere
+- **Every sheet can be pulled down.** Hold its handle, or pull its content when that is already at the top: the sheet follows the finger, the backdrop clears, and it closes past about a third of its height or on a flick; otherwise it springs back. Closing by the X, the backdrop or «تم» now slides the sheet away too, and sheets rise as they open (their rising animation had never been defined).
+- **One spring for all motion:** sheets, the Quran's sheets, «أفق», lists and switches move on the same iOS-like curve (`--spring`).
+- **Banners:** notices at the top are frosted, rounded, and can be flicked up or sideways to dismiss.
+- **Rolling digits:** the tasbeeh counter's digits roll into place like an odometer.
+- **Segmented controls:** in Settings, prayer times («الصلوات» / «كل الأوقات») and hadith memorising («الأربعون النووية» / «القدسية»), one track with a thumb that slides to the choice. Arrow keys move between options.
+- **Grouped settings:** dividers start after the icon, as in iOS Settings, with an iOS corner radius and spacing.
+- **The page's title in the top bar (classic):** on an inner page, once its heading scrolls under the bar, the title takes the bar's middle; scrolling back up brings the design switch back. «أفق» already did this.
+- **Swipe from the edge to go back (iPhone):** iOS's own gesture over the app's history. It is off on the home, the Madina page and the reader (pages turn sideways), adhkar (a swipe on a card completes it) and the tasbeeh.
+- **Swipe actions:** swipe a saved hadith for «مجموعة» and «إزالة», in place of the two buttons beside each row. Reaching an action by keyboard opens the row.
+- **Long-press menus:** a long press (or a right click) on a dhikr opens a menu with a preview: نسخ، مشاركة، مشاركة كصورة، المفضلة. Before, holding it copied silently, and a slow scroll over a card could trigger that; moving the finger now cancels the press.
+
+### Fixes
+- **«أفق»: the design switch shows at the top of the home** (and the other tabs' screens). The middle of the bar was hidden until the page scrolled, a rule meant for page titles.
+
 ## 1.2.124 (build 137): the Rajab update
 
 ### The Madina page: a new surah title

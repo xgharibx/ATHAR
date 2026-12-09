@@ -14,6 +14,7 @@ import { foldHadithSearch } from "@/lib/fullHadithSearch";
 import { shareFileBlob } from "@/lib/shareTargets";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { cn } from "@/lib/utils";
+import { SwipeRow } from "@/components/ui/SwipeRow";
 
 type Filter = "all" | "bookmarks" | "notes" | "curated" | `folder:${string}`;
 
@@ -138,57 +139,49 @@ export function SavedHadithList({ removable = false, emptyAction }: { removable?
       <div className="stack-y-3" role="list" aria-label="الأحاديث المحفوظة">
         {shown.map((x) => (
           <div key={x.key} role="listitem">
-          <div className="flex items-start gap-2">
+          {/* Swipe the row for its actions (iOS); they stay reachable by keyboard. */}
+          <SwipeRow
+            actions={[
+              { key: "folders", label: "مجموعة", icon: <FolderPlus size={18} aria-hidden="true" />, tone: "accent", onClick: () => setPicking(picking === x.key ? null : x.key) },
+              ...(removable && (x.kind === "curated" || x.bookmarked)
+                ? [{ key: "remove", label: "إزالة", icon: <Trash2 size={18} aria-hidden="true" />, tone: "danger" as const, onClick: () => remove(x) }]
+                : []),
+            ]}
+          >
             <button type="button"
-              onClick={() => navigate(x.kind === "book" ? `/hadith/${x.bookKey}/${x.n}` : `/library/${x.collectionId}/${x.entryId}`)}
-              className="relative min-w-0 flex-1 overflow-hidden rounded-3xl border border-(--stroke) bg-(--card) text-right press-effect p-4"
-            >
-              <div className="absolute inset-y-0 right-0 w-1 opacity-80" style={{ background: x.color }} />
-              <div className="mb-1.5 flex items-center gap-2 text-[11px] text-(--muted)">
-                {x.kind === "curated" ? (
-                  <>
-                    <CuratedIcon id={x.collectionId} size={12} color={x.color} />
-                    <Heart size={11} aria-hidden="true" className="fill-red-400 text-red-400" />
-                    <span>{x.title}</span>
-                  </>
-                ) : (
-                  <>
-                    {x.bookmarked && <Bookmark size={12} aria-hidden="true" className="fill-current text-(--accent)" />}
-                    {x.note && <StickyNote size={12} aria-hidden="true" className="text-(--accent)" />}
-                    <span>{x.title}، {x.place}</span>
-                  </>
-                )}
-              </div>
-              {x.heading && <p className="mb-1 text-[13.5px] font-bold font-arabic leading-snug" style={{ color: x.color }}>{x.heading}</p>}
-              {x.text ? <p className="arabic-text text-[14px] leading-7 text-(--fg) line-clamp-3">{x.text}</p> : null}
-              {x.kind === "book" && x.note ? (
-                <p className="mt-2 rounded-2xl px-3 py-2 text-[12.5px] leading-6 text-(--fg)" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
-                  {x.note}
-                </p>
-              ) : null}
-              {inFolders[x.key]?.length ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {inFolders[x.key]!.map((f) => <span key={f} className="rounded-full border border-(--stroke) px-2 py-0.5 text-[10.5px] text-(--muted)">{f}</span>)}
-                </div>
-              ) : null}
-            </button>
-            <button type="button"
-              onClick={() => setPicking(picking === x.key ? null : x.key)}
-              aria-label="المجموعات" aria-expanded={picking === x.key}
-              className="mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-(--stroke) bg-(--card) text-(--muted) press-effect"
-            >
-              <FolderPlus size={15} aria-hidden="true" />
-            </button>
-            {removable && (x.kind === "curated" || x.bookmarked) && (
-              <button type="button"
-                onClick={() => remove(x)}
-                aria-label={x.kind === "curated" ? "إزالة من المفضلة" : "إزالة العلامة"}
-                className="mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-(--stroke) bg-(--card) text-(--muted) press-effect"
+                onClick={() => navigate(x.kind === "book" ? `/hadith/${x.bookKey}/${x.n}` : `/library/${x.collectionId}/${x.entryId}`)}
+                className="relative block w-full min-w-0 overflow-hidden rounded-3xl border border-(--stroke) bg-(--card) text-right press-effect p-4"
               >
-                <Trash2 size={15} aria-hidden="true" />
+                <div className="absolute inset-y-0 right-0 w-1 opacity-80" style={{ background: x.color }} />
+                <div className="mb-1.5 flex items-center gap-2 text-[11px] text-(--muted)">
+                  {x.kind === "curated" ? (
+                    <>
+                      <CuratedIcon id={x.collectionId} size={12} color={x.color} />
+                      <Heart size={11} aria-hidden="true" className="fill-red-400 text-red-400" />
+                      <span>{x.title}</span>
+                    </>
+                  ) : (
+                    <>
+                      {x.bookmarked && <Bookmark size={12} aria-hidden="true" className="fill-current text-(--accent)" />}
+                      {x.note && <StickyNote size={12} aria-hidden="true" className="text-(--accent)" />}
+                      <span>{x.title}، {x.place}</span>
+                    </>
+                  )}
+                </div>
+                {x.heading && <p className="mb-1 text-[13.5px] font-bold font-arabic leading-snug" style={{ color: x.color }}>{x.heading}</p>}
+                {x.text ? <p className="arabic-text text-[14px] leading-7 text-(--fg) line-clamp-3">{x.text}</p> : null}
+                {x.kind === "book" && x.note ? (
+                  <p className="mt-2 rounded-2xl px-3 py-2 text-[12.5px] leading-6 text-(--fg)" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
+                    {x.note}
+                  </p>
+                ) : null}
+                {inFolders[x.key]?.length ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {inFolders[x.key]!.map((f) => <span key={f} className="rounded-full border border-(--stroke) px-2 py-0.5 text-[10.5px] text-(--muted)">{f}</span>)}
+                  </div>
+                ) : null}
               </button>
-            )}
-          </div>
+          </SwipeRow>
           {picking === x.key && <FolderPicker itemKey={x.key} onClose={() => setPicking(null)} />}
           </div>
         ))}

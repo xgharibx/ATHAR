@@ -1,0 +1,194 @@
+/**
+ * Pull a bottom sheet down to close it, as on iOS: by its handle, or by its
+ * content when that content is already scrolled to the top. The sheet follows
+ * the finger (the backdrop clears as it goes); let go past about a third of
+ * its height, or flick, and it slides away; otherwise it springs back.
+ *
+ * Transforms only, written straight to the sheet while the finger moves.
+ */
+import * as React from "react";
+
+/** The one curve the app's sheets and cards move with (iOS-like). */
+export const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
+export const SHEET_OUT_MS = 260;
+const SETTLE_MS = 280;
+const FLICK = 0.55;
+const NO_DRAG = "input, textarea, select, [contenteditable='true'], [data-sheet-no-drag], .sortable-row, .sortable-grip";
+
+function reducedMotion(): boolean {
+  return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+}
+
+/** The nearest element between `target` and `sheet` that can scroll up. */
+function scrolledAncestor(target: Element | null, sheet: HTMLElement): boolean {
+  for (let el = target; el && el !== sheet; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight && el.scrollTop > 0) return true;
+  }
+  return sheet.scrollTop > 0;
+}
+
+/** Slides the sheet out (and the backdrop with it), then calls `done`. */
+export function slideSheetOut(sheet: HTMLElement | null, backdrop: HTMLElement | null, done: () => void): void {
+  if (!sheet || reducedMotion()) {
+    done();
+    return;
+  }
+  const ms = SHEET_OUT_MS;
+  sheet.style.transition = `transform ${ms}ms ${SPRING}`;
+  sheet.style.transform = "translate3d(0, 100%, 0)";
+  if (backdrop) {
+    backdrop.style.transition = `opacity ${ms}ms ease`;
+    backdrop.style.opacity = "0";
+  }
+  window.setTimeout(done, ms);
+}
+
+export function useSheetDrag(opts: {
+  sheet: React.RefObject<HTMLElement | null>;
+  handle: React.RefObject<HTMLElement | null>;
+  backdrop?: React.RefObject<HTMLElement | null>;
+  enabled: boolean;
+  onClose: () => void;
+}) {
+  const { sheet, handle, backdrop, enabled } = opts;
+  const onCloseRef = React.useRef(opts.onClose);
+  React.useLayoutEffect(() => {
+    onCloseRef.current = opts.onClose;
+  });
+
+  // A sheet rendered through a portal arrives a frame or two after the
+  // dialog itself: wait for it, then attach.
+  const [ready, setReady] = React.useState<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!enabled) return;
+    let frame = 0;
+    let tries = 0;
+    const look = () => {
+      if (sheet.current) setReady(sheet.current);
+      else if (tries++ < 60) frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  }, [enabled, sheet]);
+
+  React.useEffect(() => {
+    const el = ready && sheet.current === ready ? ready : null;
+    if (!enabled || !el) return;
+    let startY = 0;
+    let startX = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let speed = 0;
+    let dy = 0;
+    let dragging = false;
+    let decided = false;
+
+    const place = (y: number, ms = 0) => {
+      el.style.transition = ms ? `transform ${ms}ms ${SPRING}` : "none";
+      el.style.transform = y ? `translate3d(0, ${y}px, 0)` : "";
+      const bd = backdrop?.current;
+      if (bd) {
+        bd.style.transition = ms ? `opacity ${ms}ms ease` : "none";
+        bd.style.opacity = String(Math.max(0, 1 - y / Math.max(1, el.offsetHeight)));
+      }
+    };
+    const begin = (x: number, y: number) => {
+      startX = x;
+      startY = y;
+      lastY = y;
+      lastT = performance.now();
+      speed = 0;
+      dy = 0;
+      dragging = true;
+    };
+    const follow = (y: number) => {
+      const now = performance.now();
+      speed = (y - lastY) / Math.max(1, now - lastT);
+      lastY = y;
+      lastT = now;
+      const raw = y - startY;
+      // Pulling up past the top only stretches a little, as on iOS.
+      dy = raw < 0 ? Math.max(-14, raw / 4) : raw;
+      place(dy);
+    };
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      decided = false;
+      const far = dy > Math.min(180, el.offsetHeight * 0.3);
+      if (dy > 24 && (far || speed > FLICK)) {
+        slideSheetOut(el, backdrop?.current ?? null, () => onCloseRef.current());
+      } else {
+        place(0, reducedMotion() ? 0 : SETTLE_MS);
+      }
+    };
+
+    // The handle: always drags.
+    const h = handle.current;
+    const onHandleDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      try {
+        h?.setPointerCapture(e.pointerId);
+      } catch {
+        // Already gone.
+      }
+      begin(e.clientX, e.clientY);
+    };
+    const onHandleMove = (e: PointerEvent) => {
+      if (dragging) follow(e.clientY);
+    };
+    h?.addEventListener("pointerdown", onHandleDown);
+    h?.addEventListener("pointermove", onHandleMove);
+    h?.addEventListener("pointerup", release);
+    h?.addEventListener("pointercancel", release);
+
+    // The content: drags down only from its top, and only a downward pull.
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || e.touches.length > 1) return;
+      const target = e.target as Element | null;
+      if (h && target && h.contains(target)) return;
+      if (target?.closest?.(NO_DRAG) || scrolledAncestor(target, el)) return;
+      begin(t.clientX, t.clientY);
+      dragging = false;
+      decided = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || startY === 0) return;
+      if (!decided) {
+        const ddy = t.clientY - startY;
+        const ddx = t.clientX - startX;
+        if (Math.abs(ddy) < 6 && Math.abs(ddx) < 6) return;
+        decided = true;
+        if (ddy <= 0 || Math.abs(ddx) > Math.abs(ddy) || scrolledAncestor(e.target as Element | null, el)) {
+          startY = 0;
+          return;
+        }
+        dragging = true;
+      }
+      if (!dragging) return;
+      if (e.cancelable) e.preventDefault();
+      follow(t.clientY);
+    };
+    const onEnd = () => {
+      startY = 0;
+      release();
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      h?.removeEventListener("pointerdown", onHandleDown);
+      h?.removeEventListener("pointermove", onHandleMove);
+      h?.removeEventListener("pointerup", release);
+      h?.removeEventListener("pointercancel", release);
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, [enabled, ready, sheet, handle, backdrop]);
+}

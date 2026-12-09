@@ -35,6 +35,30 @@ final class AtharBridgeViewController: CAPBridgeViewController {
         bridge.registerPluginInstance(SystemSettingsPlugin())
         bridge.registerPluginInstance(NativeUIPlugin())
         bridge.registerPluginInstance(AtharHapticsPlugin())
+        bridge.registerPluginInstance(BackSwipePlugin())
         AppDelegate.flushPendingNativeAuthURL()
+    }
+}
+
+/// iOS's swipe from the screen's edge to go back, over the app's own history
+/// (WKWebView's gesture, with the page following the finger). The app turns it
+/// off where a sideways swipe means something else (the mushaf's pages, a
+/// dhikr card's swipe) and on the home (src/lib/backSwipe.ts).
+///
+///   setEnabled({ enabled })
+@objc(BackSwipePlugin)
+public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "BackSwipePlugin"
+    public let jsName = "BackSwipe"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setEnabled", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func setEnabled(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? false
+        DispatchQueue.main.async {
+            self.bridge?.webView?.allowsBackForwardNavigationGestures = enabled
+            call.resolve()
+        }
     }
 }

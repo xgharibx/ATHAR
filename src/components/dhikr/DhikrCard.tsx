@@ -3,6 +3,7 @@ import { countHaptic } from "@/lib/haptics";
 import { shareText } from "@/lib/shareTargets";
 import { celebrate } from "@/lib/celebrate";
 import { BookOpen, CheckCircle2, Copy, ExternalLink, Heart, ImageDown, Minus, MoreHorizontal, RotateCcw, Share2, ZoomIn, ZoomOut } from "lucide-react";
+import { PressMenu } from "@/components/ui/PressMenu";
 import { motion } from "framer-motion";
 
 import { cn, clamp } from "@/lib/utils";
@@ -93,6 +94,9 @@ function DhikrCardImpl(props: DhikrCardProps) {
   const tapCountRef = React.useRef(0);
   const [swipeHint, setSwipeHint] = React.useState(false);
   const [isLongPressing, setIsLongPressing] = React.useState(false);
+  // A long press (or a right click) opens the iOS-style menu: copy, share, favourite.
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const closeMenu = React.useCallback(() => setMenuOpen(false), []);
   const longPressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = React.useRef(true);
   React.useEffect(() => {
@@ -131,16 +135,17 @@ function DhikrCardImpl(props: DhikrCardProps) {
 
   // Swipe-to-count gesture handler
   const onSwipeTouchStart = (e: React.TouchEvent) => {
-    if (done || isDailyLockedItem) return;
-    swipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, active: true };
+    // The menu opens on any card; the count swipe only on one still to finish.
+    swipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, active: !(done || isDailyLockedItem) };
     // Start long-press timer for copy
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     setIsLongPressing(true);
     longPressTimerRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setIsLongPressing(false);
-      void doCopy(true);
-    }, 1000);
+      swipeRef.current.active = false;
+      setMenuOpen(true);
+    }, 600);
   };
   const onSwipeTouchEnd = (e: React.TouchEvent) => {
     if (longPressTimerRef.current) {
@@ -494,7 +499,21 @@ function DhikrCardImpl(props: DhikrCardProps) {
           className={cn("mt-4 arabic-text dhikr-flow select-none relative", isLongPressing && "long-press-active")}
           style={{ fontSize: `${prefs.fontScale * localFontScale}rem`, lineHeight: prefs.lineHeight }}
           onTouchStart={onSwipeTouchStart}
+          onTouchMove={(e) => {
+            // Moving (a scroll, a swipe) is not a long press.
+            const t = e.touches[0];
+            if (!t || !longPressTimerRef.current) return;
+            if (Math.abs(t.clientX - swipeRef.current.x) > 10 || Math.abs(t.clientY - swipeRef.current.y) > 10) {
+              clearTimeout(longPressTimerRef.current);
+              longPressTimerRef.current = null;
+              setIsLongPressing(false);
+            }
+          }}
           onTouchEnd={onSwipeTouchEnd}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenuOpen(true);
+          }}
         >
           {displayText}
           {swipeHint && !done && (
@@ -664,6 +683,18 @@ function DhikrCardImpl(props: DhikrCardProps) {
           onClose={() => setPosterOpen(false)}
         />
       )}
+      <PressMenu
+        open={menuOpen}
+        onClose={closeMenu}
+        label="خيارات الذكر"
+        preview={<div className="arabic-text dhikr-flow text-[17px] leading-9">{displayText}</div>}
+        actions={[
+          { key: "copy", label: "نسخ", icon: <Copy size={17} aria-hidden="true" />, onClick: () => { void doCopy(); toast.success("نُسخ الذكر", { duration: 1400 }); } },
+          { key: "share", label: "مشاركة", icon: <Share2 size={17} aria-hidden="true" />, onClick: () => { void doShareText(); } },
+          { key: "image", label: "مشاركة كصورة", icon: <ImageDown size={17} aria-hidden="true" />, onClick: doShareImage },
+          { key: "fav", label: fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", icon: <Heart size={17} aria-hidden="true" className={fav ? "fill-current" : undefined} />, onClick: () => toggleFavorite(sectionId, index, itemId) },
+        ]}
+      />
     </motion.div>
   );
 }

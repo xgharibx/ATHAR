@@ -49,6 +49,7 @@ import { arNum } from "@/lib/formatNumber";
 import { normalizeArabic, startVoiceTasbeeh, VOICE_TASBEEH_PHRASES, voiceTasbeehAvailable, type VoicePhrase } from "@/lib/voiceTasbeeh";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -447,25 +448,13 @@ function fmtTime(iso: string) {
   }
 }
 
-// ─── Animated counter number (counter-pop CSS in globals.css) ────────────────
+// ─── Animated counter number: rolling digits ──────────────────────────────
 
 function CounterNumber({ value }: { value: number }) {
-  const prevRef = React.useRef(value);
-  const [animKey, setAnimKey] = React.useState(0);
-  React.useEffect(() => {
-    if (value !== prevRef.current) {
-      prevRef.current = value;
-      setAnimKey((k) => k + 1);
-    }
-  }, [value]);
+  // The digits roll into place, like an odometer (RollingNumber).
   return (
-    <div
-      key={animKey}
-      className="text-6xl font-black tabular-nums leading-none counter-pop"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      {value}
+    <div className="text-6xl font-black tabular-nums leading-none">
+      <RollingNumber value={value} />
     </div>
   );
 }

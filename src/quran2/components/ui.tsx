@@ -2,6 +2,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { arDigits } from "../data/arabic";
+import { SPRING } from "@/hooks/useSheetDrag";
 
 /** How long a sheet takes to slide away, and to spring back. */
 const SHEET_EXIT_MS = 240;
@@ -58,7 +59,7 @@ export function Q2Sheet({ open, onClose, label, children }: {
     const back = backRef.current;
     if (!sheet) return;
     sheet.style.animation = "none";
-    sheet.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : "none";
+    sheet.style.transition = ms ? `transform ${ms}ms ${SPRING}` : "none";
     sheet.style.transform = dy ? `translateY(${dy}px)` : "";
     if (back) {
       const h = sheet.offsetHeight || 600;
@@ -75,7 +76,7 @@ export function Q2Sheet({ open, onClose, label, children }: {
     const ms = reducedMotion() || !sheet ? 0 : SHEET_EXIT_MS;
     if (sheet) {
       sheet.style.animation = "none";
-      sheet.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.4, 0, 1, 1)` : "none";
+      sheet.style.transition = ms ? `transform ${ms}ms ${SPRING}` : "none";
       sheet.style.transform = "translateY(100%)";
     }
     if (back) {

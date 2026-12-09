@@ -1,0 +1,23 @@
+/* RollingNumber: each digit is a strip of 0–9 that slides into place. */
+.rolling-number { display: inline-block; }
+.rolling-digits { display: inline-flex; }
+.rolling-digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.rolling-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 360ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+  will-change: transform;
+}
+.rolling-strip > span {
+  height: 1em;
+  line-height: 1;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rolling-strip { transition: none; }
+}

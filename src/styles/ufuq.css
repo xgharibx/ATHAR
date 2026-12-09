@@ -121,7 +121,7 @@
 
   --u-radius-card: 22px;
   --u-radius-inner: 14px;
-  --u-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --u-spring: var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
 
   /* Tailwind's scale, retuned: tighter, concentric corners and soft shadows. */
   --radius-md: 0.5rem;
@@ -338,6 +338,15 @@
 .u-topbar.is-titled .u-topbar-title {
   opacity: 1;
   transform: none;
+}
+
+/* On the tabs' own screens the middle holds the design switch, not a title:
+   it shows at the top of the page too, not only once the page has scrolled. */
+.u-topbar.is-root .u-topbar-title {
+  opacity: 1;
+  transform: none;
+  overflow: visible;
+  max-width: none;
 }
 
 .u-topbar-start,
