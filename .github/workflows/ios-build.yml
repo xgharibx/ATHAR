@@ -118,9 +118,10 @@ jobs:
           VITE_RUNTIME_VERSION: ${{ github.sha }}
         run: npm run build
 
-      - name: Put the Madina page fonts in the app
-        # All 604 pages open at once, with or without a connection (not on the website).
-        run: node tools/scripts/fetch-madina-fonts.mjs
+      - name: Fit the web assets to the app
+        # Website-only files left out; data files stored packed (tools/scripts/prepare-native-web.mjs).
+        # The Madina page fonts are not in the app: it fetches them after it opens.
+        run: node tools/scripts/prepare-native-web.mjs ios
 
       - name: Sync iOS project (web assets and Swift packages)
         run: npx cap sync ios

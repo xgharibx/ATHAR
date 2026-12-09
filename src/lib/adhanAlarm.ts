@@ -13,7 +13,7 @@
  * keeps the alarms coming with the same plan as the prayer alerts
  * (src/lib/prayerTopUp.ts), so they continue while the app stays closed.
  */
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type { AdhanAlarmPreferences, PrayerAlertPrayer, Reminders } from "@/store/noorStore";
 
 export const DEFAULT_ADHAN_ALARM: AdhanAlarmPreferences = {
@@ -42,6 +42,10 @@ type AdhanAlarmPlugin = {
   status(): Promise<AdhanAlarmStatus>;
   requestPermission(): Promise<AdhanAlarmStatus>;
   test(options: { title: string }): Promise<void>;
+  /** Android: plays a sound the app carries (res/raw) once; "previewEnded" when it ends. */
+  preview(options: { sound: string; volume: number }): Promise<void>;
+  stopPreview(): Promise<void>;
+  addListener(eventName: "previewEnded", listener: () => void): Promise<PluginListenerHandle>;
 };
 
 const UNAVAILABLE: AdhanAlarmStatus = { available: false, authorized: false };
@@ -94,4 +98,34 @@ export function alarmPrayers(
   if (!preferences.enabled || !reminders.prayerAlertsEnabled || !status.available || !status.authorized) return [];
   return (Object.keys(preferences.prayers) as PrayerAlertPrayer[])
     .filter((prayer) => preferences.prayers[prayer] && reminders.prayerAlerts?.[prayer] !== false);
+}
+
+let previewDone: (() => void) | null = null;
+let previewListening: Promise<unknown> | null = null;
+
+/**
+ * The settings' preview of a sound the Android app carries natively (the adhan,
+ * the reminder's birds): its web copy is left out of the app
+ * (tools/scripts/prepare-native-web.mjs). False where there is no native copy
+ * to play (the iPhone, the website): play the web file instead.
+ */
+export async function playNativeSoundPreview(sound: string, volume: number, onDone: () => void): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "android") return false;
+  const plugin = native();
+  if (!plugin) return false;
+  previewListening ??= plugin.addListener("previewEnded", () => {
+    const done = previewDone;
+    previewDone = null;
+    done?.();
+  });
+  await previewListening;
+  previewDone = onDone;
+  await plugin.preview({ sound, volume });
+  return true;
+}
+
+export function stopNativeSoundPreview(): void {
+  if (Capacitor.getPlatform() !== "android") return;
+  previewDone = null;
+  void native()?.stopPreview().catch(() => undefined);
 }

@@ -117,20 +117,25 @@ describe("an ayah touched", () => {
   });
 });
 
-describe("the page fonts inside the phone apps", () => {
-  it("are fetched into the built app before it is synced, never into git or the website", () => {
-    const script = read("tools/scripts/fetch-madina-fonts.mjs");
-    expect(script).toContain("dist/data/quran2/madina-fonts");
-    expect(script).toContain('kind: "plain", count: PAGES');
-    expect(read(".gitignore")).toMatch(/^\.cache\/$/m);
-    for (const wf of ["ios-build.yml", "android-release.yml", "android-validate.yml"]) {
+describe("the page fonts come after install, not inside the phone apps", () => {
+  it("are no longer copied into the app: each app build fits its web assets instead, before it is synced", () => {
+    expect(() => read("tools/scripts/fetch-madina-fonts.mjs")).toThrow();
+    for (const [wf, platform] of [["ios-build.yml", "ios"], ["android-release.yml", "android"], ["android-validate.yml", "android"]] as const) {
       const y = read(`.github/workflows/${wf}`);
-      const fonts = y.indexOf("run: node tools/scripts/fetch-madina-fonts.mjs");
-      expect(fonts, wf).toBeGreaterThan(y.indexOf("npm run build"));
-      expect(fonts, wf).toBeLessThan(y.indexOf("npx cap sync"));
+      expect(y, wf).not.toContain("fetch-madina-fonts");
+      const fit = y.indexOf(`run: node tools/scripts/prepare-native-web.mjs ${platform}`);
+      expect(fit, wf).toBeGreaterThan(y.indexOf("npm run build"));
+      expect(fit, wf).toBeLessThan(y.indexOf("npx cap sync"));
     }
-    expect(read(".github/workflows/deploy-pages.yml")).not.toContain("fetch-madina-fonts");
-    expect(JSON.parse(read("package.json")).scripts["fonts:madina"]).toBe("node tools/scripts/fetch-madina-fonts.mjs");
+    const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
+    expect(scripts["fonts:madina"]).toBeUndefined();
+    expect(scripts.ios).toContain("node tools/scripts/prepare-native-web.mjs ios");
+    expect(scripts.android).toContain("node tools/scripts/prepare-native-web.mjs android");
+  });
+
+  it("start downloading by themselves a moment after the phone app opens", () => {
+    expect(read("src/main.tsx")).toContain(`void import("@/quran2/data/madinaAutoDownload").then((m) => m.startMadinaAutoDownload())`);
+    expect(Q2_DEFAULT_PREFS.autoMadinaFonts).toBe(true);
   });
 });
 

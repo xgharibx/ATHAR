@@ -1,3 +1,5 @@
+// First: on iPhone, data files are stored packed and unpacked as they are read (packedData.ts).
+import "@/lib/packedData";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -213,6 +215,9 @@ if (rootContainer) {
     const warm = () => void import("@/lib/youtubePlayer").then((m) => m.warmYouTubeApi()).catch(() => undefined);
     const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     window.setTimeout(() => (idle ? idle(warm, { timeout: 4000 }) : warm()), 3500);
+
+    // Phones: the Madina mushaf's page fonts come after install, in the background (madinaAutoDownload.ts).
+    if ((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) void import("@/quran2/data/madinaAutoDownload").then((m) => m.startMadinaAutoDownload()).catch(() => undefined);
 
     // Bars pinned to the bottom lift above the iPhone keyboard (see keyboardInset.ts).
     startKeyboardInset();

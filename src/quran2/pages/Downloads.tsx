@@ -13,7 +13,9 @@ import { useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
 import { arDigits } from "../data/arabic";
 import { cacheDelete, cachedKeys, cacheGet } from "../data/cache";
-import { madinaFontsBundled, madinaFontsSaved, madinaTajweedIsSvg, removeMadinaFonts, saveMadinaFonts, type MadinaFontKind } from "../data/madina";
+import { madinaFontsSaved, madinaTajweedIsSvg, removeMadinaFonts, saveMadinaFonts, type MadinaFontKind } from "../data/madina";
+import { MADINA_PAGES, pauseMadinaAutoDownload, resumeMadinaAutoDownload, useMadinaAutoDownload } from "../data/madinaAutoDownload";
+import { Capacitor } from "@capacitor/core";
 import { Q2_BUNDLED_TAFSIR, Q2_TAFSIRS, removeTafsirOffline, saveTafsirOffline, savedTafsirSurahCount } from "../data/tafsir";
 import { Q2_TRANSLATIONS, loadSurahTranslation } from "../data/translations";
 import { Q2_WORD_LANGS, loadWordMeanings } from "../data/wordMeanings";
@@ -137,6 +139,84 @@ function DownloadRow({ title, sub, job: given, unit = "سورة" }: { title: str
   );
 }
 
+/**
+ * The plain page fonts in the phone apps: they come by themselves after the app
+ * opens (data/madinaAutoDownload.ts). The row follows that download; stopping
+ * it, or removing the pages, keeps them off until asked for again.
+ */
+function MadinaAutoRow() {
+  const { saved, running } = useMadinaAutoDownload();
+  const auto = useQ2Store((s) => s.prefs.autoMadinaFonts !== false);
+  const setPrefs = useQ2Store((s) => s.setPrefs);
+  const [count, setCount] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    void madinaFontsSaved("plain").then((n) => alive && setCount(n), () => alive && setCount(0));
+    return () => {
+      alive = false;
+    };
+  }, [running]);
+  const have = saved ?? count;
+  const complete = have !== null && have >= MADINA_PAGES;
+  const title = "بخطه الأصلي";
+  const start = () => {
+    setPrefs({ autoMadinaFonts: true });
+    resumeMadinaAutoDownload();
+  };
+  const stop = () => {
+    setPrefs({ autoMadinaFonts: false });
+    pauseMadinaAutoDownload();
+  };
+
+  return (
+    <div className="q2-dl">
+      <div className="q2-dl-text">
+        <b>{title}</b>
+        <span>٦٠٤ صفحة، نحو ٩٠ م.ب، {auto ? "تُنزَّل وحدها بعد فتح التطبيق" : "أوقفتَ تنزيلها"}</span>
+        {running && have !== null ? (
+          <>
+            <span className="q2-dl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={MADINA_PAGES} aria-valuenow={have} aria-label={`تنزيل ${title}`}>
+              <i style={{ width: `${Math.max(3, (have / MADINA_PAGES) * 100)}%` }} />
+            </span>
+            <span className="q2-dl-state">
+              {arDigits(have)} من {arDigits(MADINA_PAGES)} صفحة
+            </span>
+          </>
+        ) : complete ? (
+          <span className="q2-dl-state is-done">
+            <CheckCircle2 size={14} aria-hidden="true" /> على جهازك
+          </span>
+        ) : have ? (
+          <span className="q2-dl-state">
+            {arDigits(have)} من {arDigits(MADINA_PAGES)} صفحة على جهازك
+          </span>
+        ) : null}
+      </div>
+      {running ? (
+        <button type="button" className="q2-icon-btn q2-press" aria-label={`أوقف تنزيل ${title}`} onClick={stop}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      ) : complete ? (
+        <button
+          type="button"
+          className="q2-icon-btn q2-press"
+          aria-label={`احذف ${title} من الجهاز`}
+          onClick={() => {
+            stop();
+            void removeMadinaFonts("plain").then(() => setCount(0));
+          }}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+        </button>
+      ) : (
+        <button type="button" className="q2-dl-go q2-press" onClick={start} aria-label={have ? `أكمل تنزيل ${title}` : `نزّل ${title}`}>
+          {have === null ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <CloudDownload size={18} aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Group({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="q2-section">
@@ -189,11 +269,10 @@ export default function Q2Downloads() {
   const { look } = useQuranLook();
   const translation = useQ2Store((s) => s.prefs.translation);
   const [usage, setUsage] = React.useState<number | null>(null);
-  // The phone apps carry every page's font: nothing to download for the plain mushaf.
-  const [bundled, setBundled] = React.useState(false);
+  // The phone apps fetch every page's font by themselves after they open.
+  const phone = Capacitor.isNativePlatform();
   React.useEffect(() => {
     void navigator.storage?.estimate?.().then((e) => setUsage(e.usage ?? null), () => undefined);
-    void madinaFontsBundled().then(setBundled);
   }, []);
 
   const ayahCounts = React.useMemo(() => meta.data?.surahs.map((s) => s.ayahs) ?? [], [meta.data]);
@@ -217,7 +296,7 @@ export default function Q2Downloads() {
         <b>مع التطبيق، دون إنترنت</b>
         <ul>
           <li><Check size={15} aria-hidden="true" /> المصحف كاملًا بالرسم العثماني</li>
-          <li><Check size={15} aria-hidden="true" /> {bundled ? "صفحات مصحف المدينة الـ٦٠٤ بخط مجمع الملك فهد" : "صفحات مصحف المدينة بأسطرها الخمسة عشر"}</li>
+          <li><Check size={15} aria-hidden="true" /> صفحات مصحف المدينة بأسطرها الخمسة عشر</li>
           <li><Check size={15} aria-hidden="true" /> التفسير الميسّر</li>
           <li><Check size={15} aria-hidden="true" /> بيانات التجويد لكل كلمة</li>
         </ul>
@@ -228,9 +307,13 @@ export default function Q2Downloads() {
         <>
           <Group
             title="مصحف المدينة"
-            note={bundled ? "خطه الأصلي مع التطبيق لكل الصفحات؛ ونزّل ألوان التجويد لتراها دون اتصال." : "خطوط مجمع الملك فهد لكل صفحة، لتفتح صفحات المصحف بخطها دون اتصال. تُحفظ الصفحة أيضًا كلما قرأتها."}
+            note={
+              phone
+                ? "خطوط مجمع الملك فهد لكل صفحة: تُنزَّل وحدها بعد فتح التطبيق، بدءًا من حيث تقرأ، ثم تفتح كل صفحة دون اتصال."
+                : "خطوط مجمع الملك فهد لكل صفحة، لتفتح صفحات المصحف بخطها دون اتصال. تُحفظ الصفحة أيضًا كلما قرأتها."
+            }
           >
-            {bundled ? null : <DownloadRow title="بخطه الأصلي" sub="٦٠٤ صفحة، نحو ٩٠ م.ب" unit="صفحة" job={fontJob("plain")} />}
+            {phone ? <MadinaAutoRow /> : <DownloadRow title="بخطه الأصلي" sub="٦٠٤ صفحة، نحو ٩٠ م.ب" unit="صفحة" job={fontJob("plain")} />}
             <DownloadRow title="بألوان التجويد" sub={`٦٠٤ صفحة، نحو ${svg ? "١٩٠" : "٤٠"} م.ب${look === "night" ? "، بطبعة الليل" : ""}`} unit="صفحة" job={fontJob(tajweedKind)} />
           </Group>
 

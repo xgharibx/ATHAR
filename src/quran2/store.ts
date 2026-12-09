@@ -90,6 +90,8 @@ export type Q2Prefs = {
   tasmeeStrict: boolean;
   /** The printed page at night: deep green (the mushaf's own night), or true black (OLED). */
   nightTone: Q2NightTone;
+  /** In the phone apps: fetch the Madina mushaf's 604 page fonts by themselves after the app opens. */
+  autoMadinaFonts: boolean;
 };
 
 type State = {
@@ -152,6 +154,7 @@ export const Q2_DEFAULT_PREFS: Q2Prefs = {
   continuous: true,
   tasmeeStrict: false,
   nightTone: "green",
+  autoMadinaFonts: true,
 };
 
 export const useQ2Store = create<State>()(
