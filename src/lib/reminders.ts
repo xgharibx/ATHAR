@@ -11,7 +11,7 @@ import { isKhatmaReminderRoute } from "@/lib/khatmaReminder";
 import { localTodayISO } from "@/lib/qadaa";
 import { getLocalDateKey, parseDateKey, shiftDateKey } from "@/lib/dayBoundaries";
 import { DEFAULT_PRAYER_COORDINATES, readCachedPrayerCoordinates } from "@/lib/prayerLocation";
-import { adhanAlarmPreferences, adhanAlarmStatus, alarmPrayers } from "@/lib/adhanAlarm";
+import { adhanAlarmPreferences, adhanAlarmStatus, alarmPrayers, playNativeSoundPreview, stopNativeSoundPreview } from "@/lib/adhanAlarm";
 import { prayerSilenceAllowed, prayerSilencePreferences } from "@/lib/prayerSilence";
 import {
   buildPrayerTopUpPlan,
@@ -359,9 +359,12 @@ function getPrayerChannelId(soundProfile: PrayerSoundProfile) {
 
 let activePreviewAudio: HTMLAudioElement | null = null;
 let activePreviewKey: string | null = null;
+let activePreviewNative = false;
 
 export function stopSoundPreview() {
   const stoppedKey = activePreviewKey;
+  if (activePreviewNative) stopNativeSoundPreview();
+  activePreviewNative = false;
   if (activePreviewAudio) {
     activePreviewAudio.pause();
     activePreviewAudio.currentTime = 0;
@@ -373,6 +376,25 @@ export function stopSoundPreview() {
 
 async function playSoundPreview(src: string, key: string, volume: number, onDone?: () => void) {
   stopSoundPreview();
+
+  // The Android app plays its own copy of the sound (the web copy is left out of the app).
+  const nativeName = src.split("/").pop()?.replace(/\.mp3$/, "") ?? "";
+  activePreviewKey = key;
+  activePreviewNative = true;
+  const nativeDone = () => {
+    if (activePreviewKey !== key || !activePreviewNative) return;
+    activePreviewKey = null;
+    activePreviewNative = false;
+    onDone?.();
+  };
+  try {
+    if (await playNativeSoundPreview(nativeName, volume, nativeDone)) return;
+  } catch (error) {
+    nativeDone();
+    throw error;
+  }
+  activePreviewNative = false;
+  activePreviewKey = null;
 
   const audio = new Audio(src);
   activePreviewAudio = audio;

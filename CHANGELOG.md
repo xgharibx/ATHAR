@@ -4,6 +4,22 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.122 (build 135)
+
+### Smaller apps from the stores
+- **The Madina mushaf's page fonts come after install, not inside the app.** The store download is about 93 MB smaller again. A few seconds after the app first opens, it fetches the 604 page fonts in the background:
+  - first from the page you read last on to the end of the mushaf, then from the first page up to it;
+  - a few pages at a time, without slowing the first screens;
+  - stopping while the app is in the background or offline, and carrying on from where it stopped;
+  - never on a phone set to save data.
+
+  A page you open before its turn is fetched at once, as before. «التنزيلات» shows the progress, and there you can stop it, or remove the pages and keep them off. The website still fetches each page's font as it is read.
+- **On iPhone, the app's data is stored compressed.** iOS keeps an app's files uncompressed on the phone, unlike Android. The hadith library, the Quran text and tafsir, the adhkar and the video lists are now stored gzipped and unpacked as they are read: 83.6 MB → 14.9 MB on the phone. Nothing changes in how they open.
+- **No more copies of the same file.**
+  - Android carried the adhan and the reminder's birds twice: once for the in-app preview and once for its own notifications. The preview now plays the phone's own copy (3.3 MB less).
+  - Both apps carried two large install icons that only the website uses (2 MB less).
+  - The iPhone keeps its adhan for the preview, because its alarm copy is a 29-second clip.
+
 ## 1.2.121 (build 134)
 
 ### The Quran: «مصحف المدينة» (the printed page)

@@ -1,7 +1,7 @@
 {
   "name": "athar-adhkar",
   "private": true,
-  "version": "1.2.121",
+  "version": "1.2.122",
   "released": {
     "android": "1.2.103",
     "ios": null,
@@ -38,12 +38,11 @@
     "android:add": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "android": "npm run build && npm run fonts:madina && npm run android:sync && npm run android:open",
+    "android": "npm run build && node tools/scripts/prepare-native-web.mjs android && npm run android:sync && npm run android:open",
     "ios:add": "npx cap add ios",
     "ios:sync": "npx cap sync ios",
     "ios:open": "npx cap open ios",
-    "ios": "npm run build && npm run fonts:madina && npm run ios:sync && npm run ios:open",
-    "fonts:madina": "node tools/scripts/fetch-madina-fonts.mjs",
+    "ios": "npm run build && node tools/scripts/prepare-native-web.mjs ios && npm run ios:sync && npm run ios:open",
     "version:bump": "node tools/scripts/bump-version.mjs",
     "version:check": "node tools/scripts/bump-version.mjs --check",
     "release:play": "node tools/scripts/build-store.mjs --store=play",
