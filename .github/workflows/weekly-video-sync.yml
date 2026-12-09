@@ -75,14 +75,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add public/data/video-library.json public/data/shorts.json
-          git commit -m "Video library: this week's new videos" -m "${SUMMARY:-New videos from the library's channels.}" -m "Added by the weekly video sync (tools/scripts/sync-new-videos.mjs). Existing records are unchanged."
+          git commit -m "Video library: this week's new videos" -m "${SUMMARY:-New videos from the channels in the library.}" -m "Added by the weekly video sync (tools/scripts/sync-new-videos.mjs). Existing records are unchanged."
           git push --force-with-lease -u origin "$branch"
 
-          body="$(printf '%s\n\n%s\n\n%s\n' \
-            "Weekly sync of the video library: ${SUMMARY:-new videos from the library's channels}." \
-            "Made by \`.github/workflows/weekly-video-sync.yml\` with \`tools/scripts/sync-new-videos.mjs\`: it only adds videos the channels posted since the last sync; existing records are never changed or removed. The Shorts index was rebuilt." \
-            "Merge to publish them in the app and on the site.")"
-          if gh pr create --base main --head "$branch" --title "Video library: new videos ($(date -u +%Y-%m-%d))" --body "$body"; then
+          # No apostrophe inside "${VAR:-…}" here: bash reads it as a quote and the step failed to parse.
+          body_file="$RUNNER_TEMP/video-sync-pr.md"
+          {
+            printf 'Weekly sync of the video library: %s.\n\n' "${SUMMARY:-new videos from the channels in the library}"
+            printf '%s\n\n' 'Made by `.github/workflows/weekly-video-sync.yml` with `tools/scripts/sync-new-videos.mjs`: it only adds videos the channels posted since the last sync; existing records are never changed or removed. The Shorts index was rebuilt.'
+            printf '%s\n' 'Merge to publish them in the app and on the site.'
+          } > "$body_file"
+          if gh pr create --base main --head "$branch" --title "Video library: new videos ($(date -u +%Y-%m-%d))" --body-file "$body_file"; then
             gh workflow run ci.yml --ref "$branch" || echo "::warning::Could not start CI on $branch"
             echo "Opened a pull request for $branch. ${SUMMARY}" >> "$GITHUB_STEP_SUMMARY"
           else
