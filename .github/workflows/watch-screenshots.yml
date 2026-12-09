@@ -2,11 +2,17 @@ name: Apple Watch screenshots
 # Capture real Watch UI on a simulator, then upload only Watch screenshots.
 on:
   workflow_dispatch:
+    inputs:
+      recapture:
+        description: 'Generate fresh screenshots instead of reusing the verified-size artifact from the original run'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/watch-screenshots.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: athar-watch-screenshots
   cancel-in-progress: false
@@ -18,10 +24,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 22
+          node-version: 26
       - name: Check target release
         run: node -e 'if(require("./package.json").version !== "1.2.125") process.exit(1)'
       - name: Prepare simulator
+        if: ${{ inputs.recapture == true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -35,8 +42,10 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
       - name: Prepare native project
+        if: ${{ inputs.recapture == true }}
         run: npm ci
       - name: Seed example data for simulator capture only
+        if: ${{ inputs.recapture == true }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -60,11 +69,13 @@ jobs:
           p.write_text(s)
           PY
       - name: Build native Watch simulator app
+        if: ${{ inputs.recapture == true }}
         run: |
           set -euo pipefail
           xcodebuild -project ios/App/App.xcodeproj -target AtharWatch -configuration Debug -sdk watchsimulator ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/watch-build" build
           test -d "$RUNNER_TEMP/watch-build/AtharWatch.app"
       - name: Capture actual Watch screens
+        if: ${{ inputs.recapture == true }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/watch-shots"
@@ -83,11 +94,20 @@ jobs:
             rm "$RUNNER_TEMP/watch-shots/$name.png"
           done
       - name: Save screenshots as downloadable artifact
+        if: ${{ inputs.recapture == true }}
         uses: actions/upload-artifact@v4
         with:
           name: athar-watch-screenshots
           path: ${{ runner.temp }}/watch-shots/*.jpg
           if-no-files-found: error
+      - name: Reuse screenshots from successful simulator capture
+        if: ${{ inputs.recapture != true }}
+        uses: actions/download-artifact@v4
+        with:
+          name: athar-watch-screenshots
+          run-id: 48370754777
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/watch-shots
       - name: Upload Watch screenshots only to version 1.2.125
         env:
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
@@ -118,13 +138,52 @@ jobs:
             const p=b64({iss:process.env.APPSTORE_ISSUER_ID,iat:now,exp:now+1100,aud:"appstoreconnect-v1"});
             return h+"."+p+"."+sign("sha256",Buffer.from(h+"."+p),{key,dsaEncoding:"ieee-p1363"}).toString("base64url");
           }
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
           async function api(method,path,data){
-            const r=await fetch("https://api.appstoreconnect.apple.com"+path,{method,headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined});
-            const t=await r.text(); if(!r.ok)throw Error(method+" "+path+" "+r.status+": "+t.slice(0,1000)); return t?JSON.parse(t):{};
+            const url=new URL(path,"https://api.appstoreconnect.apple.com");
+            if(url.origin!=="https://api.appstoreconnect.apple.com")throw Error("Unexpected API origin");
+            const attempts=method==="GET"?5:1;
+            for(let i=0;i<attempts;i++){
+              let r,t;
+              try{
+                r=await fetch(url,{method,headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(45000)});
+                t=await r.text();
+              }catch(e){
+                if(i===attempts-1)throw e;
+                console.log("Retrying read after network error:",url.pathname);
+                await sleep(2000*2**i);continue;
+              }
+              if(r.ok)return t?JSON.parse(t):{};
+              if(i<attempts-1&&(r.status===429||r.status>=500)){
+                console.log("Retrying read:",url.pathname,r.status);
+                await sleep(2000*2**i);continue;
+              }
+              const e=Error(method+" "+url.pathname+" "+r.status+": "+t.slice(0,1000));
+              e.status=r.status;throw e;
+            }
+          }
+          async function list(path){
+            const all=[];
+            while(path){
+              const page=await api("GET",path);
+              all.push(...page.data);
+              path=page.links?.next;
+            }
+            return all;
           }
           const app=(await api("GET","/v1/apps?filter[bundleId]=com.athar.adhkar")).data[0];
           if(!app)throw Error("Athar not found");
-          const version=(await api("GET","/v1/apps/"+app.id+"/appStoreVersions?filter[platform]=IOS&filter[versionString]=1.2.125")).data.find(v=>v.attributes.versionString==="1.2.125");
+          const versionPath="/v1/apps/"+app.id+"/appStoreVersions";
+          let versions;
+          try{
+            versions=await list(versionPath+"?filter[platform]=IOS&limit=20");
+          }catch(e){
+            if(!(e.status>=500||e.status===400))throw e;
+            console.log("Filtered version lookup unavailable; using unfiltered list");
+            versions=await list(versionPath+"?limit=20");
+          }
+          const version=versions.find(v=>v.attributes.versionString==="1.2.125"&&v.attributes.platform==="IOS");
+          console.log("Target version:",version?.id,version?.attributes.appVersionState||version?.attributes.appStoreState);
           if(!version || (version.attributes.appVersionState||version.attributes.appStoreState)!=="PREPARE_FOR_SUBMISSION")throw Error("Target version is not editable");
           const locs=(await api("GET","/v1/appStoreVersions/"+version.id+"/appStoreVersionLocalizations?limit=50")).data;
           if(!locs.length)throw Error("No localizations");
@@ -133,10 +192,12 @@ jobs:
             let set=sets.find(s=>s.attributes.screenshotDisplayType===display);
             if(!set)set=(await api("POST","/v1/appScreenshotSets",{data:{type:"appScreenshotSets",attributes:{screenshotDisplayType:display},relationships:{appStoreVersionLocalization:{data:{type:"appStoreVersionLocalizations",id:loc.id}}}}})).data;
             const existing=(await api("GET","/v1/appScreenshotSets/"+set.id+"/appScreenshots?limit=50")).data;
-            if(existing.some(s=>s.attributes.assetDeliveryState?.state==="COMPLETE")){console.log("Existing complete Watch screenshot retained",loc.attributes.locale);continue;}
+            if(existing.some(s=>s.attributes.assetDeliveryState?.state==="COMPLETE"&&!filenames.includes(s.attributes.fileName))){console.log("Existing complete Watch screenshot retained",loc.attributes.locale);continue;}
             for(const name of filenames){
               const bytes=readFileSync(dir+"/"+name);
-              if(existing.some(s=>s.attributes.fileName===name))throw Error("Existing incomplete asset; inspect in App Store Connect before retrying");
+              const prior=existing.find(s=>s.attributes.fileName===name);
+              if(prior?.attributes.assetDeliveryState?.state==="COMPLETE"){console.log("Already verified",loc.attributes.locale,name);continue;}
+              if(prior)throw Error("Existing incomplete asset; inspect in App Store Connect before retrying");
               const asset=(await api("POST","/v1/appScreenshots",{data:{type:"appScreenshots",attributes:{fileName:name,fileSize:bytes.length},relationships:{appScreenshotSet:{data:{type:"appScreenshotSets",id:set.id}}}}})).data;
               for(const op of asset.attributes.uploadOperations){
                 const headers=Object.fromEntries(op.requestHeaders.map(h=>[h.name,h.value]));
