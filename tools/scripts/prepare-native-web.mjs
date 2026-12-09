@@ -19,7 +19,7 @@
  *     reads them (src/lib/packedData.ts), so every reader asks for the plain
  *     file as before.
  */
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync, constants } from "node:zlib";
 
@@ -43,11 +43,21 @@ export const PACKED_MANIFEST = "data/packed.json";
 
 const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
 let removed = 0;
+/** Reads a file once (null when it is not there): its size and bytes come from that one read. */
+const read = (file) => {
+  try {
+    return readFileSync(file);
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    throw error;
+  }
+};
 const remove = (rel) => {
   const file = path.join(dist, rel);
-  if (!existsSync(file)) return;
-  removed += statSync(file).size;
-  rmSync(file);
+  const bytes = read(file);
+  if (!bytes) return;
+  removed += bytes.length;
+  rmSync(file, { force: true });
 };
 
 for (const rel of WEB_ONLY) remove(rel);
@@ -57,10 +67,10 @@ console.log(`Left out of the ${platform} app: ${mb(removed)} (web-only files${pl
 if (platform === "ios") {
   const files = [];
   const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
-      const full = path.join(dir, name);
-      if (statSync(full).isDirectory()) walk(full);
-      else files.push(full);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) files.push(full);
     }
   };
   walk(path.join(dist, "data"));
@@ -69,12 +79,14 @@ if (platform === "ios") {
   const packed = [];
   for (const file of files) {
     const rel = path.relative(dist, file).split(path.sep).join("/");
-    const size = statSync(file).size;
-    if (rel === PACKED_MANIFEST || !PACK.test(rel) || size < PACK_MIN_BYTES) continue;
-    const gz = gzipSync(readFileSync(file), { level: constants.Z_BEST_COMPRESSION });
+    if (rel === PACKED_MANIFEST || !PACK.test(rel)) continue;
+    const bytes = read(file);
+    const size = bytes?.length ?? 0;
+    if (!bytes || size < PACK_MIN_BYTES) continue;
+    const gz = gzipSync(bytes, { level: constants.Z_BEST_COMPRESSION });
     if (gz.length >= size * 0.9) continue;
     writeFileSync(`${file}.gz`, gz);
-    rmSync(file);
+    rmSync(file, { force: true });
     before += size;
     after += gz.length;
     packed.push(rel);
