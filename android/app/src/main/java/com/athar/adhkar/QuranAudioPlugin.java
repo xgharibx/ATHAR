@@ -37,6 +37,10 @@ import org.json.JSONObject;
  *       live: true for the Quran radio stations (shown as a radio station)
  *   pause() / resume() / stop() / next() / previous()
  *   setRate({ rate }) / setVolume({ volume })
+ *   sleep({ atMs })  pause the recitation at that moment (epoch ms; 0 cancels),
+ *       fading out over its last 12 seconds. It runs here, beside the player
+ *       service, so it still stops a recitation with the screen off. A new
+ *       play() or stop() cancels it.
  *   position()  resolves { index, positionMs, durationMs, playing } for the
  *       listening section's progress bar and the verses that follow the reciter
  *   seek({ positionMs, index? })  jump within the current track (or to another)
@@ -58,6 +62,10 @@ public class QuranAudioPlugin extends Plugin {
     @Nullable private ListenableFuture<MediaController> controllerFuture;
     @Nullable private MediaController controller;
     private String lastState = "stopped";
+    /** The sleep timer: when to stop (epoch ms, 0 for none), and the volume to come back to after its fade. */
+    private long sleepAt = 0L;
+    private float sleepVolume = 1f;
+    @Nullable private Runnable sleepTick;
 
     private final Player.Listener listener = new Player.Listener() {
         @Override
@@ -172,6 +180,7 @@ public class QuranAudioPlugin extends Plugin {
         String repeat = call.getString("repeat", "none");
         long startPosition = Math.max(0L, PluginArgs.getLong(call, "startPositionMs", 0L));
         withController(call, (player) -> {
+            clearSleep(null);
             player.setMediaItems(items, start, startPosition);
             player.setRepeatMode(
                 "one".equals(repeat) ? Player.REPEAT_MODE_ONE : "all".equals(repeat) ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF
@@ -224,6 +233,7 @@ public class QuranAudioPlugin extends Plugin {
             return;
         }
         withController(call, (player) -> {
+            clearSleep(player);
             player.stop();
             player.clearMediaItems();
         });
@@ -313,6 +323,50 @@ public class QuranAudioPlugin extends Plugin {
     public void setVolume(PluginCall call) {
         float volume = clampVolume(call.getFloat("volume", 1f));
         withController(call, (player) -> player.setVolume(volume));
+    }
+
+    @PluginMethod
+    public void sleep(PluginCall call) {
+        long at = Math.max(0L, PluginArgs.getLong(call, "atMs", 0L));
+        withController(call, (player) -> {
+            clearSleep(player);
+            if (at <= 0L) return;
+            sleepAt = at;
+            sleepVolume = player.getVolume();
+            Runnable tick = new Runnable() {
+                @Override
+                public void run() {
+                    if (sleepTick != this) return;
+                    MediaController current = controller;
+                    long left = sleepAt - System.currentTimeMillis();
+                    if (left <= 0L) {
+                        float restore = sleepVolume;
+                        sleepTick = null;
+                        sleepAt = 0L;
+                        if (current != null && current.isConnected()) {
+                            current.pause();
+                            current.setVolume(restore);
+                        }
+                        return;
+                    }
+                    if (left < 12_000L && current != null && current.isConnected()) {
+                        current.setVolume(sleepVolume * Math.max(0.05f, left / 12_000f));
+                    }
+                    // One wake-up at the start of the fade, then a few a second until the end.
+                    main.postDelayed(this, left > 12_500L ? left - 12_000L : 250L);
+                }
+            };
+            sleepTick = tick;
+            main.post(tick);
+        });
+    }
+
+    /** Cancel the sleep timer; with a player, put back the volume its fade lowered. */
+    private void clearSleep(@Nullable Player player) {
+        if (sleepTick != null) main.removeCallbacks(sleepTick);
+        sleepTick = null;
+        if (player != null && sleepAt > 0L) player.setVolume(sleepVolume);
+        sleepAt = 0L;
     }
 
     /** Calls waiting for their batch, while the app is open. */

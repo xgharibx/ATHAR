@@ -4,6 +4,44 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.120 (build 133)
+
+### The Quran: search finds what you type
+- **Calls with «يا» and «ها».** The mushaf joins them to the word that follows («يَٰٓأَيُّهَا», «يَٰقَوْمِ», «هَٰٓأَنتُمْ»), so typing them apart found nothing, or the wrong ayahs. They are now read together:
+  - «يا أيها الذين آمنوا»: 0 → 90 ayahs. The 89 where the words stand together come first.
+  - «يا قوم»: 16 → 47.
+  - «ها أنتم»: 27 ayahs that only had «أنتم» → the 4 that say «هَٰٓأَنتُمْ».
+- **The long ā written as و or ى.** The mushaf writes «ٱلصَّلَوٰةَ», «ٱلزَّكَوٰةَ», «ٱلْحَيَوٰةَ», «مِشْكَوٰةٍ», «ٱلتَّوْرَىٰةَ». These words are now also indexed as they are spoken and typed:
+  - «حياة»: 3 → 68 ayahs.
+  - «زكاة»: 5 → 34.
+  - «مشكاة»: 0 → 1 (al-Nur 35).
+- **Prefixes and «ال».** A word is now also found with و، ف، ب، ك، ل or «ال» before it. Words under three letters are not widened.
+  - «الله» also finds «لله», «بالله», «والله» and «تالله»: 2,551 → 2,704 places.
+  - «رحمن» finds «الرحمن»: 5 → 61 ayahs.
+  - «الصلاة» finds «بالصلاة».
+
+### The Quran: listening in the reader
+- **«تابع إلى السورة التالية»** (on by default; tap the reciter's name). When a surah ends, the recitation goes on to the next, and the reader turns to it from its top.
+  - On a phone, the following surahs are handed to the phone's own player in advance, so it carries on with the screen locked.
+  - Their files come from the recitation service in one small request (about 19 KB a reciter) and are never guessed. Reciters name their files differently (`36.mp3`, `036.mp3`), and the links match the per-surah ones for all 12 reciters.
+  - «توقّف» stops at the end of the surah, as before.
+- **A sleep timer** in the same place: 15, 30, 45 or 60 minutes, or at the end of the surah. The recitation fades over its last 12 seconds, then pauses. The time left shows under the reciter's name.
+  - On iPhone and Android the phone's player keeps this time itself (a new native `sleep` call). With the screen locked, iOS can put the page's timers to sleep before the recitation is due to stop.
+  - «At the end of the surah» hands the phone no next surah, so it ends even with the page asleep.
+- **«السماع»'s sleep timer** now also uses the phone's own timer.
+
+### The Quran: on screen
+- **The classic header on the cream page.** With a dark theme, the header's white logo, icons and «أفق» stood on the cream paper almost invisibly. On the Quran's pages the header now takes the bottom bar's dark surface. A light theme over the night page already had its own surface.
+- **The app's background no longer runs under the Quran's page.** Its two drifting glows went on animating under the opaque page every frame, unseen. Running animations on the classic Quran pages: index, «الحفظ» and search 2 → 0; the Quran home 3 → 1 (its lamp).
+- **Floating buttons:**
+  - The floating «السماع» button covered «ابدأ جلسة اليوم» and «في شهرين». It now floats only while the radio plays.
+  - The «السماع» button in the Quran's header, now on every Quran page rather than only its home, opens the same panel.
+  - In «أفق», a page's last row now scrolls clear of the quick tasbeeh button (the roots list's «اعرض المزيد» was under it).
+- **Touch:**
+  - The printed page's slider is 44 points tall to touch (it was 4).
+  - Hidden words in «التسميع» take a wider tap.
+- **Headings for screen readers.** The reader, the printed page and «التسميع» now have a page heading: 16 → 23 of the 23 Quran screens, in both designs.
+
 ## 1.2.119 (build 132)
 
 ### أثر on the Apple Watch

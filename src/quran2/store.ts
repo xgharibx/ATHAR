@@ -79,6 +79,8 @@ export type Q2Prefs = {
   tajweed: boolean;
   /** «التسميع»: check the tajweed too, with the engine on the device (once it is downloaded). */
   tajweedCheck: boolean;
+  /** The reader's recitation carries on into the next surah when one ends. */
+  continuous: boolean;
 };
 
 type State = {
@@ -137,6 +139,7 @@ export const Q2_DEFAULT_PREFS: Q2Prefs = {
   ufuqPalette: "afaq",
   tajweed: false,
   tajweedCheck: true,
+  continuous: true,
 };
 
 export const useQ2Store = create<State>()(

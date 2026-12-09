@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Headphones, Moon, Search, Sparkles, Sun } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
+import { openMediaPanel } from "@/lib/mediaPanel";
 import "./quran2.css";
 import { useQuranLook, type QuranLook } from "./look";
 
@@ -64,12 +65,18 @@ function QuranHead() {
       ) : null}
       {title ? <h1 className="q2-head-title">{title}</h1> : <span className="q2-head-title" aria-hidden="true" />}
       <div className="q2-head-tools">
-        {/* «السماع» sits here on the section's home, not floating over its page. */}
-        {home ? (
-          <NavLink to="/listen" className="q2-icon-btn q2-press" aria-label="السماع">
-            <Headphones size={19} aria-hidden="true" />
-          </NavLink>
-        ) : null}
+        {/* «السماع» sits here on every page of the section, not floating over it:
+            in the classic design on a phone it opens the panel (with the radio). */}
+        <NavLink
+          to="/listen"
+          className="q2-icon-btn q2-press"
+          aria-label="السماع"
+          onClick={(e) => {
+            if (!ufuq && openMediaPanel()) e.preventDefault();
+          }}
+        >
+          <Headphones size={19} aria-hidden="true" />
+        </NavLink>
         {path !== "/quran/search" ? (
           <NavLink to="/quran/search" className="q2-icon-btn q2-press" aria-label="البحث في القرآن">
             <Search size={19} aria-hidden="true" />

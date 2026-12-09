@@ -328,6 +328,7 @@ export default function Q2MushafPage() {
   if (showMadina) {
     return (
       <div className={`q2-mushaf is-full${chrome ? " has-chrome" : ""}`} onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+        <h1 className="q2-sr">{title}، سورة {m.surahs[fs - 1]!.name}</h1>
         <header className="q2-mchrome is-top" aria-hidden={!chrome}>
           <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate(-1)} aria-label="رجوع" tabIndex={chrome ? 0 : -1}>
             <ArrowRight size={20} aria-hidden="true" />
@@ -427,6 +428,7 @@ export default function Q2MushafPage() {
 
   return (
     <div className="q2-mushaf" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+      <h1 className="q2-sr">{title}، سورة {m.surahs[fs - 1]!.name}</h1>
       <header className="q2-top">
         <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate(-1)} aria-label="رجوع">
           <ArrowRight size={20} aria-hidden="true" />

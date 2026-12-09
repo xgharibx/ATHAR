@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { loadQuran2Text } from "./data/text";
 import { loadQuran2Meta } from "./data/meta";
 import { loadMorphology } from "./data/morphology";
-import { loadSurahTiming } from "./data/timings";
+import { loadSurahFiles, loadSurahTiming } from "./data/timings";
 import { loadSurahTafsir, loadTafsir } from "./data/tafsir";
 import { buildSimilarIndex } from "./data/similar";
 import { loadSurahTranslation } from "./data/translations";
@@ -30,6 +30,11 @@ export function useQ2Timing(reciter: number, surah: number, enabled = true) {
     enabled,
     ...forever,
   });
+}
+
+/** Every surah's recitation file for the reciter: the queue that carries on to the next surahs. */
+export function useQ2SurahFiles(reciter: number, enabled = true) {
+  return useQuery({ queryKey: ["q2", "files", reciter], queryFn: () => loadSurahFiles(reciter), enabled, ...forever });
 }
 
 export function useQ2Tafsir(id: number, s: number, a: number, enabled = true) {
