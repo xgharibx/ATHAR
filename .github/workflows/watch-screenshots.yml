@@ -19,7 +19,7 @@ concurrency:
 jobs:
   capture-and-upload:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -145,11 +145,12 @@ jobs:
             const attempts=method==="GET"?5:1;
             for(let i=0;i<attempts;i++){
               let r,t;
+              console.log("Apple API",method,url.pathname,"attempt",i+1);
               try{
-                r=await fetch(url,{method,headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(45000)});
+                r=await fetch(url,{method,headers:{Authorization:"Bearer "+token(),"Content-Type":"application/json"},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(method==="GET"?90000:180000)});
                 t=await r.text();
               }catch(e){
-                if(i===attempts-1)throw e;
+                if(i===attempts-1)throw Error(method+" "+url.pathname+": "+e.message,{cause:e});
                 console.log("Retrying read after network error:",url.pathname);
                 await sleep(2000*2**i);continue;
               }
@@ -171,6 +172,36 @@ jobs:
             }
             return all;
           }
+          // A timed-out POST might have succeeded on Apple's side. Re-read before retrying.
+          async function createOrFind(path,body,find){
+            for(let attempt=0;attempt<4;attempt++){
+              const existing=await find();
+              if(existing)return existing;
+              try{return (await api("POST",path,body)).data;}
+              catch(e){
+                if(e.status&&e.status!==409&&e.status!==429&&e.status<500)throw e;
+                console.log("Reservation result uncertain; reconciling",path,e.message);
+                for(let i=0;i<3;i++){
+                  await sleep(5000*(i+1));
+                  const recovered=await find();
+                  if(recovered)return recovered;
+                }
+                if(attempt===3)throw e;
+              }
+            }
+          }
+          async function uploadPart(op,bytes){
+            const headers=Object.fromEntries(op.requestHeaders.map(h=>[h.name,h.value]));
+            for(let i=0;i<4;i++){
+              try{
+                const res=await fetch(op.url,{method:op.method,headers,body:bytes.subarray(op.offset,op.offset+op.length),signal:AbortSignal.timeout(120000)});
+                if(res.ok)return;
+                if(res.status!==429&&res.status<500)throw Error("Asset storage HTTP "+res.status);
+                if(i===3)throw Error("Asset storage HTTP "+res.status);
+              }catch(e){if(i===3||/Asset storage HTTP 4(?!29)/.test(e.message))throw e;}
+              await sleep(3000*2**i);
+            }
+          }
           const app=(await api("GET","/v1/apps?filter[bundleId]=com.athar.adhkar")).data[0];
           if(!app)throw Error("Athar not found");
           const versionPath="/v1/apps/"+app.id+"/appStoreVersions";
@@ -188,25 +219,36 @@ jobs:
           const locs=(await api("GET","/v1/appStoreVersions/"+version.id+"/appStoreVersionLocalizations?limit=50")).data;
           if(!locs.length)throw Error("No localizations");
           for(const loc of locs){
-            const sets=(await api("GET","/v1/appStoreVersionLocalizations/"+loc.id+"/appScreenshotSets?limit=50")).data;
-            let set=sets.find(s=>s.attributes.screenshotDisplayType===display);
-            if(!set)set=(await api("POST","/v1/appScreenshotSets",{data:{type:"appScreenshotSets",attributes:{screenshotDisplayType:display},relationships:{appStoreVersionLocalization:{data:{type:"appStoreVersionLocalizations",id:loc.id}}}}})).data;
-            const existing=(await api("GET","/v1/appScreenshotSets/"+set.id+"/appScreenshots?limit=50")).data;
+            console.log("Uploading locale",loc.attributes.locale);
+            const setsPath="/v1/appStoreVersionLocalizations/"+loc.id+"/appScreenshotSets?limit=50";
+            const set=await createOrFind("/v1/appScreenshotSets",{data:{type:"appScreenshotSets",attributes:{screenshotDisplayType:display},relationships:{appStoreVersionLocalization:{data:{type:"appStoreVersionLocalizations",id:loc.id}}}}},async()=> (await list(setsPath)).find(x=>x.attributes.screenshotDisplayType===display));
+            console.log("Watch set",set.id);
+            const assetsPath="/v1/appScreenshotSets/"+set.id+"/appScreenshots?limit=50";
+            const existing=await list(assetsPath);
             if(existing.some(s=>s.attributes.assetDeliveryState?.state==="COMPLETE"&&!filenames.includes(s.attributes.fileName))){console.log("Existing complete Watch screenshot retained",loc.attributes.locale);continue;}
             for(const name of filenames){
               const bytes=readFileSync(dir+"/"+name);
-              const prior=existing.find(s=>s.attributes.fileName===name);
-              if(prior?.attributes.assetDeliveryState?.state==="COMPLETE"){console.log("Already verified",loc.attributes.locale,name);continue;}
-              if(prior)throw Error("Existing incomplete asset; inspect in App Store Connect before retrying");
-              const asset=(await api("POST","/v1/appScreenshots",{data:{type:"appScreenshots",attributes:{fileName:name,fileSize:bytes.length},relationships:{appScreenshotSet:{data:{type:"appScreenshotSets",id:set.id}}}}})).data;
-              for(const op of asset.attributes.uploadOperations){
-                const headers=Object.fromEntries(op.requestHeaders.map(h=>[h.name,h.value]));
-                const res=await fetch(op.url,{method:op.method,headers,body:bytes.subarray(op.offset,op.offset+op.length)});
-                if(!res.ok)throw Error("Asset byte upload failed: "+res.status);
+              const asset=await createOrFind("/v1/appScreenshots",{data:{type:"appScreenshots",attributes:{fileName:name,fileSize:bytes.length},relationships:{appScreenshotSet:{data:{type:"appScreenshotSets",id:set.id}}}}},async()=> (await list(assetsPath)).find(x=>x.attributes.fileName===name));
+              const assetPath="/v1/appScreenshots/"+asset.id;
+              let info=(await api("GET",assetPath)).data.attributes;
+              console.log("Watch asset",name,asset.id,info.assetDeliveryState?.state);
+              if(info.assetDeliveryState?.state==="COMPLETE"){console.log("Already verified",loc.attributes.locale,name);continue;}
+              if(info.assetDeliveryState?.state==="FAILED")throw Error("Apple marked "+name+" failed; inspect asset "+asset.id);
+              if(info.fileSize!==bytes.length)throw Error("Existing file has a different size; refusing to overwrite "+name);
+              if(info.assetDeliveryState?.state==="AWAITING_UPLOAD"||info.assetDeliveryState?.state==="UPLOAD_PENDING"){
+                const ops=info.uploadOperations||asset.attributes.uploadOperations;
+                if(!ops?.length)throw Error("Missing upload operations for "+name);
+                for(const op of ops)await uploadPart(op,bytes);
+                try{
+                  await api("PATCH",assetPath,{data:{type:"appScreenshots",id:asset.id,attributes:{uploaded:true,sourceFileChecksum:createHash("md5").update(bytes).digest("hex")}}});
+                }catch(e){
+                  // Commit can succeed even if its HTTP response is lost.
+                  info=(await api("GET",assetPath)).data.attributes;
+                  if(!["UPLOAD_COMPLETE","COMPLETE"].includes(info.assetDeliveryState?.state))throw e;
+                }
               }
-              await api("PATCH","/v1/appScreenshots/"+asset.id,{data:{type:"appScreenshots",id:asset.id,attributes:{uploaded:true,sourceFileChecksum:createHash("md5").update(bytes).digest("hex")}}});
               let complete=false;
-              for(let i=0;i<60;i++){
+              for(let i=0;i<120;i++){
                 const a=(await api("GET","/v1/appScreenshots/"+asset.id)).data.attributes.assetDeliveryState;
                 if(a?.state==="COMPLETE"){complete=true;break;}
                 if(a?.state==="FAILED")throw Error("Apple rejected "+name+": "+JSON.stringify(a.errors));
