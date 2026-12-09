@@ -97,7 +97,11 @@ async function main() {
   for (const loc of locs) {
     const file = `ios/fastlane/metadata/${loc.attributes.locale}/release_notes.txt`;
     const fallback = "ios/fastlane/metadata/ar-SA/release_notes.txt";
-    const notes = readFileSync(existsSync(file) ? file : fallback, "utf8").trim();
+    // The App Store refuses emoji in «What's New» (Google Play takes them).
+    const notes = readFileSync(existsSync(file) ? file : fallback, "utf8")
+      .replace(/\p{Extended_Pictographic}|\uFE0F/gu, "")
+      .replace(/[ \t]+$/gm, "")
+      .trim();
     await api("PATCH", `/v1/appStoreVersionLocalizations/${loc.id}`, { data: { type: "appStoreVersionLocalizations", id: loc.id, attributes: { whatsNew: notes } } });
     console.log(`  What's New (${loc.attributes.locale}): ${notes}`);
   }
