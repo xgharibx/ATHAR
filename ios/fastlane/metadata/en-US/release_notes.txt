@@ -1,8 +1,11 @@
-What's new in Athar 🌿
+🌙 The big Rajab update: welcome the sacred months with Athar
 
-• The Quran, rebuilt: the Madina mushaf page as printed (works offline), tajweed colours, word-synced recitation, tafsirs side by side, memorisation with smart review, and recitation practice with an on-device tajweed engine that follows you word by word.
-• Listening: the whole Quran by the great reciters, the golden recordings, the night prayers of the two Harams, tawasheeh and the Quran radio, with background playback and downloads.
-• New Listening widget for the Home Screen, Lock Screen and Control Center: what is playing, a bar that follows the recitation, and play, pause and skip without opening the app.
-• The optional «Ufuq» design, the new classic home, and a calmer home screen.
-• Hadith, Miracles, Seerah, duas, Asma al-Husna, tracking and the leaderboard, all improved.
-• Sign in with Apple, and many performance and stability improvements.
+• The Madina mushaf as printed: works offline, with new ornamented surah titles and three page colours (cream, green, black).
+• Listen from any ayah, and the pages turn by themselves with the recitation, on into the next surah.
+• Reorder your adhkar by drag and drop.
+• Recitation practice gathers the places you stumble so you can revise them, with a strict mode and a memorisation map by juz.
+• Repeat a range of ayahs, a sleep timer for recitation, and bars that hide while you read.
+• Athar on Apple Watch: the next prayer and tasbeeh on your wrist.
+• Listening: the whole Quran by the great reciters, the golden recordings and the night prayers of the two Harams, with background playback and downloads.
+• The optional «Ufuq» design, with a smooth change between it and the classic design.
+• Faster to open, lighter to download, and many performance and stability improvements.

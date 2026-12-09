@@ -4,9 +4,36 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
-## 1.2.124 (build 137)
+## 1.2.124 (build 137): the Rajab update
 
-### iPhone: Apple Health removed
+### The Madina page: a new surah title
+- **Each surah now opens with an ornamented title** instead of a plain band between two lines. It has:
+  - a double frame with chamfered corners;
+  - a lobed medallion holding the name;
+  - a beaded roundel at each end, one giving the place of revelation («مكية» or «مدنية») and the other the number of ayahs, joined to the medallion by a vine.
+
+  It is one printed line tall and is drawn for each page colour: the frame in the page's rule colour, the ornament in a gold chosen for cream, green and black. Screen readers announce it as a heading.
+
+### Adhkar: reorder by dragging
+- **«خيارات إضافية» › «ترتيب»** opens a sheet with the section's adhkar. Hold a row's grip, or press and hold anywhere on it, and it lifts and follows your finger. The rows it passes glide aside, and it settles into place when you let go.
+  - The sheet scrolls along near its edges.
+  - With a keyboard, the grip's up and down arrows move a row and say where it went.
+  - «الترتيب الأصلي» brings back the original order.
+  - Moving never vibrates; only counting does.
+  - It replaces the old up/down buttons, which had been hidden.
+
+### Smoother
+- **Switching between «أفق» and the classic design no longer freezes the screen.** It used to hold the old screen still for about 0.8 s (on a phone-speed CPU) while the new design was built. Now a curtain in the new design's colour grows from the switch at once and stays smooth however busy the phone is; the new design is built under it, and the curtain fades. The first response comes in about 0.2 s.
+- **Classic stars move while you scroll.** The 3D field still pauses during a scroll so the scroll stays smooth, but the stars now drift gently with the page, and the moving stars arrive within 1.5 s again.
+- **«أفق»'s garden** starts loading with the app and fades in instead of popping in.
+- **The design switch's flower keeps growing and opening**, in both designs. It used to stop after the switch had been used once.
+- **The gold circle that pulsed behind the classic home's greeting is gone.**
+
+### Notifications and alarms
+- **Android's notification icon is Athar's real fingerprint**, in the status bar and on every notification, instead of five drawn arcs.
+- **Android: the Adhan alarm, prayer silence and the week's prayer alerts are set again right after the app updates.** Some phones drop an app's alarms when the store updates it.
+
+### iPhone: Apple Health removed (App Review)
 - **The optional «دقائق ذهنية في تطبيق الصحة» setting is gone, and with it every use of HealthKit.** App Review (Guideline 2.5.1) asks apps without a health or fitness feature at their core not to use HealthKit. The removal covers:
   - the switch in Settings › التسبيح and the code that saved tasbeeh sessions as mindful minutes;
   - the native plugin;
