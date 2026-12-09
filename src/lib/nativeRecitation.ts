@@ -44,6 +44,8 @@ type QuranAudioPlugin = {
   previous(): Promise<void>;
   setRate(options: { rate: number }): Promise<void>;
   setVolume(options: { volume: number }): Promise<void>;
+  /** Pause at that moment (epoch ms; 0 cancels), fading out first: kept by the phone, so it works with the screen locked. App builds before 1.2.120 reject it. */
+  sleep(options: { atMs: number }): Promise<void>;
   /** Downloads in the background: it carries on after the app is left (Android WorkManager, iOS background session). */
   download(options: { urls: string[]; maxBytes: number; title?: string; kind?: "audio" | "tafsir" | "listen" | "quran2"; maxFileBytes?: number }): Promise<{ saved: number; failed: number; evicted: number }>;
   downloadedBytes(): Promise<{ bytes: number }>;
@@ -237,6 +239,23 @@ export async function nativePlaybackPosition(): Promise<{ index: number; id?: st
     return await native.position();
   } catch {
     return null;
+  }
+}
+
+/**
+ * The phone's own sleep timer for whatever it is playing: it pauses at `atMs`
+ * (epoch ms; 0 cancels) after a 12-second fade, even while the page's own
+ * timers are asleep with the screen locked. A new recitation cancels it.
+ * False when there is no native player, or this app build predates it.
+ */
+export async function nativeSleepAt(atMs: number): Promise<boolean> {
+  const native = nativePlugin();
+  if (!native) return false;
+  try {
+    await native.sleep({ atMs: Math.max(0, Math.round(atMs)) });
+    return true;
+  } catch {
+    return false;
   }
 }
 

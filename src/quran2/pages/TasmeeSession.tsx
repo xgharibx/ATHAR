@@ -433,7 +433,7 @@ export default function Q2TasmeeSession() {
         <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate("/quran/tasmee")} aria-label="رجوع">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
-        <div className="q2-top-title"><QuranPrint />التسميع، {passage.label}</div>
+        <h1 className="q2-top-title"><QuranPrint />التسميع، {passage.label}</h1>
         <span className="q2-icon-btn" aria-hidden="true" />
       </header>
 

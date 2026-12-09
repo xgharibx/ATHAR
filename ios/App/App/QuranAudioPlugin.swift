@@ -23,6 +23,10 @@ import WidgetKit
  *       screen shows a live broadcast; next and previous change station
  *   pause() / resume() / stop() / next() / previous()
  *   setRate({ rate }) / setVolume({ volume })
+ *   sleep({ atMs })  pause the recitation at that moment (epoch ms; 0 cancels),
+ *       fading out over its last 12 seconds. It runs here, not in the web view,
+ *       so it still stops a recitation with the screen locked, where iOS may
+ *       have suspended the page's timers. A new play() cancels it.
  *   position()  resolves { index, positionMs, durationMs, playing } for the
  *       listening section's progress bar and the verses that follow the reciter
  *   seek({ positionMs, index? })  jump within the current track (or to another)
@@ -57,6 +61,7 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "position", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "seek", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setVolume", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sleep", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "download", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "downloadedBytes", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearDownloads", returnType: CAPPluginReturnPromise),
@@ -91,6 +96,10 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
     private var lastState = "stopped"
     private var active = false
+    /// The sleep timer: when to stop, and the volume to come back to after its fade.
+    private var sleepAt: Date?
+    private var sleepTimer: Timer?
+    private var sleepVolume: Float = 1
     private lazy var artwork: MPMediaItemArtwork? = {
         guard let path = Bundle.main.path(forResource: "icon-512", ofType: "png", inDirectory: "public/icons"),
               let image = UIImage(contentsOfFile: path) else { return nil }
@@ -217,6 +226,7 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func finish(event: String?) {
+        clearSleep(restoreVolume: true)
         // Kept to resume from a widget; a recitation that ran to its end starts afresh.
         if event == "ended" { forgetQueue() } else { saveQueue() }
         active = false
@@ -367,6 +377,7 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func start(_ list: [Verse], at start: Int, rate requestedRate: Float, volume: Float, repeatMode: Repeat, live: Bool, positionMs startPositionMs: Double) throws {
+        clearSleep(restoreVolume: false)
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio)
         try session.setActive(true)
@@ -484,6 +495,52 @@ public class QuranAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             self.player.volume = max(0, min(1, volume.isFinite ? volume : 1))
             call.resolve()
         }
+    }
+
+    // MARK: Sleep timer
+
+    @objc func sleep(_ call: CAPPluginCall) {
+        let atMs = call.getDouble("atMs") ?? 0
+        DispatchQueue.main.async {
+            self.clearSleep(restoreVolume: true)
+            if atMs.isFinite, atMs > 0 {
+                self.sleepAt = Date(timeIntervalSince1970: atMs / 1000)
+                self.sleepVolume = self.player.volume
+                self.scheduleSleepTick()
+            }
+            call.resolve()
+        }
+    }
+
+    /// One wake-up at the start of the fade, then a few a second until the end.
+    private func scheduleSleepTick() {
+        guard let at = sleepAt else { return }
+        let left = at.timeIntervalSinceNow
+        let wait = left > 12.5 ? left - 12 : 0.25
+        let timer = Timer(timeInterval: wait, repeats: false) { [weak self] _ in self?.sleepTick() }
+        RunLoop.main.add(timer, forMode: .common)
+        sleepTimer = timer
+    }
+
+    private func sleepTick() {
+        guard let at = sleepAt else { return }
+        let left = at.timeIntervalSinceNow
+        if left <= 0 {
+            let volume = sleepVolume
+            clearSleep(restoreVolume: false)
+            if active { player.pause() }
+            player.volume = volume
+            return
+        }
+        if left < 12, active { player.volume = sleepVolume * max(0.05, Float(left / 12)) }
+        scheduleSleepTick()
+    }
+
+    private func clearSleep(restoreVolume: Bool) {
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+        if restoreVolume, sleepAt != nil { player.volume = sleepVolume }
+        sleepAt = nil
     }
 
     // MARK: «السماع» widgets

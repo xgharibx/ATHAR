@@ -1,21 +1,22 @@
 /**
- * The floating «السماع» button of the classic design (in place of the old
- * floating radio). It sits where the radio sat, on the Quran's pages, and
- * opens a small panel: the recitation to resume, the four ways into the
- * section (whole surahs, the golden recordings, the night prayers of the two
- * Harams, the tawasheeh), and the live radio among them. While the radio is
- * on, the button shows it from every page, with the means to stop it.
+ * «السماع» of the classic design (in place of the old floating radio): a small
+ * panel with the recitation to resume, the four ways into the section (whole
+ * surahs, the golden recordings, the night prayers of the two Harams, the
+ * tawasheeh), and the live radio among them. The Quran's top bar opens it
+ * (lib/mediaPanel); it no longer floats over the Quran's pages, where it
+ * covered their buttons. While the radio is on, a floating button shows it
+ * from every page, with the means to stop it.
  */
 import * as React from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { BookOpen, Headphones, Loader2, Moon, Music, Play, Radio, Sparkles, Square, X } from "lucide-react";
 import "@/styles/listen.css";
 import { cn } from "@/lib/utils";
 import { getRadioState, playRadio, stopRadio, subscribeRadio } from "@/lib/radioPlayer";
 import { playTracks } from "@/lib/listen/player";
 import { resumable, useListenStore } from "@/lib/listen/store";
-import { useListenNowPlaying } from "@/lib/listen/useListen";
 import { ListenEmblem } from "@/components/listen/ListenEmblem";
+import { onOpenMediaPanel } from "@/lib/mediaPanel";
 
 function useRadioState() {
   const [state, setState] = React.useState(getRadioState);
@@ -38,13 +39,13 @@ const SPOT: React.CSSProperties = {
 export function FloatingMedia({ drawerOpen }: { drawerOpen?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const radio = useRadioState();
-  const listen = useListenNowPlaying();
   const last = useListenStore((s) => resumable(s.history)[0]);
-  const location = useLocation();
   const navigate = useNavigate();
   const fabRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const wasOpen = React.useRef(false);
+  /** The button that asked for the panel (the Quran's top bar), for focus to go back to. */
+  const opener = React.useRef<HTMLElement | null>(null);
 
   const trapFocus = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Tab") return;
@@ -63,22 +64,34 @@ export function FloatingMedia({ drawerOpen }: { drawerOpen?: boolean }) {
     }
   }, []);
 
+  // Asked for from elsewhere: on a phone or tablet only (a wide screen has the sidebar).
+  React.useEffect(
+    () =>
+      onOpenMediaPanel(() => {
+        if (drawerOpen || window.matchMedia("(min-width: 1280px)").matches) return false;
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setOpen(true);
+        return true;
+      }),
+    [drawerOpen],
+  );
+
   // Back to the button when the panel closes (only after it was open).
   React.useEffect(() => {
     if (open) wasOpen.current = true;
-    else if (wasOpen.current && !drawerOpen) fabRef.current?.focus();
+    else if (wasOpen.current && !drawerOpen) {
+      (fabRef.current ?? opener.current)?.focus();
+      opener.current = null;
+    }
   }, [open, drawerOpen]);
   React.useEffect(() => {
     if (drawerOpen) setOpen(false);
   }, [drawerOpen]);
 
   if (drawerOpen) return null;
-  // The Quran's home has «السماع» in its own top bar.
-  const quranHome = location.pathname.replace(/\/+$/, "") === "/quran";
-  const onQuran = (location.pathname.startsWith("/quran") && !quranHome) || location.pathname.startsWith("/mushaf");
-  // A recitation playing has its own bar (the mini player); the button then steps aside.
-  const listening = listen.status !== "idle" && Boolean(listen.current);
-  if (!radio.playing && (!onQuran || listening)) return null;
+  // Only the radio playing brings the button out; otherwise the panel opens
+  // when asked (the Quran's top bar).
+  if (!open && !radio.playing) return null;
 
   const go = (to: string) => {
     setOpen(false);

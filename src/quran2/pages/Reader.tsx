@@ -1,8 +1,8 @@
 import * as React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, Repeat, Settings2 } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Loader2, Minus, Moon, Pause, Play, Plus, Repeat, Settings2 } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useQ2Meta, useQ2Text, useQ2Timing, useQ2Translation, useQ2WordMeanings } from "../hooks";
+import { useQ2Meta, useQ2SurahFiles, useQ2Text, useQ2Timing, useQ2Translation, useQ2WordMeanings } from "../hooks";
 import { Q2_WORD_LANGS, getWordLang } from "../data/wordMeanings";
 import { Q2_TRANSLATIONS, getTranslation } from "../data/translations";
 import { useQ2Store, type Q2Mark } from "../store";
@@ -11,7 +11,7 @@ import { arDigits } from "../data/arabic";
 import { ayahText, type Q2Surah } from "../data/text";
 import { Q2_RECITERS } from "../data/timings";
 import { Q2Error, Q2Loading, Q2Sheet } from "../components/ui";
-import { useQ2Player, type RepeatMode } from "../reader/usePlayer";
+import { useQ2Player, type ReaderSleep, type RepeatMode } from "../reader/usePlayer";
 import { WordLens } from "../reader/WordLens";
 import { AyahSheet } from "../reader/AyahSheet";
 import { OfflineRow } from "../reader/OfflineRow";
@@ -25,6 +25,23 @@ const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
   { mode: 3, label: "كرّر الآية ٣ مرات" },
   { mode: -1, label: "كرّر الآية" },
 ];
+const SLEEPS: Array<{ value: number | "surah"; label: string }> = [
+  { value: 0, label: "دون" },
+  { value: 15, label: "١٥ دقيقة" },
+  { value: 30, label: "٣٠ دقيقة" },
+  { value: 45, label: "٤٥ دقيقة" },
+  { value: 60, label: "ساعة" },
+  { value: "surah", label: "بنهاية السورة" },
+];
+
+/** «يتوقف بعد ٢٣ دقيقة», or null while the sleep timer is off. */
+function sleepText(sleep: ReaderSleep, now: number): string | null {
+  if (sleep.mode === "surah") return "يتوقف بنهاية السورة";
+  if (sleep.mode !== "time") return null;
+  const n = Math.max(1, Math.ceil((sleep.endsAt - now) / 60_000));
+  const minutes = n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? `${arDigits(n)} دقائق` : `${arDigits(n)} دقيقة`;
+  return `يتوقف بعد ${minutes}`;
+}
 
 /** The surah's text as one flow, cut by the mushaf's pages. Memoised: it never re-renders while playing. */
 const SurahText = React.memo(function SurahText({ surah, pages, marks, meanings, meaningDir, meaningLang, onWord, onAyah, translation, translationDir, translationLang, upTo }: {
@@ -131,7 +148,8 @@ export default function Q2Reader() {
   // «اسأل عنها» from the tafsir section opens the ayah's sheet on its question tab.
   const askFirst = search.get("ask") === "1";
   const [ayahOpen, setAyahOpen] = React.useState<number | null>(() => (askFirst && target ? target : null));
-  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  // The settings sheet: opened on reading (the gear) or on listening (the reciter's name).
+  const [settingsOpen, setSettingsOpen] = React.useState<"read" | "listen" | null>(null);
   const surah = text.data?.surahs[s - 1];
   // A long surah opens with the first pages (and the ayah asked for), and the rest is
   // built just after, interruptibly: al-Baqarah no longer waits for all 6,116 words.
@@ -172,12 +190,31 @@ export default function Q2Reader() {
     }
   }, []);
 
+  const files = useQ2SurahFiles(prefs.reciter);
   const player = useQ2Player({
     timing: timing.data,
     title: info ? `سورة ${info.name}` : "القرآن",
     artist: reciter.name,
     onWord,
+    surah: s,
+    continuous: prefs.continuous,
+    files: files.data,
+    surahTitle: (n) => `سورة ${meta.data?.surahs[n - 1]?.name ?? ""}`,
+    onSurah: (n) => {
+      // The recitation went on to the next surah: turn to it, from its top.
+      navigate(`/quran/read/${n}`, { replace: true });
+      window.scrollTo({ top: 0 });
+    },
   });
+  // The next surah's word timings, ready before the recitation reaches it.
+  useQ2Timing(prefs.reciter, Math.min(114, s + 1), prefs.continuous && player.view.playing && s < 114);
+  // The sleep timer's minutes left, kept current while it runs.
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    if (player.view.sleep.mode !== "time") return;
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, [player.view.sleep]);
 
   // Open at the ayah asked for, and mark it.
   React.useEffect(() => {
@@ -272,6 +309,142 @@ export default function Q2Reader() {
   const openAyah = ayahOpen ? surah.ayahs[ayahOpen - 1] : undefined;
   const canPlay = Boolean(timing.data);
   const repeat = REPEATS.find((r) => r.mode === player.view.repeat)!;
+  // A clock older than the timer itself counts from when it was set.
+  const sleep = player.view.sleep;
+  const sleepLabel = sleepText(sleep, sleep.mode === "time" ? Math.max(now, sleep.endsAt - sleep.minutes * 60_000) : now);
+
+  const readingSections = (
+    <>
+      <section className="q2-set">
+        <h3 className="q2-h2">القراءة</h3>
+        <div className="q2-head" style={{ marginTop: 14 }}>
+          <span>حجم الخط</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button type="button" className="q2-icon-btn q2-press" aria-label="أصغر" onClick={() => setPrefs({ scale: Math.max(0.8, Math.round((prefs.scale - 0.1) * 10) / 10) })}>
+              <Minus size={18} aria-hidden="true" />
+            </button>
+            <b style={{ minWidth: 44, textAlign: "center" }}>{arDigits(Math.round(prefs.scale * 100))}٪</b>
+            <button type="button" className="q2-icon-btn q2-press" aria-label="أكبر" onClick={() => setPrefs({ scale: Math.min(1.6, Math.round((prefs.scale + 0.1) * 10) / 10) })}>
+              <Plus size={18} aria-hidden="true" />
+            </button>
+          </span>
+        </div>
+        <div className="q2-chips" style={{ marginTop: 6 }}>
+          <button type="button" className={`q2-chip${prefs.follow ? " is-on" : ""}`} onClick={() => setPrefs({ follow: !prefs.follow })} aria-pressed={prefs.follow}>
+            تتبّع القارئ على الشاشة
+          </button>
+          <button type="button" className="q2-chip" onClick={() => setPrefs({ palette: prefs.palette === "night" ? "paper" : "night" })}>
+            {prefs.palette === "night" ? "لون الورق" : "لون الليل"}
+          </button>
+        </div>
+      </section>
+      <section className="q2-set">
+        <h3 className="q2-h2">معاني الكلمات</h3>
+        <p className="q2-small">معنى كل كلمة وحدها، في عدسة الكلمة أو تحتها في النص. لا تتوفر بالعربية؛ وفي عدسة الكلمة جذرها ولفظها وإعرابها.</p>
+        <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
+          <button type="button" className={`q2-chip${prefs.wordLang == null ? " is-on" : ""}`} onClick={() => setPrefs({ wordLang: null })} aria-pressed={prefs.wordLang == null}>
+            دون
+          </button>
+          {Q2_WORD_LANGS.map((l) => (
+            <button key={l.code} type="button" className={`q2-chip${prefs.wordLang === l.code ? " is-on" : ""}`} onClick={() => setPrefs({ wordLang: l.code })} aria-pressed={prefs.wordLang === l.code}>
+              <bdi>{l.label}</bdi>
+            </button>
+          ))}
+        </div>
+        {prefs.wordLang ? (
+          <div className="q2-chips" style={{ marginTop: 8 }}>
+            <button type="button" className={`q2-chip${prefs.interlinear ? " is-on" : ""}`} aria-pressed={prefs.interlinear} onClick={() => setPrefs({ interlinear: !prefs.interlinear })}>
+              اعرض المعنى تحت كل كلمة
+            </button>
+          </div>
+        ) : null}
+        {wbw.isError ? <p className="q2-small" style={{ marginTop: 6 }}>تعذّر تحميل معاني الكلمات؛ تحقق من الاتصال.</p> : null}
+      </section>
+      <section className="q2-set">
+        <h3 className="q2-h2">ترجمة المعاني</h3>
+        <p className="q2-small">تظهر تحت كل آية.</p>
+        <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
+          <button type="button" className={`q2-chip${prefs.translation == null ? " is-on" : ""}`} onClick={() => setPrefs({ translation: null })} aria-pressed={prefs.translation == null}>
+            دون ترجمة
+          </button>
+          {Q2_TRANSLATIONS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`q2-chip${prefs.translation === t.id ? " is-on" : ""}`}
+              onClick={() => setPrefs({ translation: t.id })}
+              aria-pressed={prefs.translation === t.id}
+              title={t.by}
+            >
+              <bdi>{t.label}{t.lang === "en" && t.id !== 57 ? ` — ${t.by.split(" ").slice(-1)[0]}` : ""}</bdi>
+            </button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+
+  const listenSection = (
+    <section className="q2-set">
+      <h3 className="q2-h2">الاستماع</h3>
+      <p className="q2-small">عند انتهاء السورة:</p>
+      <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
+        <button type="button" className={`q2-chip${prefs.continuous ? " is-on" : ""}`} aria-pressed={prefs.continuous} onClick={() => setPrefs({ continuous: true })}>
+          تابع إلى السورة التالية
+        </button>
+        <button type="button" className={`q2-chip${!prefs.continuous ? " is-on" : ""}`} aria-pressed={!prefs.continuous} onClick={() => setPrefs({ continuous: false })}>
+          توقّف
+        </button>
+      </div>
+      <div className="q2-head" style={{ marginTop: 16, marginBottom: 0 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Moon size={15} aria-hidden="true" />
+          مؤقت النوم
+        </span>
+        {sleepLabel ? <span className="q2-small">{sleepLabel}</span> : null}
+      </div>
+      <p className="q2-small">تخفت التلاوة ثم تتوقف، ولو كانت الشاشة مقفلة.</p>
+      <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
+        {SLEEPS.map((option) => {
+          const sl = player.view.sleep;
+          const on = option.value === 0 ? sl.mode === "off" : option.value === "surah" ? sl.mode === "surah" : sl.mode === "time" && sl.minutes === option.value;
+          return (
+            <button key={String(option.value)} type="button" className={`q2-chip${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => player.setSleep(option.value)}>
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <OfflineRow key={timing.data?.audioUrl} url={timing.data?.audioUrl} surahName={info?.name ?? ""} reciterName={reciter.name} />
+    </section>
+  );
+
+  const reciterSection = (
+    <section className="q2-set">
+      <h3 className="q2-h2">القارئ</h3>
+      <p className="q2-small">تلاوات مضبوطة كلمةً كلمة: يتلوّن ما يُتلى الآن.</p>
+      <div className="q2-card" style={{ marginTop: 10 }}>
+        {Q2_RECITERS.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className="q2-row"
+            aria-pressed={r.id === prefs.reciter}
+            onClick={() => {
+              player.pause();
+              setPrefs({ reciter: r.id });
+            }}
+          >
+            <span style={{ flex: 1 }}>
+              <b style={{ display: "block", fontSize: 14.5 }}>{r.name}</b>
+              <span className="q2-small">{r.style}</span>
+            </span>
+            {r.id === prefs.reciter ? <span className="q2-eyebrow">المختار</span> : null}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <div style={{ "--q2-scale": prefs.scale } as React.CSSProperties}>
@@ -297,14 +470,14 @@ export default function Q2Reader() {
         >
           <BookOpen size={19} aria-hidden="true" />
         </button>
-        <button type="button" className="q2-icon-btn q2-press" onClick={() => setSettingsOpen(true)} aria-label="إعدادات القراءة">
+        <button type="button" className="q2-icon-btn q2-press" onClick={() => setSettingsOpen("read")} aria-label="إعدادات القراءة">
           <Settings2 size={19} aria-hidden="true" />
         </button>
       </header>
 
       <main className="q2-main" style={{ paddingBottom: "calc(var(--q2-bottom) + 130px)" }}>
         <div className="q2-surah-head">
-          <div className="q2-surah-name">سورة {info.name}</div>
+          <h1 className="q2-surah-name">سورة {info.name}</h1>
           <div className="q2-surah-meta">
             {info.type === "meccan" ? "مكية" : "مدنية"}، {arDigits(info.ayahs)} آية، ترتيبها في النزول {arDigits(info.order)}، الصفحات {arDigits(firstPage)}–{arDigits(lastPage)}
           </div>
@@ -341,14 +514,19 @@ export default function Q2Reader() {
               <Play size={22} aria-hidden="true" />
             )}
           </button>
-          <button type="button" className="q2-player-who" onClick={() => setSettingsOpen(true)}>
-            <b>{reciter.name}</b>
-            <span>
+          <button type="button" className="q2-player-who" onClick={() => setSettingsOpen("listen")} aria-label={`${reciter.name}: القارئ ومؤقت النوم ومتابعة السور`}>
+            <b>
+              {sleepLabel ? <Moon size={12} className="q2-who-moon" aria-hidden="true" /> : null}
+              {reciter.name}
+            </b>
+            <span aria-live="polite">
               {timing.isError || player.view.error
                 ? "تعذّر تشغيل التلاوة — تحقق من الاتصال"
-                : player.view.ayah
-                  ? `الآية ${arDigits(player.view.ayah)}، ${reciter.style}`
-                  : `${reciter.style}، تتبّع الكلمات`}
+                : sleepLabel
+                  ? player.view.ayah ? `الآية ${arDigits(player.view.ayah)}، ${sleepLabel}` : sleepLabel
+                  : player.view.ayah
+                    ? `الآية ${arDigits(player.view.ayah)}، ${reciter.style}`
+                    : `${reciter.style}، تتبّع الكلمات`}
             </span>
           </button>
           <button type="button" className="q2-icon-btn q2-press" onClick={() => player.step(-1)} disabled={!canPlay} aria-label="الآية السابقة">
@@ -429,90 +607,20 @@ export default function Q2Reader() {
         ) : null}
       </Q2Sheet>
 
-      <Q2Sheet open={settingsOpen} onClose={() => setSettingsOpen(false)} label="إعدادات القراءة">
-        <h3 className="q2-h2">القراءة</h3>
-        <div className="q2-head" style={{ marginTop: 14 }}>
-          <span>حجم الخط</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <button type="button" className="q2-icon-btn q2-press" aria-label="أصغر" onClick={() => setPrefs({ scale: Math.max(0.8, Math.round((prefs.scale - 0.1) * 10) / 10) })}>
-              <Minus size={18} aria-hidden="true" />
-            </button>
-            <b style={{ minWidth: 44, textAlign: "center" }}>{arDigits(Math.round(prefs.scale * 100))}٪</b>
-            <button type="button" className="q2-icon-btn q2-press" aria-label="أكبر" onClick={() => setPrefs({ scale: Math.min(1.6, Math.round((prefs.scale + 0.1) * 10) / 10) })}>
-              <Plus size={18} aria-hidden="true" />
-            </button>
-          </span>
-        </div>
-        <div className="q2-chips" style={{ marginTop: 6 }}>
-          <button type="button" className={`q2-chip${prefs.follow ? " is-on" : ""}`} onClick={() => setPrefs({ follow: !prefs.follow })} aria-pressed={prefs.follow}>
-            تتبّع القارئ على الشاشة
-          </button>
-          <button type="button" className="q2-chip" onClick={() => setPrefs({ palette: prefs.palette === "night" ? "paper" : "night" })}>
-            {prefs.palette === "night" ? "لون الورق" : "لون الليل"}
-          </button>
-        </div>
-        <h3 className="q2-h2" style={{ marginTop: 22 }}>معاني الكلمات</h3>
-        <p className="q2-small">معنى كل كلمة وحدها، في عدسة الكلمة أو تحتها في النص. لا تتوفر بالعربية؛ وفي عدسة الكلمة جذرها ولفظها وإعرابها.</p>
-        <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
-          <button type="button" className={`q2-chip${prefs.wordLang == null ? " is-on" : ""}`} onClick={() => setPrefs({ wordLang: null })} aria-pressed={prefs.wordLang == null}>
-            دون
-          </button>
-          {Q2_WORD_LANGS.map((l) => (
-            <button key={l.code} type="button" className={`q2-chip${prefs.wordLang === l.code ? " is-on" : ""}`} onClick={() => setPrefs({ wordLang: l.code })} aria-pressed={prefs.wordLang === l.code}>
-              <bdi>{l.label}</bdi>
-            </button>
-          ))}
-        </div>
-        {prefs.wordLang ? (
-          <div className="q2-chips" style={{ marginTop: 8 }}>
-            <button type="button" className={`q2-chip${prefs.interlinear ? " is-on" : ""}`} aria-pressed={prefs.interlinear} onClick={() => setPrefs({ interlinear: !prefs.interlinear })}>
-              اعرض المعنى تحت كل كلمة
-            </button>
-          </div>
-        ) : null}
-        {wbw.isError ? <p className="q2-small" style={{ marginTop: 6 }}>تعذّر تحميل معاني الكلمات؛ تحقق من الاتصال.</p> : null}
-        <h3 className="q2-h2" style={{ marginTop: 22 }}>ترجمة المعاني</h3>
-        <p className="q2-small">تظهر تحت كل آية.</p>
-        <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }}>
-          <button type="button" className={`q2-chip${prefs.translation == null ? " is-on" : ""}`} onClick={() => setPrefs({ translation: null })} aria-pressed={prefs.translation == null}>
-            دون ترجمة
-          </button>
-          {Q2_TRANSLATIONS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`q2-chip${prefs.translation === t.id ? " is-on" : ""}`}
-              onClick={() => setPrefs({ translation: t.id })}
-              aria-pressed={prefs.translation === t.id}
-              title={t.by}
-            >
-              <bdi>{t.label}{t.lang === "en" && t.id !== 57 ? ` — ${t.by.split(" ").slice(-1)[0]}` : ""}</bdi>
-            </button>
-          ))}
-        </div>
-        <OfflineRow key={timing.data?.audioUrl} url={timing.data?.audioUrl} surahName={info?.name ?? ""} reciterName={reciter.name} />
-        <h3 className="q2-h2" style={{ marginTop: 22 }}>القارئ</h3>
-        <p className="q2-small">تلاوات مضبوطة كلمةً كلمة: يتلوّن ما يُتلى الآن.</p>
-        <div className="q2-card" style={{ marginTop: 10 }}>
-          {Q2_RECITERS.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="q2-row"
-              aria-pressed={r.id === prefs.reciter}
-              onClick={() => {
-                player.pause();
-                setPrefs({ reciter: r.id });
-              }}
-            >
-              <span style={{ flex: 1 }}>
-                <b style={{ display: "block", fontSize: 14.5 }}>{r.name}</b>
-                <span className="q2-small">{r.style}</span>
-              </span>
-              {r.id === prefs.reciter ? <span className="q2-eyebrow">المختار</span> : null}
-            </button>
-          ))}
-        </div>
+      <Q2Sheet open={settingsOpen != null} onClose={() => setSettingsOpen(null)} label={settingsOpen === "listen" ? "الاستماع" : "إعدادات القراءة"}>
+        {settingsOpen === "listen" ? (
+          <>
+            {listenSection}
+            {reciterSection}
+            {readingSections}
+          </>
+        ) : (
+          <>
+            {readingSections}
+            {listenSection}
+            {reciterSection}
+          </>
+        )}
       </Q2Sheet>
     </div>
   );

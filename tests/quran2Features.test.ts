@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseTanzil } from "@/quran2/data/text";
 import type { Q2Meta } from "@/quran2/data/meta";
 import { intervalDays, preview, recall, retrievability, review } from "@/quran2/hifz/fsrs";
@@ -7,6 +7,7 @@ import { buildPlan, memoryMap, newPagesToday, nextNewPages, type HifzRecord } fr
 import { buildSearchIndex, findWord, perSurah, searchText } from "@/quran2/data/search";
 import { computeStats, countLetters } from "@/quran2/data/stats";
 import { pageAyahs, pageLabel } from "@/quran2/data/pages";
+import { loadSurahFiles } from "@/quran2/data/timings";
 
 const text = parseTanzil(readFileSync("public/data/quran2/tanzil-uthmani.txt", "utf8"));
 const meta = JSON.parse(readFileSync("public/data/quran2/tanzil-meta.json", "utf8")) as Q2Meta;
@@ -95,6 +96,52 @@ describe("Search", () => {
     expect(rahman.some((r) => r.s === 1 && r.a === 1 && r.w === 3)).toBe(true);
   });
 
+  const has = (refs: Array<{ s: number; a: number }>, s: number, a: number) => refs.some((r) => r.s === s && r.a === a);
+
+  it("joins «يا» and «ها» to the next word, as the mushaf writes them", () => {
+    const hits = searchText(index, "يا أيها الذين آمنوا");
+    // Every «يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟», first; then an ayah with the three words apart.
+    expect(hits.filter((h) => h.phrase).length).toBe(89);
+    expect(hits.slice(0, 89).every((h) => h.phrase)).toBe(true);
+    expect(searchText(index, "يا أيها").length).toBe(142);
+    const qawm = searchText(index, "يا قوم");
+    expect(qawm.length).toBeGreaterThanOrEqual(43); // «يَـٰقَوْمِ»، «يَـٰقَوْمَنَا»…
+    expect(has(qawm, 7, 59)).toBe(true);
+    expect(has(searchText(index, "يا آدم"), 2, 33)).toBe(true);
+    expect(has(searchText(index, "ها أنتم"), 3, 66)).toBe(true);
+  });
+
+  it("finds a word with what the mushaf joins to its front", () => {
+    const allah = findWord(index, "الله");
+    expect(allah.length).toBeGreaterThanOrEqual(2690); // 2,699 with لله، بالله، والله، تالله…
+    expect(has(allah, 1, 2)).toBe(true); // لِلَّهِ
+    expect(has(allah, 2, 8)).toBe(true); // بِٱللَّهِ
+    expect(has(allah, 12, 73)).toBe(true); // تَٱللَّهِ
+    const salah = findWord(index, "الصلاة");
+    expect(has(salah, 2, 45)).toBe(true); // وَٱلصَّلَوٰةِ
+    expect(has(salah, 2, 153)).toBe(true); // بِٱلصَّبْرِ وَٱلصَّلَوٰةِ
+    expect(findWord(index, "الرحمن").length).toBeGreaterThanOrEqual(57);
+    // A two-letter word takes nothing on: «ما» does not become «لما».
+    expect(findWord(index, "ما").some((r) => r.s === 2 && r.a === 17 && r.w === 5)).toBe(false);
+  });
+
+  it("finds a word typed without «ال»", () => {
+    const rahman = findWord(index, "رحمن");
+    expect(has(rahman, 1, 3)).toBe(true);
+    expect(has(rahman, 55, 1)).toBe(true);
+    expect(rahman.length).toBeGreaterThanOrEqual(57);
+  });
+
+  it("reads the long ā written with waw or yaa in everyday spelling", () => {
+    expect(has(findWord(index, "حياة"), 2, 179)).toBe(true); // حَيَوٰةٌ
+    expect(has(findWord(index, "مشكاة"), 24, 35)).toBe(true); // كَمِشْكَوٰةٍ
+    expect(has(findWord(index, "زكاة"), 19, 13)).toBe(true); // وَزَكَوٰةً
+    expect(has(findWord(index, "التوراة"), 3, 3)).toBe(true); // ٱلتَّوْرَىٰةَ
+    expect(has(findWord(index, "الربا"), 2, 275)).toBe(true); // ٱلرِّبَوٰا۟
+    // A final «ىٰ» stays a yaa: «علا» is not every «عَلَىٰ».
+    expect(findWord(index, "علا").length).toBeLessThan(10);
+  });
+
   it("puts ayahs where the words come side by side first", () => {
     const hits = searchText(index, "رب العالمين");
     expect(hits.length).toBeGreaterThan(30);
@@ -137,5 +184,30 @@ describe("Pages", () => {
     const last = pageAyahs(text, meta, 604);
     expect(last[0]!.ayah.s).toBe(112);
     expect(last[last.length - 1]!.ayah.s).toBe(114);
+  });
+});
+
+describe("The surahs that follow (continuous recitation)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const file = (chapter_id: number, url: string) => ({ chapter_id, audio_url: url });
+
+  it("reads every surah's file as the service names it, first entry per surah", async () => {
+    const files = Array.from({ length: 114 }, (_, i) => file(i + 1, `https://x/murattal/${String(i + 1).padStart(3, "0")}.mp3`));
+    // Some reciters list a surah twice: the first one is kept.
+    files.splice(36, 0, file(36, "https://x/other/36.mp3"));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ audio_files: files }))));
+    const urls = await loadSurahFiles(990);
+    expect(urls).toHaveLength(114);
+    expect(urls[0]).toBe("https://x/murattal/001.mp3");
+    expect(urls[35]).toBe("https://x/murattal/036.mp3");
+    expect(urls[113]).toBe("https://x/murattal/114.mp3");
+  });
+
+  it("refuses a list with surahs missing, so nothing wrong is queued", async () => {
+    const files = Array.from({ length: 113 }, (_, i) => file(i + 1, `https://x/${i + 1}.mp3`));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ audio_files: files }))));
+    await expect(loadSurahFiles(991)).rejects.toThrow(/incomplete/);
   });
 });

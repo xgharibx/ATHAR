@@ -20,6 +20,7 @@ import {
   hasNativeRecitation,
   nativePlaybackPosition,
   nativeSeek,
+  nativeSleepAt,
   startNativeRecitation,
   type NativeRecitationSession,
 } from "@/lib/nativeRecitation";
@@ -165,6 +166,7 @@ export function setSleepTimer(minutes: number | "track" | 0) {
   if (sleepTimer) clearTimeout(sleepTimer);
   sleepTimer = null;
   setVolume(1);
+  if (native && state.sleep.mode === "time") void nativeSleepAt(0);
   if (minutes === 0) {
     setState({ sleep: { mode: "off" } });
     return;
@@ -177,6 +179,9 @@ export function setSleepTimer(minutes: number | "track" | 0) {
   setState({ sleep: { mode: "time", endsAt, minutes } });
   // Backstop for when no position updates arrive (the screen is off on the web).
   sleepTimer = setTimeout(() => checkSleep(), minutes * 60_000 + 500);
+  // On a phone the player keeps the time itself: with the screen locked, iOS can put
+  // this page's timers to sleep before the recitation is due to stop.
+  if (native) void nativeSleepAt(endsAt);
 }
 
 // ─────────────── Engines ───────────────
@@ -314,6 +319,8 @@ async function startNative(startIndex: number, startPositionMs: number, myToken:
   native = session;
   nativeVersion = queueVersion;
   startPolling();
+  // A new run cancels the phone's sleep timer: set it again for this one.
+  if (state.sleep.mode === "time") void nativeSleepAt(state.sleep.endsAt);
   return true;
 }
 

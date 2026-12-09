@@ -152,6 +152,9 @@
 .q2.is-shell { min-height: 0; background: transparent; isolation: auto; }
 .q2.is-shell::before, .q2.is-shell::after { content: none; }
 .q2.is-shell .q2-main { padding: 6px 0 28px; }
+/* In «أفق» the quick tasbeeh floats above the tab bar: a page's last row scrolls clear of it. */
+.u-main .q2.is-shell .q2-main { padding-bottom: 84px; }
+@media (min-width: 1280px) { .u-main .q2.is-shell .q2-main { padding-bottom: 28px; } }
 .q2-backdrop {
   position: fixed;
   inset: 0;
@@ -182,6 +185,24 @@
     linear-gradient(180deg, var(--q2-bg) 0%, var(--q2-bg2) 100%);
 }
 .q2-backdrop[data-palette="night"]::after { background-image: url("/data/quran2/ornament/vine-night.svg"); opacity: 0.1; }
+
+/* The section's sky is opaque: the app's own background (its drifting, blurred
+   glows) would go on moving under it, unseen, every frame. */
+body:has(.q2-backdrop) .athar-bg { display: none; }
+
+/* The classic header over the section's sky. Its glass is nearly clear, so a
+   dark theme's light ink and logo stood on the cream paper (and a light
+   theme's dark ink on the night): it takes the bottom bar's own surface.
+   Dark themes carry only their own name on <html> («forest»…), light ones
+   also «light»: hence «not light». */
+html:not(.light) body:has(.q2-backdrop[data-palette="paper"]) [data-app-topbar] .glass {
+  background: rgba(10, 12, 18, 0.82);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass {
+  background: color-mix(in srgb, var(--bg) 92%, var(--fg));
+  border-color: var(--stroke);
+}
 
 /* «أفق»: the Quran in «أفق»'s own colours, over its sky and garden. */
 .q2[data-palette="afaq"] {
@@ -564,6 +585,10 @@
 .q2-player-who { flex: 1; min-width: 0; text-align: start; padding: 0 6px; }
 .q2-player-who b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q2-player-who span { font-size: 11.5px; color: var(--q2-soft); }
+/* The sleep timer is running. */
+.q2-who-moon { display: inline; vertical-align: -1px; margin-inline-end: 4px; color: var(--q2-gold); }
+/* The settings sheet's sections (reading, listening, the reciter), in either order. */
+.q2-set + .q2-set { margin-top: 22px; }
 .q2-progress { height: 3px; border-radius: 99px; background: var(--q2-line); margin: 0 auto 8px; max-width: 760px; overflow: hidden; }
 .q2-progress > span { display: block; height: 100%; background: var(--q2-green); }
 
@@ -823,7 +848,10 @@
 .q2-niche.is-hero > .q2-niche-body { position: absolute; inset: 0; }
 
 /* ── «التسميع» ──────────────────────────────────────────────────────── */
-.q2-tw { border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.q2-tw { position: relative; border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A short word («لَمْ»، «قُلْ») is narrower than a fingertip: its touch reaches a
+   little into the spaces around it, without moving a letter of the line. */
+.q2-tw::after { content: ""; position: absolute; inset: 0 -6px; }
 /* The word you are on: lit from below like the lamp. */
 .q2-tw.is-lit { background: radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 55%, transparent), transparent 70%); box-shadow: 0 2px 0 var(--q2-gold); }
 .q2-tw.is-playing { background: var(--q2-green-soft); color: var(--q2-green); }
@@ -1033,8 +1061,10 @@
 .q2-mchrome .q2-icon-btn:disabled { opacity: 0.42; }
 .q2-mchrome .q2-icon-btn.is-on { color: var(--q2-madina-rule); border-color: color-mix(in srgb, var(--q2-madina-rule) 24%, transparent); background: color-mix(in srgb, var(--q2-madina-rule) 12%, transparent); }
 .q2-mslider { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
-.q2-mslider input { flex: 1; min-width: 0; height: 4px; border-radius: 999px; appearance: none; background: color-mix(in srgb, var(--q2-madina-rule) 20%, transparent); accent-color: var(--q2-madina-rule); cursor: pointer; }
-.q2-mslider input::-webkit-slider-thumb { width: 15px; height: 15px; appearance: none; border: 3px solid var(--q2-madina-rule); border-radius: 50%; background: #fffdf8; box-shadow: 0 2px 7px rgba(35, 42, 32, 0.2); }
+/* The slider is a finger tall (44 px) to take a touch; its 4 px track is drawn inside. */
+.q2-mslider input { flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; accent-color: var(--q2-madina-rule); cursor: pointer; touch-action: pan-x; }
+.q2-mslider input::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--q2-madina-rule) 20%, transparent); }
+.q2-mslider input::-webkit-slider-thumb { box-sizing: border-box; width: 15px; height: 15px; margin-top: -5.5px; appearance: none; -webkit-appearance: none; border: 3px solid var(--q2-madina-rule); border-radius: 50%; background: #fffdf8; box-shadow: 0 2px 7px rgba(35, 42, 32, 0.2); }
 .q2-mslider input::-moz-range-track { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--q2-madina-rule) 20%, transparent); }
 .q2-mslider input::-moz-range-thumb { width: 10px; height: 10px; border: 3px solid var(--q2-madina-rule); border-radius: 50%; background: #fffdf8; box-shadow: 0 2px 7px rgba(35, 42, 32, 0.2); }
 .q2-mslider input:focus-visible { outline: 2px solid color-mix(in srgb, var(--q2-madina-rule) 58%, transparent); outline-offset: 6px; }

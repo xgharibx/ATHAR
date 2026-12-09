@@ -63,6 +63,28 @@ export function loadSurahTiming(reciter: number, surah: number): Promise<Q2Surah
   });
 }
 
+/**
+ * Every surah's recitation file for a reciter (index 0 is al-Fatihah), from one
+ * small request (about 19 KB, no word timings): what lets the reader hand the
+ * phone's player the surahs that follow, so the recitation carries on to the
+ * next surah with the screen locked. The files are named differently from one
+ * reciter to another (36.mp3, 036.mp3), so they are read here, never guessed.
+ */
+export function loadSurahFiles(reciter: number): Promise<string[]> {
+  return cached(`files:${reciter}`, async () => {
+    const res = await fetch(`https://api.qurancdn.com/api/qdc/audio/reciters/${reciter}/audio_files`);
+    if (!res.ok) throw new Error(`audio files: HTTP ${res.status}`);
+    const body = (await res.json()) as { audio_files: Array<{ chapter_id: number; audio_url: string }> };
+    const urls: string[] = [];
+    for (const file of body.audio_files) {
+      const i = file.chapter_id - 1;
+      if (i >= 0 && i < 114 && !urls[i] && typeof file.audio_url === "string") urls[i] = file.audio_url;
+    }
+    if (urls.filter(Boolean).length < 114) throw new Error("audio files: incomplete");
+    return urls;
+  });
+}
+
 /** The ayah and word being recited at a moment (ms), or null between them. */
 export function locate(timing: Q2SurahTiming, ms: number): { a: number; w: number | null } | null {
   const verses = timing.verses;

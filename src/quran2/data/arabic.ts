@@ -32,6 +32,16 @@ export function alefKey(text: string): string {
   return unifyLetters(text.replace(/ٰ/gu, "ا").replace(HARAKAT, "")).replace(/\s+/gu, " ").trim();
 }
 
+/**
+ * The long ā that the Uthmani script writes as a waw or a yaa under a small
+ * alef, in everyday spelling: «ٱلصَّلَوٰةَ» → الصلاة, «حَيَوٰةٌ» → حياة,
+ * «ٱلرِّبَوٰا۟» → الربا, «ٱلتَّوْرَىٰةَ» → التوراة. Only a yaa before the
+ * ta marbuta: a final «ىٰ» stays a yaa («عَلَىٰ» is على, never علا).
+ */
+export function spokenKey(text: string): string {
+  return plainKey(text.replace(/وٰا?/gu, "ا").replace(/ىٰ(?=ة)/gu, "ا"));
+}
+
 /** The consonant skeleton: no long vowels, no hamza seats. */
 export function skeletonKey(text: string): string {
   return plainKey(text).replace(/[اويء]/gu, "");
