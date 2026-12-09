@@ -36,6 +36,7 @@ import { juzOf, pageOf, pageRange, refFromIndex, type Q2Meta } from "../data/met
 import { arDigits } from "../data/arabic";
 import { countAyahsRead } from "../bridge";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1 } as const;
 
@@ -224,6 +225,9 @@ export default function Q2MushafPage() {
     [firstSurah, right, reciter],
   );
   const audio = usePageAudio(ayahsShown, reciter, 3, true, pageMedia);
+  // The screen stays on while the page is read (Settings › الشاشة): ten minutes after the last touch,
+  // or for as long as the recitation plays, when nobody touches it.
+  useKeepScreenAwake(true, { idleMinutes: audio.playing ? null : undefined });
 
   // The controls float over the page and step aside while you read: a tap
   // on the margin brings them back.

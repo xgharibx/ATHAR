@@ -25,6 +25,9 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 - **Strict «التسميع» (optional):** the recitation does not move past a word said wrongly or left out. The word waits, lit, to be said again; after three tries it is counted as missed and the recitation goes on. These words also go to «مواضع تعثّرك».
 - **The memory map** is thirty juz squares, each a small map of its pages, instead of 604 tiny buttons. It is one stop for the keyboard (the arrows move between juz, Enter opens one), and a juz opens to its pages as 48 px buttons.
 
+### The Quran: the screen stays on again
+- **The Madina page, the reader, «التسميع» and the memorising session keep the screen on**, as Settings › الشاشة promises («لا تنطفئ الشاشة أثناء قراءة المصحف…»). This was lost when the old Mushaf was removed, so the phone dimmed and locked mid-page. While reading, the screen stays on until ten minutes after the last touch. While the recitation plays or the microphone listens, it stays on throughout, because nobody touches the screen then.
+
 ### The Quran: one bar, one text
 - **One top bar.** The Quran's own buttons (search, «السماع», the page colour, and the way back in the classic design) now sit in the app's top bar, in place of its search and theme. Quran pages start about 45–50 px higher.
 - **One Quran text in the whole app.** The home's ayah, the app's search, saved ayahs, Spotlight and «اسأل أثر» now read the same verified Tanzil text as the Quran section. The second copy (1.4 MB) and its page map (190 KB) left the app, and nothing is fetched from other sites any more. The website keeps the old file for «اسأل أثر»'s server until its next deploy.

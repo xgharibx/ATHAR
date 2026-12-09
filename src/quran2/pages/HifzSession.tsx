@@ -16,6 +16,7 @@ import { pageAyahs, pageLabel } from "../data/pages";
 import { Q2Loading } from "../components/ui";
 import { Rosette } from "../components/Mishkat";
 import { QuranPrint } from "../components/QuranPrint";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 type Item = { page: number; kind: "new" | "near" | "far" };
 
@@ -67,6 +68,8 @@ export default function Q2HifzSession() {
   // Reciting from memory: the speech recogniser follows the page word by word.
   const [canListen, setCanListen] = React.useState(false);
   const [listening, setListening] = React.useState(false);
+  // The screen stays on while you memorise, and while you recite or the teacher recites.
+  useKeepScreenAwake(true, { idleMinutes: listening || audio.playing ? null : undefined });
   const [marks, setMarks] = React.useState<Map<string, "ok" | "missed">>(new Map());
   const [suggested, setSuggested] = React.useState<{ grade: Grade; said: number; total: number } | null>(null);
   const tracker = React.useRef<ReciteTracker | null>(null);

@@ -38,6 +38,7 @@ import { playPcm, stopPcm } from "../tajweed/playback";
 import { engineHeardWord, type AyahVerdict, type JudgedWord } from "../tajweed/analyse";
 import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
 import { useEngineInstalled } from "../tasmee/useEngineInstalled";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 type Ayah = { s: number; a: number; words: Array<{ n: number; text: string; after?: string }>; before?: string };
 type Phase = "ready" | "listening" | "judging" | "done";
@@ -136,6 +137,8 @@ export default function Q2TasmeeSession() {
     return out;
   }, [passage]);
   const [phase, setPhase] = React.useState<Phase>("ready");
+  // Reciting from memory, nobody touches the screen: it stays on while listening.
+  useKeepScreenAwake(true, { idleMinutes: phase === "listening" ? null : undefined });
   const [marks, setMarks] = React.useState<Array<"ok" | "missed" | undefined>>([]);
   const [position, setPosition] = React.useState(0);
   const [hinted, setHinted] = React.useState<Set<number>>(() => new Set());

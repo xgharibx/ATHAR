@@ -19,6 +19,7 @@ import { learnPage } from "../hifz/actions";
 import { useReadingTracker } from "../reading/useReadingTracker";
 import { QuranPrint } from "../components/QuranPrint";
 import { LOOK_CHOICES, useQuranLook } from "../look";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 const RATES = [0.75, 1, 1.25, 1.5];
 const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
@@ -280,6 +281,8 @@ export default function Q2Reader() {
   });
   // The next surah's word timings, ready before the recitation reaches it.
   useQ2Timing(prefs.reciter, Math.min(114, s + 1), prefs.continuous && player.view.playing && s < 114);
+  // The screen stays on while you read (ten minutes after the last touch), or while the recitation plays.
+  useKeepScreenAwake(true, { idleMinutes: player.view.playing ? null : undefined });
   // The sleep timer's minutes left, kept current while it runs.
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
