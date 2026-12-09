@@ -3,22 +3,23 @@
  *
  * The pill names where it takes you («أفق» from the classic design,
  * «كلاسيكي» from «أفق»), and in the classic design its handle carries a
- * small flower that grows and opens, softly, until the switch has been used
- * once — so people notice it without being nagged. It plays a few times on
- * each screen and then rests open: an endless loop repainted the header about
- * a hundred times a second on every screen. Anyone in «أفق» has found it
- * already, however they got there. The new design then spreads out from the switch
- * in a circle (the browser's View Transitions), or fades in where those are
- * not supported.
+ * small flower that grows, opens and rests, again and again (in both designs).
+ * A ring around it marks it as new until the switch has been used once.
+ *
+ * Tapping it, a curtain in the new design's colour grows from the switch at
+ * once, moved by transform only so it stays smooth while the new design is
+ * built underneath; then the curtain fades and the new design is there. (The
+ * browser's View Transitions froze the old screen while the new one was
+ * built, about a second on a slower phone.)
  */
 import * as React from "react";
-import { flushSync } from "react-dom";
 import "@/styles/designSwitch.css";
 import { useNoorStore } from "@/store/noorStore";
 import { DEFAULT_DESIGN_MODE, type DesignMode } from "@/lib/design";
 import { cn } from "@/lib/utils";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { markUfuqArrival, preloadUfuq, preloadUfuqCode } from "@/components/ufuq/ufuqLazy";
+import { designCurtainColor } from "@/hooks/useApplyTheme";
 
 const SEEN_KEY = "athar_design_switch_seen";
 
@@ -33,6 +34,10 @@ function hasSeen(): boolean {
 function prefersReducedMotion(): boolean {
   return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 }
+
+/** How long the curtain takes to cover the screen, and to fade from it. */
+const CURTAIN_GROW_MS = 420;
+const CURTAIN_FADE_MS = 300;
 
 /** The flower on the handle: a stem rises, two leaves open, then the petals. */
 function Flower({ growing }: { growing: boolean }) {
@@ -91,37 +96,45 @@ export function DesignSwitch({ className }: { className?: string }) {
       if (!ufuq) markUfuqArrival();
       setPrefs(ufuq ? { designMode: target } : { designMode: target, lastClassicDesign: design === "classic-new" ? "classic-new" : "classic" });
     };
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-    const root = document.documentElement;
-    const rect = ref.current?.getBoundingClientRect();
-    if (rect) {
-      root.style.setProperty("--ds-x", `${rect.left + rect.width / 2}px`);
-      root.style.setProperty("--ds-y", `${rect.top + rect.height / 2}px`);
-    }
-    if (!ufuq) {
-      // Everything ready before the change, so it lands whole (already there in most cases; a moment at most).
-      busy.current = true;
-      await Promise.race([preloadUfuq(), new Promise((r) => setTimeout(r, 900))]);
-      busy.current = false;
-    }
     if (prefersReducedMotion()) {
+      if (!ufuq) {
+        busy.current = true;
+        await Promise.race([preloadUfuq(), new Promise((r) => setTimeout(r, 900))]);
+        busy.current = false;
+      }
       apply();
       return;
     }
-    if (doc.startViewTransition) {
-      root.classList.add("ds-transition");
-      const transition = doc.startViewTransition(() => {
-        flushSync(apply);
-      });
-      void transition.finished.finally(() => root.classList.remove("ds-transition"));
-      return;
-    }
-    // No View Transitions: a soft veil fades the change in.
-    root.classList.add("ds-fade");
-    window.setTimeout(() => {
-      apply();
-      window.setTimeout(() => root.classList.remove("ds-fade"), 60);
-    }, 180);
+    busy.current = true;
+    // A curtain in the new design's colour grows from the switch at once. It
+    // moves by transform only, so the phone's compositor keeps it smooth even
+    // while the new design is being built underneath, which on a slower phone
+    // takes a moment; when both are done, the curtain fades and shows it.
+    const rect = ref.current?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : 40;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 8;
+    const curtain = document.createElement("div");
+    curtain.className = "ds-curtain";
+    curtain.setAttribute("aria-hidden", "true");
+    const prefs = useNoorStore.getState().prefs;
+    curtain.style.cssText = `left:${x - radius}px;top:${y - radius}px;width:${radius * 2}px;height:${radius * 2}px;background:${designCurtainColor(target, prefs)}`;
+    document.body.appendChild(curtain);
+    const covered = new Promise((r) => window.setTimeout(r, CURTAIN_GROW_MS));
+    // By a little over half its time the curtain covers all but the corners:
+    // building the new design starts there, while the curtain finishes.
+    const mostlyCovered = new Promise((r) => window.setTimeout(r, CURTAIN_GROW_MS * 0.55));
+    // Two frames: the growth is handed to the compositor before any heavy work.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!ufuq) await Promise.race([preloadUfuq(), new Promise((r) => setTimeout(r, 900))]);
+    await mostlyCovered;
+    apply();
+    await covered;
+    // The new design has painted once it has rendered and two frames have passed.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    curtain.classList.add("is-out");
+    window.setTimeout(() => curtain.remove(), CURTAIN_FADE_MS + 60);
+    busy.current = false;
   };
 
   return (

@@ -1461,6 +1461,21 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   z-index: 0;
   pointer-events: none;
   display: block;
+  /* The garden blooms in as its first frame arrives, instead of popping in. */
+  animation: u-garden-in 700ms ease-out both;
+}
+@keyframes u-garden-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-garden {
+    animation: none;
+  }
 }
 
 /* The page reads the sky, not a card, at the very top. */

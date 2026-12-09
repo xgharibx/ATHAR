@@ -58,8 +58,8 @@ export function NoorBackground() {
     };
     const cancelWaiting = afterStartupReady(() => {
       if (typeof w.requestIdleCallback === "function") {
-        // The stars fade in; they can wait until the home's own data has loaded and drawn.
-        const id = w.requestIdleCallback(prepareStarfield, { timeout: 4000 });
+        // The moving stars fade in over the still ones within a second and a half.
+        const id = w.requestIdleCallback(prepareStarfield, { timeout: 1500 });
         cancelScheduled = () => w.cancelIdleCallback?.(id);
       } else {
         const id = setTimeout(prepareStarfield, 1500);
@@ -184,19 +184,24 @@ export function NoorBackground() {
         </div>
       ) : null}
 
-      {/* Stars are visible on the first render, without moving GPU work onto startup. */}
-      {enable3D && !reduceMotion ? (
-        <InstantStars hidden={starsPainted} color={theme === "faham" ? "#dfe6f5" : undefined} />
-      ) : null}
+      {/* The stars drift gently as the page scrolls (athar-stars-drift): a
+          scroll-linked transform the compositor runs, so they move while the
+          3D field holds still for a smooth scroll. */}
+      <div className="athar-stars-drift">
+        {/* Stars are visible on the first render, without moving GPU work onto startup. */}
+        {enable3D && !reduceMotion ? (
+          <InstantStars hidden={starsPainted} color={theme === "faham" ? "#dfe6f5" : undefined} />
+        ) : null}
 
-      {/* Keep the original 3D scene; blend it in only after its first real frame. */}
-      {enable3D && !reduceMotion && webglOk && starfieldDeferred ? (
-        <React.Suspense fallback={null}>
-          <div className="absolute inset-0" style={{ opacity: starsPainted ? 1 : 0, transition: "opacity 350ms ease-out" }}>
-            <NoorStarfield mobile={isMobile} color={theme === "faham" ? "#dfe6f5" : undefined} onReady={setStarsPainted} />
-          </div>
-        </React.Suspense>
-      ) : null}
+        {/* Keep the original 3D scene; blend it in only after its first real frame. */}
+        {enable3D && !reduceMotion && webglOk && starfieldDeferred ? (
+          <React.Suspense fallback={null}>
+            <div className="absolute inset-0" style={{ opacity: starsPainted ? 1 : 0, transition: "opacity 350ms ease-out" }}>
+              <NoorStarfield mobile={isMobile} color={theme === "faham" ? "#dfe6f5" : undefined} onReady={setStarsPainted} />
+            </div>
+          </React.Suspense>
+        ) : null}
+      </div>
     </div>
   );
 }
