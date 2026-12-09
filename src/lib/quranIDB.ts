@@ -348,3 +348,20 @@ export async function idbSetExtras<T>(key: string, value: T, cachedAt = Date.now
     /* best-effort */
   }
 }
+
+/**
+ * The Quran text, page map and page index an earlier version kept here: the
+ * app now reads the one Quran text it ships (Tanzil's), so they are dropped
+ * to give the space back. Best-effort; runs once per launch at most.
+ */
+let legacyDropped = false;
+export async function idbDropLegacyQuran(): Promise<void> {
+  if (legacyDropped) return;
+  legacyDropped = true;
+  try {
+    const db = getDB();
+    await Promise.all([db.quranCache.clear(), db.pageMapCache.clear(), db.pageIndexCache.clear()]);
+  } catch {
+    /* best-effort */
+  }
+}

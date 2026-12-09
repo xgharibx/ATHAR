@@ -22,8 +22,9 @@ import { Capacitor } from "@capacitor/core";
 import { useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
 import { pageRange, refFromIndex } from "../data/meta";
+import { pagesToBringForward, parseAyahList } from "../hifz/weakSpots";
 import { arDigits } from "../data/arabic";
-import { createReciteTracker, type ReciteTracker } from "../hifz/recite";
+import { createReciteTracker, STRICT_TRIES, type ReciteTracker } from "../hifz/recite";
 import { speechAvailable, startSpeechStream } from "@/lib/voiceTasbeeh";
 import { useReciterWord } from "../tasmee/useReciterWord";
 import { readMode } from "../tasmee/types";
@@ -37,6 +38,7 @@ import { playPcm, stopPcm } from "../tajweed/playback";
 import { engineHeardWord, type AyahVerdict, type JudgedWord } from "../tajweed/analyse";
 import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
 import { useEngineInstalled } from "../tasmee/useEngineInstalled";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 type Ayah = { s: number; a: number; words: Array<{ n: number; text: string; after?: string }>; before?: string };
 type Phase = "ready" | "listening" | "judging" | "done";
@@ -86,6 +88,8 @@ export default function Q2TasmeeSession() {
   const meta = useQ2Meta();
   const reciter = useQ2Store((s) => s.prefs.reciter);
   const logTasmee = useQ2Store((s) => s.logTasmee);
+  const bringForward = useQ2Store((s) => s.bringForward);
+  const strictPref = useQ2Store((s) => s.prefs.tasmeeStrict);
   const mode = readMode(params.get("mode"));
   const voice = useReciterWord(reciter);
 
@@ -93,6 +97,15 @@ export default function Q2TasmeeSession() {
   const passage = React.useMemo((): { ayahs: Ayah[]; label: string } | null => {
     if (!text.data || !meta.data) return null;
     const m = meta.data;
+    // «مواضع تعثّرك»: ayahs from anywhere in the mushaf, in the order given.
+    const list = parseAyahList(params.get("ayahs"), m);
+    if (list.length) {
+      const ayahs = list.map(({ s, a }) => {
+        const ay = text.data!.surahs[s - 1]!.ayahs[a - 1]!;
+        return { s, a, words: ay.words, before: ay.before };
+      });
+      return { ayahs, label: list.length === 1 ? `${m.surahs[list[0]!.s - 1]!.name} ${arDigits(list[0]!.a)}` : `مواضع تعثّرك (${arDigits(list.length)} آيات)` };
+    }
     const page = Number(params.get("page"));
     if (page >= 1 && page <= 604) {
       const [first, last] = pageRange(m, page);
@@ -124,9 +137,14 @@ export default function Q2TasmeeSession() {
     return out;
   }, [passage]);
   const [phase, setPhase] = React.useState<Phase>("ready");
+  // Reciting from memory, nobody touches the screen: it stays on while listening.
+  useKeepScreenAwake(true, { idleMinutes: phase === "listening" ? null : undefined });
   const [marks, setMarks] = React.useState<Array<"ok" | "missed" | undefined>>([]);
   const [position, setPosition] = React.useState(0);
   const [hinted, setHinted] = React.useState<Set<number>>(() => new Set());
+  // Strict: the word waiting to be said again, and the tries on it.
+  const [stuck, setStuck] = React.useState<{ at: number; tries: number }>({ at: -1, tries: 0 });
+  const [slipCount, setSlipCount] = React.useState(0);
   const [canListen, setCanListen] = React.useState<boolean | null>(null);
   const [recording, setRecording] = React.useState<string | null>(null);
   const tracker = React.useRef<ReciteTracker | null>(null);
@@ -229,9 +247,25 @@ export default function Q2TasmeeSession() {
     t?.finalize();
     const record = (final: Array<"ok" | "missed">) => {
       setMarks(final);
+      setStuck({ at: -1, tries: 0 });
       const missed = flat.filter((_, i) => final[i] === "missed").map((w) => w.key);
       const said = final.filter((x) => x === "ok").length;
-      logTasmee({ at: Date.now(), label: passage.label, target: `/quran/tasmee/session?${params.toString()}`, said, total: flat.length, missed });
+      // Strict: words said only after a slip (the ones given after three tries are missed already).
+      const slips = t ? [...t.slips].filter((i) => final[i] === "ok").map((i) => flat[i]!.key) : [];
+      const at = Date.now();
+      logTasmee({ at, label: passage.label, target: `/quran/tasmee/session?${params.toString()}`, said, total: flat.length, missed, ...(slips.length ? { slips } : {}) });
+      // A memorised page slipped on comes back in today's review. (Only when most of the passage
+      // was reached: an unfinished recitation is not a slip on what it never got to.)
+      const st = useQ2Store.getState();
+      const reached = flat.length ? said / flat.length : 0;
+      // Only up to the last word said: what comes after was never reached, not forgotten.
+      const lastSaid = final.lastIndexOf("ok");
+      const within = new Set(flat.slice(0, lastSaid + 1).map((w) => w.key));
+      const back = reached >= 0.5 && meta.data ? pagesToBringForward([...missed, ...slips].filter((k) => within.has(k)), meta.data, st.hifz, at) : [];
+      if (back.length) {
+        bringForward(back, at);
+        toast(back.length === 1 ? `عادت الصفحة ${arDigits(back[0]!)} إلى مراجعة اليوم` : `عادت ${arDigits(back.length)} صفحات إلى مراجعة اليوم`, { icon: "↺" });
+      }
     };
     setClosing(false);
     if (!c) {
@@ -258,7 +292,7 @@ export default function Q2TasmeeSession() {
     }
     setPhase("done");
     finishing.current = false;
-  }, [flat, passage, logTasmee, params]);
+  }, [flat, passage, logTasmee, params, meta.data, bringForward]);
 
   /**
    * The engine follows the words itself: every second or two it hears the last
@@ -329,6 +363,8 @@ export default function Q2TasmeeSession() {
     setMarks([]);
     setPosition(0);
     setHinted(new Set());
+    setStuck({ at: -1, tries: 0 });
+    setSlipCount(0);
     setHeardLine("");
     setHeardAny(true);
     setMicSilent(false);
@@ -353,9 +389,11 @@ export default function Q2TasmeeSession() {
         setMarks([...t.marks]);
         setPosition(t.position);
         setHeardLine(t.lastHeard);
+        setStuck({ ...t.stuck });
+        setSlipCount(t.slips.size);
         if (t.heardCount) setHeardAny(true);
         if (t.position >= flat.length) void finish();
-      });
+      }, { strict: strictPref });
       tracker.current = t;
       setFollowing(true);
       try {
@@ -460,6 +498,7 @@ export default function Q2TasmeeSession() {
                     "q2-tw" + tj,
                     mark === "ok" ? "q2-said" : mark === "missed" ? "q2-missed" : !visible ? "q2-hide" : mode === "cue" && wi === 0 && !mark ? "q2-cue" : "",
                     phase === "listening" && i === position ? "is-lit" : "",
+                    phase === "listening" && i === stuck.at ? "is-stuck" : "",
                     voice.playing === `${ay.s}:${ay.a}:${w.n}` ? "is-playing" : "",
                   ].join(" ");
                   return (
@@ -503,6 +542,7 @@ export default function Q2TasmeeSession() {
               <span className="q2-soft" style={{ lineHeight: 1.8 }}>
                 تلوتَ {arDigits(said)} كلمة من {arDigits(flat.length)}
                 {missedIdx.length ? `، وفاتك ${arDigits(missedIdx.length)}` : "، دون أن يفوتك شيء"}
+                {slipCount ? `، وأعدتَ ${arDigits(slipCount)} بعد تعثّر` : ""}
                 {hinted.size ? `، واستعنتَ بـ${arDigits(hinted.size)}` : ""}.
               </span>
             </div>
@@ -552,7 +592,19 @@ export default function Q2TasmeeSession() {
 
       <div className="q2-player">
         {phase === "ready" || phase === "done" ? (
-          <div style={{ marginBottom: 8 }}>
+          <div style={{ marginBottom: 8, display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {/* Strict needs the word-by-word recogniser: on a phone with the engine on, the engine follows instead. */}
+            {!(withTajweed && isNative) ? (
+              <button
+                type="button"
+                className={`q2-chip q2-press${strictPref ? " is-on" : ""}`}
+                aria-pressed={strictPref}
+                onClick={() => setPrefs({ tasmeeStrict: !strictPref })}
+                title="لا يمضي التسميع بعد كلمة خاطئة أو متروكة حتى تعيدها صحيحة"
+              >
+                دقيق: لا أمضي حتى تصحّ الكلمة
+              </button>
+            ) : null}
             {engineReady ? (
               <button
                 type="button"
@@ -610,6 +662,11 @@ export default function Q2TasmeeSession() {
                     </span>
                   </>
                 )}
+                {stuck.at >= 0 && !closing ? (
+                  <span style={{ display: "block", marginTop: 4, color: "var(--q2-danger)", fontWeight: 700 }}>
+                    لم تصحّ الكلمة المضيئة: أعدها لتمضي (المحاولة {arDigits(stuck.tries)} من {arDigits(STRICT_TRIES)})
+                  </span>
+                ) : null}
                 {micSilent && !closing ? (
                   <span style={{ display: "block", marginTop: 4, color: "var(--q2-gold)" }}>
                     الميكروفون لا يلتقط صوتًا: تأكد من السماح لأثر باستخدامه، وأنه غير مكتوم.

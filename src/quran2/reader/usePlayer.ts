@@ -19,6 +19,9 @@
  * it sees the player move on (onSurah). On the web the next file is started
  * when one ends. The sleep timer stops it after a while (the phone's player
  * keeps that time too) or at the end of the surah, which then queues nothing.
+ *
+ * «كرّر مقطعًا»: ayahs from…to, so many times (or until stopped), then a stop;
+ * for memorising. Nothing is queued after the surah while it repeats.
  */
 import * as React from "react";
 import { locate, wordSpan, type Q2SurahTiming } from "../data/timings";
@@ -28,6 +31,9 @@ export type RepeatMode = 0 | 3 | -1; // off، three times، until stopped
 
 /** The sleep timer: off, after some minutes (with a fade), or at the end of the surah. */
 export type ReaderSleep = { mode: "off" } | { mode: "time"; endsAt: number; minutes: number } | { mode: "surah" };
+
+/** «كرّر مقطعًا»: the ayahs, how many times in all (−1: until stopped), and which time this is. */
+export type ReaderLoop = { from: number; to: number; times: number; round: number };
 
 /** A surah of the run: what the player is handed for it. */
 type RunItem = { s: number; url: string; title: string };
@@ -44,6 +50,7 @@ export type PlayerView = {
   /** Playing through the phone's own player (background and lock screen). */
   native: boolean;
   sleep: ReaderSleep;
+  loop: ReaderLoop | null;
 };
 
 type Backend = {
@@ -81,13 +88,15 @@ export function useQ2Player(options: {
   const { timing, title, artist, onWord } = options;
   const stopAt = React.useRef<number | null>(null);
   const repeatLeft = React.useRef<{ ayah: number; left: number } | null>(null);
+  /** The passage being repeated, and how many more times (−1: until stopped). */
+  const loop = React.useRef<{ from: number; to: number; left: number } | null>(null);
   const last = React.useRef<{ a: number | null; w: number | null; ms: number }>({ a: null, w: null, ms: 0 });
   const onWordRef = React.useRef(onWord);
   const timingRef = React.useRef(timing);
   const meta = React.useRef({ title, artist });
   const opts = React.useRef(options);
   const [view, setView] = React.useState<PlayerView>({
-    playing: false, waiting: false, ayah: null, rate: 1, repeat: 0, error: false, native: hasNativeRecitation(), sleep: { mode: "off" },
+    playing: false, waiting: false, ayah: null, rate: 1, repeat: 0, error: false, native: hasNativeRecitation(), sleep: { mode: "off" }, loop: null,
   });
   const viewRef = React.useRef(view);
   const [progress, setProgress] = React.useState(0);
@@ -110,7 +119,7 @@ export function useQ2Player(options: {
   /** The surahs that follow `from` in the run, while it should carry on. */
   const following = React.useCallback((from: number): RunItem[] => {
     const o = opts.current;
-    if (!o.continuous || sleep.current.mode === "surah" || !o.files) return [];
+    if (!o.continuous || sleep.current.mode === "surah" || loop.current || !o.files) return [];
     const out: RunItem[] = [];
     for (let n = from + 1; n <= 114; n++) {
       const url = o.files[n - 1];
@@ -124,6 +133,28 @@ export function useQ2Player(options: {
     sleep.current = next;
     setView((v) => ({ ...v, sleep: next }));
   }, []);
+
+  const setLoopState = React.useCallback((next: ReaderLoop | null) => {
+    setView((v) => ({ ...v, loop: next }));
+  }, []);
+
+  /**
+   * The repeated passage reached its end: once more from its first ayah, or, the
+   * last time done, a stop. Returns where to start again (ms), or null when it is over.
+   */
+  const loopAgain = React.useCallback((): number | null => {
+    const lp = loop.current;
+    const first = lp ? timingRef.current?.verses.find((v) => v.a === lp.from) : undefined;
+    if (!lp || !first) return null;
+    if (lp.left === 0) {
+      loop.current = null;
+      setLoopState(null);
+      return null;
+    }
+    if (lp.left > 0) lp.left -= 1;
+    setView((v) => (v.loop ? { ...v, loop: { ...v.loop, round: v.loop.round + 1 } } : v));
+    return first.from;
+  }, [setLoopState]);
 
   /** The timed sleep: fade over its last seconds, then pause. Called on every position, and by a backstop timer. */
   const checkSleep = React.useCallback(() => {
@@ -170,6 +201,16 @@ export function useQ2Player(options: {
         repeatLeft.current = null;
       }
     }
+    const lp = loop.current;
+    if (lp) {
+      const lastVerse = t.verses.find((v) => v.a === lp.to);
+      if (lastVerse && ms >= lastVerse.to - 40) {
+        const again = loopAgain();
+        if (again != null) b.seek(again);
+        else b.pause();
+        return;
+      }
+    }
     const where = locate(t, ms);
     const a = where?.a ?? last.current.a;
     const w = where?.w ?? null;
@@ -185,12 +226,16 @@ export function useQ2Player(options: {
       }
     }
     setProgress(t.durationMs ? ms / t.durationMs : 0);
-  }, [checkSleep]);
+  }, [checkSleep, loopAgain]);
 
   /** A new surah of the run has begun: nothing of the last one stays marked. */
   const resetMarks = React.useCallback(() => {
     last.current = { a: null, w: null, ms: 0 };
     repeatLeft.current = null;
+    if (loop.current) {
+      loop.current = null;
+      setView((v) => ({ ...v, loop: null }));
+    }
     stopAt.current = null;
     onWordRef.current(null, null);
     setProgress(0);
@@ -199,6 +244,14 @@ export function useQ2Player(options: {
 
   /** The run is over (surah `s` was its last). */
   const onEnded = React.useCallback((s: number) => {
+    // The repeated passage ends with the surah: from its first ayah again, unless that was the last time.
+    if (loop.current && s === opts.current.surah) {
+      const again = loopAgain();
+      if (again != null) {
+        void backend.current?.play(again);
+        return;
+      }
+    }
     last.current = { a: null, w: null, ms: 0 };
     onWordRef.current(null, null);
     setView((v) => ({ ...v, ayah: null, playing: false, waiting: false }));
@@ -211,7 +264,7 @@ export function useQ2Player(options: {
       autoplay.current = s + 1;
       opts.current.onSurah(s + 1);
     }
-  }, [setSleepState]);
+  }, [setSleepState, loopAgain]);
 
   // The web backend: an audio element read every frame.
   const makeWebBackend = React.useCallback((): Backend => {
@@ -416,7 +469,11 @@ export function useQ2Player(options: {
         const t = timingRef.current;
         if (!t) return;
         const start = fromMs ?? last.current.ms;
-        if (session && active && run[at]?.url === t.audioUrl) {
+        // The surahs queued after this one are still the ones it should carry on into
+        // (a repeat just set queues none): otherwise the run is handed over again.
+        const queued = run.slice(at + 1).map((item) => item.url).join(" ");
+        const wanted = following(run[at]?.s ?? opts.current.surah).map((item) => item.url).join(" ");
+        if (session && active && run[at]?.url === t.audioUrl && queued === wanted) {
           // Paused from the lock screen or headphones: carry on from there.
           if (fromMs != null) await jump(fromMs);
           if (session.paused) session.resume();
@@ -473,14 +530,14 @@ export function useQ2Player(options: {
     const b = backend.current;
     if (b?.holds(timing.audioUrl)) return;
     b?.pause();
-    last.current = { a: null, w: null, ms: 0 };
+    resetMarks();
     if (autoplay.current === opts.current.surah) {
       autoplay.current = null;
       void b?.play(0);
     } else {
       autoplay.current = null;
     }
-  }, [timing]);
+  }, [timing, resetMarks]);
 
   // «تابع إلى السورة التالية» changed while playing: the phone's queue follows.
   const continuousSeen = React.useRef(options.continuous);
@@ -503,6 +560,14 @@ export function useQ2Player(options: {
     }
   }, [title, artist, view.playing, view.native]);
 
+  /** Going to an ayah outside the repeated passage ends the repeat. */
+  const leaveLoop = React.useCallback((ayah: number) => {
+    const lp = loop.current;
+    if (!lp || (ayah >= lp.from && ayah <= lp.to)) return;
+    loop.current = null;
+    setLoopState(null);
+  }, [setLoopState]);
+
   const api = React.useMemo(() => ({
     toggle() {
       const b = backend.current;
@@ -514,6 +579,7 @@ export function useQ2Player(options: {
       const verse = timingRef.current?.verses.find((v) => v.a === ayah);
       stopAt.current = null;
       repeatLeft.current = null;
+      leaveLoop(ayah);
       if (verse) void backend.current?.play(verse.from);
     },
     /** Say one word in the reciter's voice, then stop. */
@@ -532,8 +598,28 @@ export function useQ2Player(options: {
       const target = t?.verses.find((v) => v.a === current + delta);
       if (target) {
         repeatLeft.current = null;
+        leaveLoop(target.a);
         void backend.current?.play(target.from);
       }
+    },
+    /** «كرّر مقطعًا»: ayahs from…to, `times` times in all (−1: until stopped), starting now. */
+    setLoop(from: number, to: number, times: number) {
+      const t = timingRef.current;
+      const first = t?.verses.find((v) => v.a === from);
+      if (!t || !first || to < from) return;
+      stopAt.current = null;
+      repeatLeft.current = null;
+      loop.current = { from, to, left: times === -1 ? -1 : times - 1 };
+      setLoopState({ from, to, times, round: 1 });
+      // Nothing queued after the surah while it repeats: the phone's player is handed the surah alone.
+      void backend.current?.play(first.from);
+    },
+    stopLoop() {
+      if (!loop.current) return;
+      loop.current = null;
+      setLoopState(null);
+      // The surahs after this one are queued again (when «تابع» is on).
+      backend.current?.reshape();
     },
     setRate(rate: number) {
       backend.current?.setRate(rate);
@@ -572,7 +658,7 @@ export function useQ2Player(options: {
       // «At the end of the surah» hands the phone no next surah; the other choices do.
       b?.reshape();
     },
-  }), [checkSleep, setSleepState]);
+  }), [checkSleep, setSleepState, setLoopState, leaveLoop]);
 
   return { view, progress, ...api };
 }

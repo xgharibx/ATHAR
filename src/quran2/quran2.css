@@ -267,6 +267,34 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-head-bar.is-slim { min-height: 44px; margin-bottom: 0; }
 .q2-head-tools { display: flex; gap: 2px; flex: none; }
 
+/* The section's buttons in the app's own top bar (one bar only): they take
+   the place of the app's search and theme while the Quran is shown. */
+.q2-bar-tools { display: contents; }
+.app-bar-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: 44px; min-height: 44px; padding: 10px; border-radius: 16px;
+  background: var(--card); border: 1px solid var(--stroke); color: inherit;
+  transition: background-color 150ms ease;
+}
+.app-bar-btn:hover { background: var(--card-2); }
+.app-bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-app-topbar]:has(.q2-bar-tools) :is([data-app-search], [data-app-theme]) { display: none !important; }
+/* Four buttons where the app has three: closer together, and on a phone the
+   design switch shows its handle only (on the section's home) or gives way to
+   the way back (on its other pages). Every button stays 44 px. */
+[data-app-topbar] .glass:has(.q2-bar-tools) { gap: 4px; }
+[data-app-topbar] .glass:has(.q2-bar-tools) [data-app-tools] { gap: 6px; }
+@media (max-width: 429px) {
+  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch { width: 44px; justify-content: center; }
+  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch .ds-label { display: none; }
+  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch .ds-knob { transform: none; }
+  [data-app-topbar] .glass:has(.q2-bar-back) .ds-switch { display: none; }
+}
+/* «أفق»: the mark without its line on a phone, so the section's buttons fit. */
+@media (max-width: 459px) {
+  .u-topbar:has(.q2-bar-tools) .u-brand-slogan { display: none; }
+}
+
 /* Athar's mark in the Quran's own bars. */
 .q2-print { display: inline-grid; place-items: center; flex: none; border-radius: 12px; }
 .q2-print .q2-print-mark { width: 34px; height: 34px; }
@@ -540,6 +568,12 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-ayah.q2-hl-gold { background: var(--q2-hl-gold); }
 .q2-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
 .q2-ayah.q2-hl-blue { background: var(--q2-hl-blue); }
+/* The ayah at the head of its sheet, in the colour you gave it. */
+.q2-sheet-ayah { border-radius: 8px; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color 0.2s ease; }
+.q2-sheet-ayah.q2-hl-green { background: var(--q2-hl-green); }
+.q2-sheet-ayah.q2-hl-gold { background: var(--q2-hl-gold); }
+.q2-sheet-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
+.q2-sheet-ayah.q2-hl-blue { background: var(--q2-hl-blue); }
 .q2-swatch { width: 30px; height: 30px; border-radius: 999px; border: 2px solid var(--q2-card); display: inline-grid; place-items: center; color: #fff; box-shadow: 0 0 0 1px var(--q2-line); }
 .q2-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q2-ink); }
 /* A bookmark: a small gold ribbon after the ayah number. */
@@ -571,6 +605,13 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   border-top: 1px solid var(--q2-line);
 }
 .q2-player-row { display: flex; align-items: center; gap: 6px; max-width: 760px; margin: 0 auto; }
+/* While you read, the reader's bars step aside, as on the printed page: the top one leaves
+   only the strip behind the phone's status bar, the player slides below the screen. */
+.q2-reader .q2-top, .q2-reader .q2-player { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.q2-reader.is-calm .q2-top { transform: translateY(calc(-100% + var(--q2-top))); }
+.q2-reader.is-calm .q2-player { transform: translateY(calc(100% + 2px)); }
+.q2-mplaying.is-fixed { position: fixed; z-index: 46; }
+@media (prefers-reduced-motion: reduce) { .q2-reader .q2-top, .q2-reader .q2-player { transition: none; } }
 .q2-play {
   width: 52px;
   height: 52px;
@@ -620,9 +661,20 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-strip-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--q2-faint); margin-top: 4px; }
 
 /* Memory map: 604 pages */
-.q2-map { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; direction: rtl; }
-.q2-map > button { aspect-ratio: 1; border-radius: 3px; background: var(--q2-line); padding: 0; }
-.q2-map > button.is-today { outline: 1.5px solid var(--q2-gold); outline-offset: 0; }
+/* The memory map: 30 juz, each a small square of its pages. */
+.q2-juzmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; direction: rtl; }
+.q2-juz { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 56px; padding: 5px 5px 6px; border-radius: 10px; border: 1px solid var(--q2-line); background: color-mix(in srgb, var(--q2-ink) 3%, transparent); color: var(--q2-soft); }
+.q2-juz:focus-visible { outline: 2px solid var(--q2-green); outline-offset: 2px; }
+.q2-juz-n { font-size: 10.5px; line-height: 1; text-align: start; font-variant-numeric: tabular-nums; }
+.q2-juz-cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5px; direction: rtl; }
+.q2-juz-cells > i { aspect-ratio: 1; border-radius: 1.5px; }
+.q2-juz-cells > i.is-today { outline: 1px solid var(--q2-gold); }
+/* A juz opened: its pages, big enough to touch. */
+.q2-juzpages { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin-top: 14px; direction: rtl; }
+.q2-juzpages > button { min-height: 48px; border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--q2-ink); background: color-mix(in srgb, var(--c) 26%, transparent); border: 1.5px solid var(--c); }
+.q2-juzpages > button[data-none] { background: transparent; border-style: dashed; color: var(--q2-soft); }
+.q2-juzpages > button[data-weak] { background: color-mix(in srgb, var(--c) 34%, transparent); }
+.q2-juzpages > button.is-today { box-shadow: 0 0 0 2px var(--q2-gold); }
 .q2-legend { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--q2-soft); }
 .q2-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
@@ -855,6 +907,9 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 /* The word you are on: lit from below like the lamp. */
 .q2-tw.is-lit { background: radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 55%, transparent), transparent 70%); box-shadow: 0 2px 0 var(--q2-gold); }
 .q2-tw.is-playing { background: var(--q2-green-soft); color: var(--q2-green); }
+/* Strict: the word said wrongly or left out, waiting to be said again. */
+.q2-tw.is-stuck { background: color-mix(in srgb, var(--q2-danger) 16%, transparent); box-shadow: 0 2px 0 var(--q2-danger); }
+.q2-hide.q2-tw.is-stuck { background: linear-gradient(var(--q2-danger), var(--q2-danger)) bottom 0.45em left 0 / 100% 3px no-repeat, color-mix(in srgb, var(--q2-danger) 12%, transparent); }
 .q2-hide.q2-tw { background: linear-gradient(var(--q2-faint), var(--q2-faint)) bottom 0.45em left 0 / 100% 2px no-repeat; }
 .q2-hide.q2-tw.is-lit { background: linear-gradient(var(--q2-gold), var(--q2-gold)) bottom 0.45em left 0 / 100% 3px no-repeat, radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 45%, transparent), transparent 70%); }
 
@@ -865,14 +920,28 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   --q2-madina-ink: #100f0c;
   --q2-madina-rule: #3c624b;
   --q2-madina-soft: #425a47;
+  --q2-madina-sel: rgba(47, 122, 85, 0.16);
 }
+/* The night page, in one of two inks: the mushaf's own deep green with its gold
+   rules (the default), or true black for an OLED screen (it lights none of it),
+   with the day's green rules lifted to read on it. */
 .q2[data-palette="night"] {
   --q2-madina-paper: #0d1713;
   --q2-madina-ink: #ece3cc;
   --q2-madina-rule: #b99a52;
   --q2-madina-soft: #c9b27a;
+  --q2-madina-sel: rgba(201, 178, 122, 0.2);
+}
+.q2[data-palette="night"][data-tone="black"] {
+  --q2-madina-paper: #000;
+  --q2-madina-ink: #ebe6da;
+  --q2-madina-rule: #7db896;
+  --q2-madina-soft: #a8c9b4;
+  --q2-madina-sel: rgba(127, 201, 160, 0.2);
 }
 
+/* One colour from edge to edge, the phone's bars too: the page is not a card
+   on a background but the screen itself, in every look, the controls shown or not. */
 .q2-mushaf.is-full {
   position: fixed;
   inset: 0;
@@ -881,29 +950,63 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   background: var(--q2-madina-paper);
   color: var(--q2-madina-ink);
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
-.q2[data-palette="night"] .q2-mushaf.is-full {
-  background: var(--q2-madina-paper);
+/* The controls at night: a glass of the page's own colour, with no light edge along their top. */
+.q2[data-palette="night"] .q2-mchrome {
+  background: color-mix(in srgb, var(--q2-madina-paper) 84%, transparent);
+  border-color: color-mix(in srgb, var(--q2-madina-ink) 10%, transparent);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
-/* The night page: no paper sheen (it greyed out the top lines), a faint lamp of gold
-   from above instead, and a page edge that reads on the dark. */
-.q2[data-palette="night"] .q2-madina {
-  background:
-    radial-gradient(130% 70% at 50% 0%, rgba(185, 154, 82, 0.07), transparent 62%),
-    linear-gradient(180deg, transparent 80%, rgba(0, 0, 0, 0.22)),
-    var(--q2-madina-paper);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(185, 154, 82, 0.12);
-}
-.q2[data-palette="night"] .q2-glyph.is-sel { background: color-mix(in srgb, #7fc9a0 16%, transparent); }
 .q2-mstage {
   position: absolute;
   inset-inline: 0;
   top: calc(var(--q2-top) + 6px);
   bottom: calc(var(--q2-bottom) + 6px);
-  display: grid;
-  place-items: center;
+  overflow: hidden;
+  /* The finger turns the page; the browser does nothing else with it here. */
+  touch-action: none;
   transition: top 220ms cubic-bezier(0.2, 0.8, 0.2, 1), bottom 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* The strip of pages: the next on the left, the one before on the right, as a mushaf opens. */
+.q2-mtrack {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  display: flex;
+  direction: ltr;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.q2-mtrack.is-dragging { cursor: grabbing; }
+.q2-mslot { position: relative; flex: none; height: 100%; display: grid; place-items: center; direction: rtl; }
+/* Between two pages, seen only while one is turned: a thin fold. */
+.q2-mslot + .q2-mslot::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 6%;
+  bottom: 6%;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--q2-madina-ink) 14%, transparent) 15%, color-mix(in srgb, var(--q2-madina-ink) 14%, transparent) 85%, transparent);
+}
+/* A page not drawn yet: its paper, and after a moment a quiet sign that it is coming. */
+.q2-madina.is-blank { display: grid; place-items: center; }
+.q2-mwait {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--q2-madina-rule) 22%, transparent);
+  border-top-color: var(--q2-madina-rule);
+  opacity: 0;
+  animation: q2-spin 0.9s linear infinite, q2-mwait-in 0.2s ease 0.4s forwards;
+}
+@keyframes q2-mwait-in { to { opacity: 0.8; } }
+/* No page font yet (a website offline): the Complex's Uthmanic Hafs on the same lines. */
+.q2-madina-lines.is-text { font-family: "UthmanicHafs", "Amiri Quran", serif; font-size: clamp(12px, 4.7cqw, 30px); }
 .q2-mushaf.is-full.has-chrome .q2-mstage {
   top: calc(var(--q2-top) + 72px);
   bottom: calc(var(--q2-bottom) + 72px);
@@ -918,12 +1021,10 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   display: grid;
   grid-template-rows: auto 1fr auto;
   color: var(--q2-madina-ink);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 18%, transparent 82%, rgba(82, 63, 36, 0.025)),
-    var(--q2-madina-paper);
-  border-radius: 3px;
-  box-shadow: 0 10px 28px rgba(42, 34, 22, 0.08), inset 0 0 0 1px rgba(76, 63, 42, 0.055);
+  background: var(--q2-madina-paper);
 }
+/* Two pages side by side: only a hairline between them, as the fold of an open mushaf. */
+.q2-spread.is-two .q2-madina.is-right { box-shadow: -1px 0 0 color-mix(in srgb, var(--q2-madina-ink) 9%, transparent); }
 .q2-madina-head {
   display: flex;
   justify-content: space-between;
@@ -1000,10 +1101,17 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-madina.is-right .q2-hizb { right: 0; }
 .q2-madina.is-left .q2-hizb { left: 0; }
 
-.q2-glyph { cursor: pointer; border-radius: 6px; transition: background-color 0.2s ease, color 0.2s ease; }
+.q2-glyph { cursor: pointer; border-radius: 0.2em; transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; -webkit-tap-highlight-color: transparent; }
 .q2-glyph.is-end { color: var(--q2-madina-soft); }
+/* Your colours on the page, as in the reader. */
+.q2-glyph.q2-hl-green { background: var(--q2-hl-green); }
+.q2-glyph.q2-hl-gold { background: var(--q2-hl-gold); }
+.q2-glyph.q2-hl-rose { background: var(--q2-hl-rose); }
+.q2-glyph.q2-hl-blue { background: var(--q2-hl-blue); }
 .q2-glyph.is-now { background: radial-gradient(90% 130% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 55%, transparent), transparent 75%); }
-.q2-glyph.is-sel { background: color-mix(in srgb, #2f7a55 18%, transparent); }
+/* The ayah you touched: lit, and underlined in the page's rule colour. */
+.q2-glyph.is-sel { box-shadow: inset 0 -0.09em 0 color-mix(in srgb, var(--q2-madina-rule) 75%, transparent); }
+.q2-glyph.is-sel:not([class*="q2-hl-"]) { background: var(--q2-madina-sel); }
 .q2-madina-foot { display: flex; justify-content: center; padding-top: 0.9cqw; }
 .q2-madina-num { font-family: "Amiri", var(--q2-serif); font-size: clamp(11px, 3.4cqw, 18px); color: var(--q2-madina-ink); }
 
@@ -1046,6 +1154,8 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-mchrome-title span { font-size: 10.5px; color: var(--q2-madina-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .q2-mchrome .athar-logo-print { background: linear-gradient(160deg, color-mix(in srgb, var(--q2-gold) 70%, #fff 30%), var(--q2-gold) 55%, color-mix(in srgb, var(--q2-gold) 70%, #000 30%)); }
 .q2-mchrome .athar-logo-word { background: var(--q2-madina-ink); }
+/* A narrow phone keeps the surah's name readable: the mark gives way to the page's buttons. */
+@media (max-width: 399px) { .q2-mchrome .q2-print { display: none; } }
 .q2-mchrome .q2-icon-btn {
   width: 40px;
   height: 40px;
@@ -1089,6 +1199,44 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
+/* The page's colour: a dot in the bar, and the three papers to choose from. */
+/* The three papers in one dot, the one in use ringed. */
+.q2-tone-dot { position: relative; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(from -30deg, #f8f3e8 0 33.3%, #1f4a37 0 66.6%, #000 0); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--q2-madina-ink) 40%, transparent); }
+.q2-tone-dot > i { position: absolute; inset: 5px; border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--q2-madina-ink) 55%, transparent); }
+.q2-mcatch { position: absolute; inset: 0; z-index: 3; }
+.q2-tones {
+  position: absolute;
+  top: calc(var(--q2-top) + 76px);
+  inset-inline-end: 12px;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 20px;
+  color: var(--q2-madina-ink);
+  background: color-mix(in srgb, var(--q2-madina-paper) 94%, white 6%);
+  border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 18%, transparent);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+  animation: q2-rise 0.18s ease;
+}
+.q2[data-palette="night"] .q2-tones { background: color-mix(in srgb, var(--q2-madina-paper) 92%, white 8%); border-color: color-mix(in srgb, var(--q2-madina-ink) 12%, transparent); }
+.q2-tone { display: grid; justify-items: center; gap: 5px; min-width: 64px; padding: 8px 6px 6px; border-radius: 14px; font-size: 12.5px; font-weight: 700; color: inherit; }
+.q2-tone[aria-checked="true"] { background: color-mix(in srgb, var(--q2-madina-rule) 12%, transparent); }
+.q2-tone:focus-visible { outline: 2px solid var(--q2-madina-rule); outline-offset: 2px; }
+.q2-tone-page {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  width: 34px;
+  height: 46px;
+  padding: 0 7px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--q2-madina-ink) 18%, transparent), 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+.q2-tone-page i { display: block; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.75; }
+.q2-tone-check { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 1px; border-radius: 50%; color: #fff; background: var(--q2-madina-rule); }
+
 @media (max-width: 380px) {
   .q2-mchrome { inset-inline: 8px; gap: 5px; padding-inline: 7px; }
   .q2-mchrome .q2-icon-btn { width: 38px; height: 38px; border-radius: 13px; }
@@ -1097,7 +1245,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   .q2-mchrome-title b { font-size: 14px; }
   .q2-mchrome-title span { font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .q2-mchrome, .q2-mchrome .q2-icon-btn, .q2-mstage { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .q2-mchrome, .q2-mchrome .q2-icon-btn, .q2-mstage { transition: none; } .q2-tones { animation: none; } }
 
 /* A tafsir kept on the phone. */
 .q2-offline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--q2-soft); }

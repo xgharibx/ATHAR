@@ -11,7 +11,7 @@ import { memoryMap } from "../hifz/plan";
 import { retrievability, TARGET_RETENTION } from "../hifz/fsrs";
 import { learnPage } from "../hifz/actions";
 import { arCount, arDigits } from "../data/arabic";
-import { juzOf, pageRange, refFromIndex } from "../data/meta";
+import { juzOf, pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { pageLabel } from "../data/pages";
 import { Q2Error, Q2Loading, Q2Sheet } from "../components/ui";
 import { syncQuran2Native } from "../native/sync";
@@ -28,6 +28,80 @@ function recallColor(r: number | null): string {
 }
 
 const DAY = 86_400_000;
+
+/** The pages of each juz, in order (a page belongs to the juz its first ayah is in). */
+function pagesByJuz(m: Q2Meta): number[][] {
+  const out: number[][] = Array.from({ length: 30 }, () => []);
+  for (let p = 1; p <= 604; p++) {
+    const [s, a] = refFromIndex(m, pageRange(m, p)[0]);
+    out[juzOf(m, s, a) - 1]!.push(p);
+  }
+  return out;
+}
+
+const MAP_COLS = 5;
+
+/**
+ * The memory map: thirty juz, each a small square of its pages coloured by how
+ * well they are held. One stop for the keyboard: the arrows move between the
+ * juz (in the reading direction), Enter opens one, Home and End go to the ends.
+ */
+function JuzMap({ juzPages, map, learnedToday, onOpen }: {
+  juzPages: number[][];
+  map: Array<number | null>;
+  learnedToday: number[];
+  onOpen: (juz: number) => void;
+}) {
+  const [focus, setFocus] = React.useState(0);
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const move = (to: number) => {
+    const next = Math.max(0, Math.min(juzPages.length - 1, to));
+    setFocus(next);
+    refs.current[next]?.focus();
+  };
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const step: Record<string, number> = {
+      ArrowLeft: rtl ? 1 : -1,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowDown: MAP_COLS,
+      ArrowUp: -MAP_COLS,
+    };
+    if (e.key in step) move(i + step[e.key]!);
+    else if (e.key === "Home") move(0);
+    else if (e.key === "End") move(juzPages.length - 1);
+    else return;
+    e.preventDefault();
+  };
+  return (
+    <div className="q2-juzmap" role="group" aria-label="أجزاء المصحف ملوّنة بقوة حفظها">
+      {juzPages.map((pages, i) => {
+        const held = pages.filter((p) => map[p - 1] != null);
+        const weak = held.filter((p) => (map[p - 1] ?? 1) < 0.8).length;
+        return (
+          <button
+            key={i}
+            ref={(el) => { refs.current[i] = el; }}
+            type="button"
+            className="q2-juz q2-press"
+            tabIndex={i === focus ? 0 : -1}
+            onFocus={() => setFocus(i)}
+            onKeyDown={(e) => onKey(e, i)}
+            onClick={() => onOpen(i + 1)}
+            aria-label={`الجزء ${i + 1}: ${held.length} من ${pages.length} صفحة في حفظك${weak ? `، ${weak} توشك أن تُنسى أو تحتاج مراجعة` : ""}`}
+          >
+            <span className="q2-juz-n" aria-hidden="true">{arDigits(i + 1)}</span>
+            <span className="q2-juz-cells" aria-hidden="true">
+              {pages.map((p) => (
+                <i key={p} style={{ background: recallColor(map[p - 1] ?? null) }} className={learnedToday.includes(p) ? "is-today" : undefined} />
+              ))}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** The daily reminder for the session: phones only (the web cannot ring at a set time). */
 function ReminderRow() {
@@ -119,19 +193,15 @@ export default function Q2Hifz() {
   const removeHifz = useQ2Store((s) => s.removeHifz);
   const today = useHifzToday();
   const picked = Number(params.get("page")) || null;
+  const openJuz = Number(params.get("juz")) || null;
   const map = React.useMemo(() => memoryMap(hifz, today.now), [hifz, today.now]);
+  const juzPages = React.useMemo(() => (meta.data ? pagesByJuz(meta.data) : null), [meta.data]);
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
   if (!text.data || !meta.data) return <Q2Loading />;
   const m = meta.data;
   const memorised = today.memorised;
-  const juzDone = Array.from({ length: 30 }, (_, j) => j + 1).filter((juz) => {
-    for (let p = 1; p <= 604; p++) {
-      const [s, a] = refFromIndex(m, pageRange(m, p)[0]);
-      if (juzOf(m, s, a) === juz && !hifz[p]) return false;
-    }
-    return true;
-  }).length;
+  const juzDone = (juzPages ?? []).filter((pages) => pages.every((p) => hifz[p])).length;
   const { newPages, near, far } = today.plan;
   const total = newPages.length + near.length + far.length;
   const card = picked ? hifz[picked] : undefined;
@@ -196,18 +266,12 @@ export default function Q2Hifz() {
           <h2 className="q2-h2"><span className="q2-orn" aria-hidden="true" /> خريطة حفظك</h2>
           <span className="q2-small">٦٠٤ صفحات</span>
         </div>
-        <div className="q2-map" role="group" aria-label="صفحات المصحف ملوّنة بقوة حفظها">
-          {map.map((r, i) => (
-            <button
-              key={i}
-              type="button"
-              style={{ background: recallColor(r) }}
-              className={today.learnedToday.includes(i + 1) ? "is-today" : undefined}
-              aria-label={`الصفحة ${i + 1}${r == null ? "" : `، احتمال تذكّرها ${Math.round(r * 100)}٪`}`}
-              onClick={() => setParams({ page: String(i + 1) })}
-            />
-          ))}
-        </div>
+        <JuzMap
+          juzPages={juzPages ?? []}
+          map={map}
+          learnedToday={today.learnedToday}
+          onOpen={(juz) => setParams({ juz: String(juz) })}
+        />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10 }}>
           {[
             { c: recallColor(0.97), t: "راسخ" },
@@ -219,7 +283,7 @@ export default function Q2Hifz() {
             <span className="q2-legend" key={l.t}><i style={{ background: l.c }} />{l.t}</span>
           ))}
         </div>
-        <p className="q2-small" style={{ marginTop: 8 }}>الصفحة ١ أعلى اليمين، والصفحات تمضي من اليمين إلى اليسار سطرًا سطرًا حتى ٦٠٤. المس أي صفحة.</p>
+        <p className="q2-small" style={{ marginTop: 8 }}>كل مربع جزء، وفيه صفحاته من اليمين إلى اليسار. المس جزءًا لترى صفحاته.</p>
       </section>
 
       <section className="q2-section">
@@ -250,7 +314,38 @@ export default function Q2Hifz() {
         </p>
       </section>
 
-      <Q2Sheet open={Boolean(picked)} onClose={() => setParams({}, { replace: true })} label="صفحة">
+      <Q2Sheet open={Boolean(openJuz) && !picked && Boolean(juzPages)} onClose={() => setParams({}, { replace: true })} label={`الجزء ${openJuz ?? ""}`}>
+        {openJuz && juzPages?.[openJuz - 1] ? (
+          <div>
+            <div className="q2-eyebrow">خريطة حفظك</div>
+            <h3 className="q2-h2" style={{ marginTop: 4 }}>الجزء {arDigits(openJuz)}</h3>
+            <p className="q2-small" style={{ marginTop: 4 }}>
+              {arDigits(juzPages[openJuz - 1]!.filter((p) => hifz[p]).length)} من {arDigits(juzPages[openJuz - 1]!.length)} صفحة في حفظك
+            </p>
+            <div className="q2-juzpages" role="group" aria-label={`صفحات الجزء ${openJuz}`}>
+              {juzPages[openJuz - 1]!.map((p) => {
+                const r = map[p - 1] ?? null;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`q2-press${today.learnedToday.includes(p) ? " is-today" : ""}`}
+                    style={{ ["--c" as string]: recallColor(r) }}
+                    data-weak={r != null && r < 0.8 ? "" : undefined}
+                    data-none={r == null ? "" : undefined}
+                    aria-label={`الصفحة ${p}${r == null ? "، ليست في حفظك" : `، احتمال تذكّرها ${Math.round(r * 100)}٪`}`}
+                    onClick={() => setParams({ juz: String(openJuz), page: String(p) })}
+                  >
+                    {arDigits(p)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </Q2Sheet>
+
+      <Q2Sheet open={Boolean(picked)} onClose={() => setParams(openJuz ? { juz: String(openJuz) } : {}, { replace: true })} label="صفحة">
         {picked ? (
           <div>
             <div className="q2-eyebrow">الصفحة {arDigits(picked)}</div>

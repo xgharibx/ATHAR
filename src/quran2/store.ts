@@ -13,6 +13,9 @@ export type Q2Palette = "paper" | "night";
 export type Q2UfuqPalette = "afaq" | Q2Palette;
 export type Q2Order = "mushaf" | "revelation";
 
+/** The printed page at night: deep green or true black. */
+export type Q2NightTone = "green" | "black";
+
 export type Q2MarkColor = "green" | "gold" | "rose" | "blue";
 export const Q2_MARK_COLORS: Q2MarkColor[] = ["green", "gold", "rose", "blue"];
 export const Q2_MARK_COLOR_NAMES: Record<Q2MarkColor, string> = { green: "أخضر", gold: "ذهبي", rose: "وردي", blue: "أزرق" };
@@ -41,6 +44,8 @@ export type Q2TasmeeEntry = {
   total: number;
   /** Words missed, "s:a:w". */
   missed: string[];
+  /** Words said only after a slip (strict mode: said wrongly or skipped, then again), "s:a:w". */
+  slips?: string[];
 };
 
 export type Q2HifzPage = CardState & {
@@ -71,16 +76,20 @@ export type Q2Prefs = {
   wordLang: string | null;
   /** Show each word's meaning under it in the reader. */
   interlinear: boolean;
-  /** The printed page: drawn as the Madina mushaf (King Fahd fonts), or in this section's verified text. */
-  pageStyle: "madina" | "tanzil";
   /** The look in the «أفق» design. */
   ufuqPalette: Q2UfuqPalette;
+  /** In «أفق», the light look to go back to from the night (the printed page's own button). */
+  ufuqDay?: Exclude<Q2UfuqPalette, "night">;
   /** Tajweed colours on the Madina page (King Fahd's colour fonts). */
   tajweed: boolean;
   /** «التسميع»: check the tajweed too, with the engine on the device (once it is downloaded). */
   tajweedCheck: boolean;
   /** The reader's recitation carries on into the next surah when one ends. */
   continuous: boolean;
+  /** «التسميع» strict: the recitation does not move on past a word until it is said right. */
+  tasmeeStrict: boolean;
+  /** The printed page at night: deep green (the mushaf's own night), or true black (OLED). */
+  nightTone: Q2NightTone;
 };
 
 type State = {
@@ -111,6 +120,8 @@ type State = {
   setKhatmaGoal: (days: number | null) => void;
   newKhatma: () => void;
   logTasmee: (entry: Q2TasmeeEntry) => void;
+  /** Memorised pages slipped on in a recitation: due again now, whatever their next date was. */
+  bringForward: (pages: number[], now: number) => void;
 };
 
 export const markKey = (s: number, a: number) => `${s}:${a}`;
@@ -135,11 +146,12 @@ export const Q2_DEFAULT_PREFS: Q2Prefs = {
   hifzReminder: { enabled: false, time: "06:30" },
   wordLang: null,
   interlinear: false,
-  pageStyle: "madina",
   ufuqPalette: "afaq",
   tajweed: false,
   tajweedCheck: true,
   continuous: true,
+  tasmeeStrict: false,
+  nightTone: "green",
 };
 
 export const useQ2Store = create<State>()(
@@ -200,6 +212,14 @@ export const useQ2Store = create<State>()(
       setKhatmaGoal: (days) => set((st) => ({ khatma: { ...st.khatma, goalDays: days } })),
       newKhatma: () => set((st) => ({ khatma: { ...freshKhatma(), goalDays: st.khatma.goalDays, finished: st.khatma.finished } })),
       logTasmee: (entry) => set((st) => ({ tasmeeLog: [entry, ...st.tasmeeLog].slice(0, 60) })),
+      bringForward: (pages, now) =>
+        set((st) => {
+          const moved = pages.filter((p) => st.hifz[p] && st.hifz[p]!.due > now);
+          if (!moved.length) return {};
+          const hifz = { ...st.hifz };
+          for (const p of moved) hifz[p] = { ...hifz[p]!, due: now };
+          return { hifz };
+        }),
     }),
     {
       name: "athar_quran2_v1",
@@ -278,7 +298,13 @@ function validTasmeeLog(raw: unknown): Q2TasmeeEntry[] | null {
       return num(x.at) && num(x.said) && num(x.total) && typeof x.label === "string" && typeof x.target === "string" && /^\/(quran|q2)\//.test(x.target) && Array.isArray(x.missed);
     })
     // Saved before the section moved from «/q2» to «/quran».
-    .map((e) => ({ ...e, target: e.target.replace(/^\/q2\//, "/quran/"), label: e.label.slice(0, 120), missed: e.missed.filter((k) => typeof k === "string" && /^\d{1,3}:\d{1,3}:\d{1,3}$/.test(k)).slice(0, 500) }))
+    .map((e) => {
+      const keys = (list: unknown[]) => list.filter((k): k is string => typeof k === "string" && /^\d{1,3}:\d{1,3}:\d{1,3}$/.test(k)).slice(0, 500);
+      const entry: Q2TasmeeEntry = { ...e, target: e.target.replace(/^\/q2\//, "/quran/"), label: e.label.slice(0, 120), missed: keys(e.missed) };
+      if (Array.isArray(e.slips)) entry.slips = keys(e.slips);
+      else delete entry.slips;
+      return entry;
+    })
     .slice(0, 60);
 }
 

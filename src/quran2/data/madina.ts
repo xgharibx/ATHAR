@@ -9,6 +9,7 @@
  * ayahs, docs/QURAN_V2.md). An ayah whose word count does not match ours is
  * still drawn, but its words are not linked to anything.
  */
+import { Capacitor } from "@capacitor/core";
 import { cached, cacheDelete, cachedKeys } from "./cache";
 import { layoutPage } from "./layout";
 
@@ -89,8 +90,51 @@ export function madinaTajweedIsSvg(): boolean {
   return tajweedFormat(false).startsWith("ot-svg");
 }
 
+/**
+ * The iPhone and Android apps carry all 604 plain page fonts (added when the app
+ * is built: tools/scripts/fetch-madina-fonts.mjs), so every page opens at once,
+ * with or without a connection. The website fetches them as pages are read.
+ */
+const BUNDLED_DIR = "data/quran2/madina-fonts";
+let bundledCheck: Promise<boolean> | null = null;
+
+export function madinaFontsBundled(): Promise<boolean> {
+  bundledCheck ??= (async () => {
+    if (!Capacitor.isNativePlatform()) return false;
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL ?? "/"}${BUNDLED_DIR}/manifest.json`);
+      if (!res.ok) return false;
+      const manifest = (await res.json()) as { kind?: string; count?: number };
+      const ok = manifest.kind === "plain" && manifest.count === 604;
+      // Copies saved before the app carried them are no longer needed.
+      if (ok) void dropSavedPlainFonts();
+      return ok;
+    } catch {
+      return false;
+    }
+  })();
+  return bundledCheck;
+}
+
+async function dropSavedPlainFonts(): Promise<void> {
+  const keys = await cachedKeys("madina-font:");
+  const plain = keys.filter((k) => /^madina-font:\d+$/.test(k));
+  if (plain.length) await cacheDelete(plain);
+}
+
+async function bundledFont(page: number): Promise<ArrayBuffer | null> {
+  if (!(await madinaFontsBundled())) return null;
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL ?? "/"}${BUNDLED_DIR}/p${page}.woff2`);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** How many of the 604 pages' fonts of this kind are on the device. */
 export async function madinaFontsSaved(kind: MadinaFontKind): Promise<number> {
+  if (kind === "plain" && (await madinaFontsBundled())) return 604;
   const keys = new Set(await cachedKeys("madina-font:"));
   let n = 0;
   for (let p = 1; p <= 604; p++) if (keys.has(fontKey(p, kind))) n++;
@@ -99,6 +143,10 @@ export async function madinaFontsSaved(kind: MadinaFontKind): Promise<number> {
 
 /** Keep every page's font of this kind on the device (the ones missing), a few at a time. */
 export async function saveMadinaFonts(kind: MadinaFontKind, onProgress: (done: number, total: number) => void, signal?: AbortSignal): Promise<{ saved: number; total: number }> {
+  if (kind === "plain" && (await madinaFontsBundled())) {
+    onProgress(604, 604);
+    return { saved: 604, total: 604 };
+  }
   const have = new Set(await cachedKeys("madina-font:"));
   let saved = 0;
   const todo: number[] = [];
@@ -136,8 +184,8 @@ export async function removeMadinaFonts(kind: MadinaFontKind): Promise<void> {
   await cacheDelete(drop);
 }
 
-/** The night ink of the printed page (the same as the plain night page's). */
-const NIGHT_INK = "#ece3cc";
+/** The night inks of the printed page (the same as the plain night pages'): on green, and on black. */
+const NIGHT_INK = { green: "#ece3cc", black: "#ebe6da" } as const;
 
 /**
  * The colour fonts' night printing on Android and Chrome. Those fonts (COLRv1)
@@ -147,8 +195,9 @@ const NIGHT_INK = "#ece3cc";
  * the night page left only the coloured letters visible. Apple devices get a
  * night file of their own (OpenType-SVG) and need nothing here.
  */
-export function madinaFontPalette(family: string): string | undefined {
-  return family.includes("-tajweed-dark-") && family.endsWith("-c") ? `--${family}` : undefined;
+export function madinaFontPalette(family: string, tone: "green" | "black" = "green"): string | undefined {
+  if (!(family.includes("-tajweed-dark-") && family.endsWith("-c"))) return undefined;
+  return tone === "black" ? `--${family}-k` : `--${family}`;
 }
 
 /**
@@ -164,19 +213,22 @@ export function madinaFont(page: number, kind: MadinaFontKind = "plain"): Promis
     const family = kind === "plain" ? `q2-madina-p${page}` : `q2-madina-${kind}-p${page}-${url.includes("colrv1") ? "c" : "s"}`;
     p = (async () => {
       const key = fontKey(page, kind);
-      const bytes = await cached(key, async () => {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`madina font: HTTP ${res.status}`);
-        return res.arrayBuffer();
-      });
+      const bytes =
+        (kind === "plain" ? await bundledFont(page) : null) ??
+        (await cached(key, async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`madina font: HTTP ${res.status}`);
+          return res.arrayBuffer();
+        }));
       const face = new FontFace(family, bytes, { display: "block" });
       await face.load();
       document.fonts.add(face);
-      const palette = madinaFontPalette(family);
-      if (palette && !document.querySelector(`style[data-q2-palette="${family}"]`)) {
+      if (madinaFontPalette(family) && !document.querySelector(`style[data-q2-palette="${family}"]`)) {
         const style = document.createElement("style");
         style.dataset.q2Palette = family;
-        style.textContent = `@font-palette-values ${palette} { font-family: "${family}"; base-palette: 1; override-colors: 0 ${NIGHT_INK}; }`;
+        style.textContent = (["green", "black"] as const)
+          .map((tone) => `@font-palette-values ${madinaFontPalette(family, tone)} { font-family: "${family}"; base-palette: 1; override-colors: 0 ${NIGHT_INK[tone]}; }`)
+          .join("\n");
         document.head.appendChild(style);
       }
       return family;

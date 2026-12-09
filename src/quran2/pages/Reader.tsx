@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Loader2, Minus, Moon, Pause, Play, Plus, Repeat, Settings2 } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Loader2, Minus, Moon, Pause, Play, Plus, Repeat, Settings2, Sun } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useQ2Meta, useQ2SurahFiles, useQ2Text, useQ2Timing, useQ2Translation, useQ2WordMeanings } from "../hooks";
 import { Q2_WORD_LANGS, getWordLang } from "../data/wordMeanings";
@@ -11,13 +11,15 @@ import { arDigits } from "../data/arabic";
 import { ayahText, type Q2Surah } from "../data/text";
 import { Q2_RECITERS } from "../data/timings";
 import { Q2Error, Q2Loading, Q2Sheet } from "../components/ui";
-import { useQ2Player, type ReaderSleep, type RepeatMode } from "../reader/usePlayer";
+import { useQ2Player, type ReaderLoop, type ReaderSleep, type RepeatMode } from "../reader/usePlayer";
 import { WordLens } from "../reader/WordLens";
 import { AyahSheet } from "../reader/AyahSheet";
 import { OfflineRow } from "../reader/OfflineRow";
 import { learnPage } from "../hifz/actions";
 import { useReadingTracker } from "../reading/useReadingTracker";
 import { QuranPrint } from "../components/QuranPrint";
+import { LOOK_CHOICES, useQuranLook } from "../look";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 const RATES = [0.75, 1, 1.25, 1.5];
 const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
@@ -33,6 +35,76 @@ const SLEEPS: Array<{ value: number | "surah"; label: string }> = [
   { value: 60, label: "ساعة" },
   { value: "surah", label: "بنهاية السورة" },
 ];
+
+const LOOP_TIMES: Array<{ value: number; label: string }> = [
+  { value: 2, label: "مرتين" },
+  { value: 3, label: "٣ مرات" },
+  { value: 5, label: "٥ مرات" },
+  { value: 10, label: "١٠ مرات" },
+  { value: -1, label: "حتى أوقفه" },
+];
+
+/** «الآيات ٥–٩، المرة ٢ من ٣». */
+function loopText(loop: ReaderLoop): string {
+  const span = loop.to > loop.from ? `الآيات ${arDigits(loop.from)}–${arDigits(loop.to)}` : `الآية ${arDigits(loop.from)}`;
+  return loop.times === -1 ? `${span}، المرة ${arDigits(loop.round)}` : `${span}، المرة ${arDigits(loop.round)} من ${arDigits(loop.times)}`;
+}
+
+/**
+ * «تكرار مقطع»: choose ayahs from…to and how many times; the reciter repeats
+ * them and stops. Opens on the ayah being recited (or where you are).
+ */
+function LoopControls({ count, around, loop, canPlay, onStart, onStop }: {
+  count: number;
+  around: number;
+  loop: ReaderLoop | null;
+  canPlay: boolean;
+  onStart: (from: number, to: number, times: number) => void;
+  onStop: () => void;
+}) {
+  const [from, setFrom] = React.useState(() => loop?.from ?? Math.min(count, Math.max(1, around)));
+  const [to, setTo] = React.useState(() => loop?.to ?? Math.min(count, Math.max(1, around) + 2));
+  const [times, setTimes] = React.useState(() => loop?.times ?? 3);
+  const f = Math.min(count, Math.max(1, from));
+  const t = Math.min(count, Math.max(f, to));
+  return (
+    <>
+      <div className="q2-head" style={{ marginTop: 16, marginBottom: 0 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <Repeat size={15} aria-hidden="true" />
+          تكرار مقطع
+        </span>
+        {loop ? <span className="q2-small">{loopText(loop)}</span> : null}
+      </div>
+      <p className="q2-small">للحفظ: يعيد القارئ الآيات التي تختارها بالعدد الذي تختاره، ثم يتوقف.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+        <label className="q2-small">من الآية
+          <input className="q2-input" type="number" inputMode="numeric" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />
+        </label>
+        <label className="q2-small">إلى الآية
+          <input className="q2-input" type="number" inputMode="numeric" min={f} max={count} value={t} onChange={(e) => setTo(Number(e.target.value) || f)} />
+        </label>
+      </div>
+      <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }} role="group" aria-label="عدد مرات التكرار">
+        {LOOP_TIMES.map((o) => (
+          <button key={o.value} type="button" className={`q2-chip${times === o.value ? " is-on" : ""}`} aria-pressed={times === o.value} onClick={() => setTimes(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button type="button" className="q2-btn q2-press" style={{ flex: 1 }} disabled={!canPlay} onClick={() => onStart(f, t, times)}>
+          <Repeat size={16} aria-hidden="true" /> {loop ? "كرّر هذه بدلًا منها" : "ابدأ التكرار"}
+        </button>
+        {loop ? (
+          <button type="button" className="q2-btn is-ghost q2-press" onClick={onStop}>
+            أوقف التكرار
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}
 
 /** «يتوقف بعد ٢٣ دقيقة», or null while the sleep timer is off. */
 function sleepText(sleep: ReaderSleep, now: number): string | null {
@@ -138,6 +210,7 @@ export default function Q2Reader() {
   const prefs = useQ2Store((st) => st.prefs);
   const setPrefs = useQ2Store((st) => st.setPrefs);
   const setLastRead = useQ2Store((st) => st.setLastRead);
+  const looks = useQuranLook();
   const hifz = useQ2Store((st) => st.hifz);
   const allMarks = useQ2Store((st) => st.marks);
   const timing = useQ2Timing(prefs.reciter, s);
@@ -208,6 +281,8 @@ export default function Q2Reader() {
   });
   // The next surah's word timings, ready before the recitation reaches it.
   useQ2Timing(prefs.reciter, Math.min(114, s + 1), prefs.continuous && player.view.playing && s < 114);
+  // The screen stays on while you read (ten minutes after the last touch), or while the recitation plays.
+  useKeepScreenAwake(true, { idleMinutes: player.view.playing ? null : undefined });
   // The sleep timer's minutes left, kept current while it runs.
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -298,6 +373,38 @@ export default function Q2Reader() {
     listening: player.view.playing ? player.view.ayah : null,
   });
 
+  // The bars step aside while you read, as on the printed page: reading on (scrolling
+  // down) hides them, a few seconds still away from the top too; scrolling back, a tap
+  // beside the words, or the top or the end of the surah brings them back.
+  const [bars, setBars] = React.useState(true);
+  const sheetOpen = Boolean(picked || ayahOpen || settingsOpen);
+  React.useEffect(() => {
+    let lastY = window.scrollY;
+    let back = 0;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 48;
+      if (y < 80 || atEnd) {
+        back = 0;
+        setBars(true);
+      } else if (dy > 0) {
+        back = 0;
+        setBars(false);
+      } else if ((back -= dy) > 36) setBars(true);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  React.useEffect(() => {
+    if (!bars || sheetOpen) return;
+    const t = window.setTimeout(() => {
+      if (window.scrollY > 80 && !document.querySelector(".q2-top:focus-within, .q2-player:focus-within")) setBars(false);
+    }, 4200);
+    return () => window.clearTimeout(t);
+  }, [bars, sheetOpen]);
+
   const onPickWord = React.useCallback((a: number, w: number) => setPicked({ a, w }), []);
   const onPickAyah = React.useCallback((a: number) => setAyahOpen(a), []);
 
@@ -312,6 +419,16 @@ export default function Q2Reader() {
   // A clock older than the timer itself counts from when it was set.
   const sleep = player.view.sleep;
   const sleepLabel = sleepText(sleep, sleep.mode === "time" ? Math.max(now, sleep.endsAt - sleep.minutes * 60_000) : now);
+
+  // Under the reciter's name: a problem, the repeat, the sleep timer, or the ayah being recited.
+  const ayahNow = player.view.ayah ? `الآية ${arDigits(player.view.ayah)}` : null;
+  const playerStatus = timing.isError || player.view.error
+    ? "تعذّر تشغيل التلاوة — تحقق من الاتصال"
+    : player.view.loop
+      ? `يكرّر ${loopText(player.view.loop)}`
+      : sleepLabel
+        ? (ayahNow ? `${ayahNow}، ${sleepLabel}` : sleepLabel)
+        : ayahNow ? `${ayahNow}، ${reciter.style}` : `${reciter.style}، تتبّع الكلمات`;
 
   const readingSections = (
     <>
@@ -333,9 +450,15 @@ export default function Q2Reader() {
           <button type="button" className={`q2-chip${prefs.follow ? " is-on" : ""}`} onClick={() => setPrefs({ follow: !prefs.follow })} aria-pressed={prefs.follow}>
             تتبّع القارئ على الشاشة
           </button>
-          <button type="button" className="q2-chip" onClick={() => setPrefs({ palette: prefs.palette === "night" ? "paper" : "night" })}>
-            {prefs.palette === "night" ? "لون الورق" : "لون الليل"}
-          </button>
+        </div>
+        <div className="q2-small" style={{ marginTop: 14 }} id="q2-look-label">لون الصفحة</div>
+        <div className="q2-chips" style={{ marginTop: 6 }} role="group" aria-labelledby="q2-look-label">
+          {LOOK_CHOICES.filter((c) => looks.ufuq || c.look !== "afaq").map((c) => (
+            <button key={c.look} type="button" className={`q2-chip${looks.look === c.look ? " is-on" : ""}`} aria-pressed={looks.look === c.look} onClick={() => looks.choose(c.look)}>
+              {c.look === "night" ? <Moon size={14} aria-hidden="true" /> : c.look === "paper" ? <Sun size={14} aria-hidden="true" /> : null}
+              {c.label}
+            </button>
+          ))}
         </div>
       </section>
       <section className="q2-set">
@@ -415,6 +538,18 @@ export default function Q2Reader() {
           );
         })}
       </div>
+      <LoopControls
+        key={s}
+        count={surah.ayahs.length}
+        around={player.view.ayah ?? (useQ2Store.getState().lastRead?.s === s ? useQ2Store.getState().lastRead!.a : 1)}
+        loop={player.view.loop}
+        canPlay={canPlay}
+        onStart={(from, to, times) => {
+          player.setLoop(from, to, times);
+          setSettingsOpen(null);
+        }}
+        onStop={player.stopLoop}
+      />
       <OfflineRow key={timing.data?.audioUrl} url={timing.data?.audioUrl} surahName={info?.name ?? ""} reciterName={reciter.name} />
     </section>
   );
@@ -447,8 +582,8 @@ export default function Q2Reader() {
   );
 
   return (
-    <div style={{ "--q2-scale": prefs.scale } as React.CSSProperties}>
-      <header className="q2-top">
+    <div className={`q2-reader${bars ? "" : " is-calm"}`} style={{ "--q2-scale": prefs.scale } as React.CSSProperties}>
+      <header className="q2-top" inert={!bars}>
         <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate(-1)} aria-label="رجوع">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
@@ -475,7 +610,14 @@ export default function Q2Reader() {
         </button>
       </header>
 
-      <main className="q2-main" style={{ paddingBottom: "calc(var(--q2-bottom) + 130px)" }}>
+      <main
+        className="q2-main"
+        style={{ paddingBottom: "calc(var(--q2-bottom) + 130px)" }}
+        onClick={(e) => {
+          // Beside the words (not a word, an ayah's number or a control): the bars come and go.
+          if (!(e.target as HTMLElement).closest("[data-w],[data-end],button,a,input,select,textarea,label,summary")) setBars((v) => !v);
+        }}
+      >
         <div className="q2-surah-head">
           <h1 className="q2-surah-name">سورة {info.name}</h1>
           <div className="q2-surah-meta">
@@ -502,7 +644,12 @@ export default function Q2Reader() {
         </div>
       </main>
 
-      <div className="q2-player">
+      {player.view.playing && !bars ? (
+        <button type="button" className="q2-mplaying is-fixed q2-press" onClick={player.toggle} aria-label="إيقاف مؤقت">
+          <Pause size={15} aria-hidden="true" /> يُتلى
+        </button>
+      ) : null}
+      <div className="q2-player" inert={!bars}>
         <div className="q2-progress" aria-hidden="true"><span style={{ width: `${Math.round(player.progress * 1000) / 10}%` }} /></div>
         <div className="q2-player-row">
           <button type="button" className="q2-play q2-press" onClick={player.toggle} disabled={!canPlay} aria-label={player.view.playing ? "إيقاف مؤقت" : "تشغيل"}>
@@ -520,13 +667,7 @@ export default function Q2Reader() {
               {reciter.name}
             </b>
             <span aria-live="polite">
-              {timing.isError || player.view.error
-                ? "تعذّر تشغيل التلاوة — تحقق من الاتصال"
-                : sleepLabel
-                  ? player.view.ayah ? `الآية ${arDigits(player.view.ayah)}، ${sleepLabel}` : sleepLabel
-                  : player.view.ayah
-                    ? `الآية ${arDigits(player.view.ayah)}، ${reciter.style}`
-                    : `${reciter.style}، تتبّع الكلمات`}
+              {playerStatus}
             </span>
           </button>
           <button type="button" className="q2-icon-btn q2-press" onClick={() => player.step(-1)} disabled={!canPlay} aria-label="الآية السابقة">
@@ -538,10 +679,10 @@ export default function Q2Reader() {
           <button
             type="button"
             className="q2-icon-btn q2-press"
-            onClick={() => player.setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length]!.mode)}
-            aria-label={repeat.label}
-            title={repeat.label}
-            style={player.view.repeat ? { color: "var(--q2-green)", background: "var(--q2-green-soft)" } : undefined}
+            onClick={() => (player.view.loop ? player.stopLoop() : player.setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length]!.mode))}
+            aria-label={player.view.loop ? `أوقف تكرار ${loopText(player.view.loop)}` : repeat.label}
+            title={player.view.loop ? "أوقف التكرار" : repeat.label}
+            style={player.view.repeat || player.view.loop ? { color: "var(--q2-green)", background: "var(--q2-green-soft)" } : undefined}
           >
             <Repeat size={18} aria-hidden="true" />
             {player.view.repeat === 3 ? <span style={{ position: "absolute", fontSize: 9, fontWeight: 800, marginTop: 22 }}>٣</span> : null}

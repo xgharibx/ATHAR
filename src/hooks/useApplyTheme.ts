@@ -105,6 +105,45 @@ const ALL_THEME_CLASSES = [
  * meta is managed instead.
  */
 function setMetaThemeColor(color: string) {
+  themeBaseColor = color;
+  writeThemeColor(themeOverride()?.color ?? color);
+}
+
+/**
+ * A screen that paints its own colour to the very edge (the printed mushaf, the
+ * Quran section) asks for the phone's bars in that colour while it is shown.
+ * The strongest ask wins (a page over its section), the latest among equals;
+ * when the last one leaves, the theme's own colour comes back.
+ */
+let themeBaseColor: string | null = null;
+let overrideSeq = 0;
+const themeOverrides = new Map<number, { color: string; priority: number }>();
+
+function themeOverride(): { color: string; priority: number } | null {
+  let best: { color: string; priority: number; id: number } | null = null;
+  for (const [id, o] of themeOverrides) if (!best || o.priority > best.priority || (o.priority === best.priority && id > best.id)) best = { ...o, id };
+  return best;
+}
+
+/** Paint the phone's bars this colour until the returned function is called. Exported for tests. */
+export function overrideThemeColor(color: string, priority = 0): () => void {
+  const id = ++overrideSeq;
+  if (themeBaseColor === null) themeBaseColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])')?.content ?? null;
+  themeOverrides.set(id, { color, priority });
+  writeThemeColor(themeOverride()!.color);
+  return () => {
+    if (!themeOverrides.delete(id)) return;
+    const next = themeOverride()?.color ?? themeBaseColor;
+    if (next) writeThemeColor(next);
+  };
+}
+
+/** While this component is shown, the phone's bars take `color` (none: no change). */
+export function useThemeColorOverride(color: string | null, priority = 0) {
+  useEffect(() => (color ? overrideThemeColor(color, priority) : undefined), [color, priority]);
+}
+
+function writeThemeColor(color: string) {
   const metas = Array.from(
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
   );

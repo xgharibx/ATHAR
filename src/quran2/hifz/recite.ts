@@ -19,6 +19,11 @@
  *
  * At the end, the share of words said gives a suggested grade for the memory
  * model; the person can always choose another.
+ *
+ * Strict (اختياري): the recitation does not move past a word said wrongly or
+ * left out. What was heard after it is set aside and the word waits, lit, to
+ * be said again; after three tries it is given (as missed) and the recitation
+ * goes on. Each such word is a slip, kept for «مواضع تعثّرك».
  */
 import { plainKey, skeletonKey, wordKeys } from "../data/arabic";
 import { distance } from "../tajweed/levenshtein";
@@ -37,6 +42,10 @@ export type ReciteTracker = {
   readonly lastHeard: string;
   /** How many words were heard in all. */
   readonly heardCount: number;
+  /** Strict: the word waiting to be said again (−1: none), and the tries so far on it. */
+  readonly stuck: { at: number; tries: number };
+  /** Strict: the words that needed saying again (indexes), however they ended. */
+  readonly slips: ReadonlySet<number>;
   summary: () => { said: number; missed: number; total: number; done: boolean; grade: Grade };
 };
 
@@ -61,6 +70,8 @@ const LEFT_OUT = 0.5;
 const EXTRA = 0.4;
 /** Heard words further back than this are settled and not compared again. */
 const SETTLE_AFTER = 16;
+/** Strict: tries on one word before it is given and the recitation goes on. */
+export const STRICT_TRIES = 3;
 
 const bare = (text: string) => text.replace(/\s+/g, "");
 
@@ -213,7 +224,8 @@ export function alignWords(
   return { said, heardAt, reached: end };
 }
 
-export function createReciteTracker(expectedWords: string[], onChange?: () => void): ReciteTracker {
+export function createReciteTracker(expectedWords: string[], onChange?: () => void, options: { strict?: boolean } = {}): ReciteTracker {
+  const strict = Boolean(options.strict);
   const expected = expectedWords.map(prepare);
   const n = expected.length;
   const marks: Array<WordMark | undefined> = new Array(n).fill(undefined);
@@ -227,6 +239,8 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
   let fixedJ = 0;
   let pos = 0;
   let lastHeard = "";
+  let stuck = { at: -1, tries: 0 };
+  const slips = new Set<number>();
   // Likeness of an expected word with a heard word, kept across updates (heard words never change once
   // added): each pair is worked out once. Per heard word, a map from the expected word's index.
   const single: Array<Map<number, number>> = [];
@@ -251,9 +265,40 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
     let last = -1;
     for (let k = 0; k < reached; k++) if (said[k]) last = k;
     for (let k = fixedI; k < n; k++) marks[k] = undefined;
+    if (strict) {
+      // A word before the last one said was said wrongly or left out: stop there.
+      let slip = -1;
+      for (let k = 0; k <= last; k++) {
+        if (!said[k]) {
+          slip = k;
+          break;
+        }
+      }
+      if (slip >= 0) {
+        const at = fixedI + slip;
+        for (let k = fixedI; k < at; k++) marks[k] = "ok";
+        const tries = stuck.at === at ? stuck.tries + 1 : 1;
+        slips.add(at);
+        if (tries >= STRICT_TRIES) {
+          // Given after three tries: missed, and on to the next word.
+          marks[at] = "missed";
+          fixedI = at + 1;
+          stuck = { at: -1, tries: 0 };
+        } else {
+          fixedI = at;
+          stuck = { at, tries };
+        }
+        // What was heard after the slip is set aside: the recitation picks up again from the word.
+        fixedJ = heard.length;
+        pos = fixedI;
+        onChange?.();
+        return;
+      }
+    }
     for (let k = 0; k <= last; k++) marks[fixedI + k] = said[k] ? "ok" : "missed";
     const before = pos;
     pos = last >= 0 ? fixedI + last + 1 : fixedI;
+    if (stuck.at >= 0 && pos > stuck.at) stuck = { at: -1, tries: 0 };
     // Settle what is well behind the newest words: compared again it could only shift the newest.
     for (let k = last; k >= 0; k--) {
       if (said[k] && heardAt[k] >= 0 && heardAt[k]! < heard.length - fixedJ - SETTLE_AFTER) {
@@ -314,6 +359,12 @@ export function createReciteTracker(expectedWords: string[], onChange?: () => vo
     },
     get heardCount() {
       return heard.length;
+    },
+    get stuck() {
+      return stuck;
+    },
+    get slips() {
+      return slips;
     },
     summary() {
       const said = marks.filter((m) => m === "ok").length;

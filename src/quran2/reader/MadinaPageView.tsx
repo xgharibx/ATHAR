@@ -11,6 +11,7 @@ import { hizbQuarterOf, juzOf, pageRange, refFromIndex, type Q2Meta } from "../d
 import { arDigits } from "../data/arabic";
 import { juzName, quarterLabel } from "../data/divisions";
 import { madinaFontPalette, madinaLines, type MadinaPage } from "../data/madina";
+import type { Q2MarkColor, Q2NightTone } from "../store";
 
 /** Shrink a line wider than the page, so every line stays whole. */
 function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
@@ -34,22 +35,29 @@ function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
   }, [ref, key]);
 }
 
-export function MadinaPageView({ page, meta, data, family, next, current, selected, onAyah, side }: {
+export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, data, family, words, next, current, selected, colors, tone, onAyah, side }: {
   page: number;
   meta: Q2Meta;
   data: MadinaPage;
-  family: string;
+  /** The page's own font; none while it cannot be had (offline, never opened): the words are then written in the Complex's Uthmanic Hafs font, on the same lines. */
+  family: string | null;
+  /** The word to write for a glyph when there is no page font. */
+  words?: (s: number, a: number, n: number) => string | undefined;
   next: { s: number; line: number } | null;
   /** The ayah being recited ("s:a"). */
   current: string | null;
   /** The ayah opened ("s:a"). */
   selected: string | null;
+  /** Your colours on ayahs ("s:a" → colour). */
+  colors?: Record<string, Q2MarkColor | undefined>;
+  /** The night page's ink (the tajweed font's night palette follows it). */
+  tone?: Q2NightTone;
   onAyah: (s: number, a: number) => void;
   /** The page's outer edge, where its margin marks go (right for odd pages, as the mushaf opens). */
   side?: "right" | "left";
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  useFit(ref, `${page}:${family}`);
+  useFit(ref, `${page}:${family ?? "text"}`);
   const lines = React.useMemo(() => madinaLines(data, next), [data, next]);
   const [first, last] = pageRange(meta, page);
   const [s0, a0] = refFromIndex(meta, first);
@@ -81,7 +89,7 @@ export function MadinaPageView({ page, meta, data, family, next, current, select
         <span>سورة {headSurah}</span>
       </header>
       <div className="q2-mframe">
-        <div className="q2-madina-lines" style={{ fontFamily: `"${family}"`, fontPalette: madinaFontPalette(family) }}>
+        <div className={`q2-madina-lines${family ? "" : " is-text"}`} style={family ? { fontFamily: `"${family}"`, fontPalette: madinaFontPalette(family, tone) } : undefined}>
           {shown.map((line, i) => {
             if (line.kind === "surah") {
               return (
@@ -100,10 +108,11 @@ export function MadinaPageView({ page, meta, data, family, next, current, select
               <div key={i} className="q2-mline is-glyphs">
                 {line.glyphs.map((g, j) => {
                   const key = `${g.s}:${g.a}`;
-                  const cls = ["q2-glyph", g.n === 0 ? "is-end" : "", current === key ? "is-now" : "", selected === key ? "is-sel" : ""].join(" ");
+                  const color = colors?.[key];
+                  const cls = ["q2-glyph", g.n === 0 ? "is-end" : "", color ? `q2-hl-${color}` : "", current === key ? "is-now" : "", selected === key ? "is-sel" : ""].join(" ");
                   return (
                     <span key={j} className={cls} data-ayah={key} onClick={() => onAyah(g.s, g.a)}>
-                      {g.code}
+                      {family ? g.code : g.n === 0 ? `۝${arDigits(g.a)}` : words?.(g.s, g.a, g.n) ?? ""}
                     </span>
                   );
                 })}
@@ -124,4 +133,4 @@ export function MadinaPageView({ page, meta, data, family, next, current, select
       </footer>
     </article>
   );
-}
+});

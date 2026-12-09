@@ -67,6 +67,11 @@ jobs:
           ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 || vars.ANDROID_CERT_SHA256 }}
         run: node tools/scripts/app-links.mjs dist "$APPLE_TEAM_ID" "$ANDROID_CERT_SHA256"
 
+      # Files only the website serves (data/website/README.md): the Quran
+      # text the companion's server function reads from the site.
+      - name: Add website-only files
+        run: cp -R data/website/data/. dist/data/
+
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 

@@ -144,11 +144,10 @@ export default defineConfig(({ mode }) => {
         globPatterns: [
           "**/*.{js,css,html,ico,png,svg,woff2}",
           "data/adhkar.json",
-          "data/quran.json",
-          "data/quran_page_map.json",
           "data/quran-en-sahih.json",
           "data/hadith/index.json",
-          // «القرآن ٢»: the Tanzil text and metadata, for reading offline.
+          // The Quran: Tanzil's text and metadata, for the whole app (the section,
+          // the home's ayah, search, saved ayahs), offline.
           "data/quran2/tanzil-uthmani.txt",
           "data/quran2/tanzil-meta.json",
           // Where every word stands on the Madina mushaf's pages (228 KB): the printed page offline.

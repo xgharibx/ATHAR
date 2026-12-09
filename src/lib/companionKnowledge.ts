@@ -154,15 +154,12 @@ async function buildProphetStoriesIndex(): Promise<Passage[]> {
 async function buildQuranVerses(): Promise<Map<string, string> | null> {
   if (QURAN_VERSES) return QURAN_VERSES;
   try {
-    const q = await fetchJSON<{
-      surahs: Array<{
-        id: number;
-        ayahs: string[];
-      }>;
-    }>("/data/quran.json");
+    // The one Quran text the app ships (the same the Quran section reads).
+    const { loadQuranDB } = await import("@/data/quranLoad");
+    const surahs = await loadQuranDB();
     const m = new Map<string, string>();
-    for (const s of q.surahs ?? []) {
-      for (let index = 0; index < (s.ayahs ?? []).length; index++) {
+    for (const s of surahs) {
+      for (let index = 0; index < s.ayahs.length; index++) {
         const text = s.ayahs[index];
         if (typeof text === "string" && text.trim()) m.set(`${s.id}:${index + 1}`, text);
       }
@@ -340,6 +337,10 @@ function toNum(s: string): number {
 function normalizeQuranQuote(value: string): string {
   return value
     .normalize("NFKC")
+    // Two spellings of the same words in the Uthmani texts: «ءَا» or «ـَٔا» (الآخرة),
+    // and «صَىٰ» or «صَـٰ» (يا صاحبي); the server quotes one, the app reads the other.
+    .replace(/\u0621(?=[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]*\u0627)/g, "")
+    .replace(/\u0649(?=[\u064B-\u065F\u06D6-\u06ED\u0640]*\u0670)/g, "")
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")

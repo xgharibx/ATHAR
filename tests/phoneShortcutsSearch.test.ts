@@ -14,16 +14,26 @@ vi.mock("@capacitor/core", () => ({
 import { buildSpotlightItems, plainSurahName, SPOTLIGHT_SECTIONS } from "@/lib/spotlight";
 import { continueReadingLabel, startContinueReadingShortcut } from "@/lib/continueReading";
 import { useNoorStore } from "@/store/noorStore";
+import { SURAH_NAMES } from "@/lib/surahNames";
 
-const quran = JSON.parse(fs.readFileSync("public/data/quran.json", "utf8")) as {
-  surahs: Array<{ id: number; name: string; englishName: string; ayahs: string[] }>;
+// The surahs as the app has them (src/data/quranLoad.ts): its names, Tanzil's metadata.
+const meta = JSON.parse(fs.readFileSync("public/data/quran2/tanzil-meta.json", "utf8")) as {
+  surahs: Array<{ tname: string; ayahs: number }>;
+};
+const quran = {
+  surahs: SURAH_NAMES.map((name, i) => ({
+    id: i + 1,
+    name: `سورة ${name}`,
+    englishName: meta.surahs[i]!.tname,
+    ayahs: Array.from({ length: meta.surahs[i]!.ayahs }, () => ""),
+  })),
 };
 const adhkar = JSON.parse(fs.readFileSync("public/data/adhkar.json", "utf8")) as { sections: Array<{ id: string; title: string }> };
 /** The same check as AppDelegate.isSafeRoute. */
 const SAFE_ROUTE = /^\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9_=&-]*)?$/;
 
 describe("Siri knows the surahs by the app's names", () => {
-  it("SurahNames.swift is generated from the Mushaf's surah names", () => {
+  it("SurahNames.swift is generated from the app's surah names", () => {
     const swift = fs.readFileSync("ios/App/App/SurahNames.swift", "utf8");
     const rows = [...swift.matchAll(/^ {8}\("([^"]+)", "([^"]+)"\),$/gm)].map((m) => [m[1], m[2]]);
     expect(rows).toEqual(quran.surahs.map((surah) => [plainSurahName(surah.name), surah.englishName]));

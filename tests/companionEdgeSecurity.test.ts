@@ -4,7 +4,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const quranJson = fs.readFileSync(path.resolve("public/data/quran.json"), "utf8");
+const quranJson = fs.readFileSync(path.resolve("data/website/data/quran.json"), "utf8");
 
 type Options = {
   enforceProviderConsent?: boolean;

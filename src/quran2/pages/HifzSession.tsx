@@ -16,6 +16,7 @@ import { pageAyahs, pageLabel } from "../data/pages";
 import { Q2Loading } from "../components/ui";
 import { Rosette } from "../components/Mishkat";
 import { QuranPrint } from "../components/QuranPrint";
+import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
 type Item = { page: number; kind: "new" | "near" | "far" };
 
@@ -41,6 +42,7 @@ export default function Q2HifzSession() {
   const talqeenTimes = useQ2Store((s) => s.prefs.talqeenTimes);
   const setPrefs = useQ2Store((s) => s.setPrefs);
   const hifz = useQ2Store((s) => s.hifz);
+  const logTasmee = useQ2Store((s) => s.logTasmee);
   const today = useHifzToday();
 
   // The queue is fixed when the session starts, so grading a page does not reshuffle it.
@@ -66,6 +68,8 @@ export default function Q2HifzSession() {
   // Reciting from memory: the speech recogniser follows the page word by word.
   const [canListen, setCanListen] = React.useState(false);
   const [listening, setListening] = React.useState(false);
+  // The screen stays on while you memorise, and while you recite or the teacher recites.
+  useKeepScreenAwake(true, { idleMinutes: listening || audio.playing ? null : undefined });
   const [marks, setMarks] = React.useState<Map<string, "ok" | "missed">>(new Map());
   const [suggested, setSuggested] = React.useState<{ grade: Grade; said: number; total: number } | null>(null);
   const tracker = React.useRef<ReciteTracker | null>(null);
@@ -91,10 +95,22 @@ export default function Q2HifzSession() {
       const sum = t.summary();
       setSuggested({ grade: sum.grade, said: sum.said, total: sum.total });
       // What was not reached is shown too, so the page can be checked.
-      setMarks(new Map(wordKeys.map((k, i) => [k, t.marks[i] ?? "missed"] as const)));
+      const final = wordKeys.map((_, i) => t.marks[i] ?? "missed");
+      setMarks(new Map(wordKeys.map((k, i) => [k, final[i]!] as const)));
+      // Kept with «التسميع»'s, so the words missed here join «مواضع تعثّرك».
+      if (item && sum.said > 0) {
+        logTasmee({
+          at: Date.now(),
+          label: `الصفحة ${arDigits(item.page)}، في «الحفظ»`,
+          target: `/quran/tasmee/session?page=${item.page}&mode=hidden`,
+          said: final.filter((x) => x === "ok").length,
+          total: wordKeys.length,
+          missed: wordKeys.filter((_, i) => final[i] === "missed"),
+        });
+      }
     }
     finishing.current = false;
-  }, [wordKeys]);
+  }, [wordKeys, item, logTasmee]);
 
   const startListening = async () => {
     if (audio.playing) audio.toggle();
