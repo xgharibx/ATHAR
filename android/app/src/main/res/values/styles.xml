@@ -15,12 +15,15 @@
         <!-- Match the forest intro while the WebView bootstraps. The window's background
              only: android:background here would paint every view and dialog green. -->
         <item name="android:windowBackground">@color/colorBackground</item>
-        <!-- Athar's mint for what the system draws over the page: the text selection
-             handles, the cursor and switches (Android's default teal otherwise). -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
-        <item name="colorControlActivated">@color/colorAccent</item>
+        <!-- What the system draws over the page, in the app's ink and gold: the text
+             selection menu, its handles and highlight, the cursor, switches and popups.
+             Never green: some phones paint the whole selection menu in colorPrimary. -->
+        <item name="colorPrimary">@color/chromeInk</item>
+        <item name="colorPrimaryDark">@color/chromeInkDark</item>
+        <item name="colorAccent">@color/chromeGold</item>
+        <item name="colorControlActivated">@color/chromeGold</item>
+        <item name="android:textColorHighlight">@color/chromeHighlight</item>
+        <item name="android:colorBackgroundFloating">@color/chromeFloating</item>
     </style>
 
 

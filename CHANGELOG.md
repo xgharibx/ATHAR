@@ -4,6 +4,49 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.127 (build 140)
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙» (App Store: without the moon, which it refuses).
+
+### The Madina mushaf: in and out
+- **«رجوع» opens the list of surahs** (and juz') to choose from, in place of the screen
+  before. A surah or juz' chosen there opens on its page of the Madina mushaf; «رجوع» from
+  it comes back to the list. From elsewhere, the list still opens the reader.
+- **«تابع من حيث وقفت» opens the Madina mushaf** on the page of the ayah where you stopped
+  (it opened the reader). With nothing read yet, «ابدأ من الفاتحة» opens page 1.
+- **Choose a page by its number:** touch the page number beside the slider. A sheet takes a
+  page from 1 to 604, in Arabic or Western digits, and says what the page holds before you
+  go (surah, ayah, juz'). Or touch one of the 30 juz' to open its first page; the current
+  juz' is marked.
+
+### What the phone draws over the app: ink and gold, never green
+- On Android, the text selection menu (Copy, Select all, …), its handles and highlight, the
+  cursor and switches took the app's old native green. On some phones the whole selection
+  menu was painted green. They now take the app's ink (`#15161C`) and gold (`#D9B568`).
+  The time and date pickers are now in ink and gold too, in place of green.
+  The splash keeps its brand green.
+
+### «أفق»
+- **No day sky at night when switching to «أفق».** The garden mounted before the night
+  palette was put on the page, so it drew one frame of the day sky, clouds included. It now
+  starts in the palette it is about to get. The design and its palette are also applied
+  before the first paint (layout effects), so no frame shows the other design's colours.
+- **Night and day from the top bar:** a moon at night and a sun by day. A touch turns it, and
+  «حسب الوقت» and «حسب الهاتف» still turn it by themselves.
+- **The home's top bar fits a 360 px phone.** The settings button was cut off at the edge,
+  and with the new button the search button was too. Below 460 px the slogan under the mark
+  hides and the buttons sit closer.
+
+### Checked
+- All 604 Madina pages drawn again with their own fonts (see 1.2.126).
+- 100 screens in each design opened with no error and no blank screen.
+- The new paths tested in a phone-sized browser:
+  - «تابع من حيث وقفت» → page 532;
+  - the chooser → 597;
+  - juz' 30 → 582;
+  - «رجوع» → the list, then الرحمن → 531;
+  - «أفق»: the garden's first frame at night is night, and the switch turns day ↔ night.
+
 ## 1.2.126 (build 139): the Madina mushaf, page by page
 
 Store notes: «إصلاح مهم في «مصحف المدينة»…» (`docs/PLAY_WHATS_NEW_1.2.126.txt`).

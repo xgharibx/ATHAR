@@ -14,7 +14,7 @@
  * recited is lit.
  */
 import * as React from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Palette, Pause, Play } from "lucide-react";
 import { dropOldMadinaPages, loadMadinaPage, madinaFont, type MadinaFontKind, type MadinaPage } from "../data/madina";
@@ -27,6 +27,7 @@ import { usePageAudio } from "../hifz/usePageAudio";
 import { Q2_RECITERS } from "../data/timings";
 import { Q2Sheet, Q2Error, Q2Loading } from "../components/ui";
 import { AyahSheet } from "../reader/AyahSheet";
+import { PagePicker } from "../reader/PagePicker";
 import { learnPage } from "../hifz/actions";
 import { ayahText, type Q2Text } from "../data/text";
 import { dayKey, useQ2Meta, useQ2Text } from "../hooks";
@@ -148,6 +149,10 @@ const PageSlot = React.memo(function PageSlot({ pages, meta, text, fontKind, ton
 
 export default function Q2MushafPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Opened from the surah list: its state says so, and «رجوع» goes back to it.
+  const routeState: unknown = location.state;
+  const fromIndex = (routeState as { from?: string } | null)?.from === "index";
   const params = useParams();
   const queryClient = useQueryClient();
   const text = useQ2Text();
@@ -168,6 +173,8 @@ export default function Q2MushafPage() {
   // The ayah touched: lit on the page, with its sheet open (colours, bookmark, note, tafsir, and more).
   const [picked, setPicked] = React.useState<{ s: number; a: number } | null>(null);
   const [toneOpen, setToneOpen] = React.useState(false);
+  // The page number, touched: the page chooser.
+  const [pickPage, setPickPage] = React.useState(false);
 
   // One colour to the very edge: the phone's bars take the page's colour.
   useThemeColorOverride(PAPER[tone].paper, 2);
@@ -281,7 +288,15 @@ export default function Q2MushafPage() {
 
   const turning = React.useRef(false);
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const open = React.useCallback((p: number) => navigate(`/quran/page/${Math.min(604, Math.max(1, p))}`, { replace: true }), [navigate]);
+  const open = React.useCallback(
+    (p: number) => navigate(`/quran/page/${Math.min(604, Math.max(1, p))}`, { replace: true, state: routeState }),
+    [navigate, routeState],
+  );
+  // «رجوع»: the list of surahs to choose from (opening one comes back to this mushaf).
+  const back = React.useCallback(() => {
+    if (fromIndex) navigate(-1);
+    else navigate("/quran/index?open=page", { replace: true });
+  }, [fromIndex, navigate]);
   /** Turn to the next page (1, towards the left) or the one before (-1), from `from` px along the way. */
   // Where the recitation has got to: the next page turns over; farther (it went on with
   // the screen off), straight there.
@@ -470,7 +485,7 @@ export default function Q2MushafPage() {
     <div className={`q2-mushaf is-full${chrome ? " has-chrome" : ""}${picked ? " has-ayah" : ""}`} data-tone={tone}>
       <h1 className="q2-sr">{title}، سورة {m.surahs[fs - 1]!.name}</h1>
       <header className="q2-mchrome is-top" aria-hidden={!chrome}>
-        <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate(-1)} aria-label="رجوع" tabIndex={chrome ? 0 : -1}>
+        <button type="button" className="q2-icon-btn q2-press" onClick={back} aria-label="رجوع إلى السور" tabIndex={chrome ? 0 : -1}>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         <QuranPrint />
@@ -582,8 +597,7 @@ export default function Q2MushafPage() {
         <button type="button" className="q2-icon-btn q2-press" disabled={!prevUnit} onClick={() => turn(-1)} aria-label="الصفحة السابقة" tabIndex={chrome ? 0 : -1}>
           <ChevronRight size={22} aria-hidden="true" />
         </button>
-        <label className="q2-mslider">
-          <span className="q2-sr">انتقل إلى صفحة</span>
+        <div className="q2-mslider">
           <input
             type="range"
             min={1}
@@ -593,10 +607,20 @@ export default function Q2MushafPage() {
             dir="rtl"
             tabIndex={chrome ? 0 : -1}
             onChange={(e) => open(Number(e.target.value))}
+            aria-label="انتقل إلى صفحة"
             aria-valuetext={`الصفحة ${arDigits(page)}`}
           />
-          <span className="q2-mslider-num">{arDigits(page)} / ٦٠٤</span>
-        </label>
+          <button
+            type="button"
+            className="q2-mslider-num q2-press"
+            onClick={() => setPickPage(true)}
+            aria-label={`الصفحة ${arDigits(page)} من ٦٠٤، اختر صفحة`}
+            aria-haspopup="dialog"
+            tabIndex={chrome ? 0 : -1}
+          >
+            {arDigits(page)} / ٦٠٤
+          </button>
+        </div>
         <button type="button" className="q2-icon-btn q2-press" disabled={!audio.ready} onClick={audio.toggle} aria-label={audio.playing ? "أوقف التلاوة" : "استمع إلى الصفحة"} tabIndex={chrome ? 0 : -1}>
           {audio.playing ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
         </button>
@@ -612,6 +636,19 @@ export default function Q2MushafPage() {
       ) : null}
       <p className="q2-sr">مصحف المدينة، صفحةً صفحة. اسحب الصفحة لتقلّبها، والمس آية لتختارها، والمس الهامش لإظهار الأزرار.</p>
       {ayahSheet}
+      <Q2Sheet open={pickPage} onClose={() => setPickPage(false)} label="انتقل إلى صفحة">
+        {pickPage ? (
+          <PagePicker
+            meta={m}
+            page={page}
+            onGo={(p) => {
+              setPickPage(false);
+              setPicked(null);
+              open(p);
+            }}
+          />
+        ) : null}
+      </Q2Sheet>
     </div>
   );
 }

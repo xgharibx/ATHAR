@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQ2Meta } from "../hooks";
 import { useQ2Store } from "../store";
 import { arDigits, plainKey } from "../data/arabic";
-import { juzRange, refFromIndex, surahPages } from "../data/meta";
+import { juzRange, pageOf, refFromIndex, surahPages } from "../data/meta";
 import { Q2Error, Q2Loading } from "../components/ui";
 import { BookMarked, BookOpen, Flag, Hash, Sprout } from "lucide-react";
 
@@ -24,12 +24,14 @@ export default function Q2Index() {
   const savedOrder = useQ2Store((s) => s.prefs.order);
   const setPrefs = useQ2Store((s) => s.setPrefs);
   const order = params.get("order") === "revelation" ? "revelation" : params.get("order") === "mushaf" ? "mushaf" : savedOrder;
+  // From «مصحف المدينة» (its «رجوع»): a surah or juz chosen opens there, on its page.
+  const toPage = params.get("open") === "page";
   const [tab, setTab] = React.useState<"surahs" | "juz">("surahs");
   const [q, setQ] = React.useState("");
 
   const setOrder = (next: "mushaf" | "revelation") => {
     setPrefs({ order: next });
-    setParams({ order: next }, { replace: true });
+    setParams(toPage ? { open: "page", order: next } : { order: next }, { replace: true });
   };
 
   if (meta.isError) return <Q2Error label="تعذّر تحميل الفهرس." onRetry={() => void meta.refetch()} />;
@@ -44,6 +46,7 @@ export default function Q2Index() {
   return (
     <main className="q2-main">
       <h1 className="q2-h1">المصحف</h1>
+      {toPage ? <p className="q2-small" style={{ marginTop: 6 }}>اختر سورة أو جزءًا يُفتح في مصحف المدينة.</p> : null}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
         {WAYS.map(({ to, Icon, label }) => (
           <button key={to} type="button" className="q2-press" onClick={() => navigate(to)} style={{ display: "grid", justifyItems: "center", gap: 6, fontSize: 11.5, fontWeight: 600, color: "var(--q2-soft)" }}>
@@ -73,7 +76,12 @@ export default function Q2Index() {
             {surahs.map((s) => {
               const [p1] = surahPages(m, s.id);
               return (
-                <button key={s.id} type="button" className="q2-row q2-press" onClick={() => navigate(`/quran/read/${s.id}`)}>
+                <button
+                  key={s.id}
+                  type="button"
+                  className="q2-row q2-press"
+                  onClick={() => (toPage ? navigate(`/quran/page/${p1}`, { state: { from: "index" } }) : navigate(`/quran/read/${s.id}`))}
+                >
                   <span className="q2-num"><span>{arDigits(order === "revelation" ? s.order : s.id)}</span></span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <b style={{ fontFamily: "var(--q2-serif)", fontSize: 19 }}>{s.name}</b>
@@ -96,7 +104,12 @@ export default function Q2Index() {
             const [first, last] = juzRange(m, i + 1);
             const [ls, la] = refFromIndex(m, last);
             return (
-              <button key={i} type="button" className="q2-row q2-press" onClick={() => navigate(`/quran/read/${s}?a=${a}`)}>
+              <button
+                key={i}
+                type="button"
+                className="q2-row q2-press"
+                onClick={() => (toPage ? navigate(`/quran/page/${pageOf(m, s, a)}`, { state: { from: "index" } }) : navigate(`/quran/read/${s}?a=${a}`))}
+              >
                 <span className="q2-num"><span>{arDigits(i + 1)}</span></span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b style={{ fontFamily: "var(--q2-serif)", fontSize: 18 }}>الجزء {arDigits(i + 1)}</b>
