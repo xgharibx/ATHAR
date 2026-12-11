@@ -36,8 +36,12 @@ export function resampleTo16k(input: Float32Array, rate: number): Float32Array {
 }
 
 export async function startCapture(): Promise<Capture> {
+  // The voice as the microphone hears it. The phone's noise suppression takes a long, even
+  // sound (a madd, a ghunnah) for noise and wears it down, and its gain control pumps; the
+  // model was trained on recordings without either, and copes with a room's noise and a quiet
+  // voice itself (measured: the same remarks with pink noise and at −24 dB).
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
+    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
   let ctx: AudioContext;
   try {

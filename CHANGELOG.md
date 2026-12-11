@@ -4,6 +4,59 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.128 (build 141): «التسميع» you can trust, on the Madina page
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### The tajweed engine: remarks people can trust
+- **On ordinary voices it called most words mistakes.** Measured on 257 recitations by
+  non-Arabic speakers that people judged (RetaSy's Quranic Audio Dataset), on al-Minshawi and
+  al-Husary, and on their recitations with words cut out or swapped in:
+  - recitations judged correct got a clear mistake on 35% of their words;
+  - 70% of those recitations got at least one.
+- **Why:** every difference between the model's single best guess and the expected
+  pronunciation became a remark. On an ordinary voice that guess is noisy; the right sound is
+  often a close second.
+- **Now each remark is confirmed by the model's own probabilities**
+  (`src/quran2/tajweed/gop.ts`). The ayah's expected sounds are laid over the model's frames
+  (CTC forced alignment), and a word keeps its remarks only where one of its sounds does not
+  fit.
+  - A madd or ghunnah that falls short on an otherwise right word is a tajweed note, not a
+    clear mistake.
+  - No merging (idgham) is asked of a word the reciter stopped on.
+- **Results:**
+  - clear mistakes on correct recitations' words: 35% → 12%;
+  - correct recitations with any: 70% → 31%;
+  - words wrongly taken as not said: 16% → 9%;
+  - professional recitations: no remarks at all (1.8% of words before);
+  - every word cut out or swapped in is still caught (16 of 16).
+- **The engine follows the words live on every device when it is on.** On the website it had
+  waited for the browser's speech recogniser, which often hears nothing. It is loaded as the
+  session opens, so it follows from the first word.
+- **The microphone is taken without the phone's noise suppression and gain control.** They
+  wear down a long, even sound like a madd. The model copes with a room's noise and a quiet
+  voice itself.
+
+### «التسميع» on «مصحف المدينة»
+- **The recitation is drawn on the printed pages**, in the King Fahd Complex's own fonts and
+  lines. This is now the default, and «التسميع» chooses between it and flowing text («أين
+  تسمّع؟»), with a switch in the session's bar.
+- **While reciting:**
+  - the words to recite are blanks on their own lines, so the page keeps the shape it has in
+    memory;
+  - each word comes back as it is said, and a gold line marks where the reciter is;
+  - the page turns by itself when the recitation reaches the next one;
+  - words on the page outside the passage stay as printed, quieter.
+- **The modes still apply:** hidden, the first word of each ayah, or shown. Touching a hidden
+  word shows it as a hint.
+- **The verdict stands on the page:** a clear mistake in red, a point of tajweed in amber, a
+  word left out in red. Touch a word for its remarks, your voice and the reciter's.
+- **A passage over several pages** has a page switcher with each page's word count.
+- **Checked in a browser** with a fake microphone playing al-Minshawi:
+  - al-Ikhlas: followed live word by word, the verdict came by itself, 15 of 15 words right;
+  - al-Fatiha with «ربّ» cut out: that word marked on the page, 28 of 29;
+  - al-Mulk 1–30 over three pages, by day and by night.
+
 ## 1.2.127 (build 140)
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙» (App Store: without the moon, which it refuses).

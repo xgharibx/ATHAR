@@ -7,7 +7,7 @@
 import * as ort from "onnxruntime-web/wasm-extern";
 import glueUrl from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
 import { modelInput } from "./mel";
-import { decode, withLead } from "./ctc";
+import { decode, LEAD_SECONDS, withLead } from "./ctc";
 import { cutPoints, judgeRecitation, RATE, type AyahVerdict } from "./analyse";
 import { loadSurahPieces } from "./pieces";
 import { followStep, planFollow, type FollowPlan, type FollowWord } from "./follow";
@@ -39,7 +39,10 @@ async function hear(audio: Float32Array) {
     riwaya: new ort.Tensor("int64", BigInt64Array.from([0n]), [1]),
   });
   const lp = out.logprobs!;
-  return decode(lp.data as Float32Array, lp.dims[1]!, padded.length, out.tafkheem?.data as Float32Array | undefined);
+  const count = lp.dims[1]!;
+  const heard = decode(lp.data as Float32Array, count, padded.length, out.tafkheem?.data as Float32Array | undefined);
+  // The model's frames too, for the confirmation of each remark (gop.ts).
+  return { ...heard, lp: lp.data as Float32Array, frames: count, classes: lp.dims[2]!, step: padded.length / 16000 / count };
 }
 
 /** The passage's ayahs with their expected pronunciation; only real ayahs (surah 1–114, an ayah its data has). */
@@ -100,7 +103,14 @@ self.onmessage = async (e: MessageEvent<WorkerIn>) => {
       for (let i = 0; i + 1 < cuts.length; i++) {
         const piece = await hear(msg.audio.subarray(cuts[i], cuts[i + 1]));
         const offset = cuts[i]! / RATE;
-        heard.push({ heard: piece.heard, probs: piece.probs, times: piece.times.map((t) => t + offset), ends: piece.ends.map((t) => t + offset), sifat: piece.sifat });
+        heard.push({
+          heard: piece.heard,
+          probs: piece.probs,
+          times: piece.times.map((t) => t + offset),
+          ends: piece.ends.map((t) => t + offset),
+          sifat: piece.sifat,
+          frames: { lp: piece.lp, frames: piece.frames, classes: piece.classes, t0: offset - LEAD_SECONDS, step: piece.step },
+        });
         post({ type: "progress", id: msg.id, done: i + 1, total });
       }
       const ayahs = await passage(msg.ayahs);

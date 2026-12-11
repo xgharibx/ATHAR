@@ -16,7 +16,7 @@
  */
 import * as React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Cpu, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
+import { AlignRight, ArrowRight, BookOpen, Cpu, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { Capacitor } from "@capacitor/core";
 import { useQ2Meta, useQ2Text } from "../hooks";
@@ -31,12 +31,13 @@ import { readMode } from "../tasmee/types";
 import { Q2Error, Q2Loading, Q2Sheet } from "../components/ui";
 import { QuranPrint } from "../components/QuranPrint";
 import { startCapture, type Capture } from "../tajweed/capture";
-import { judgeRecitation, startFollowing } from "../tajweed/engine";
+import { judgeRecitation, prepareEngine, startFollowing } from "../tajweed/engine";
 import { wordAt } from "../tajweed/follow";
 import { ourWord } from "../tajweed/pieces";
 import { playPcm, stopPcm } from "../tajweed/playback";
 import { engineHeardWord, type AyahVerdict, type JudgedWord } from "../tajweed/analyse";
 import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
+import { TasmeeMadina, type WordLook } from "../tasmee/TasmeeMadina";
 import { useEngineInstalled } from "../tasmee/useEngineInstalled";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 
@@ -83,7 +84,7 @@ function byWord(verdicts: AyahVerdict[]): Map<string, WordVerdict> {
 
 export default function Q2TasmeeSession() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const text = useQ2Text();
   const meta = useQ2Meta();
   const reciter = useQ2Store((s) => s.prefs.reciter);
@@ -91,6 +92,9 @@ export default function Q2TasmeeSession() {
   const bringForward = useQ2Store((s) => s.bringForward);
   const strictPref = useQ2Store((s) => s.prefs.tasmeeStrict);
   const mode = readMode(params.get("mode"));
+  // On the Madina mushaf's pages (the default), or as flowing text.
+  const viewPref = useQ2Store((s) => s.prefs.tasmeeView ?? "madina");
+  const view = params.get("view") === "text" ? "text" : params.get("view") === "madina" ? "madina" : viewPref;
   const voice = useReciterWord(reciter);
 
   // The passage: a page, or ayahs from…to of a surah.
@@ -182,6 +186,10 @@ export default function Q2TasmeeSession() {
   React.useEffect(() => {
     void speechAvailable().then(setCanListen, () => setCanListen(false));
   }, []);
+  // The engine loads while the reciter gets ready, so it follows from the first word.
+  React.useEffect(() => {
+    if (withTajweed) prepareEngine();
+  }, [withTajweed]);
   React.useEffect(() => () => {
     followSession.current++;
     window.clearTimeout(followTimer.current);
@@ -381,10 +389,11 @@ export default function Q2TasmeeSession() {
         return;
       }
     }
-    // The recogniser follows the words live; on phones it cannot share the
-    // microphone with the engine, which then follows them itself.
+    // With the engine on, it follows the words itself, on every device: it knows the Quran's
+    // sounds (a general recogniser often hears nothing, or other words), and on phones the
+    // recogniser cannot share the microphone with it. Without the engine, the recogniser follows.
     let recogniser = false;
-    if (!(withTajweed && native)) {
+    if (!withTajweed) {
       const t = createReciteTracker(flat.map((w) => w.text), () => {
         setMarks([...t.marks]);
         setPosition(t.position);
@@ -448,6 +457,41 @@ export default function Q2TasmeeSession() {
   };
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
+  /** How word i looks now, the same in both views. */
+  const lookOf = (i: number): WordLook => {
+    const key = flat[i]!.key;
+    const mark = marks[i];
+    if (phase === "done") {
+      const v = verdicts?.get(key);
+      if (v && !v.skipped) return v.notes.some((x) => x.severity === "jali") ? "jali" : v.notes.length ? "khafi" : "ok";
+      return mark === "missed" ? "missed" : mark === "ok" ? "said" : "shown";
+    }
+    if (mark === "ok") return "said";
+    if (mark === "missed") return "missed";
+    if (mode === "shown" || hinted.has(i)) return "shown";
+    if (mode === "cue" && key.endsWith(":1")) return "cue";
+    return "hidden";
+  };
+  /** A word touched: a hidden one shows (a hint), one judged opens its verdict, any other is heard from the reciter. */
+  const tapWord = (i: number) => {
+    const [s, a, n] = flat[i]!.key.split(":").map(Number) as [number, number, number];
+    if (lookOf(i) === "hidden") {
+      setHinted((h) => new Set(h).add(i));
+      return;
+    }
+    if (phase === "done" && verdicts?.get(flat[i]!.key)) {
+      setOpened({ s, a, n, text: flat[i]!.text });
+      return;
+    }
+    void voice.playWord(s, a, n).then((ok) => ok || toast("لا توقيت لهذه الكلمة عند هذا القارئ"));
+  };
+  const switchView = () => {
+    const next = view === "madina" ? "text" : "madina";
+    setPrefs({ tasmeeView: next });
+    const p = new URLSearchParams(params);
+    p.delete("view");
+    setParams(p, { replace: true });
+  };
   if (!passage || !meta.data) return <Q2Loading />;
 
   const said = marks.filter((x) => x === "ok").length;
@@ -472,68 +516,90 @@ export default function Q2TasmeeSession() {
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         <h1 className="q2-top-title"><QuranPrint />التسميع، {passage.label}</h1>
-        <span className="q2-icon-btn" aria-hidden="true" />
+        <button
+          type="button"
+          className="q2-icon-btn q2-press"
+          onClick={switchView}
+          aria-label={view === "madina" ? "اعرض التسميع نصًّا متصلًا" : "اعرض التسميع على مصحف المدينة"}
+          title={view === "madina" ? "نص متصل" : "مصحف المدينة"}
+        >
+          {view === "madina" ? <AlignRight size={19} aria-hidden="true" /> : <BookOpen size={19} aria-hidden="true" />}
+        </button>
       </header>
 
       <main className="q2-main" style={{ paddingBottom: "calc(var(--q2-bottom) + 190px)" }}>
-        <p className="q2-text" style={{ textAlign: "justify" }}>
-          {passage.ayahs.map((ay, ai) => {
-            const head = ay.a === 1 ? (
-              <span key={`h${ay.s}`} style={{ display: "block", textAlign: "center", margin: "8px 0" }}>
-                <span className="q2-surah-name" style={{ fontSize: 22 }}>سورة {meta.data!.surahs[ay.s - 1]!.name}</span>
-                {text.data!.surahs[ay.s - 1]!.basmala ? <span className="q2-basmala" style={{ display: "block" }}>{text.data!.surahs[ay.s - 1]!.basmala}</span> : null}
-              </span>
-            ) : null;
-            return (
-              <React.Fragment key={`${ay.s}:${ay.a}`}>
-                {head}
-                {ay.before ? <span className="q2-mark">{ay.before} </span> : null}
-                {ay.words.map((w, wi) => {
-                  const i = offsets[ai]! + wi;
-                  const mark = marks[i];
-                  const visible = mode === "shown" || mark !== undefined || hinted.has(i) || phase === "done" || (mode === "cue" && wi === 0);
-                  const verdict = phase === "done" ? verdicts?.get(`${ay.s}:${ay.a}:${w.n}`) : undefined;
-                  const tj = verdict ? (verdict.skipped ? "" : verdict.notes.some((n) => n.severity === "jali") ? " q2-tj-jali" : verdict.notes.length ? " q2-tj-khafi" : " q2-tj-ok") : "";
-                  const cls = [
-                    "q2-tw" + tj,
-                    mark === "ok" ? "q2-said" : mark === "missed" ? "q2-missed" : !visible ? "q2-hide" : mode === "cue" && wi === 0 && !mark ? "q2-cue" : "",
-                    phase === "listening" && i === position ? "is-lit" : "",
-                    phase === "listening" && i === stuck.at ? "is-stuck" : "",
-                    voice.playing === `${ay.s}:${ay.a}:${w.n}` ? "is-playing" : "",
-                  ].join(" ");
-                  return (
-                    <React.Fragment key={w.n}>
-                      <span
-                        id={`q2-tw-${i}`}
-                        className={cls}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={visible ? `استمع إلى «${w.text}»` : "كلمة مخفية: المسها لتظهر"}
-                        onClick={() => {
-                          if (!visible) {
-                            setHinted((h) => new Set(h).add(i));
-                            return;
-                          }
-                          if (verdict) {
-                            setOpened({ s: ay.s, a: ay.a, n: w.n, text: w.text });
-                            return;
-                          }
-                          void voice.playWord(ay.s, ay.a, w.n).then((ok) => ok || toast("لا توقيت لهذه الكلمة عند هذا القارئ"));
-                        }}
-                      >
-                        {w.text}
-                      </span>
-                      {w.after && visible ? <span className="q2-mark"> {w.after}</span> : null}{" "}
-                    </React.Fragment>
-                  );
-                })}
-                <span className="q2-end" role="button" tabIndex={0} aria-label={`استمع إلى الآية ${ay.a}`} onClick={() => void voice.playAyah(ay.s, ay.a)}>
-                  ۝{arDigits(ay.a)}
-                </span>{" "}
-              </React.Fragment>
-            );
-          })}
-        </p>
+        {view === "madina" ? (
+          <TasmeeMadina
+            meta={meta.data}
+            text={text.data!}
+            keys={flat.map((w) => w.key)}
+            look={lookOf}
+            lit={position}
+            stuck={stuck.at}
+            playing={voice.playing}
+            listening={phase === "listening"}
+            onWord={tapWord}
+          />
+        ) : (
+          <p className="q2-text" style={{ textAlign: "justify" }}>
+            {passage.ayahs.map((ay, ai) => {
+              const head = ay.a === 1 ? (
+                <span key={`h${ay.s}`} style={{ display: "block", textAlign: "center", margin: "8px 0" }}>
+                  <span className="q2-surah-name" style={{ fontSize: 22 }}>سورة {meta.data!.surahs[ay.s - 1]!.name}</span>
+                  {text.data!.surahs[ay.s - 1]!.basmala ? <span className="q2-basmala" style={{ display: "block" }}>{text.data!.surahs[ay.s - 1]!.basmala}</span> : null}
+                </span>
+              ) : null;
+              return (
+                <React.Fragment key={`${ay.s}:${ay.a}`}>
+                  {head}
+                  {ay.before ? <span className="q2-mark">{ay.before} </span> : null}
+                  {ay.words.map((w, wi) => {
+                    const i = offsets[ai]! + wi;
+                    const mark = marks[i];
+                    const visible = mode === "shown" || mark !== undefined || hinted.has(i) || phase === "done" || (mode === "cue" && wi === 0);
+                    const verdict = phase === "done" ? verdicts?.get(`${ay.s}:${ay.a}:${w.n}`) : undefined;
+                    const tj = verdict ? (verdict.skipped ? "" : verdict.notes.some((n) => n.severity === "jali") ? " q2-tj-jali" : verdict.notes.length ? " q2-tj-khafi" : " q2-tj-ok") : "";
+                    const cls = [
+                      "q2-tw" + tj,
+                      mark === "ok" ? "q2-said" : mark === "missed" ? "q2-missed" : !visible ? "q2-hide" : mode === "cue" && wi === 0 && !mark ? "q2-cue" : "",
+                      phase === "listening" && i === position ? "is-lit" : "",
+                      phase === "listening" && i === stuck.at ? "is-stuck" : "",
+                      voice.playing === `${ay.s}:${ay.a}:${w.n}` ? "is-playing" : "",
+                    ].join(" ");
+                    return (
+                      <React.Fragment key={w.n}>
+                        <span
+                          id={`q2-tw-${i}`}
+                          className={cls}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={visible ? `استمع إلى «${w.text}»` : "كلمة مخفية: المسها لتظهر"}
+                          onClick={() => {
+                            if (!visible) {
+                              setHinted((h) => new Set(h).add(i));
+                              return;
+                            }
+                            if (verdict) {
+                              setOpened({ s: ay.s, a: ay.a, n: w.n, text: w.text });
+                              return;
+                            }
+                            void voice.playWord(ay.s, ay.a, w.n).then((ok) => ok || toast("لا توقيت لهذه الكلمة عند هذا القارئ"));
+                          }}
+                        >
+                          {w.text}
+                        </span>
+                        {w.after && visible ? <span className="q2-mark"> {w.after}</span> : null}{" "}
+                      </React.Fragment>
+                    );
+                  })}
+                  <span className="q2-end" role="button" tabIndex={0} aria-label={`استمع إلى الآية ${ay.a}`} onClick={() => void voice.playAyah(ay.s, ay.a)}>
+                    ۝{arDigits(ay.a)}
+                  </span>{" "}
+                </React.Fragment>
+              );
+            })}
+          </p>
+        )}
 
         {phase === "done" ? (
           <section className="q2-card q2-rise" style={{ padding: 16, marginTop: 18 }}>

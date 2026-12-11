@@ -148,6 +148,11 @@ function startWorker(): Promise<Worker> {
   return ready;
 }
 
+/** Load the engine ahead (the model takes a few seconds to load), so following starts with the first word. */
+export function prepareEngine(): void {
+  void startWorker().catch(() => undefined);
+}
+
 /** Send one request to the worker and wait for its answer (or its error). */
 function ask<T>(w: Worker, msg: WorkerIn, transfer: Transferable[], pick: (m: WorkerOut) => T | undefined): Promise<T> {
   const id = (msg as { id: number }).id;

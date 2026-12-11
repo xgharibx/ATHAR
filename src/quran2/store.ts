@@ -88,6 +88,8 @@ export type Q2Prefs = {
   continuous: boolean;
   /** «التسميع» strict: the recitation does not move on past a word until it is said right. */
   tasmeeStrict: boolean;
+  /** «التسميع» drawn on the Madina mushaf's own pages, or as flowing text. */
+  tasmeeView: "madina" | "text";
   /** The printed page at night: deep green (the mushaf's own night), or true black (OLED). */
   nightTone: Q2NightTone;
   /** In the phone apps: fetch the Madina mushaf's 604 page fonts by themselves after the app opens. */
@@ -153,6 +155,7 @@ export const Q2_DEFAULT_PREFS: Q2Prefs = {
   tajweedCheck: true,
   continuous: true,
   tasmeeStrict: false,
+  tasmeeView: "madina",
   nightTone: "green",
   autoMadinaFonts: true,
 };

@@ -256,6 +256,37 @@ No single app joins these together; several exist nowhere in Arabic:
   phonetizer and 1,059 remarks against imam.py; on 70 professional recitations, 1.3% of the
   ر / ل / ا groups would get a remark.
 
+**Phase 8: remarks people can trust (1.2.128)**
+- On ordinary voices the engine called most words mistakes. It was measured on RetaSy's
+  Quranic Audio Dataset (recitations by non-Arabic speakers that people judged correct or
+  not; 257 of them matched to their ayah), on al-Minshawi and al-Husary (everyayah), and on
+  their recitations with words cut out or swapped in (`tests/quran2TajweedEval.test.ts`).
+  - On recitations judged correct, 35% of the words got a clear mistake, and 70% of the
+    recitations got one.
+  - The cause: every difference between the model's single best guess and the expected
+    script became a remark. On an ordinary voice that guess is noisy; the right sound is
+    often a close second.
+- Each remark is now confirmed by the model's own probabilities: the ayah's expected sounds
+  are laid over its frames (CTC forced alignment, `src/quran2/tajweed/gop.ts`), and a word
+  keeps its remarks only if one of its sounds does not fit: log-probability under −8 *and*
+  more than 2 below the likeliest other sound. The beats of a madd or ghunnah are judged
+  apart from the letters. A word whose letters fit but whose madd falls short gets a
+  tajweed note, not a clear mistake. A merging rule (idgham) is not asked of a word the
+  reciter stopped on: the model heard a quarter second of silence there.
+  | | before | after |
+  |---|---|---|
+  | words of correct recitations taken for clear mistakes | 35% | 12% |
+  | correct recitations with any clear mistake | 70% | 31% |
+  | recitations judged wrong with a mistake found | 85% | 68% |
+  | words taken as not said in correct recitations | 16% | 9% |
+  | al-Minshawi and al-Husary: words with any remark | 1.8% | 0% |
+  | words cut out or swapped in, caught | 16 of 16 | 16 of 16 |
+
+  People's own labels in that dataset agree 77% of the time, so part of what remains is real.
+- The microphone is taken without the phone's noise suppression and gain control: they wear
+  down long even sounds (a madd), and the model copes with room noise (pink noise) and a
+  quiet voice (−24 dB) itself.
+
 **Next**
 - Warsh (the model and the rules know it; the Warsh mushaf text is needed).
 - The other sifat heads, if a teacher would correct them (the rest follow from the letter).
