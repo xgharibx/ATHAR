@@ -10,6 +10,7 @@
 import { boundaries, expected, listen, recited, soundGroups, TAFKHEEM, type AyahPieces, type Ref, type Tafkheem, type WordResult } from "./imam";
 import type { Heard } from "./ctc";
 import { distance } from "./levenshtein";
+import { classesOf, framesBetween, scoreSounds, type Frames, type SoundScore } from "./gop";
 
 export const RATE = 16000;
 const MAX_PIECE = 28;
@@ -48,7 +49,8 @@ export function cutPoints(audio: Float32Array): number[] {
 }
 
 /** Heard symbols with absolute times (s from the start of the recitation). */
-export type TimedHeard = Heard;
+/** A piece heard: its script and times, and (for the confirmation, gop.ts) the model's frames. */
+export type TimedHeard = Heard & { frames?: Frames };
 
 /**
  * Lay the heard script over the expected one, the heard part used up in full
@@ -239,5 +241,120 @@ export function judgeRecitation(ayahs: Array<{ s: number; a: number; pieces: Aya
   const scripts = ayahs.map((x) => expected(x.pieces, 0, x.pieces.t.length).phonemes);
   const parts = splitByAyah(scripts, heardPieces);
   const tempo: number[] = [];
-  return ayahs.map((x, k) => judgeAyah(x.s, x.a, x.pieces, parts[k]!, tempo));
+  const verdicts = ayahs.map((x, k) => judgeAyah(x.s, x.a, x.pieces, parts[k]!, tempo));
+  const frames = heardPieces.flatMap((p) => (p.frames ? [p.frames] : []));
+  if (frames.length) verdicts.forEach((v, k) => confirmWithSounds(v, ayahs[k]!.pieces, frames));
+  return verdicts;
+}
+
+/*
+ * The confirmation: a remark stands only if the right pronunciation does not fit what the
+ * model heard (gop.ts). Measured on 257 recitations by non-Arabic speakers that people
+ * judged (RetaSy's Quranic Audio Dataset: 110 correct, 147 not) and on professional
+ * recitations (al-Minshawi, al-Husary), with words cut out and swapped in:
+ *   - words of correct recitations taken for clear mistakes: 35% before, 11% after;
+ *   - recitations judged correct with any clear mistake: 70% before, 28% after;
+ *   - recitations judged wrong with a clear mistake found: 85% before, 65% after;
+ *   - professional recitations: 1.8% of words before, none after;
+ *   - every word cut out or swapped in is still caught (16 of 16).
+ * (People's own labels there agree 77% of the time, so part of what remains is real.)
+ */
+/** A sound fits when the model gave it this much (log-probability at its best frame)… */
+export const GOP_LP = -8;
+/** …or it stood no more than this far below the likeliest other sound there. */
+export const GOP_MARGIN = -2;
+
+const LONG = "اۦۥ";
+const NASAL = "ںنم۾";
+const MARKS = "ڇؙ۪ۜ";
+/** The sounds that make the word (letters, vowels, a long vowel's first beat), and the beats and marks of tajweed. */
+function soundKinds(script: string): boolean[] {
+  const out: boolean[] = [];
+  let prev = "";
+  for (const c of script) {
+    if (c === " ") continue;
+    const beat = c === prev && (LONG.includes(c) || NASAL.includes(c) || c === "ي" || c === "و");
+    out.push(!(beat || MARKS.includes(c)));
+    prev = c;
+  }
+  return out;
+}
+
+/** Remarks on letters and vowels need the word's sounds not to fit; on madd and ghunnah, their beats. */
+const MADD_RULES = new Set(["NormalMaddRule", "MonfaselMaddRule", "MottaselMaddRule", "MottaselMaddPauseRule", "LazemMaddRule", "AaredMaddRule", "LeenMaddRule", "madd_added"]);
+const BEAT_RULES = new Set([...MADD_RULES, "ghunnah", "idgham_ghunnah", "ikhfa", "iqlab", "idgham", "shadda", "qalqalah"]);
+/** Rules that join a word to the next (they do not apply where the reciter stopped). */
+const ACROSS_RULES = new Set(["idgham_ghunnah", "idgham"]);
+/** A gap this long (s) between two words is a stop. */
+const PAUSE = 0.25;
+
+/** The longest run of frames in [from, to] where the model heard silence (the blank, all but sure). */
+function silenceRun(f: Frames, from: number, to: number): number {
+  const sure = Math.log(0.95);
+  let run = 0;
+  let best = 0;
+  for (let t = Math.max(0, from); t <= Math.min(f.frames - 1, to); t++) {
+    if (f.lp[t * f.classes]! > sure) best = Math.max(best, ++run);
+    else run = 0;
+  }
+  return best;
+}
+
+export function confirmWithSounds(v: AyahVerdict, pieces: AyahPieces, frames: Frames[]): void {
+  if (!v.heard) return;
+  const times = v.words.flatMap((w) => (w.at ? [w.at[0], w.at[1]] : []));
+  if (!times.length) return;
+  const ref = recited(pieces, v.heard);
+  const win = framesBetween(frames, Math.min(...times) - 0.5, Math.max(...times) + 0.5);
+  if (!win) return;
+  const scores = scoreSounds(win, classesOf(ref.phonemes));
+  if (!scores) return;
+  const kinds = soundKinds(ref.phonemes);
+  // Character → sound (spaces are not sounds).
+  const soundAt: number[] = [];
+  let k = 0;
+  for (const c of ref.phonemes) soundAt.push(c === " " ? -1 : k++);
+  v.words.forEach((w, wi) => {
+    const span = ref.spans[wi];
+    if (!span) return;
+    const core: SoundScore[] = [];
+    const beats: SoundScore[] = [];
+    for (let c = span[0]; c < span[1]; c++) {
+      const i = soundAt[c]!;
+      if (i < 0 || !scores[i]) continue;
+      (kinds[i] ? core : beats).push(scores[i]!);
+    }
+    if (!core.length) return;
+    const fails = (xs: SoundScore[]) => xs.some((x) => x.lp < GOP_LP && x.margin < GOP_MARGIN);
+    const wordFails = fails(core);
+    const beatsFail = fails(beats);
+    // A stop at the word (silence before the next word's sounds): no merging into the next word applies.
+    if (w.notes.some((n) => ACROSS_RULES.has(n.rule))) {
+      const nextSpan = ref.spans[wi + 1];
+      const from = Math.min(...[...core, ...beats].map((x) => x.frame));
+      let to = Math.max(...[...core, ...beats].map((x) => x.frame));
+      if (nextSpan) {
+        const first = soundAt.slice(nextSpan[0], nextSpan[1]).find((i) => i >= 0 && scores[i]);
+        if (first !== undefined) to = Math.max(to, scores[first]!.frame);
+      }
+      if (silenceRun(win, from, to) * win.step >= PAUSE) w.notes = w.notes.filter((n) => !ACROSS_RULES.has(n.rule));
+    }
+    if (!wordFails) {
+      // The word was said as written: what the best guess made of it was noise.
+      w.notes = w.notes.filter((n) => {
+        if (n.rule === "tafkheem_or_taqeeq") return true;
+        if (BEAT_RULES.has(n.rule)) return beatsFail;
+        return false;
+      });
+      // A madd or ghunnah too short, when the word itself was right, is a point of tajweed.
+      for (const n of w.notes) if (MADD_RULES.has(n.rule) && n.severity === "jali") n.severity = "khafi";
+      w.match = Math.max(w.match, SAID_MATCH);
+      return;
+    }
+    // The word does not fit: its remarks stand. With none, and its sounds not those of the word
+    // either, it was not said as written; heard as itself, it is left without a remark (unsure).
+    if (!w.notes.some((n) => n.severity === "jali") && w.match < SAID_MATCH) {
+      w.notes.push({ rule: "unclear", severity: "jali", expected: ref.phonemes.slice(span[0], span[1]), heard: null, pos: span[0], msg: "لم تُنطق الكلمة كما هي في المصحف" });
+    }
+  });
 }
