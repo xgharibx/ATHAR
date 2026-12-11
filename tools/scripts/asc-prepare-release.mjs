@@ -27,6 +27,9 @@ const VERSION = pkg.version;
 const gradle = readFileSync("android/app/build.gradle", "utf8");
 const BUILD = String(process.env.BUILD_NUMBER || gradle.match(/versionCode\s+(\d+)/)?.[1] || "");
 const SUBMIT = process.argv.includes("--submit");
+/** Withdraw a version waiting for (or in) review first, so this one takes its place. */
+const REPLACE = process.argv.includes("--replace");
+const PENDING = new Set(["WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES", "READY_FOR_REVIEW"]);
 
 function token() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -57,6 +60,23 @@ async function main() {
   const app = (await api("GET", `/v1/apps?filter[bundleId]=${BUNDLE_ID}`)).data[0];
   if (!app) throw new Error(`no app ${BUNDLE_ID}`);
   console.log(`App ${app.attributes.name} (${app.id}); version ${VERSION}, build ${BUILD}`);
+
+  // 0. With --replace: withdraw what is waiting for review, and wait until its version can be edited.
+  if (REPLACE) {
+    const subs = (await api("GET", `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)).data;
+    const pending = subs.filter((x) => PENDING.has(x.attributes.state) && x.attributes.state !== "READY_FOR_REVIEW");
+    for (const sub of pending) {
+      await api("PATCH", `/v1/reviewSubmissions/${sub.id}`, { data: { type: "reviewSubmissions", id: sub.id, attributes: { canceled: true } } });
+      console.log(`Withdrew review submission ${sub.id} (${sub.attributes.state})`);
+    }
+    if (pending.length) {
+      for (let i = 0; i < 40; i++) {
+        const vs = (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
+        if (vs.some((v) => EDITABLE.has(state(v)))) break;
+        await sleep(15000);
+      }
+    }
+  }
 
   // 1. The version to prepare.
   const versions = (await api("GET", `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
