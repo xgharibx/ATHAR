@@ -147,8 +147,12 @@ No single app joins these together; several exist nowhere in Arabic:
   surah titles and basmalas in their places (at the foot of the page before, when
   the mushaf puts them there), two pages side by side on a tablet held sideways;
   turned by swipe, arrows or keyboard; a page counts for the khatma once read.
-  Checked against the whole Quran: Quran.com's line data gives the same 77,429 words
-  and the same page for all 6236 ayahs, and every page from 3 to 604 comes out full.
+  Checked against the whole Quran: Quran.com's line data gives the same 77,429 words.
+  Pages are those of the 1421 AH printing the page fonts draw: each word is placed on
+  its own page (its `page_number`), not by Quran.com's page lists, which follow the
+  1405 AH printing and end 36 pages at other ayahs (the 1.2.126 fix). Every page from
+  3 to 604 comes out full, and each page's glyph codes match its own font
+  (tests/madinaLayout.test.ts; the fonts themselves were checked once, all 604).
 - Word-by-word meanings in 8 languages (English, Urdu, Indonesian, Turkish, Bengali,
   Persian, Hindi, Tamil), in the word lens or under each word. There is no open
   word-by-word Arabic gloss to use; Arabic readers have the root, lemma and grammar

@@ -30,6 +30,18 @@ const OUT = path.resolve("public/data/quran2");
 const TEXT_URL =
   "https://tanzil.net/pub/download/index.php?marks=true&sajdah=true&rub=false&tatweel=true&alef=true&quranType=uthmani&outType=txt-2&agree=true";
 const META_URL = "https://tanzil.net/res/text/metadata/quran-data.js";
+/**
+ * Where pages start in the printing the Madina page fonts draw (King Fahd Complex,
+ * 1421 AH; QCF V2, public/data/quran2/madina-layout.json.gz). Tanzil's page list
+ * follows the 1405 AH printing, which breaks these 25 pages at other ayahs; the
+ * app keeps one page numbering, the one the reader sees (tests/madinaLayout.test.ts).
+ */
+const PRINTED_PAGE_STARTS = {
+  121: [5, 78], 122: [5, 84], 123: [5, 91], 145: [6, 131], 532: [55, 19], 533: [55, 42], 534: [55, 70],
+  565: [68, 17], 568: [69, 36], 570: [70, 41], 576: [74, 19], 584: [79, 17], 586: [80, 41], 588: [83, 5],
+  589: [83, 34], 590: [84, 25], 592: [87, 11], 593: [88, 23], 594: [89, 23], 595: [90, 19], 596: [92, 10],
+  597: [94, 3], 598: [96, 13], 599: [98, 6], 600: [100, 6],
+};
 /** The Tanzil Uthmani 1.1 text as verified and bundled (tests/quran2Data.test.ts checks the same file). */
 const TEXT_SHA256 = "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326";
 
@@ -64,7 +76,7 @@ const Q = sandbox.QuranData;
 const rows = (list) => list.filter((r) => Array.isArray(r) && r.length && r[0] !== 115);
 const meta = {
   notice:
-    "Quran metadata (ver 1.0), Copyright (C) 2008-2009 Tanzil.info, licensed under Creative Commons Attribution 3.0. Source: https://tanzil.net",
+    "Quran metadata (ver 1.0), Copyright (C) 2008-2009 Tanzil.info, licensed under Creative Commons Attribution 3.0. Source: https://tanzil.net. Page starts follow the 1421 AH printing of the King Fahd Complex (the Madina page fonts); 25 differ from Tanzil's.",
   surahs: rows(Q.Sura).filter((r) => r.length >= 8).map(([start, ayahs, order, rukus, name, tname, ename, type]) => ({
     start, ayahs, order, rukus, name, tname, ename, type: type === "Meccan" ? "meccan" : "medinan",
   })),
@@ -72,7 +84,7 @@ const meta = {
   hizbQuarters: rows(Q.HizbQaurter),
   manzils: rows(Q.Manzil),
   rukus: rows(Q.Ruku),
-  pages: rows(Q.Page),
+  pages: rows(Q.Page).map((start, i) => PRINTED_PAGE_STARTS[i + 1] ?? start),
   sajdas: rows(Q.Sajda).map(([surah, ayah, type]) => [surah, ayah, type === "obligatory" ? "obligatory" : "recommended"]),
 };
 

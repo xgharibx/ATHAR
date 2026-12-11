@@ -15,7 +15,8 @@ import { layoutPage } from "./layout";
 export type MadinaGlyph = { s: number; a: number; /** word number, or 0 for the ayah's end marker */ n: number; line: number; code: string };
 export type MadinaPage = { page: number; glyphs: MadinaGlyph[]; /** ayahs whose words matched ours */ linked: string[] };
 
-type ApiWord = { char_type_name?: string; position?: number; line_number?: number; code_v2?: string };
+/** A word as Quran.com gives it; `page_number` is the word's own page (mushaf 1: the 1421 AH printing). */
+type ApiWord = { char_type_name?: string; position?: number; line_number?: number; code_v2?: string; page_number?: number };
 type ApiVerse = { verse_key?: string; words?: ApiWord[] };
 
 export function parseMadinaPage(page: number, verses: ApiVerse[], wordCount: (s: number, a: number) => number | undefined): MadinaPage {
@@ -24,7 +25,10 @@ export function parseMadinaPage(page: number, verses: ApiVerse[], wordCount: (s:
   for (const v of verses) {
     const [s, a] = (v.verse_key ?? "").split(":").map(Number) as [number, number];
     if (!s || !a) continue;
-    const words = (v.words ?? []).filter((w) => typeof w.code_v2 === "string" && w.line_number);
+    // Only the words printed on this page: Quran.com's page lists group whole ayahs by another
+    // printing's pages (1405 AH), which ends 36 pages at other ayahs than the page fonts (1421 AH).
+    const words = (v.words ?? []).filter((w) => typeof w.code_v2 === "string" && w.line_number && (w.page_number === undefined || w.page_number === page));
+    if (!words.length) continue;
     const count = words.filter((w) => w.char_type_name === "word").length;
     if (count === wordCount(s, a)) linked.push(`${s}:${a}`);
     for (const w of words) {
@@ -48,12 +52,32 @@ export async function loadMadinaPage(page: number, wordCount: (s: number, a: num
   } catch {
     // The app's copy did not load: the network, as before.
   }
-  return cached(`madina:${page}`, async () => {
-    const res = await fetch(`https://api.quran.com/api/v4/verses/by_page/${page}?words=true&word_fields=code_v2,line_number&mushaf=1&per_page=50`);
-    if (!res.ok) throw new Error(`madina: HTTP ${res.status}`);
-    const body = (await res.json()) as { verses?: ApiVerse[] };
-    return parseMadinaPage(page, body.verses ?? [], wordCount);
+  // The page's ayahs can sit in the lists of the pages either side (see parseMadinaPage):
+  // all three are read, and each word kept only on its own page.
+  return cached(`madina-v2:${page}`, async () => {
+    const around = [page - 1, page, page + 1].filter((p) => p >= 1 && p <= 604);
+    const lists = await Promise.all(
+      around.map(async (p) => {
+        const res = await fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=code_v2,line_number,page_number&mushaf=1&per_page=50`);
+        if (!res.ok) throw new Error(`madina: HTTP ${res.status}`);
+        return ((await res.json()) as { verses?: ApiVerse[] }).verses ?? [];
+      }),
+    );
+    return parseMadinaPage(page, lists.flat(), wordCount);
   });
+}
+
+let dropped = false;
+
+/**
+ * Pages and lines read from the network before 1.2.126 followed the other printing's
+ * page lists: dropped once, so nothing from them is drawn again.
+ */
+export async function dropOldMadinaPages(): Promise<void> {
+  if (dropped) return;
+  dropped = true;
+  const old = [...(await cachedKeys("madina:")), ...(await cachedKeys("lines:"))];
+  if (old.length) await cacheDelete(old);
 }
 
 const fontLoads = new Map<string, Promise<string>>();

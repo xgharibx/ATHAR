@@ -4,7 +4,8 @@
  * is taken; the words are this section's own Tanzil text.
  *
  * Checked against the whole Quran (docs/QURAN_V2.md): Quran.com and this section
- * give every one of the 6236 ayahs the same words (77,429) and the same page.
+ * give every one of the 6236 ayahs the same words (77,429). The pages are those of
+ * the 1421 AH printing the Madina page fonts draw (tests/madinaLayout.test.ts).
  * Each ayah is checked again when loaded; one that does not line up is left out
  * of the page view, which then says so.
  */
@@ -31,7 +32,7 @@ export function parseLines(verses: ApiVerse[], wordCounts: number[]): Q2SurahLin
 }
 
 async function fetchPage(s: number, page: number): Promise<{ verses: ApiVerse[]; pages: number }> {
-  const res = await fetch(`https://api.quran.com/api/v4/verses/by_chapter/${s}?words=true&word_fields=line_number&per_page=50&page=${page}`);
+  const res = await fetch(`https://api.quran.com/api/v4/verses/by_chapter/${s}?words=true&word_fields=line_number&mushaf=1&per_page=50&page=${page}`);
   if (!res.ok) throw new Error(`lines: HTTP ${res.status}`);
   const body = (await res.json()) as { verses?: ApiVerse[]; pagination?: { total_pages?: number } };
   return { verses: body.verses ?? [], pages: body.pagination?.total_pages ?? 1 };
@@ -45,7 +46,7 @@ export async function loadSurahLines(s: number, wordCounts: number[]): Promise<Q
   } catch {
     // The app's copy did not load: the network, as before.
   }
-  return cached(`lines:${s}`, async () => {
+  return cached(`lines-v2:${s}`, async () => {
     const first = await fetchPage(s, 1);
     const rest = await Promise.all(Array.from({ length: Math.max(0, first.pages - 1) }, (_, i) => fetchPage(s, i + 2)));
     return parseLines([first, ...rest].flatMap((p) => p.verses), wordCounts);
