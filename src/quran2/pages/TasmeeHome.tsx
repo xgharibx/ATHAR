@@ -7,7 +7,7 @@
 import * as React from "react";
 import { Select } from "@/components/ui/Pickers";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Mic, RotateCcw } from "lucide-react";
+import { AlignRight, ArrowLeft, BookOpen, Mic, RotateCcw } from "lucide-react";
 import { useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
 import { pageOf } from "../data/meta";
@@ -33,6 +33,8 @@ export default function Q2TasmeeHome() {
   const text = useQ2Text();
   const lastRead = useQ2Store((s) => s.lastRead);
   const log = useQ2Store((s) => s.tasmeeLog);
+  const view = useQ2Store((s) => s.prefs.tasmeeView ?? "madina");
+  const setPrefs = useQ2Store((s) => s.setPrefs);
   const today = useHifzToday();
   const [what, setWhat] = React.useState<What>("surah");
   const [mode, setMode] = React.useState<TasmeeMode>("hidden");
@@ -133,6 +135,30 @@ export default function Q2TasmeeHome() {
             <button key={x.id} type="button" aria-pressed={mode === x.id} className={`q2-card q2-press${mode === x.id ? " is-on" : ""}`} style={{ padding: "12px 8px", textAlign: "center", borderColor: mode === x.id ? "var(--q2-green)" : undefined }} onClick={() => setMode(x.id)}>
               <b style={{ display: "block", fontFamily: "var(--q2-display)", fontWeight: 600, color: mode === x.id ? "var(--q2-green)" : undefined }}>{x.label}</b>
               <span className="q2-small">{x.hint}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="q2-section">
+        <div className="q2-section-title"><Rosette size={14} /> أين تسمّع؟</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 }} role="radiogroup" aria-label="أين تسمّع">
+          {([
+            ["madina", BookOpen, "على مصحف المدينة", "الصفحة كما طُبعت، والكلمات فراغات في أسطرها"],
+            ["text", AlignRight, "نصًّا متصلًا", "الآيات متتابعة بخط كبير"],
+          ] as const).map(([id, Icon, label, hint]) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={view === id}
+              className={`q2-card q2-press${view === id ? " is-on" : ""}`}
+              style={{ padding: "12px 10px", textAlign: "center", borderColor: view === id ? "var(--q2-green)" : undefined }}
+              onClick={() => setPrefs({ tasmeeView: id })}
+            >
+              <Icon size={18} aria-hidden="true" style={{ color: view === id ? "var(--q2-green)" : undefined }} />
+              <b style={{ display: "block", fontFamily: "var(--q2-display)", fontWeight: 600, marginTop: 4, color: view === id ? "var(--q2-green)" : undefined }}>{label}</b>
+              <span className="q2-small">{hint}</span>
             </button>
           ))}
         </div>

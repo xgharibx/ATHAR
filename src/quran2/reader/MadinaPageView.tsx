@@ -10,7 +10,7 @@ import * as React from "react";
 import { hizbQuarterOf, juzOf, pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { arDigits } from "../data/arabic";
 import { juzName, quarterLabel } from "../data/divisions";
-import { madinaFontPalette, madinaLines, type MadinaPage } from "../data/madina";
+import { madinaFontPalette, madinaLines, type MadinaGlyph, type MadinaPage } from "../data/madina";
 import type { Q2MarkColor, Q2NightTone } from "../store";
 import { SurahBanner } from "./SurahBanner";
 
@@ -36,7 +36,7 @@ function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
   }, [ref, key]);
 }
 
-export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, data, family, words, next, current, selected, colors, tone, onAyah, side }: {
+export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, data, family, words, next, current, selected, colors, tone, onAyah, side, glyphClass, onGlyph }: {
   page: number;
   meta: Q2Meta;
   data: MadinaPage;
@@ -56,6 +56,9 @@ export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, d
   onAyah: (s: number, a: number) => void;
   /** The page's outer edge, where its margin marks go (right for odd pages, as the mushaf opens). */
   side?: "right" | "left";
+  /** «التسميع»: more classes for a glyph (hidden, said, a mistake…), and what touching it does. */
+  glyphClass?: (g: MadinaGlyph) => string;
+  onGlyph?: (g: MadinaGlyph) => void;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   useFit(ref, `${page}:${family ?? "text"}`);
@@ -107,9 +110,9 @@ export const MadinaPageView = React.memo(function MadinaPageView({ page, meta, d
                 {line.glyphs.map((g, j) => {
                   const key = `${g.s}:${g.a}`;
                   const color = colors?.[key];
-                  const cls = ["q2-glyph", g.n === 0 ? "is-end" : "", color ? `q2-hl-${color}` : "", current === key ? "is-now" : "", selected === key ? "is-sel" : ""].join(" ");
+                  const cls = ["q2-glyph", g.n === 0 ? "is-end" : "", color ? `q2-hl-${color}` : "", current === key ? "is-now" : "", selected === key ? "is-sel" : "", glyphClass?.(g) ?? ""].join(" ");
                   return (
-                    <span key={j} className={cls} data-ayah={key} onClick={() => onAyah(g.s, g.a)}>
+                    <span key={j} className={cls} data-ayah={key} data-word={g.n ? `${key}:${g.n}` : undefined} onClick={() => (onGlyph ? onGlyph(g) : onAyah(g.s, g.a))}>
                       {family ? g.code : g.n === 0 ? `۝${arDigits(g.a)}` : words?.(g.s, g.a, g.n) ?? ""}
                     </span>
                   );
