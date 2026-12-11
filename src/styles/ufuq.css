@@ -1692,3 +1692,22 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 :root[data-design="ufuq"] [data-hadith-stars] {
   display: none;
 }
+
+/* Night or day, from the top bar: the moon shows at night, the sun by day; they turn into each other. */
+.u-daynight { position: relative; }
+.u-daynight svg { position: absolute; inset: 0; margin: auto; transition: transform 420ms var(--u-spring, cubic-bezier(0.2, 0.8, 0.2, 1)), opacity 240ms ease; }
+.u-daynight .u-daynight-sun { color: #e9b44c; transform: rotate(0deg) scale(1); opacity: 1; }
+.u-daynight .u-daynight-moon { color: #e8dcc0; transform: rotate(-70deg) scale(0.5); opacity: 0; }
+.u-daynight.is-night .u-daynight-sun { transform: rotate(90deg) scale(0.5); opacity: 0; }
+.u-daynight.is-night .u-daynight-moon { transform: rotate(0deg) scale(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .u-daynight svg { transition: none; } }
+
+/* The home's bar on a phone: the mark, the design switch and five buttons (night and day,
+   المتصدرون, search, settings) fit with no button pushed off the edge. The slogan under
+   the mark shows where there is room for it. */
+@media (max-width: 459px) {
+  .u-topbar.is-root .u-brand-slogan { display: none; }
+  .u-topbar.is-root .u-topbar-row { gap: 6px; padding-inline: 10px; }
+  .u-topbar.is-root .u-topbar-end { gap: 0; }
+  .u-topbar.is-root .u-topbar-end .u-icon-btn { width: 38px; height: 38px; }
+}

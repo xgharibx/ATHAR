@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { useNoorStore, type NoorTheme } from "@/store/noorStore";
 import { isAccountStorageOwnerTransitionInProgress } from "@/lib/accountStorageScope";
@@ -225,6 +225,17 @@ export function designCurtainColor(
   return THEME_META_COLORS[theme] ?? "#07080b";
 }
 
+/**
+ * The «أفق» palette as it is now (day or night), from the person's choice: the
+ * same answer applyUfuqDesign puts on <html>, available before it is put there
+ * (the garden mounts first when switching to «أفق», and must not draw a day sky
+ * for a frame at night).
+ */
+export function ufuqPaletteNow(palette: UfuqPalette | undefined): "day" | "night" {
+  const phase = getSamaPhase();
+  return resolveUfuqPalette(palette, Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches), phase === "fajr" || phase === "isha");
+}
+
 /** Exported for tests: applying a theme must also retint the browser chrome. */
 export function applyThemeForTest(theme: NoorTheme) {
   apply(theme);
@@ -321,7 +332,10 @@ export function useApplyTheme() {
   const ufuqPalette = useNoorStore((s) => s.prefs.ufuqPalette);
   const ufuqLook: UfuqLook = useNoorStore((s) => s.prefs.ufuqLook) ?? "live";
 
-  useEffect(() => {
+  // Layout effects: the design and its palette are on <html> before the first
+  // paint of a design just switched to, never a frame later (a frame of the
+  // other design's colours, or of «أفق»'s day sky at night).
+  useLayoutEffect(() => {
     if (useNoorStore.persist.hasHydrated() && !isAccountStorageOwnerTransitionInProgress()) {
       rememberDesignForFirstPaint(designMode, ufuqPalette ?? "night", ufuqLook);
     }
@@ -344,7 +358,7 @@ export function useApplyTheme() {
     };
   }, [designMode, ufuqPalette, ufuqLook]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (designMode === "ufuq") return;
     clearUfuqDesign();
     const activeTheme = resolveAvailableTheme(theme);

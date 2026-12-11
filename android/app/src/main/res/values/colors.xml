@@ -10,6 +10,18 @@
     <color name="colorSplashBg">#2F4F37</color>
 
     <!--
+      What the system draws over the app (the text selection menu and its handles, the
+      cursor, the selection's highlight, popup surfaces): the app's own ink and gold, the
+      same on every phone, never the brand green (on some phones the selection menu
+      itself was painted in it).
+    -->
+    <color name="chromeInk">#15161C</color>
+    <color name="chromeInkDark">#0D0E13</color>
+    <color name="chromeGold">#D9B568</color>
+    <color name="chromeHighlight">#59D9B568</color>
+    <color name="chromeFloating">#1C1D24</color>
+
+    <!--
       Widget text-color tokens — light-on-dark, the default for BOTH system
       modes.
 

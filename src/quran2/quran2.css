@@ -1296,3 +1296,17 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   padding: 6px 10px;
   min-width: 120px;
 }
+
+/* «انتقل إلى صفحة»: the Madina page's number, touched. */
+.q2-mslider-num { cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.q2-mslider-num:hover { background: color-mix(in srgb, var(--q2-madina-rule) 10%, transparent); }
+.q2-mslider-num:focus-visible { outline: 2px solid color-mix(in srgb, var(--q2-madina-rule) 58%, transparent); outline-offset: 3px; }
+.q2-pagepick { padding: 4px 2px 6px; }
+.q2-pagepick-row { display: flex; gap: 10px; margin-top: 12px; }
+.q2-pagepick-input { flex: 1; min-width: 0; font-family: var(--q2-display); font-size: 22px; font-weight: 700; text-align: center; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.q2-pagepick-row .q2-btn { min-width: 92px; }
+.q2-pagepick-row .q2-btn:disabled { opacity: 0.45; }
+.q2-pagepick-what { margin-top: 8px; min-height: 1.6em; text-align: center; }
+.q2-pagepick-juz { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.q2-pagepick-cell { min-height: 44px; border-radius: 14px; border: 1px solid var(--q2-line, color-mix(in srgb, currentColor 14%, transparent)); background: var(--q2-card, transparent); color: var(--q2-ink, inherit); font-family: var(--q2-display); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.q2-pagepick-cell.is-on { border-color: var(--q2-gold); background: var(--q2-gold-soft); color: var(--q2-ink, inherit); }

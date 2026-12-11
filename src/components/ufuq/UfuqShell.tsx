@@ -7,7 +7,7 @@ import * as React from "react";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Pause, Play, Radio, Search, Settings2, Trophy, X } from "lucide-react";
+import { ChevronRight, Moon, Pause, Play, Radio, Search, Settings2, Sun, Trophy, X } from "lucide-react";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { getRadioState, stopRadio, subscribeRadio, toggleRadio } from "@/lib/radioPlayer";
@@ -17,6 +17,7 @@ import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { IconExplore, IconPrayer, IconQuran, IconTasbeeh, IconToday } from "@/components/ufuq/UfuqIcons";
 import { ListenMiniPlayer } from "@/components/listen/MiniPlayer";
 import { DesignSwitch } from "@/components/layout/DesignSwitch";
+import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 import { isUfuqTabRoot, ufuqTabFor, ufuqTitleFor, UFUQ_TABS, type UfuqTabId } from "@/components/ufuq/ufuqNav";
 
 import { LiveGardenLazy } from "@/components/ufuq/ufuqLazy";
@@ -106,6 +107,34 @@ function UfuqBrand({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** «أفق» at night or by day, from the top bar: a moon at night, a sun by day; a touch turns it. */
+function DayNightToggle() {
+  const palette = useNoorStore((s) => s.prefs.ufuqPalette);
+  const setPrefs = useNoorStore((s) => s.setPrefs);
+  const [night, setNight] = React.useState(() => ufuqPaletteNow(palette) === "night");
+  // «حسب الوقت» and «حسب الهاتف» turn by themselves: follow what is on <html>.
+  React.useEffect(() => {
+    const read = () => setNight(document.documentElement.dataset.ufuqPalette === "night");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ufuq-palette"] });
+    return () => observer.disconnect();
+  }, [palette]);
+  return (
+    <button
+      type="button"
+      className={`u-icon-btn u-daynight${night ? " is-night" : ""}`}
+      aria-label={night ? "النهار" : "الليل"}
+      title={night ? "بدّل إلى النهار" : "بدّل إلى الليل"}
+      aria-pressed={night}
+      onClick={() => setPrefs({ ufuqPalette: night ? "day" : "night" })}
+    >
+      <Sun size={19} aria-hidden="true" className="u-daynight-sun" />
+      <Moon size={18} aria-hidden="true" className="u-daynight-moon" />
+    </button>
+  );
+}
+
 function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -139,6 +168,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
         </div>
         <div className="u-topbar-end">
           <UpdatePill />
+          <DayNightToggle />
           {/* «المتصدرون», quietly: a trophy on «اليوم», as games sit in a phone's own apps. */}
           {location.pathname === "/" ? (
             <NavLink to="/leaderboard" className="u-icon-btn" aria-label="المتصدرون">

@@ -78,7 +78,8 @@ export default function Q2Hub() {
             type="button"
             className="q2-card q2-press"
             style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: 16, textAlign: "start" }}
-            onClick={() => navigate(`/quran/read/${lastRead.s}?a=${lastRead.a}`)}
+            // Where you stopped, on its page of «مصحف المدينة».
+            onClick={() => navigate(meta.data ? `/quran/page/${pageOf(meta.data, lastRead.s, lastRead.a)}` : "/quran/page")}
           >
             <span className="q2-num">{arDigits(lastRead.s)}</span>
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -92,7 +93,7 @@ export default function Q2Hub() {
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
         ) : (
-          <button type="button" className="q2-btn q2-press" style={{ width: "100%" }} onClick={() => navigate("/quran/read/1")}>
+          <button type="button" className="q2-btn q2-press" style={{ width: "100%" }} onClick={() => navigate("/quran/page/1")}>
             ابدأ من الفاتحة
           </button>
         )}

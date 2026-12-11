@@ -11,9 +11,15 @@ import type { GardenMode } from "@/components/ufuq/garden/GardenEngine";
 import { createGardenController, type GardenController } from "@/components/ufuq/garden/gardenController";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { coverGarden, isGardenCovered, onGardenCover } from "@/components/ufuq/garden/gardenCover";
+import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 
 function currentMode(): GardenMode {
-  return document.documentElement.dataset.ufuqPalette === "night" ? "night" : "day";
+  const root = document.documentElement;
+  if (root.dataset.design === "ufuq" && root.dataset.ufuqPalette) return root.dataset.ufuqPalette === "night" ? "night" : "day";
+  // Just switched to «أفق»: the garden mounts before the palette is put on <html>.
+  // Start in the palette it is about to get, or a night switch drew one day sky
+  // (with its clouds) for a frame first.
+  return ufuqPaletteNow(useNoorStore.getState().prefs.ufuqPalette);
 }
 
 function prefersReducedMotion(): boolean {
