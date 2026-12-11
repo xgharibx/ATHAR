@@ -17,7 +17,7 @@ import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Palette, Pause, Play } from "lucide-react";
-import { loadMadinaPage, madinaFont, type MadinaFontKind, type MadinaPage } from "../data/madina";
+import { dropOldMadinaPages, loadMadinaPage, madinaFont, type MadinaFontKind, type MadinaPage } from "../data/madina";
 import { useQuranLook } from "../look";
 import { QuranPrint } from "../components/QuranPrint";
 import { MadinaPageView } from "../reader/MadinaPageView";
@@ -176,6 +176,9 @@ export default function Q2MushafPage() {
   const fallback = lastRead && meta.data ? pageOf(meta.data, lastRead.s, lastRead.a) : 1;
   const page = Math.min(604, Math.max(1, Number(params.page) || fallback));
   const [wide, setWide] = React.useState(() => typeof matchMedia !== "undefined" && matchMedia("(min-width: 900px) and (orientation: landscape)").matches);
+  React.useEffect(() => {
+    void dropOldMadinaPages().catch(() => undefined);
+  }, []);
   React.useEffect(() => {
     if (typeof matchMedia === "undefined") return;
     const mq = matchMedia("(min-width: 900px) and (orientation: landscape)");

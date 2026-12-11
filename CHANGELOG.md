@@ -4,6 +4,51 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.126 (build 139): the Madina mushaf, page by page
+
+Store notes: «إصلاح مهم في «مصحف المدينة»…» (`docs/PLAY_WHATS_NEW_1.2.126.txt`).
+
+### What was wrong
+- **On 36 of the 604 Madina pages, ayahs were drawn on the wrong page.** Pages 120–123
+  and 144–145 (المائدة، الأنعام), 531–534 (الرحمن) and 564–600 (from القلم to العاديات).
+  - Lines were repeated: page 532 ended with «تكذبان ٣٦ فإذا انشقت السماء…» a second time.
+  - Ayahs came before the ones they follow: page 597 opened with الشرح and التين 1–3
+    above the basmala of التين, which itself had no title.
+  - Lines were squeezed or left empty, and page 533 ended with stray marks.
+- **Why:** the layout file (where each word stands) was built from Quran.com's page lists.
+  - Those lists group whole ayahs by the pages of the **1405 AH** printing.
+  - Every word is drawn with the page fonts of the **1421 AH** printing.
+  - The two printings end 36 pages at different ayahs. There, an ayah of the next or
+    previous page was drawn with this page's font, so its glyph codes showed other words
+    (repeats), and its line numbers took lines meant for titles and basmalas.
+  - It has been so since the layout was bundled. The check made then compared those page
+    lists with Tanzil's page table, which also follows the 1405 printing, so it agreed with
+    itself.
+- **The app's page numbers** (Tanzil's table, 1405) also differed from the pages shown on
+  25 pages. This affected «تابع القراءة», opening an ayah on its page, page labels,
+  memorising by page, and the recitation turning pages.
+
+### What changed
+- **The layout is rebuilt from each word's own page** (`page_number`, 1421 AH)
+  (`tools/quran2/madina_layout.py`). The build refuses a file where a page's glyph codes
+  do not run on from U+FC41, a line goes back, or a word is missing or repeated.
+- **Checked against the fonts themselves:** for all 604 page fonts, the glyphs each page
+  uses are exactly the glyphs its font holds, once each, in order.
+- **One page numbering everywhere:** the page starts in `tanzil-meta.json` follow the 1421
+  printing, and the 25 that differ are listed in `tools/scripts/quran2/fetch-tanzil.mjs`.
+- **The network fallback** (used only if the app's own file cannot be read) reads the
+  pages on either side and keeps each word on its own page. Pages it saved before are
+  deleted once (`madina:`/`lines:`).
+- **New tests** (`tests/madinaLayout.test.ts`) check all 604 pages:
+  - every ayah once, in order, with all its words;
+  - codes rising on each page, and lines in order;
+  - all 15 lines filled (pages 1–2: 8), with every surah's title where printed;
+  - the page table equal to the layout.
+
+  The old file fails four of them.
+- **Every page drawn in a browser** with its own font at phone size: no line squeezed or
+  overflowing, no repeated glyphs, titles and basmalas in place.
+
 ## 1.2.125 (build 138)
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
