@@ -1365,11 +1365,11 @@ body.quran-focus-mode .u-topbar {
   }
 }
 @media (max-width: 339px) {
-  .u-topbar .u-icon-btn {
-    width: 36px;
-  }
   .u-topbar .u-hide-narrow {
     display: none;
+  }
+  .u-topbar .u-icon-btn {
+    width: 36px;
   }
   .u-topbar .u-brand-mark {
     width: 44px;
