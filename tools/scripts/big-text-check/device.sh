@@ -33,8 +33,11 @@ echo no | "$BIN/avdmanager" create avd -n athar-phone -k "$IMAGE" -d pixel_6 -p 
 # the whole setup below runs again once if the phone is gone.
 EMULATOR_PID=""
 boot() {
+  # The second try draws through another software renderer (ANGLE on SwiftShader).
+  local gpu=swiftshader_indirect
+  [ "$1" = 2 ] && gpu=swangle_indirect
   "$SDK/emulator/emulator" -avd athar-phone -no-window -no-audio -no-boot-anim -no-snapshot \
-    -gpu swiftshader_indirect -camera-back none -memory 4096 >"$OUT/emulator-$1.log" 2>&1 &
+    -gpu "$gpu" -camera-back none -memory 4096 >"$OUT/emulator-$1.log" 2>&1 &
   EMULATOR_PID=$!
   timeout 300 adb wait-for-device || { echo "The emulator did not connect"; tail -50 "$OUT/emulator-$1.log"; return 1; }
   for _ in $(seq 1 120); do
@@ -82,11 +85,18 @@ ready=""
 for attempt in 1 2; do
   if boot "$attempt" && setup && kill -0 "$EMULATOR_PID" 2>/dev/null; then ready=1; break; fi
   echo "The phone did not come up (attempt $attempt)"
+  # What Android said meanwhile: a crash of the app shows here.
+  timeout 30 adb logcat -d -b crash >"$OUT/crash-$attempt.txt" 2>&1 || true
+  timeout 30 adb logcat -d >"$OUT/logcat-$attempt.txt" 2>&1 || true
+  tail -40 "$OUT/crash-$attempt.txt" || true
   kill "$EMULATOR_PID" 2>/dev/null || true
   adb kill-server || true
   sleep 5
 done
 [ -n "$ready" ] || exit 1
 
-timeout 1800 node "$HERE/check.mjs" "$OUT"
+status=0
+timeout 1800 node "$HERE/check.mjs" "$OUT" || status=$?
+timeout 30 adb logcat -d -b crash >"$OUT/crash.txt" 2>&1 || true
 adb emu kill || true
+exit "$status"
