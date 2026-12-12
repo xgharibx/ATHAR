@@ -60,6 +60,9 @@ done
 # Keep the screen on and out of ambient mode while the shots are taken.
 "$ADB" shell svc power stayon true || true
 "$ADB" shell input keyevent KEYCODE_WAKEUP || true
+# No first-run setup on this watch.
+"$ADB" shell settings put global device_provisioned 1 || true
+"$ADB" shell settings put secure user_setup_complete 1 || true
 
 "$ADB" install -r "$APK"
 # The app in Arabic, as most of its users see it.
@@ -75,8 +78,27 @@ printf '%s' "$PREFS" > "$OUT/prefs.xml"
 "$ADB" shell "cat /data/local/tmp/athar_wear_prayer.xml | run-as $PACKAGE sh -c 'cat > shared_prefs/athar_wear_prayer.xml'"
 rm -f "$OUT/prefs.xml"
 
+# Which window has the screen ("…/com.athar.adhkar.wear.PrayerActivity}" when ours).
+focused() {
+  "$ADB" shell dumpsys window 2>/dev/null | grep -m1 "mCurrentFocus" | tr -d '\r'
+}
+
+# Bring one of the app's screens to the front and wait until it really is
+# there: Wear OS says it has booted while its own "Starting…" screen is still up.
+front() {
+  for _ in $(seq 1 40); do
+    "$ADB" shell am start -n "$PACKAGE/.wear.$1" >/dev/null 2>&1 || true
+    sleep 5
+    focused | grep -q "wear\.$1" && { sleep 2; return 0; }
+  done
+  echo "$1 never came to the front: $(focused)"
+  return 1
+}
+
+# A picture of the screen, only if $2 (one of the app's screens) is in front.
 shot() {
   sleep 3
+  focused | grep -q "wear\.$2" || { echo "Not saving $1: in front is $(focused)"; exit 1; }
   "$ADB" exec-out screencap -p > "$OUT/raw-$1.png"
   # Play wants no transparency: a plain 24-bit PNG.
   ffmpeg -loglevel error -y -i "$OUT/raw-$1.png" -pix_fmt rgb24 "$OUT/$1.png"
@@ -88,23 +110,23 @@ W=${SIZE%x*}
 H=${SIZE#*x}
 
 # 1. The next prayer and its countdown.
-"$ADB" shell am start -W -n "$PACKAGE/.wear.PrayerActivity" >/dev/null
-shot 1-next-prayer
+front PrayerActivity
+shot 1-next-prayer PrayerActivity
 # A check, kept out of the store pictures: does a finger swipe scroll it?
 mkdir -p "$OUT/checks"
 "$ADB" shell input touchscreen swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 250
 sleep 2
 "$ADB" exec-out screencap -p > "$OUT/checks/after-finger-swipe.png"
+front PrayerActivity
 # 2. Today's five prayers and the way to the tasbeeh: scrolled to the end
 # (the screen's scroll view has focus, as it does for the crown).
 "$ADB" shell input keyevent KEYCODE_MOVE_END
 "$ADB" shell input keyevent KEYCODE_PAGE_DOWN
-shot 2-today
+shot 2-today PrayerActivity
 # 3. The tasbeeh, a few counts in.
-"$ADB" shell am start -W -n "$PACKAGE/.wear.TasbeehActivity" >/dev/null
-sleep 2
+front TasbeehActivity
 for _ in $(seq 1 12); do "$ADB" shell input tap $((W / 2)) $((H / 2)); done
-shot 3-tasbeeh
+shot 3-tasbeeh TasbeehActivity
 
 "$ADB" emu kill || true
 ls -l "$OUT"
