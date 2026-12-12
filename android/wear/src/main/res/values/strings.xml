@@ -6,4 +6,8 @@
     <string name="of_target">of %1$d</string>
     <string name="tile_label">Next prayer</string>
     <string name="complication_label">Next prayer</string>
+    <string name="next_prayer">Next prayer</string>
+    <string name="in_time">in %1$s</string>
+    <string name="open_phone">Open Athar on your phone to send the prayer times to the watch.</string>
+    <string name="tasbeeh">Tasbeeh</string>
 </resources>

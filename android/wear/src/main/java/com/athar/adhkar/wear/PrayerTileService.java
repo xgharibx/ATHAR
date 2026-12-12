@@ -17,7 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 /**
  * A tile with the next prayer and its time: swipe from the watch face to see
- * it, tap to open the tasbeeh. Redrawn when the phone sends new times and
+ * it, tap to open the prayer screen. Redrawn when the phone sends new times and
  * every ten minutes, so it moves on after each adhan.
  */
 public class PrayerTileService extends TileService {
@@ -51,7 +51,7 @@ public class PrayerTileService extends TileService {
             .setOnClick(new ActionBuilders.LaunchAction.Builder()
                 .setAndroidActivity(new ActionBuilders.AndroidActivity.Builder()
                     .setPackageName(getPackageName())
-                    .setClassName(TasbeehActivity.class.getName())
+                    .setClassName(PrayerActivity.class.getName())
                     .build())
                 .build())
             .build();

@@ -247,6 +247,27 @@ describe("silent native notification sound payloads", () => {
       });
   });
 
+  it("gives an Android prayer that rings as an alarm «إيقاف الأذان», which works from a watch", () => {
+    mocks.capacitor.getPlatform.mockReturnValue("android");
+    const build = (alarmPrayers: string[]) => buildPrayerNotificationsForDays(
+      [{ dateISO: "2026-03-05", timings: { Fajr: "05:00", Dhuhr: "12:00" } }],
+      { channelId: "adhan", soundFile: "adhan_ahmad_al_nafees.mp3" },
+      { ...PRAYER_ALERTS, Fajr: true, Dhuhr: true },
+      { channelId: "quiet", soundFile: "" },
+      { now: new Date(2026, 2, 5, 1, 0, 0), alarmPrayers },
+    );
+    const [fajr, dhuhr] = build(["Fajr"]).filter((item) => String(item.title).startsWith("صلاة "));
+    // The alarm's own notification never reaches a watch; this silent alert does, with the button.
+    expect(fajr).toMatchObject({ channelId: "quiet", actionTypeId: "PRAYER_ALARM_ACTIONS" });
+    expect(dhuhr).toMatchObject({ channelId: "adhan", actionTypeId: "PRAYER_ACTIONS" });
+    const alarmActions = NOTIFICATION_ACTION_TYPES.find((type) => type.id === "PRAYER_ALARM_ACTIONS")?.actions;
+    expect(alarmActions?.map((action) => action.id)).toEqual(["stop_adhan", "mark_prayed"]);
+    expect(alarmActions?.every((action) => action.foreground === false)).toBe(true);
+    // The iPhone's alarm has the system's own Stop.
+    mocks.capacitor.getPlatform.mockReturnValue("ios");
+    expect(build(["Fajr"]).find((item) => item.title === "صلاة الفجر")).toMatchObject({ actionTypeId: "PRAYER_ACTIONS" });
+  });
+
   it("allows Android adhkar reminders to fire during Doze", async () => {
     mocks.capacitor.getPlatform.mockReturnValue("android");
 

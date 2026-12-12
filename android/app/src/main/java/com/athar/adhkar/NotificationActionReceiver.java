@@ -22,8 +22,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * The notification buttons that act without opening Athar: «صلّيتُ», «تمّ»
- * and the snoozes. The notification library sends them here instead of
+ * The notification buttons that act without opening Athar: «صلّيتُ», «تمّ»,
+ * the snoozes and «إيقاف الأذان». They work from a paired watch too: a watch
+ * that shows the alert sends the press back to the phone. The notification library sends them here instead of
  * launching the app (androidBackgroundActions in capacitor.config.ts).
  *
  * The notification closes at once. A snooze is scheduled right here, with the
@@ -51,6 +52,10 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         String actionId = intent.getStringExtra(LocalNotificationManager.ACTION_INTENT_KEY);
         if (actionId == null) return;
         if (id != Integer.MIN_VALUE) NotificationManagerCompat.from(context).cancel(id);
+        if ("stop_adhan".equals(actionId)) {
+            stopAdhan(context);
+            return;
+        }
 
         JSONObject notification = parse(intent.getStringExtra(LocalNotificationManager.NOTIFICATION_OBJ_INTENT_KEY));
         JSONObject extra = notification.optJSONObject("extra");
@@ -75,6 +80,18 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         }
         Listener current = listener;
         if (current != null) current.queued();
+    }
+
+    /** Stops the Adhan playing as an alarm (AdhanAlarmService); nothing to keep for the app. */
+    static void stopAdhan(Context context) {
+        Intent stop = new Intent(context, AdhanAlarmService.class).setAction(AdhanAlarmService.ACTION_STOP);
+        try {
+            // Allowed: the service is in the foreground while the Adhan plays.
+            context.startService(stop);
+        } catch (RuntimeException e) {
+            // Not playing any more (or the system refused): make sure it is gone.
+            context.stopService(new Intent(context, AdhanAlarmService.class));
+        }
     }
 
     private static JSONObject parse(String raw) {

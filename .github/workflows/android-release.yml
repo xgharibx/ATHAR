@@ -36,6 +36,11 @@ on:
         type: choice
         options: [completed, draft]
         default: completed
+      appgallery:
+        description: "HUAWEI AppGallery: auto = submit for review with a production release, skip otherwise"
+        type: choice
+        options: [auto, submit, draft, skip]
+        default: auto
 
 permissions:
   contents: read
@@ -57,6 +62,7 @@ jobs:
       HAS_KEYSTORE: ${{ secrets.ATHAR_UPLOAD_KEYSTORE_BASE64 != '' }}
       PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER }}
       PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT }}
+      HAS_HUAWEI: ${{ secrets.HUAWEI_SERVICE_ACCOUNT_JSON != '' || (secrets.HUAWEI_CLIENT_ID != '' && secrets.HUAWEI_CLIENT_SECRET != '') }}
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' || ((vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER) != '' && (vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT) != '') }}
     steps:
       - name: Check signing secrets
@@ -92,6 +98,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ICON_REV: ${{ github.sha }}
           VITE_RUNTIME_VERSION: ${{ github.sha }}
+          VITE_HUAWEI_APP_ID: ${{ vars.HUAWEI_APP_ID }}
         run: |
           npm ci
           npm run support:check
@@ -119,10 +126,13 @@ jobs:
           ATHAR_KEY_PASSWORD: ${{ secrets.ATHAR_KEY_PASSWORD }}
         run: |
           cd android
-          ./gradlew --no-daemon :app:bundleRelease
+          # The phone app and, signed with the same key, Athar on Wear OS (android/wear).
+          ./gradlew --no-daemon :app:bundleRelease :wear:bundleRelease
           # Refuse an unsigned bundle: it would be rejected by Play.
-          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q "META-INF/.*\.RSA\|META-INF/.*\.EC\|META-INF/.*\.DSA" \
-            || { echo "::error::The bundle is not signed."; exit 1; }
+          for aab in app/build/outputs/bundle/release/app-release.aab wear/build/outputs/bundle/release/wear-release.aab; do
+            unzip -l "$aab" | grep -q "META-INF/.*\.RSA\|META-INF/.*\.EC\|META-INF/.*\.DSA" \
+              || { echo "::error::The bundle is not signed: $aab"; exit 1; }
+          done
 
       - name: Attach the signed bundle to the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -132,15 +142,93 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Attach the signed watch bundle to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-wear-release-aab-signed
+          path: android/wear/build/outputs/bundle/release/wear-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload to Google Play
         if: ${{ env.HAS_PLAY == 'true' }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: node tools/scripts/play-upload.mjs android/app/build/outputs/bundle/release/app-release.aab "${{ inputs.track }}" "${{ inputs.status }}"
 
+      # Athar on Wear OS goes to the watch's own track of the same Play app
+      # (internal testing is "wear:qa"). It never holds up the phone's release:
+      # until Wear OS is added under Play Console › Advanced settings › Form
+      # factors, this step only warns.
+      - name: Upload the watch app to Google Play
+        if: ${{ env.HAS_PLAY == 'true' && inputs.track != 'alpha' }}
+        continue-on-error: true
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          case "${{ inputs.track }}" in
+            internal) wear_track="wear:qa" ;;
+            *) wear_track="wear:${{ inputs.track }}" ;;
+          esac
+          node tools/scripts/play-upload.mjs android/wear/build/outputs/bundle/release/wear-release.aab "$wear_track" "${{ inputs.status }}" \
+            || { echo "::warning title=Watch app not sent::Google Play refused the Wear OS app (see the log above). The phone app was released."; exit 1; }
+
       - name: Say how to upload by hand
         if: ${{ env.HAS_PLAY != 'true' }}
         run: echo "::notice title=Signed bundle ready::No Google Play access is set (PLAY_WIF_PROVIDER and PLAY_SERVICE_ACCOUNT, or PLAY_SERVICE_ACCOUNT_JSON), so nothing was sent to Google Play. Download 'android-release-aab-signed' from this run and upload it in Play Console → Testing → Internal testing → Create new release."
+
+      # HUAWEI AppGallery (phones without Google Play): the same app as an APK
+      # told it comes from AppGallery (-Pstore=huawei: updates and ratings go
+      # there), signed with the same key, sent with tools/scripts/appgallery-upload.mjs.
+      - name: Decide on HUAWEI AppGallery
+        id: appgallery
+        run: |
+          mode="${{ inputs.appgallery }}"
+          if [ "$mode" = "auto" ]; then
+            if [ "${{ inputs.track }}" = "production" ]; then mode=submit; else mode=skip; fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Build the signed AppGallery APK
+        if: ${{ steps.appgallery.outputs.mode != 'skip' }}
+        env:
+          ATHAR_KEYSTORE_PASSWORD: ${{ secrets.ATHAR_KEYSTORE_PASSWORD }}
+          ATHAR_KEY_ALIAS: ${{ secrets.ATHAR_KEY_ALIAS }}
+          ATHAR_KEY_PASSWORD: ${{ secrets.ATHAR_KEY_PASSWORD }}
+        run: |
+          cd android
+          ./gradlew --no-daemon -Pstore=huawei :app:assembleRelease
+          # Refuse an unsigned APK.
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify app/build/outputs/apk/release/app-release.apk \
+            || { echo "::error::The AppGallery APK is not signed."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/appgallery"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/appgallery/athar-appgallery.apk"
+
+      - name: Attach the AppGallery APK to the run
+        if: ${{ steps.appgallery.outputs.mode != 'skip' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: athar-appgallery-apk-signed
+          path: ${{ runner.temp }}/appgallery/athar-appgallery.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload to HUAWEI AppGallery
+        if: ${{ steps.appgallery.outputs.mode != 'skip' && env.HAS_HUAWEI == 'true' }}
+        continue-on-error: true
+        env:
+          HUAWEI_SERVICE_ACCOUNT_JSON: ${{ secrets.HUAWEI_SERVICE_ACCOUNT_JSON }}
+          HUAWEI_CLIENT_ID: ${{ secrets.HUAWEI_CLIENT_ID }}
+          HUAWEI_CLIENT_SECRET: ${{ secrets.HUAWEI_CLIENT_SECRET }}
+          HUAWEI_APP_ID: ${{ vars.HUAWEI_APP_ID }}
+        run: |
+          node tools/scripts/appgallery-upload.mjs "$RUNNER_TEMP/appgallery/athar-appgallery.apk" ${{ steps.appgallery.outputs.mode == 'submit' && '--submit' || '' }} \
+            || { echo "::warning title=AppGallery not updated::HUAWEI AppGallery refused the upload (see the log above). Google Play was released."; exit 1; }
+
+      - name: Say how to upload to AppGallery by hand
+        if: ${{ steps.appgallery.outputs.mode != 'skip' && env.HAS_HUAWEI != 'true' }}
+        run: echo "::notice title=AppGallery APK ready::No AppGallery access is set (HUAWEI_SERVICE_ACCOUNT_JSON, or HUAWEI_CLIENT_ID and HUAWEI_CLIENT_SECRET). Download 'athar-appgallery-apk-signed' from this run and upload it in AppGallery Connect."
 
       - name: Remove the keystore
         if: always()

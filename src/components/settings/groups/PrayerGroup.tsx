@@ -12,6 +12,7 @@ import { arNum } from "@/lib/formatNumber";
 import { Select } from "@/components/ui/Pickers";
 import { AdhanAlarmCard } from "@/components/settings/AdhanAlarmCard";
 import { PrayerSilenceCard } from "@/components/settings/PrayerSilenceCard";
+import { WatchAlertsCard } from "@/components/settings/WatchAlertsCard";
 import { Segmented, SettingsRow, SettingsSection, SoundChoices, Stepper, ToggleRow } from "@/components/settings/SettingsUI";
 import { ensureNotificationsAllowed, usePlatform, useSoundPreview } from "@/components/settings/settingsHooks";
 
@@ -242,6 +243,7 @@ export function PrayerGroup() {
             </div>
           </div>
         ) : null}
+        {native ? <WatchAlertsCard id="watch-alerts" platform={platform} /> : null}
       </SettingsSection>
 
       {native ? (

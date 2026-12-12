@@ -17,11 +17,12 @@ export type StoreName = "play" | "huawei" | "ios" | "web";
 
 /**
  * The id AppGallery assigns when the listing is created (shown in AppGallery
- * Connect as "App ID", e.g. "C115412345"). Until it is filled in, Huawei users
- * are sent to the website instead — a working page beats a broken store link.
- * See huawei/PUBLISHING_STEPS.md.
+ * Connect as "App ID", e.g. "C115412345"), given to the build by the
+ * HUAWEI_APP_ID repository variable (VITE_HUAWEI_APP_ID in the release
+ * workflows). Until it is set, Huawei users are sent to the website instead —
+ * a working page beats a broken store link. See huawei/PUBLISHING_STEPS.md.
  */
-export const HUAWEI_APPGALLERY_APP_ID = "";
+export const HUAWEI_APPGALLERY_APP_ID: string = String(import.meta.env.VITE_HUAWEI_APP_ID ?? "").trim();
 
 export const PLAY_LISTING_URL = "https://play.google.com/store/apps/details?id=com.athar.adhkar";
 export const WEB_URL = "https://www.athark.org";

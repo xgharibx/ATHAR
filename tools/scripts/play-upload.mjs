@@ -16,24 +16,35 @@
  *   - A key file: PLAY_SERVICE_ACCOUNT_JSON, the service account key (JSON text).
  *
  *   node tools/scripts/play-upload.mjs <app-release.aab> [track] [status]
+ *   node tools/scripts/play-upload.mjs --images wearScreenshots <folder of .png>
  *
- * track:  internal (default), alpha, beta, production
+ * track:  internal (default), alpha, beta, production; for the Wear OS app
+ *         (android/wear) its own tracks: wear:qa (internal testing),
+ *         wear:beta, wear:production.
  * status: completed (default) or draft. An app never published yet only
  *         accepts draft releases; that refusal is retried as a draft.
  * Release notes: docs/PLAY_WHATS_NEW_<version>.txt (Arabic, 500 characters at most).
+ * --images replaces that kind of picture (e.g. the Wear OS screenshots) in
+ * every language of the store listing, in file-name order.
  */
 import { createSign } from "node:crypto";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 const PACKAGE = "com.athar.adhkar";
 const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}`;
 const UPLOAD = `https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${PACKAGE}`;
 
-const [, , bundlePath, track = "internal", status = "completed"] = process.argv;
-if (!bundlePath || !existsSync(bundlePath)) {
-  console.error(`No bundle at ${bundlePath ?? "(none given)"}`);
+const imagesMode = process.argv[2] === "--images";
+const [, , bundlePath, track = "internal", status = "completed"] = imagesMode ? [] : process.argv;
+const [imageType, imagesDir] = imagesMode ? process.argv.slice(3) : [];
+if (imagesMode ? !imageType || !imagesDir || !existsSync(imagesDir) : !bundlePath || !existsSync(bundlePath)) {
+  console.error(imagesMode ? `No pictures at ${imagesDir ?? "(none given)"}` : `No bundle at ${bundlePath ?? "(none given)"}`);
   process.exit(2);
 }
+/** The Wear OS app's version codes: the phone's, plus this (android/wear/build.gradle). */
+const WEAR_VERSION_OFFSET = 900000;
+const isWearTrack = track.startsWith("wear:");
 const raw = process.env.PLAY_SERVICE_ACCOUNT_JSON?.trim();
 const wifProvider = process.env.PLAY_WIF_PROVIDER?.trim().replace(/^(https:)?\/\/iam\.googleapis\.com\//, "");
 const wifAccount = process.env.PLAY_SERVICE_ACCOUNT?.trim();
@@ -144,10 +155,40 @@ async function call(token, url, init = {}) {
 const version = JSON.parse(readFileSync("package.json", "utf8")).version;
 const notesPath = `docs/PLAY_WHATS_NEW_${version}.txt`;
 const notes = existsSync(notesPath) ? readFileSync(notesPath, "utf8").trim().slice(0, 500) : "";
-const bundle = readFileSync(bundlePath);
+const bundle = imagesMode ? null : readFileSync(bundlePath);
 
 /** This build's version code, for a build Play already has (an internal release being promoted). */
-const gradleVersionCode = () => readFileSync("android/app/build.gradle", "utf8").match(/versionCode\s+(\d+)/)?.[1];
+const gradleVersionCode = () => {
+  const phone = readFileSync("android/app/build.gradle", "utf8").match(/versionCode\s+(\d+)/)?.[1];
+  return phone && isWearTrack ? String(WEAR_VERSION_OFFSET + Number(phone)) : phone;
+};
+
+/** Replace one kind of store picture, in every language the listing has. */
+async function replaceImages(token) {
+  const files = readdirSync(imagesDir).filter((name) => /\.png$/i.test(name)).sort();
+  if (!files.length) throw new Error(`No .png in ${imagesDir}`);
+  const edit = await call(token, `${API}/edits`, { method: "POST" });
+  try {
+    const { listings = [] } = await call(token, `${API}/edits/${edit.id}/listings`);
+    const languages = listings.map((listing) => listing.language);
+    if (!languages.length) throw new Error("The store listing has no language yet.");
+    for (const language of languages) {
+      await call(token, `${API}/edits/${edit.id}/listings/${language}/${imageType}`, { method: "DELETE" });
+      for (const name of files) {
+        await call(token, `${UPLOAD}/edits/${edit.id}/listings/${language}/${imageType}?uploadType=media`, {
+          method: "POST",
+          headers: { "content-type": "image/png" },
+          body: readFileSync(join(imagesDir, name)),
+        });
+      }
+      console.log(`${language}: ${files.length} ${imageType}.`);
+    }
+    await call(token, `${API}/edits/${edit.id}:commit`, { method: "POST" });
+  } catch (error) {
+    await call(token, `${API}/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
+    throw error;
+  }
+}
 
 async function release(token, releaseStatus, reuse = false) {
   const edit = await call(token, `${API}/edits`, { method: "POST" });
@@ -188,6 +229,15 @@ async function release(token, releaseStatus, reuse = false) {
 }
 
 const token = await accessToken();
+if (imagesMode) {
+  try {
+    await replaceImages(token);
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  process.exit(0);
+}
 /** Play uses a version code once: this build was uploaded already (to internal testing), so it is released, not uploaded again. */
 const alreadyOnPlay = (error) => /already been used/i.test(String(error.detail ?? error.message));
 try {
@@ -204,6 +254,9 @@ try {
     await release(token, "draft", alreadyOnPlay(error));
   } else {
     console.error(error.message);
+    if (isWearTrack) {
+      console.error("  → The Wear OS app needs its own place on Play first: Play Console › Test and release › Advanced settings › Form factors › Add form factor › Wear OS (and accept the Wear OS terms).");
+    }
     process.exit(1);
   }
 }

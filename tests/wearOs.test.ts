@@ -46,4 +46,43 @@ describe("Athar on Wear OS", () => {
     expect(store).toContain("TileService.getUpdater(context).requestUpdate(PrayerTileService.class)");
     expect(store).toContain("requestUpdateAll()");
   });
+
+  it("opens on the prayer screen, like the Apple Watch app: next prayer, countdown, today's times, then the tasbeeh", () => {
+    const manifest = read("android/wear/src/main/AndroidManifest.xml");
+    expect(manifest).toMatch(/\.PrayerActivity"[\s\S]*?android\.intent\.category\.LAUNCHER/);
+    expect(manifest).not.toMatch(/\.TasbeehActivity"[^>]*>\s*<intent-filter>/);
+    const screen = read("android/wear/src/main/java/com/athar/adhkar/wear/PrayerActivity.java");
+    expect(screen).toContain("NextPrayer.millisUntil(slots, now)");
+    expect(screen).toContain("new Intent(this, TasbeehActivity.class)");
+    // Round faces: the content stays inside the largest square that fits.
+    expect(screen).toContain("isScreenRound()");
+    // The crown or bezel scrolls it.
+    expect(screen).toContain("scroll.requestFocus()");
+    expect(read("android/wear/src/main/res/values-ar/strings.xml")).toContain("افتح «أثر» على الهاتف");
+    // The tile and the watch-face complication open it.
+    expect(read("android/wear/src/main/java/com/athar/adhkar/wear/PrayerTileService.java")).toContain("PrayerActivity.class.getName()");
+    expect(read("android/wear/src/main/java/com/athar/adhkar/wear/PrayerComplicationService.java")).toContain(".setTapAction(open(context))");
+  });
+
+  it("is published with the phone app: same version, same key, the watch's own Play track", () => {
+    const wearBuild = read("android/wear/build.gradle");
+    expect(wearBuild).toContain("versionCode 900000 + phoneCode");
+    expect(wearBuild).toContain("signingConfig signingConfigs.atharRelease");
+    const upload = read("tools/scripts/play-upload.mjs");
+    expect(upload).toContain("const WEAR_VERSION_OFFSET = 900000;");
+    const release = read(".github/workflows/android-release.yml");
+    expect(release).toContain(":app:bundleRelease :wear:bundleRelease");
+    expect(release).toContain('internal) wear_track="wear:qa" ;;');
+    // It never holds up the phone's release.
+    expect(release).toMatch(/Upload the watch app to Google Play[\s\S]*?continue-on-error: true/);
+  });
+
+  it("has its Play screenshots taken on a Wear OS emulator: square, no transparency, the app only", () => {
+    const shots = read("tools/scripts/wear-screenshots.sh");
+    expect(shots).toContain("android-wear");
+    expect(shots).toContain("-pix_fmt rgb24");
+    const workflow = read(".github/workflows/wear-screenshots.yml");
+    expect(workflow).toContain("node tools/scripts/play-upload.mjs --images wearScreenshots wear-screenshots");
+    for (const uses of workflow.match(/uses: \S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
+  });
 });

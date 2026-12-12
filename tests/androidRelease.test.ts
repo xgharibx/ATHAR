@@ -10,7 +10,7 @@ describe("Android release workflow", () => {
     expect(wf).toContain("workflow_dispatch:");
     expect(wf).toContain("secrets.ATHAR_UPLOAD_KEYSTORE_BASE64");
     expect(wf).toContain("./gradlew --no-daemon :app:bundleRelease");
-    expect(wf).toContain("The bundle is not signed.");
+    expect(wf).toContain("The bundle is not signed: $aab");
     expect(wf).toContain('rm -f "$RUNNER_TEMP/athar-upload.jks"');
     // Every action is pinned to a commit.
     for (const uses of wf.match(/uses: \S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
@@ -46,5 +46,23 @@ describe("Android release workflow", () => {
     const notes = readFileSync(`docs/PLAY_WHATS_NEW_${version}.txt`, "utf8").trim();
     expect(notes.length).toBeGreaterThan(20);
     expect(notes.length).toBeLessThanOrEqual(500);
+  });
+
+  it("sends the same app to HUAWEI AppGallery: an APK built for AppGallery, signed alike, submitted with a production release", () => {
+    expect(wf).toContain("./gradlew --no-daemon -Pstore=huawei :app:assembleRelease");
+    expect(wf).toContain("The AppGallery APK is not signed.");
+    expect(wf).toContain('if [ "${{ inputs.track }}" = "production" ]; then mode=submit; else mode=skip; fi');
+    expect(wf).toMatch(/Upload to HUAWEI AppGallery[\s\S]*?continue-on-error: true/);
+    const gallery = readFileSync("tools/scripts/appgallery-upload.mjs", "utf8");
+    expect(gallery).toContain('const PACKAGE = "com.athar.adhkar";');
+    expect(gallery).toContain("/publish/v2/upload-url/for-obs");
+    expect(gallery).toContain("body: { fileType: 5, files: [{ fileName, fileDestUrl: urlInfo.objectId }] }");
+    expect(gallery).toContain("/publish/v2/package/compile/status");
+    expect(gallery).toContain('await call("POST", "/publish/v2/app-submit"');
+    // Huawei's recommended sign-in: a Service Account's own signed token (PS256).
+    expect(gallery).toContain('alg: "PS256"');
+    expect(gallery).toContain("padding: constants.RSA_PKCS1_PSS_PADDING");
+    // Never adds a language to the listing: Arabic, or its default.
+    expect(gallery).toContain("/^ar\\b/i.test(code)");
   });
 });

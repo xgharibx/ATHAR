@@ -10,9 +10,26 @@ android {
         applicationId "com.athar.adhkar"
         minSdkVersion 30
         targetSdkVersion 36
-        // Kept apart from the phone app's codes, as Google Play requires.
-        versionCode 900001
-        versionName "1.0"
+        // Follows the phone app's version (tools/scripts/bump-version.mjs moves
+        // that one), kept apart from the phone's codes, as Google Play requires:
+        // 900000 + the phone's code (WEAR_VERSION_OFFSET in play-upload.mjs).
+        def phoneGradle = file("../app/build.gradle").text
+        def phoneCode = (phoneGradle =~ /versionCode\s+(\d+)/)[0][1] as int
+        versionCode 900000 + phoneCode
+        versionName ((phoneGradle =~ /versionName\s+"([^"]+)"/)[0][1])
+    }
+    // Signed with the same upload key as the phone app (the release workflow
+    // sets these), so Google Play signs both alike and the two can talk.
+    def atharKeystore = System.getenv("ATHAR_KEYSTORE")
+    if (atharKeystore) {
+        signingConfigs {
+            atharRelease {
+                storeFile file(atharKeystore)
+                storePassword System.getenv("ATHAR_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ATHAR_KEY_ALIAS")
+                keyPassword System.getenv("ATHAR_KEY_PASSWORD") ?: System.getenv("ATHAR_KEYSTORE_PASSWORD")
+            }
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
@@ -20,6 +37,9 @@ android {
     }
     buildTypes {
         release {
+            if (atharKeystore) {
+                signingConfig signingConfigs.atharRelease
+            }
             minifyEnabled false
         }
     }

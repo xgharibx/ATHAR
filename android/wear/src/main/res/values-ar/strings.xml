@@ -5,4 +5,8 @@
     <string name="of_target">من %1$d</string>
     <string name="tile_label">الصلاة القادمة</string>
     <string name="complication_label">الصلاة القادمة</string>
+    <string name="next_prayer">الصلاة القادمة</string>
+    <string name="in_time">بعد %1$s</string>
+    <string name="open_phone">افتح «أثر» على الهاتف لتصل مواقيت الصلاة إلى الساعة.</string>
+    <string name="tasbeeh">التسبيح</string>
 </resources>

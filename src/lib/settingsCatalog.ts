@@ -55,6 +55,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   { id: "adhan-sound", group: "prayer", title: "صوت الأذان", keywords: ["المؤذن", "الأذان", "صوت", "adhan sound"] },
   { id: "adhan-alarm", group: "prayer", title: "الأذان كمنبّه", keywords: ["منبه", "الوضع الصامت", "alarm"] },
   { id: "prayer-silence", group: "prayer", title: "صامت أثناء الصلاة", keywords: ["عدم الإزعاج", "صامت", "المسجد", "silence", "dnd"] },
+  { id: "watch-alerts", group: "prayer", title: "تنبيهات الصلاة على الساعة", keywords: ["ساعة", "الساعة الذكية", "Apple Watch", "Wear OS", "Galaxy Watch", "هواوي", "watch"] },
   { id: "countdown", group: "prayer", title: "عدّاد الصلاة القادمة", keywords: ["عد تنازلي", "شاشة القفل", "الجزيرة التفاعلية", "رمضان", "الإفطار", "السحور", "countdown"] },
 
   // التذكيرات

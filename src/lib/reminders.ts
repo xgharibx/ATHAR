@@ -24,6 +24,7 @@ import {
 import {
   ADHKAR_ACTION_TYPE_ID,
   PRAYER_ACTION_TYPE_ID,
+  PRAYER_ALARM_ACTION_TYPE_ID,
   REMINDER_ACTION_TYPE_ID,
   registerNotificationActionTypes,
 } from "@/lib/notificationActionTypes";
@@ -696,7 +697,7 @@ function buildReminderNotifications(
 export type PrayerNotificationDay = { dateISO: string; timings: PrayerNotificationTimings };
 
 /** One prayer's Adhan notification, apart from its id, time and date. */
-function prayerAdhanContent(prayerName: PrayerTimingName, audio: NotificationAudioConfig, hhmm?: string) {
+function prayerAdhanContent(prayerName: PrayerTimingName, audio: NotificationAudioConfig, hhmm?: string, ringsAsAlarm = false) {
   // «صلاة الفجر» / «الصلاة خيرٌ من النوم · ٤:٣٢ ص». The phone fills in {time}
   // for the days it queues by itself.
   const body = `${adhanLine(prayerName)} · ${hhmm ? notificationTime(hhmm) : TIME_PLACEHOLDER}`;
@@ -709,7 +710,10 @@ function prayerAdhanContent(prayerName: PrayerTimingName, audio: NotificationAud
     smallIcon: REMINDER_NOTIFICATION_ICON,
     largeIcon: REMINDER_NOTIFICATION_LARGE_ICON,
     iconColor: REMINDER_ICON_COLOR,
-    actionTypeId: PRAYER_ACTION_TYPE_ID,
+    // While the Adhan rings as an alarm on Android, its silent alert carries
+    // «إيقاف الأذان»: unlike the alarm's own notification, it reaches a paired
+    // watch. (The iPhone's alarm has the system's own Stop, on the watch too.)
+    actionTypeId: ringsAsAlarm && Capacitor.getPlatform() === "android" ? PRAYER_ALARM_ACTION_TYPE_ID : PRAYER_ACTION_TYPE_ID,
   };
 }
 
@@ -739,7 +743,7 @@ export function buildPrayerTopUpPlanForSync(
     templates[prayerName] = {
       baseId: PRAYER_NOTIFICATION_IDS[prayerName],
       notification: {
-        ...prayerAdhanContent(prayerName, ringsAsAlarm && alarm ? alarm.quiet : audio),
+        ...prayerAdhanContent(prayerName, ringsAsAlarm && alarm ? alarm.quiet : audio, undefined, ringsAsAlarm && !!alarm),
         extra: { prayerName, atharTopUp: true, accountOwner: owner, ...PUBLIC_VISIBILITY },
       },
     };
@@ -842,7 +846,12 @@ export function buildPrayerNotificationsForDays(
 
       const main = {
         id: notificationIdForDate(PRAYER_NOTIFICATION_IDS[prayerName], day.dateISO),
-        ...prayerAdhanContent(prayerName, options.alarmPrayers?.includes(prayerName) ? quiet : audio, day.timings[prayerName]),
+        ...prayerAdhanContent(
+          prayerName,
+          options.alarmPrayers?.includes(prayerName) ? quiet : audio,
+          day.timings[prayerName],
+          options.alarmPrayers?.includes(prayerName) ?? false,
+        ),
         schedule: withAndroidDozeDelivery({ at }),
         extra,
       };
@@ -1508,7 +1517,7 @@ export async function registerNotificationDeepLinkListener(
     } else {
       await applyNotificationAction(pending);
     }
-    const actionHandledWithoutNavigation = [MARK_PRAYED_ACTION_ID, SNOOZE_ACTION_ID, "snooze", "done"]
+    const actionHandledWithoutNavigation = [MARK_PRAYED_ACTION_ID, SNOOZE_ACTION_ID, "snooze", "done", "stop_adhan"]
       .includes(pending.actionId ?? "");
     const route = getAccountScopedNotificationRoute(pending.extra, pending.route);
     if (!actionHandledWithoutNavigation && route) navigate(route);

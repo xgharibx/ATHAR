@@ -151,13 +151,14 @@ regions Huawei sells in.
 ## Part 4 — After you get the App ID (one small follow-up release)
 
 AppGallery gives your app an **App ID** (looks like `C115412345`) when you
-create it. Putting it in the code makes the update prompt and the share links
+create it. Giving it to the build makes the update prompt and the share links
 point at your real AppGallery page:
 
-1. Open `src/lib/storeIdentity.ts` and set
-   `HUAWEI_APPGALLERY_APP_ID = "C115412345"` (your number).
-2. `npm run version:bump` then `npm run release:huawei`, upload that build as the
-   next version.
+1. GitHub › Settings › Secrets and variables › Actions › **Variables** › New
+   repository variable: `HUAWEI_APP_ID` = your number. Every release built in
+   GitHub then carries it (`VITE_HUAWEI_APP_ID`, read in
+   `src/lib/storeIdentity.ts`).
+2. The next release (Part 7) uses it.
 
 Until you do this nothing is broken — Huawei users are simply sent to
 `www.athark.org` instead of the store page.
@@ -209,3 +210,29 @@ Then upload:
 
 `npm run version:check` tells you if the three version files ever disagree. The
 build refuses to run if they do.
+
+---
+
+## Part 7 — Automatic publishing from GitHub (after the first release)
+
+Once the app exists in AppGallery Connect (Part 3: listing, rating, privacy
+policy, countries), every Google Play **production** release sends the same
+version to AppGallery too (`.github/workflows/android-release.yml`):
+
+1. It builds an APK for AppGallery (`-Pstore=huawei`) signed with the same
+   upload key as Google Play.
+2. `tools/scripts/appgallery-upload.mjs` signs in, finds the app by its package
+   name, uploads the APK, waits for AppGallery to check it, sets «what's new»
+   in Arabic and submits it for review. Huawei releases it when approved.
+
+One-time setup, in AppGallery Connect › **Users and permissions** › API key ›
+**Connect API** › **Service Account** › Create (Developer-level, role **App
+administrator**). Put the downloaded `…private.json` text in the GitHub secret
+**`HUAWEI_SERVICE_ACCOUNT_JSON`**. The run's `appgallery` choice is `auto`
+(submit with production), `submit`, `draft` or `skip`. Without the secret, the
+signed APK is attached to the run (`athar-appgallery-apk-signed`) to upload by
+hand.
+
+Keep AppGallery's **App signing** off, so the APK keeps the same signature as
+the Google Play one.
+

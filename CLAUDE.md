@@ -67,7 +67,12 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
 6. Google Play: dispatch `android-release.yml` on `main` (track `internal`).
    It signs with the upload key secrets and uploads keyless through Workload
    Identity Federation (`PLAY_WIF_PROVIDER`, `PLAY_SERVICE_ACCOUNT`
-   variables); see `docs/ANDROID_RELEASE_AR.md`.
+   variables); see `docs/ANDROID_RELEASE_AR.md`. The same run builds the
+   Wear OS app (`android/wear`, version code 900000 + the phone's) and sends
+   it to the watch's track (`wear:qa` for internal); with `production` it
+   also sends an APK to HUAWEI AppGallery (`tools/scripts/appgallery-upload.mjs`,
+   secret `HUAWEI_SERVICE_ACCOUNT_JSON`). Wear OS Play screenshots:
+   `wear-screenshots.yml`.
 
 ## Testing in a browser
 
