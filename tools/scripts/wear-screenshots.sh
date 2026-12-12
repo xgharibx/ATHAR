@@ -90,8 +90,15 @@ H=${SIZE#*x}
 # 1. The next prayer and its countdown.
 "$ADB" shell am start -W -n "$PACKAGE/.wear.PrayerActivity" >/dev/null
 shot 1-next-prayer
-# 2. Today's five prayers and the way to the tasbeeh.
-"$ADB" shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 400
+# A check, kept out of the store pictures: does a finger swipe scroll it?
+mkdir -p "$OUT/checks"
+"$ADB" shell input touchscreen swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 250
+sleep 2
+"$ADB" exec-out screencap -p > "$OUT/checks/after-finger-swipe.png"
+# 2. Today's five prayers and the way to the tasbeeh: scrolled to the end
+# (the screen's scroll view has focus, as it does for the crown).
+"$ADB" shell input keyevent KEYCODE_MOVE_END
+"$ADB" shell input keyevent KEYCODE_PAGE_DOWN
 shot 2-today
 # 3. The tasbeeh, a few counts in.
 "$ADB" shell am start -W -n "$PACKAGE/.wear.TasbeehActivity" >/dev/null
