@@ -690,9 +690,9 @@ export function CompanionPage() {
   return (
     <>
     <div className="mx-auto w-full max-w-3xl px-4 pb-36 pt-4" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      {/* Header: on a narrow screen or with a big font size the buttons go under the name. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent-15 border border-accent-35">
             <Sparkles className="h-5 w-5 text-(--accent)" aria-hidden="true" />
           </span>
@@ -705,7 +705,7 @@ export function CompanionPage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           {messages.length > 0 && !isBusy ? (
             <button type="button"
               onClick={startNewChat}

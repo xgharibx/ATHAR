@@ -99,4 +99,44 @@ describe("narrow screens and big text: things give way instead of breaking", () 
     expect(fab).toContain("<IconTasbeeh size={26} active />");
     expect(fab).not.toContain('<path d="M12 6v6l4 2" />');
   });
+
+  it("keeps a settings row with only a chevron or a switch on one line", () => {
+    expect(read("src/styles/settings.css")).toMatch(/\.settings-row-head:not\(:has\(> \.settings-row-control\)\),\s*\.settings-row-head:has\(> \.settings-row-control > \[role="switch"\]\) \{\s*flex-wrap: nowrap;/);
+  });
+
+  it("lists the designs one under another on a narrow screen or with big text", () => {
+    const css = read("src/styles/settings.css");
+    expect(css).toMatch(/@media \(max-width: 379px\) \{\s*\.design-picker \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(css).toContain(':root[data-text-zoom="large"] .design-picker { grid-template-columns: minmax(0, 1fr); }');
+  });
+
+  it("leaves the reader's surah name room in the top bar, and the reciter's name in the player", () => {
+    const css = read("src/quran2/quran2.css");
+    expect(css).toMatch(/@media \(max-width: 379px\) \{\s*\.q2-top \{ gap: 2px; padding-inline: 6px; \}\s*\.q2-top > \.q2-icon-btn \{ width: 36px; \}/);
+    expect(css).toMatch(/@media \(max-width: 400px\) \{\s*\.q2-player-row \{ flex-wrap: wrap; row-gap: 2px; \}/);
+  });
+
+  it("puts a page header's buttons under its title when they would squeeze it", () => {
+    expect(read("src/styles/globals.css")).toMatch(/\.hero-head \{\s*flex-wrap: wrap;\s*\}\s*\.hero-head > \.flex-1 \{\s*flex: 1 1 calc\(8 \* var\(--zrem, 1rem\)\);/);
+    for (const page of ["QuranVocab", "SeerahTimeline", "ProphetStories", "PrayerGuide", "AsmaAlHusna", "Duas", "WuduGuide", "KnowledgeSection"]) {
+      expect(read(`src/pages/${page}.tsx`), page).toContain('className="hero-head flex items-start gap-3');
+    }
+  });
+
+  it("lets rows of buttons wrap instead of cutting their words", () => {
+    expect(read("src/pages/HadithReader.tsx")).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,calc(2.9*var(--zrem))),1fr))]");
+    expect(read("src/components/video/YouTubeCoursePlayer.tsx")).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,calc(4.5*var(--zrem))),1fr))]");
+    expect(read("src/pages/Companion.tsx")).toContain('className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"');
+  });
+
+  it("fits the miracles section's six tabs and lets the search box shrink", () => {
+    expect(read("src/styles/globals.css")).toMatch(/@media \(max-width: 340px\) \{\s*\.ijaz-nav-item \{ font-size: calc\(9\.5px \/ var\(--text-zoom, 1\)\); \}/);
+    expect(read("src/ijaz/pages/IjazSearch.tsx")).toContain('className="flex-1 min-w-0 bg-transparent');
+  });
+
+  it("gives long names in the listening lists two lines instead of an ellipsis", () => {
+    const css = read("src/styles/listen.css");
+    expect(css).toMatch(/\.ls-row-title \{[^}]*-webkit-line-clamp: 2;/);
+    expect(css).toContain("grid-template-columns: auto minmax(0, 1fr);");
+  });
 });

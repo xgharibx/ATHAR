@@ -1078,7 +1078,7 @@ export function SebhaPage() {
                 عداد هادئ للتسبيح والصلاة على النبي، محفوظ ضمن يومك الإيماني.
               </div>
               {/* Leaderboard daily challenge */}
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] opacity-60">
+              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] opacity-60">
                 <Target size={11} aria-hidden="true" className="text-(--accent) shrink-0" />
                 <span>تحدي اليوم في الترتيب:</span>
                 <span className="font-semibold text-(--accent)">{dailyChallenge.label} × {dailyChallenge.target}</span>

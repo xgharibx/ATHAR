@@ -8549,7 +8549,7 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
 
 /* Responsive: tighten on small screens */
 @media (max-width: 380px) {
-  .ijaz-brand-text { font-size: 13px; }
+  .ijaz-brand-text { font-size: calc(13px * min(var(--text-zoom, 1), 1.15) / var(--text-zoom, 1)); white-space: nowrap; }
   .ijaz-back-btn { font-size: 12px; padding: 5px 10px; }
   .ijaz-nav-item { font-size: 11.5px; padding: 5px 11px; }
 }
@@ -8577,7 +8577,8 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     border-radius: 0;
     border: none;
     border-bottom: 2.5px solid transparent;
-    font-size: 9.5px;
+    /* Six tabs share the width: a big font size grows them a little only. */
+    font-size: calc(9.5px * min(var(--text-zoom, 1), 1.15) / var(--text-zoom, 1));
     font-weight: 700;
     justify-content: center;
     align-items: center;
@@ -8597,6 +8598,11 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   }
 
   .ijaz-nav-item.active::after { display: none; }
+  .ijaz-nav-item > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Six tabs in under 340px: their words stay at their own size to fit whole. */
+@media (max-width: 340px) {
+  .ijaz-nav-item { font-size: calc(9.5px / var(--text-zoom, 1)); }
 }
 
 /* Primary CTA sweeping shine */
@@ -10187,4 +10193,18 @@ body:has(.sebha-focus) .floating-nav-row {
   .compact-title-in {
     animation: none;
   }
+}
+
+/* A page's header row: back button, title, then action buttons (bookmark,
+   start again). On a narrow screen or with a big font size the actions go
+   under the title instead of squeezing it to a word a line. Unlayered, so it
+   wins over Tailwind's flex-1. */
+.hero-head {
+  flex-wrap: wrap;
+}
+.hero-head > .flex-1 {
+  flex: 1 1 calc(8 * var(--zrem, 1rem));
+}
+.hero-head > :last-child:not(.flex-1) {
+  margin-inline-start: auto;
 }

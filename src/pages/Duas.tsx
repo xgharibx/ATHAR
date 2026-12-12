@@ -88,7 +88,7 @@ export function DuasPage() {
             style={{ borderRadius: "inherit" }}
           />
           <div className="relative">
-            <div className="flex items-start gap-3 mb-3">
+            <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
                 onClick={() => navigate(-1)}

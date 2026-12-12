@@ -303,6 +303,15 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2 .athar-logo-word { background: var(--q2-ink); }
 .q2-top-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .q2-top-title .q2-print .q2-print-mark { width: 30px; height: 30px; }
+/* A narrow screen (or a big display size): six buttons left no room for the
+   surah's name. The buttons get slimmer, the logo steps aside and the name may
+   take two lines; the big heading under the bar says it in full anyway. */
+@media (max-width: 379px) {
+  .q2-top { gap: 2px; padding-inline: 6px; }
+  .q2-top > .q2-icon-btn { width: 36px; }
+  .q2-top-title { font-size: calc(17px * min(var(--text-zoom, 1), 1.1) / var(--text-zoom, 1)); line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+  .q2-top-title .q2-print { display: none; }
+}
 
 /* A switch, a day of the week, and words for screen readers only. */
 .q2-switch { position: relative; width: 48px; height: 28px; flex: none; border-radius: 999px; background: var(--q2-line); transition: background-color 0.2s ease; }
@@ -633,6 +642,19 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-player-who { flex: 1; min-width: 0; text-align: start; padding: 0 6px; }
 .q2-player-who b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q2-player-who span { font-size: 11.5px; color: var(--q2-soft); }
+/* Under 400px (or with a big font size) the reciter's name had a few letters
+   left: the play button and the name keep the first line, the four controls
+   go under them, centred. */
+@media (max-width: 400px) {
+  .q2-player-row { flex-wrap: wrap; row-gap: 2px; }
+  .q2-player-who { flex: 1 1 calc(100% - 64px); }
+  .q2-player-who + .q2-icon-btn { margin-inline-start: auto; }
+  .q2-player-row > .q2-chip:last-child { margin-inline-end: auto; }
+}
+:root[data-text-zoom="large"] .q2-player-row { flex-wrap: wrap; row-gap: 2px; }
+:root[data-text-zoom="large"] .q2-player-who { flex: 1 1 calc(100% - 64px); }
+:root[data-text-zoom="large"] .q2-player-who + .q2-icon-btn { margin-inline-start: auto; }
+:root[data-text-zoom="large"] .q2-player-row > .q2-chip:last-child { margin-inline-end: auto; }
 /* The sleep timer is running. */
 .q2-who-moon { display: inline; vertical-align: -1px; margin-inline-end: 4px; color: var(--q2-gold); }
 /* The settings sheet's sections (reading, listening, the reciter), in either order. */
