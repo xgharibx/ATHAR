@@ -1,0 +1,96 @@
+name: Wear OS screenshots
+
+# Screenshots of Athar on a Wear OS emulator (tools/scripts/wear-screenshots.sh).
+# On a pull request that touches the watch app they are attached to the run,
+# to look at. Run by hand on main with "upload" to replace the Wear OS
+# screenshots of the Google Play listing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Replace the Wear OS screenshots on Google Play"
+        type: boolean
+        default: false
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/wear/**"
+      - "tools/scripts/wear-screenshots.sh"
+      - ".github/workflows/wear-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wear-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER }}
+      PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' || ((vars.PLAY_WIF_PROVIDER || secrets.PLAY_WIF_PROVIDER) != '' && (vars.PLAY_SERVICE_ACCOUNT || secrets.PLAY_SERVICE_ACCOUNT) != '') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Prepare the Android project
+        # The watch app needs none of the web app, but the Android project
+        # lists the Capacitor modules, which a sync writes.
+        run: |
+          npm ci
+          mkdir -p dist
+          [ -f dist/index.html ] || echo '<!doctype html><title>Athar</title>' > dist/index.html
+          npx cap sync android
+
+      - name: Build the watch app
+        run: |
+          cd android
+          ./gradlew --no-daemon :wear:assembleDebug
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take the screenshots
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          bash tools/scripts/wear-screenshots.sh android/wear/build/outputs/apk/debug/wear-debug.apk wear-screenshots
+
+      - name: Attach the screenshots to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wear-screenshots
+          path: wear-screenshots
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Replace the Wear OS screenshots on Google Play
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload && env.HAS_PLAY == 'true' }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          rm -f wear-screenshots/emulator.log
+          node tools/scripts/play-upload.mjs --images wearScreenshots wear-screenshots

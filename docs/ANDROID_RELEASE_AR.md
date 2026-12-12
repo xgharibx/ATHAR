@@ -59,3 +59,35 @@ echo; echo "PLAY_WIF_PROVIDER = projects/$PROJECT_NUMBER/locations/global/worklo
 3. تظهر النسخة في Play Console ← Testing ← Internal testing.
 
 مفتاح الرفع لا يُحفظ في المستودع، ويُحذف من جهاز البناء في نهاية كل تشغيل.
+
+## تطبيق الساعة (Wear OS)
+
+يُبنى «أثر» للساعة مع تطبيق الهاتف في كل إصدار، ويُوقَّع بالمفتاح نفسه، ويُرفع إلى مسار الساعة في التطبيق نفسه على Google Play:
+
+| مسار الهاتف | مسار الساعة |
+|---|---|
+| internal | `wear:qa` (الاختبار الداخلي للساعة) |
+| beta | `wear:beta` |
+| production | `wear:production` |
+
+- رقم إصدار الساعة = 900000 + رقم إصدار الهاتف، فلا يتكرر أبدًا.
+- **مرة واحدة قبل أول رفع:** Play Console ← Test and release ← Advanced settings ← Form factors ← Add form factor ← **Wear OS**، ووافق على شروط Wear OS. قبلها تفشل خطوة الساعة وحدها بتحذير، ويُنشر الهاتف كالعادة.
+- **صور الساعة:** Actions ← **Wear OS screenshots** ← Run workflow مع `upload`. تؤخذ الصور من محاكي ساعة مربعة (٤٥٤×٤٥٤) وتستبدل صور Wear OS في صفحة المتجر.
+
+## HUAWEI AppGallery
+
+في كل إصدار `production` يُبنى ملف APK لـ AppGallery (`-Pstore=huawei`: التحديثات والتقييم تفتح AppGallery)، موقَّعًا بالمفتاح نفسه، ويُرسل إلى المراجعة عبر `tools/scripts/appgallery-upload.mjs`. الخيار `appgallery` في التشغيل: `auto` (الافتراضي: إرسال مع production فقط) أو `submit` أو `draft` أو `skip`.
+
+### الإعداد مرة واحدة
+
+1. AppGallery Connect ← **Users and permissions** ← API key ← **Connect API** ← تبويب **Service Account** ← Create:
+   - Type: **Developer-level**.
+   - Roles: **App administrator** (أو Administrator).
+   - يُنزَّل ملف `…private.json` تلقائيًا.
+2. GitHub ← Settings ← Secrets and variables ← Actions ← **Secrets** ← New repository secret:
+   - الاسم `HUAWEI_SERVICE_ACCOUNT_JSON`، والقيمة: محتوى الملف كاملًا (افتحه في Notepad ثم Ctrl+A ثم Ctrl+C). احذف الملف بعدها أو احفظه في مكان آمن.
+   - (بديل أقدم: API client، ويُحفظ في `HUAWEI_CLIENT_ID` و`HUAWEI_CLIENT_SECRET`.)
+3. GitHub ← **Variables** ← New repository variable: `HUAWEI_APP_ID` = رقم التطبيق من AppGallery Connect ← My apps ← أثر ← App information ← **App ID**. به يفتح زر التحديث والمشاركة صفحة «أثر» على AppGallery.
+
+دون هذه الأسرار يُبنى ملف APK الموقَّع ويُرفق بالتشغيل (`athar-appgallery-apk-signed`) لترفعه بيدك.
+

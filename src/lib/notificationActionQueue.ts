@@ -10,7 +10,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 /** The buttons that never open the app. */
-export const BACKGROUND_NOTIFICATION_ACTIONS: ReadonlySet<string> = new Set(["mark_prayed", "snooze_60", "snooze", "done"]);
+export const BACKGROUND_NOTIFICATION_ACTIONS: ReadonlySet<string> = new Set(["mark_prayed", "snooze_60", "snooze", "done", "stop_adhan"]);
 
 export type QueuedNotificationAction = {
   id?: string;

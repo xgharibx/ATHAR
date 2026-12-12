@@ -466,6 +466,7 @@ describe("scheduleCustomNotification (native bridge)", () => {
     expect(mockLocalNotifications.registerActionTypes.mock.calls[0]![0]).toMatchObject({
       types: [
         { id: "PRAYER_ACTIONS" },
+        { id: "PRAYER_ALARM_ACTIONS" },
         { id: "REMINDER_ACTIONS" },
         { id: "ADHKAR_ACTIONS" },
         { id: CUSTOM_REMINDER_ACTION_TYPE_ID },

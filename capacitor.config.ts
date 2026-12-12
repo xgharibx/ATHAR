@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
       iconColor: "#2F4F37",
       // Android: these notification buttons act without opening the app
       // (NotificationActionReceiver; the library is patched to honour this).
-      androidBackgroundActions: ["mark_prayed", "snooze_60", "snooze", "done"],
+      androidBackgroundActions: ["mark_prayed", "snooze_60", "snooze", "done", "stop_adhan"],
       androidActionReceiver: "com.athar.adhkar.NotificationActionReceiver",
     },
   },

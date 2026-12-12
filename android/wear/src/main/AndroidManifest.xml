@@ -19,8 +19,9 @@
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- The next prayer and today's times, like the Apple Watch app. -->
         <activity
-            android:name=".TasbeehActivity"
+            android:name=".PrayerActivity"
             android:exported="true"
             android:taskAffinity="">
             <intent-filter>
@@ -28,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The tasbeeh, opened from the prayer screen (and by the screenshots job). -->
+        <activity
+            android:name=".TasbeehActivity"
+            android:exported="true"
+            android:taskAffinity="" />
         <!-- New prayer times from the phone while the app is closed. -->
         <service
             android:name=".PhoneDataService"

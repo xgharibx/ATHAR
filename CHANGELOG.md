@@ -4,6 +4,45 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.129 (build 142): «أثر» on Android watches, and on HUAWEI AppGallery
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### Athar on Wear OS watches, like the Apple Watch app
+- **It opens on the prayer screen** (`android/wear/.../PrayerActivity.java`): the next prayer
+  in gold with a live countdown, today's five prayers (the next one in gold, those gone by
+  dimmed), and «التسبيح» under them. The crown or bezel scrolls; on round faces everything
+  stays inside the screen.
+- The tile and the watch-face complication open it; the tasbeeh is one tap away.
+- The times come from the phone as before, and are fetched again each time the screen opens.
+
+### Prayer alerts on every watch
+- Athar's prayer alerts are ordinary notifications, so a paired watch shows them: an Apple
+  Watch and every Wear OS watch by themselves, other watches (Huawei, Xiaomi, Amazfit, older
+  Galaxy) through their phone app.
+- **New: Settings › تنبيهات الصلوات › «تنبيهات الصلاة على الساعة».**
+  - «جرّبها» sends one quiet alert ten seconds later, time enough to lock the phone and see it
+    on the watch.
+  - «لا تصل إلى ساعتك؟» says where to allow Athar in each watch's own app (Galaxy Wearable,
+    Huawei Health, Mi Fitness, Zepp, the iPhone's Watch app).
+- **New: «إيقاف الأذان» on the alert, from the phone or the watch** (Android, when the Adhan
+  rings as an alarm). The alarm's own notification never reaches a watch (Android does not
+  pass on ongoing notifications); the prayer's silent alert at the same moment does, and now
+  carries the button. The phone stops the Adhan itself (`NotificationActionReceiver`).
+
+### Publishing
+- **Google Play, Wear OS:** every Android release also builds the watch app, signed with the
+  same key (version code 900000 + the phone's), and sends it to the watch's own track
+  (`wear:qa` for internal testing, `wear:beta`, `wear:production`). It never holds up the
+  phone's release.
+- **Wear OS screenshots for the store** (`wear-screenshots.yml`): taken on a Wear OS emulator
+  (square, 24-bit PNG, the app only), attached to pull requests that touch the watch app, and
+  uploaded to the listing on request (`play-upload.mjs --images wearScreenshots`).
+- **HUAWEI AppGallery:** a production release also builds an APK for AppGallery
+  (`-Pstore=huawei`), signed alike, and `tools/scripts/appgallery-upload.mjs` uploads it, sets
+  «what's new» in Arabic and submits it for review (AppGallery Connect Publishing API, Service
+  Account sign-in). The AppGallery app id now comes from the `HUAWEI_APP_ID` variable.
+
 ## 1.2.128 (build 141): «التسميع» you can trust, on the Madina page
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

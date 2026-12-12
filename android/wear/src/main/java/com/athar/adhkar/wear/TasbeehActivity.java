@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -18,8 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.google.android.gms.wearable.DataItem;
-import com.google.android.gms.wearable.DataMapItem;
 import com.google.android.gms.wearable.Node;
 import com.google.android.gms.wearable.Wearable;
 
@@ -36,6 +33,7 @@ import java.util.Locale;
  * moves to the next phrase (the same four phrases and targets as the phone's
  * tasbeeh widget). Long-press to reset. The next prayer, sent by the phone,
  * shows at the top. Counts go back to the phone's tasbeeh statistics.
+ * Opened from the prayer screen (PrayerActivity).
  */
 public class TasbeehActivity extends Activity {
     static final String[] PHRASES = {"سُبْحَانَ اللَّهِ", "الحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَر", "لا إِلَهَ إِلَّا اللَّه"};
@@ -52,13 +50,11 @@ public class TasbeehActivity extends Activity {
     private TextView countView;
     private TextView targetView;
     private float rotary;
-    private String prayerJson;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        prayerJson = PrayerStore.load(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -103,7 +99,8 @@ public class TasbeehActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        loadPrayerFromPhone();
+        render();
+        PrayerStore.fetchFromPhone(this);
     }
 
     @Override
@@ -189,7 +186,7 @@ public class TasbeehActivity extends Activity {
         phraseView.setText(PHRASES[index]);
         countView.setText(arabicDigits(String.valueOf(prefs.getInt("count", 0))));
         targetView.setText(getString(R.string.of_target, TARGETS[index]));
-        String[] next = NextPrayer.find(prayerJson);
+        String[] next = NextPrayer.find(PrayerStore.load(this));
         prayerView.setText(next == null ? "أثر" : next[0] + " " + next[1]);
     }
 
@@ -197,22 +194,6 @@ public class TasbeehActivity extends Activity {
         StringBuilder out = new StringBuilder();
         for (char c : latin.toCharArray()) out.append(Character.isDigit(c) ? (char) ('٠' + (c - '0')) : c);
         return out.toString();
-    }
-
-    /** The prayer times the phone last sent (WearSync on the phone). */
-    private void loadPrayerFromPhone() {
-        Uri uri = new Uri.Builder().scheme("wear").path(PRAYER_PATH).build();
-        Wearable.getDataClient(this).getDataItems(uri).addOnSuccessListener(items -> {
-            for (DataItem item : items) {
-                String json = DataMapItem.fromDataItem(item).getDataMap().getString("json");
-                if (json != null) {
-                    prayerJson = json;
-                    PrayerStore.save(this, json);
-                }
-            }
-            items.release();
-            render();
-        });
     }
 
     /** Counts made on the watch join the phone's tasbeeh statistics. */

@@ -1,6 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 
 export const PRAYER_ACTION_TYPE_ID = "PRAYER_ACTIONS";
+/** A prayer whose Adhan rings as an alarm (Android): its alert can stop the Adhan, from the phone or a watch. */
+export const PRAYER_ALARM_ACTION_TYPE_ID = "PRAYER_ALARM_ACTIONS";
 export const REMINDER_ACTION_TYPE_ID = "REMINDER_ACTIONS";
 export const ADHKAR_ACTION_TYPE_ID = "ADHKAR_ACTIONS";
 export const CUSTOM_REMINDER_ACTION_TYPE_ID = "CUSTOM_REMINDER_ACTIONS";
@@ -15,6 +17,15 @@ export const NOTIFICATION_ACTION_TYPES = [
   {
     id: PRAYER_ACTION_TYPE_ID,
     actions: [{ id: "mark_prayed", title: "صلّيتُ ✓", foreground: false }],
+  },
+  {
+    // The phone stops the Adhan itself (NotificationActionReceiver), so the
+    // button works from a watch that shows the alert too.
+    id: PRAYER_ALARM_ACTION_TYPE_ID,
+    actions: [
+      { id: "stop_adhan", title: "إيقاف الأذان", foreground: false },
+      { id: "mark_prayed", title: "صلّيتُ ✓", foreground: false },
+    ],
   },
   {
     id: REMINDER_ACTION_TYPE_ID,
