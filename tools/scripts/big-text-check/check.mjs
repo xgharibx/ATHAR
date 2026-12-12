@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/**
+ * Drives Athar's own web view on an Android emulator (set up by device.sh:
+ * font size 200%, display size at its largest) over the Chrome DevTools
+ * protocol: seeds a first-run-done profile, opens each screen, takes the
+ * phone's own screenshot (status bar and all) and records what detect.mjs
+ * finds broken there.
+ *
+ *   node tools/scripts/big-text-check/check.mjs <out folder>
+ * Needs: adb on PATH, the web view's DevTools socket forwarded to 9222.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { detect } from "./detect.mjs";
+
+const out = process.argv[2] ?? "big-text";
+mkdirSync(out, { recursive: true });
+const ORIGIN = "https://localhost";
+// The screens in the reports, and the ones most read.
+const SCREENS = [
+  ["ufuq", "/"],
+  ["ufuq", "/quran"],
+  ["ufuq", "/quran/page/279"],
+  ["ufuq", "/prayer-times"],
+  ["ufuq", "/c/morning"],
+  ["ufuq", "/sebha"],
+  ["ufuq", "/quran/read/18"],
+  ["ufuq", "/hadith/bukhari/1"],
+  ["ufuq", "/asma"],
+  ["ufuq", "/listen"],
+  ["ufuq", "/settings"],
+  ["ufuq", "/explore"],
+  ["classic", "/"],
+  ["classic", "/quran"],
+  ["classic", "/prayer-times"],
+  ["classic", "/c/morning"],
+];
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const adb = (...args) => execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024 });
+
+async function target() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const list = await (await fetch("http://127.0.0.1:9222/json")).json();
+      const page = list.find((t) => t.type === "page" && t.url.startsWith(ORIGIN));
+      if (page) return page.webSocketDebuggerUrl;
+    } catch {
+      /* not up yet */
+    }
+    await sleep(2000);
+  }
+  throw new Error("No Athar web view to talk to");
+}
+
+let socket;
+let nextId = 1;
+const pending = new Map();
+async function connect() {
+  socket = new WebSocket(await target());
+  socket.addEventListener("message", (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.id && pending.has(msg.id)) {
+      pending.get(msg.id)(msg);
+      pending.delete(msg.id);
+    }
+  });
+  await new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, { once: true });
+    socket.addEventListener("error", reject, { once: true });
+  });
+}
+function send(method, params = {}) {
+  const id = nextId++;
+  socket.send(JSON.stringify({ id, method, params }));
+  return new Promise((resolve) => pending.set(id, resolve));
+}
+async function evaluate(expression) {
+  const res = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (res.result?.exceptionDetails) throw new Error(JSON.stringify(res.result.exceptionDetails).slice(0, 300));
+  return res.result?.result?.value;
+}
+/** Navigating reloads the page and drops the socket: reconnect after. */
+async function go(url) {
+  try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
+  try { socket.close(); } catch { /* already closed */ }
+  await sleep(4500);
+  await connect();
+  await sleep(2500);
+}
+
+async function seed(design) {
+  await evaluate(`(() => {
+    localStorage.setItem("noor_store_v1", JSON.stringify({ state: { onboardingDone: true, prefs: { designMode: ${JSON.stringify(design)}, theme: "forest" } }, version: 40 }));
+    localStorage.setItem("athar_design_switch_seen", "1");
+    localStorage.setItem("athar_first_run_permissions_v1", "done");
+    localStorage.setItem("noor_swipe_hint_shown", "1");
+    return true;
+  })()`);
+}
+
+await connect();
+const zoom = await evaluate(`({ css: getComputedStyle(document.documentElement).getPropertyValue("--text-zoom"), native: window.AtharText ? window.AtharText.zoom() : null, system: window.AtharText ? window.AtharText.system() : null, width: innerWidth, height: innerHeight })`);
+console.log("text zoom and screen:", JSON.stringify(zoom));
+const report = { zoom, screens: [] };
+let design = null;
+for (const [want, route] of SCREENS) {
+  if (want !== design) {
+    await seed(want);
+    design = want;
+  }
+  await go(`${ORIGIN}${route}`);
+  let found;
+  try {
+    found = await evaluate(`(${detect.toString()})()`);
+  } catch (error) {
+    found = { error: String(error).slice(0, 200) };
+  }
+  const name = `${design}${route.replace(/[^a-z0-9]+/gi, "_")}`;
+  writeFileSync(`${out}/${name}.png`, adb("exec-out", "screencap", "-p"));
+  const counts = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, Array.isArray(v) ? v.length : v]));
+  console.log(`${design.padEnd(8)} ${route.padEnd(22)} ${JSON.stringify(counts)}`);
+  report.screens.push({ design, route, ...found });
+}
+writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
+socket.close();

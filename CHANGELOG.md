@@ -4,6 +4,48 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.130 (build 143): every screen fits, at any font size and display size
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+Seen on a phone with the biggest font size and display size: the Quran's arch card ran over
+the page title, «الفجر» covered the top bar, and the Madina page's lines were cut at the edge.
+
+### The cause, and the cap (Android)
+- An Android web view scales every text by the phone's font size (up to 200%) but leaves the
+  boxes around it the same size. Athar now sets the web view's text zoom itself, from the
+  phone's font size and never above 130% (`AtharActivity.TextZoom`), and tells the page
+  (`AtharText`). The Quran's reading size in the app («حجم النص») still goes higher.
+- The page knows the zoom (`src/lib/textZoom.ts`): `--text-zoom`, `data-text-zoom="large"`
+  from 115%, and `--zrem` (a rem that follows it) for widths that must grow with the words.
+
+### What must keep its size
+- **The Madina page** is drawn as printed at every font size: its lines are fitted by a share
+  of the page's own size (they were scaled twice and cut at the edge).
+- The Quran's arch card grows with its words instead of spilling over the top bar.
+- Tab bars, the design switch and the classic bottom bar grow a little only, so every label
+  fits.
+
+### Narrow screens and big text: things give way instead of breaking
+- «أفق»: the slogan steps aside with big text; under 380px the top bar's buttons slim down and
+  under 340px the trophy steps aside («المتصدرون» stays in «اكتشف»). The classic bottom bar fits at 320px.
+- The quick tasbeeh button (a string of beads, no longer a clock) moves aside while you read.
+- The Quran reader: the surah's name fits the top bar; under 400px the reciter and the play
+  button keep the first line of the player and the controls go under them.
+- Settings: rows with a chevron or a switch stay on one line; wide controls go under the words;
+  the three designs become a list on a narrow screen.
+- Page headers (stories, guides, duas, Asma, the seerah, vocabulary): the buttons go under the
+  title instead of squeezing it to a word a line.
+- Rows of buttons wrap (the hadith reader, videos, the companion, reminders, prayer times,
+  tasbeeh); the miracles section's six tabs and its search box fit; long reciter and track
+  names take two lines; the listening goal card's chips stay beside the ring; «إحصاءاتي»'s card
+  headers and the translation picker in Quran settings fit.
+
+### A check on a real phone (CI)
+- `.github/workflows/big-text-check.yml` runs the app on an Android emulator with the font size
+  at 200% and the largest display size, before and after a change, and keeps screenshots of
+  every main screen with what breaks on each (`tools/scripts/big-text-check/`).
+
 ## 1.2.129 (build 142): «أثر» on Android watches, and on HUAWEI AppGallery
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

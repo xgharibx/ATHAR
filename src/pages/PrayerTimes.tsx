@@ -1334,13 +1334,14 @@ export function PrayerTimesPage() {
         <button
           type="button"
           onClick={() => navigate("/qibla")}
-          className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-(--stroke) bg-(--card) hover:bg-(--card-2) transition glass press-effect text-right w-full"
+          className="flex flex-wrap items-center gap-3 px-4 py-3.5 rounded-2xl border border-(--stroke) bg-(--card) hover:bg-(--card-2) transition glass press-effect text-right w-full"
           aria-label="فتح بوصلة القبلة"
         >
           <div className="w-10 h-10 rounded-xl bg-accent-10 border border-accent-20 flex items-center justify-center shrink-0">
             <Compass size={20} className="text-(--accent)" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
+          {/* Under the icon when the tile is narrow (big text, a small screen), not a word a line beside it. */}
+          <div className="min-w-0 flex-[1_1_calc(7*var(--zrem))]">
             <div className="text-sm font-semibold">القبلة</div>
             <div className="text-[11px] opacity-55 mt-0.5">اتجاه مكة المكرمة</div>
           </div>
@@ -1348,13 +1349,13 @@ export function PrayerTimesPage() {
         <button
           type="button"
           onClick={() => navigate("/mosques")}
-          className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-(--stroke) bg-(--card) hover:bg-(--card-2) transition glass press-effect text-right w-full"
+          className="flex flex-wrap items-center gap-3 px-4 py-3.5 rounded-2xl border border-(--stroke) bg-(--card) hover:bg-(--card-2) transition glass press-effect text-right w-full"
           aria-label="البحث عن مساجد قريبة"
         >
           <div className="w-10 h-10 rounded-xl bg-accent-10 border border-accent-20 flex items-center justify-center shrink-0">
             <MapPin size={20} className="text-(--accent)" aria-hidden="true" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-[1_1_calc(7*var(--zrem))]">
             <div className="text-sm font-semibold">المساجد القريبة</div>
             <div className="text-[11px] opacity-55 mt-0.5">ابحث عن مسجد حولك</div>
           </div>

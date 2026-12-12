@@ -80,7 +80,7 @@ export function AsmaAlHusnaPage() {
             style={{ borderRadius: "inherit" }}
           />
           <div className="relative">
-            <div className="flex items-start gap-3 mb-3">
+            <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
                 onClick={() => navigate(-1)}
@@ -135,7 +135,7 @@ export function AsmaAlHusnaPage() {
               )}
             </div>
             {/* Filter tabs */}
-            <div className="flex gap-2" role="tablist" aria-orientation="horizontal" aria-label="تصفية الأسماء"
+            <div className="flex flex-wrap gap-2" role="tablist" aria-orientation="horizontal" aria-label="تصفية الأسماء"
           onKeyDown={(e) => {
             const tabs = Array.from(e.currentTarget.querySelectorAll('[role="tab"]')) as HTMLButtonElement[];
             const idx = tabs.findIndex(t => t === document.activeElement);
@@ -172,7 +172,7 @@ export function AsmaAlHusnaPage() {
         {query ? `نتائج البحث: ${arNum(filtered.length)} من أسماء الله الحسنى` : null}
       </div>
       {/* Grid */}
-      <div className="px-4 pt-4 grid grid-cols-2 gap-3" role="list" aria-label="أسماء الله الحسنى">
+      <div className="px-4 pt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(8.5*var(--zrem))),1fr))] gap-3" role="list" aria-label="أسماء الله الحسنى">
         {filtered.map((name) => {
           const isExpanded = expandedId === name.id;
           const isMem = memorized.includes(name.id);

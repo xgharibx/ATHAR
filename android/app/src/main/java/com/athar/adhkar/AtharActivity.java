@@ -88,7 +88,48 @@ public class AtharActivity extends BridgeActivity {
         // The saved-data copy, for the page to fill back a web storage the
         // system cleared, before any of the app's code reads it (index.html).
         if (webView != null) webView.addJavascriptInterface(new VaultBridge(getApplicationContext()), "AtharVault");
+        if (webView != null) {
+            // The phone's font size. Left alone, Android's web view multiplies
+            // every text by it without bound (at 200% even text that must fit a
+            // box, as a Madina page line, comes out twice as wide). Athar follows
+            // it up to TextZoom.MAX_PERCENT; its own «حجم النص» enlarges the
+            // reading text further. The page is told the zoom (src/lib/textZoom.ts).
+            float fontScale = getResources().getConfiguration().fontScale;
+            int zoom = TextZoom.percentFor(fontScale);
+            webView.getSettings().setTextZoom(zoom);
+            webView.addJavascriptInterface(new TextZoom(zoom, fontScale), "AtharText");
+        }
         super.load();
+    }
+
+    /** The text zoom the web view uses, for the page (read once, at start). */
+    static final class TextZoom {
+        /** The largest zoom the app's screens are laid out for. */
+        static final int MAX_PERCENT = 130;
+        private final int zoom;
+        private final float system;
+
+        TextZoom(int zoom, float system) {
+            this.zoom = zoom;
+            this.system = system;
+        }
+
+        /** The phone's font size, as a percent the web view applies: never above MAX_PERCENT. */
+        static int percentFor(float fontScale) {
+            if (Float.isNaN(fontScale) || fontScale <= 0f) return 100;
+            return Math.max(80, Math.min(MAX_PERCENT, Math.round(fontScale * 100f)));
+        }
+
+        @android.webkit.JavascriptInterface
+        public int zoom() {
+            return zoom;
+        }
+
+        /** The phone's own font size (1 = default), before the cap. */
+        @android.webkit.JavascriptInterface
+        public float system() {
+            return system;
+        }
     }
 
     /** Hands the saved-data copy to the page (read once, at start). */

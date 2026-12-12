@@ -856,23 +856,24 @@ export function InsightsPage() {
       <WeeklyReviewCard />
       {/* I6: XP Level badge */}
       <Card className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        {/* The levels' list moves under the badge on a small screen or with a big font size. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-[1_1_calc(12*var(--zrem))]">
             <div
-              className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl border border-(--stroke)"
+              className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center text-xl border border-(--stroke)"
               style={{ background: `${xpLevel.color}22` }}
             >
               {xpLevel.emoji}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2">
                 <Zap size={13} style={{ color: xpLevel.color }} aria-hidden="true" />
                 <span className="text-sm font-bold" style={{ color: xpLevel.color }}>{xpLevel.label}</span>
                 <span className="text-[10px] opacity-40 tabular-nums">{arNum(xp)} نقطة</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2">
                 <div
-                  className="w-32 h-1.5 rounded-full bg-(--card) overflow-hidden"
+                  className="w-32 max-w-full h-1.5 rounded-full bg-(--card) overflow-hidden"
                   role="progressbar"
                   aria-valuenow={xpLevel.xpInLevel}
                   aria-valuemin={0}
@@ -890,7 +891,7 @@ export function InsightsPage() {
               </div>
             </div>
           </div>
-          <div className="text-[10px] opacity-40 text-left leading-5">
+          <div className="text-[10px] opacity-40 text-left leading-5 flex flex-wrap gap-x-3">
             {XP_LEVELS.map((l) => (
               <div key={l.label} style={{ color: xp >= l.minXp ? l.color : undefined, opacity: xp >= l.minXp ? 1 : 0.3 }}>
                 {l.emoji} {l.label}
@@ -903,7 +904,7 @@ export function InsightsPage() {
       {/* I8: Ibadat summary card */}
       <div ref={ibadatCardRef}>
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
             <Sparkles size={14} aria-hidden="true" className="text-(--accent)" />
             <div className="text-xs font-semibold opacity-65">بطاقة العبادة</div>
             <div className="text-[10px] opacity-35 mr-auto">
@@ -922,7 +923,7 @@ export function InsightsPage() {
           </div>
           <div className="grid grid-cols-4 gap-2">
             {/* Prayers */}
-            <div className="col-span-4 flex items-center justify-between gap-1 mb-1">
+            <div className="col-span-4 flex flex-wrap items-center justify-between gap-1 mb-1">
               <span className="text-[11px] opacity-50">الصلوات:</span>
               <div className="flex gap-1.5">
                 {["الفجر","الظهر","العصر","المغرب","العشاء"].map((p, i) => {
@@ -1018,7 +1019,7 @@ export function InsightsPage() {
 
       {/* ── يومك اليوم — Daily Snapshot ─────────────── */}
       <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
           <Sparkles size={14} aria-hidden="true" className="text-(--accent)" />
           <div className="text-xs font-semibold opacity-65">يومك اليوم</div>
           <div className="text-[10px] opacity-35 mr-auto">
@@ -1176,7 +1177,7 @@ export function InsightsPage() {
 
       {/* 28-Day Heatmap — I1: with view toggle */}
       <Card className="p-5">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
           <Flame size={16} className="text-(--accent)" aria-hidden="true" />
           <div className="font-semibold text-sm">نشاط الأذكار</div>
           <div className="mr-auto flex gap-1" role="group" aria-label="عرض بيانات النشاط">
@@ -1256,7 +1257,7 @@ export function InsightsPage() {
 
       {/* 7-day activity bar chart */}
       <Card className="p-5">
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
           <TrendingUp size={16} className="text-(--accent)" aria-hidden="true" />
           <div className="font-semibold text-sm">نشاط الأسبوع</div>
           <span className="text-[11px] opacity-50 mr-auto tabular-nums">{arNum(weekTotal)} إجمالي</span>
@@ -1643,7 +1644,7 @@ export function InsightsPage() {
       {/* Top surahs */}
       {topReadSurahs.length > 0 && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
             <Trophy size={14} className="text-(--accent)" aria-hidden="true" />
             <div className="font-semibold text-sm">أكثر سور قراءة</div>
           </div>
@@ -1675,7 +1676,7 @@ export function InsightsPage() {
       {/* I5: Quran milestone achievements */}
       {quranStats.totalAyahs > 0 && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
             <span aria-hidden="true" className="text-base leading-none">🏅</span>
             <div className="font-semibold text-sm">\u0625\u0646\u062C\u0627\u0632\u0627\u062A\u0643 \u0641\u064A \u0627\u0644\u0642\u0631\u0622\u0646</div>
             <span className="text-[11px] opacity-50 mr-auto tabular-nums">
@@ -1713,7 +1714,7 @@ export function InsightsPage() {
 
       {/* I2: Prayer consistency chart (28 days) */}
       <Card className="p-5">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
           <Target size={14} className="text-(--accent)" aria-hidden="true" />
           <div className="font-semibold text-sm">ثبات الصلاة</div>
           <span className="text-[11px] opacity-50 mr-auto tabular-nums">
@@ -1760,7 +1761,7 @@ export function InsightsPage() {
       {/* I3: Quran pages per day */}
       {quranPageLast7Days.some((d) => d.pages > 0) && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
             <BookOpen size={14} className="text-(--accent)" aria-hidden="true" />
             <div className="font-semibold text-sm">صفحات القرآن (7 أيام)</div>
             <span className="text-[11px] opacity-50 mr-auto tabular-nums">
@@ -1798,7 +1799,7 @@ export function InsightsPage() {
       {/* I4: Category radar chart */}
       {radarValues.length >= 3 && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
             <BarChart2 size={14} className="text-(--accent)" aria-hidden="true" />
             <div className="font-semibold text-sm">مخطط الأقسام</div>
           </div>
@@ -1941,7 +1942,7 @@ export function InsightsPage() {
       {/* إجمالي التسبيح مدى الحياة */}
       {Object.keys(tasbeehLifetime).length > 0 && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
             <span className="text-base" aria-hidden="true">📿</span>
             <div className="font-semibold text-sm">إجمالي التسبيح مدى الحياة</div>
           </div>
@@ -1982,7 +1983,7 @@ export function InsightsPage() {
       {/* ── Phase 36: 30-Juz Progress Grid ─────────────────── */}
       {quranStats.started > 0 && (
         <Card className="p-5">
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
             <BookOpen size={16} className="text-(--accent)" aria-hidden="true" />
             <div className="font-semibold text-sm">تقدّم الأجزاء (30 جزءًا)</div>
           </div>
@@ -2098,7 +2099,7 @@ export function InsightsPage() {
       {/* D9: Per-category dhikr progress */}
       {sectionProgress.length > 0 && (
         <Card className="p-4">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
             <BarChart2 size={14} className="text-(--accent)" aria-hidden="true" />
             <div className="text-xs font-semibold opacity-65">تقدم الأقسام</div>
           </div>
