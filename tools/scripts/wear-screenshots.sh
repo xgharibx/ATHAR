@@ -14,15 +14,21 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 BIN="$SDK/cmdline-tools/latest/bin"
 PACKAGE=com.athar.adhkar
 mkdir -p "$OUT"
+# One place for the virtual watch, for both the tool that makes it and the
+# emulator (newer SDK tools otherwise keep it where the emulator does not look).
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 
-yes | "$BIN/sdkmanager" --licenses >/dev/null || true
-"$BIN/sdkmanager" --install emulator platform-tools >/dev/null
+# Licence prompts answered "y" (fed from `yes` without a pipe, which pipefail would fail).
+"$BIN/sdkmanager" --licenses < <(yes) >/dev/null || true
+"$BIN/sdkmanager" --install emulator platform-tools < <(yes) >/dev/null
 
 # A Wear OS system image this SDK offers (newest first).
 IMAGE=""
 for api in 34 33 30; do
   candidate="system-images;android-$api;android-wear;x86_64"
-  if "$BIN/sdkmanager" --install "$candidate" >/dev/null 2>&1; then IMAGE="$candidate"; break; fi
+  if "$BIN/sdkmanager" --install "$candidate" < <(yes) >/dev/null 2>&1; then IMAGE="$candidate"; break; fi
 done
 [ -n "$IMAGE" ] || { echo "No Wear OS system image available"; "$BIN/sdkmanager" --list | grep -i wear || true; exit 1; }
 echo "Wear OS image: $IMAGE"
@@ -30,13 +36,19 @@ echo "Wear OS image: $IMAGE"
 # The large round watch (454 × 454) where the SDK has it.
 DEVICE=wearos_large_round
 "$BIN/avdmanager" list device -c | grep -qx "$DEVICE" || DEVICE=wearos_small_round
-echo no | "$BIN/avdmanager" create avd -n athar-wear -k "$IMAGE" -d "$DEVICE" --force >/dev/null
+echo no | "$BIN/avdmanager" create avd -n athar-wear -k "$IMAGE" -d "$DEVICE" -p "$ANDROID_AVD_HOME/athar-wear.avd" --force
+"$SDK/emulator/emulator" -list-avds | grep -qx athar-wear || { echo "The virtual watch was not created"; exit 1; }
 
 ADB="$SDK/platform-tools/adb"
 "$SDK/emulator/emulator" -avd athar-wear -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -camera-back none >"$OUT/emulator.log" 2>&1 &
-"$ADB" wait-for-device
+EMULATOR_PID=$!
+# Give up rather than hang if the emulator does not come up.
+if ! timeout 300 "$ADB" wait-for-device; then
+  echo "The emulator did not connect"; tail -50 "$OUT/emulator.log"; exit 1
+fi
 for _ in $(seq 1 120); do
+  kill -0 "$EMULATOR_PID" 2>/dev/null || { echo "The emulator stopped"; tail -50 "$OUT/emulator.log"; exit 1; }
   [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
   sleep 5
 done
