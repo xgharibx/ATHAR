@@ -28,7 +28,8 @@ the page title, «الفجر» covered the top bar, and the Madina page's lines 
 
 ### Narrow screens and big text: things give way instead of breaking
 - «أفق»: the slogan steps aside with big text; under 380px the top bar's buttons slim down and
-  under 340px the trophy steps aside («المتصدرون» stays in «اكتشف»). The classic bottom bar fits at 320px.
+  under 340px the trophy steps aside («المتصدرون» stays in «اكتشف»); beside the Quran's own
+  tools under 350px the design switch shows its handle alone. The classic bottom bar fits at 320px.
 - The quick tasbeeh button (a string of beads, no longer a clock) moves aside while you read.
 - The Quran reader: the surah's name fits the top bar; under 400px the reciter and the play
   button keep the first line of the player and the controls go under them.
@@ -44,7 +45,9 @@ the page title, «الفجر» covered the top bar, and the Madina page's lines 
 ### A check on a real phone (CI)
 - `.github/workflows/big-text-check.yml` runs the app on an Android emulator with the font size
   at 200% and the largest display size, before and after a change, and keeps screenshots of
-  every main screen with what breaks on each (`tools/scripts/big-text-check/`).
+  every main screen with what breaks on each (`tools/scripts/big-text-check/`). A screen that hangs
+  is skipped, a system page over the app is sent back, and the emulator is started again once
+  if it crashes.
 
 ## 1.2.129 (build 142): «أثر» on Android watches, and on HUAWEI AppGallery
 

@@ -1351,7 +1351,23 @@ body.quran-focus-mode .u-topbar {
     height: 38px;
   }
 }
+/* Under 350px a section's own tools in the bar (the Quran's) leave the design
+   switch no room for its word: it shows its handle alone, still a switch. */
+@media (max-width: 349px) {
+  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-switch {
+    width: 38px;
+  }
+  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-label {
+    display: none;
+  }
+  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-switch.is-ufuq .ds-knob {
+    transform: none;
+  }
+}
 @media (max-width: 339px) {
+  .u-topbar .u-icon-btn {
+    width: 36px;
+  }
   .u-topbar .u-hide-narrow {
     display: none;
   }

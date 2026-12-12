@@ -28,17 +28,24 @@ IMAGE="system-images;android-34;google_apis;x86_64"
 echo no | "$BIN/avdmanager" create avd -n athar-phone -k "$IMAGE" -d pixel_6 -p "$ANDROID_AVD_HOME/athar-phone.avd" --force
 "$SDK/emulator/emulator" -list-avds | grep -qx athar-phone || { echo "The phone was not created"; exit 1; }
 
-"$SDK/emulator/emulator" -avd athar-phone -no-window -no-audio -no-boot-anim -no-snapshot \
-  -gpu swiftshader_indirect -camera-back none >"$OUT/emulator.log" 2>&1 &
-EMULATOR_PID=$!
-timeout 300 adb wait-for-device || { echo "The emulator did not connect"; tail -50 "$OUT/emulator.log"; exit 1; }
-for _ in $(seq 1 120); do
-  kill -0 "$EMULATOR_PID" 2>/dev/null || { echo "The emulator stopped"; tail -50 "$OUT/emulator.log"; exit 1; }
-  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
-  sleep 5
-done
-adb shell getprop sys.boot_completed | grep -q 1 || { echo "The emulator did not start"; exit 1; }
-sleep 15
+# Starts the phone and waits for it. The emulator can crash on a CI machine
+# (it once stopped with a segmentation fault right after starting the app), so
+# the whole setup below runs again once if the phone is gone.
+EMULATOR_PID=""
+boot() {
+  "$SDK/emulator/emulator" -avd athar-phone -no-window -no-audio -no-boot-anim -no-snapshot \
+    -gpu swiftshader_indirect -camera-back none -memory 4096 >"$OUT/emulator-$1.log" 2>&1 &
+  EMULATOR_PID=$!
+  timeout 300 adb wait-for-device || { echo "The emulator did not connect"; tail -50 "$OUT/emulator-$1.log"; return 1; }
+  for _ in $(seq 1 120); do
+    kill -0 "$EMULATOR_PID" 2>/dev/null || { echo "The emulator stopped"; tail -50 "$OUT/emulator-$1.log"; return 1; }
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+    sleep 5
+  done
+  adb shell getprop sys.boot_completed | grep -q 1 || { echo "The emulator did not start"; return 1; }
+  sleep 15
+}
+setup() {
 for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$setting" 0
 done
@@ -53,6 +60,10 @@ adb shell wm density 560
 sleep 3
 
 adb install -r -g "$APK"
+# What the app asks for at first start, allowed ahead: otherwise Android's
+# «Alarms & reminders» page opens over the app and every picture shows it.
+adb shell appops set "$PACKAGE" SCHEDULE_EXACT_ALARM allow || true
+adb shell dumpsys deviceidle whitelist +"$PACKAGE" >/dev/null || true
 adb shell am start -W -n "$PACKAGE/.AtharActivity" >/dev/null
 sleep 12
 
@@ -63,8 +74,19 @@ for _ in $(seq 1 30); do
   [ -n "$SOCKET" ] && break
   sleep 2
 done
-[ -n "$SOCKET" ] || { echo "No web view DevTools socket"; exit 1; }
+[ -n "$SOCKET" ] || { echo "No web view DevTools socket"; return 1; }
 adb forward tcp:9222 "localabstract:$SOCKET"
+}
 
-node "$HERE/check.mjs" "$OUT"
+ready=""
+for attempt in 1 2; do
+  if boot "$attempt" && setup && kill -0 "$EMULATOR_PID" 2>/dev/null; then ready=1; break; fi
+  echo "The phone did not come up (attempt $attempt)"
+  kill "$EMULATOR_PID" 2>/dev/null || true
+  adb kill-server || true
+  sleep 5
+done
+[ -n "$ready" ] || exit 1
+
+timeout 1800 node "$HERE/check.mjs" "$OUT"
 adb emu kill || true

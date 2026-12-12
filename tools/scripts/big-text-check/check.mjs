@@ -37,7 +37,27 @@ const SCREENS = [
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const adb = (...args) => execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024 });
+const adb = (...args) => execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
+const PACKAGE = "com.athar.adhkar";
+/** Anything that takes longer than this has hung: give up on it, not on the run. */
+const within = (ms, promise, what) =>
+  Promise.race([promise, sleep(ms).then(() => { throw new Error(`${what}: no answer in ${ms / 1000} s`); })]);
+
+/** A system screen (a permission page, a dialog) can come over the app: bring it back first. */
+function front() {
+  try {
+    const focus = adb("shell", "dumpsys", "window", "displays").toString().match(/mCurrentFocus=.*$/m)?.[0] ?? "";
+    if (focus.includes(PACKAGE)) return;
+    console.log(`  (not in front: ${focus.slice(0, 120)}; bringing Athar back)`);
+    adb("shell", "input", "keyevent", "KEYCODE_BACK");
+    execFileSync("sleep", ["1"]);
+    // As a tap on the launcher icon does: back to the running app, not a new one.
+    adb("shell", "monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1");
+    execFileSync("sleep", ["3"]);
+  } catch (error) {
+    console.log(`  (could not check the front app: ${String(error).slice(0, 120)})`);
+  }
+}
 
 async function target() {
   for (let i = 0; i < 60; i++) {
@@ -73,7 +93,7 @@ async function connect() {
 function send(method, params = {}) {
   const id = nextId++;
   socket.send(JSON.stringify({ id, method, params }));
-  return new Promise((resolve) => pending.set(id, resolve));
+  return within(20_000, new Promise((resolve) => pending.set(id, resolve)), method).finally(() => pending.delete(id));
 }
 async function evaluate(expression) {
   const res = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
@@ -85,7 +105,8 @@ async function go(url) {
   try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
   try { socket.close(); } catch { /* already closed */ }
   await sleep(4500);
-  await connect();
+  front();
+  await within(150_000, connect(), "reconnecting");
   await sleep(2500);
 }
 
@@ -105,22 +126,31 @@ console.log("text zoom and screen:", JSON.stringify(zoom));
 const report = { zoom, screens: [] };
 let design = null;
 for (const [want, route] of SCREENS) {
-  if (want !== design) {
-    await seed(want);
-    design = want;
-  }
-  await go(`${ORIGIN}${route}`);
   let found;
   try {
+    if (want !== design) {
+      await seed(want);
+      design = want;
+    }
+    await go(`${ORIGIN}${route}`);
     found = await evaluate(`(${detect.toString()})()`);
   } catch (error) {
+    // One screen that hangs or fails does not stop the others.
     found = { error: String(error).slice(0, 200) };
+    design = null;
+    try { await within(150_000, connect(), "reconnecting"); } catch { /* the next screen tries again */ }
   }
-  const name = `${design}${route.replace(/[^a-z0-9]+/gi, "_")}`;
-  writeFileSync(`${out}/${name}.png`, adb("exec-out", "screencap", "-p"));
+  const name = `${want}${route.replace(/[^a-z0-9]+/gi, "_")}`;
+  try {
+    front();
+    writeFileSync(`${out}/${name}.png`, adb("exec-out", "screencap", "-p"));
+  } catch (error) {
+    console.log(`  (no screenshot: ${String(error).slice(0, 120)})`);
+  }
   const counts = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, Array.isArray(v) ? v.length : v]));
-  console.log(`${design.padEnd(8)} ${route.padEnd(22)} ${JSON.stringify(counts)}`);
-  report.screens.push({ design, route, ...found });
+  console.log(`${want.padEnd(8)} ${route.padEnd(22)} ${JSON.stringify(counts)}`);
+  report.screens.push({ design: want, route, ...found });
+  // Written after every screen, so a run cut short still leaves its report.
+  writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
 }
-writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
-socket.close();
+try { socket.close(); } catch { /* already closed */ }
