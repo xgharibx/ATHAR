@@ -856,23 +856,24 @@ export function InsightsPage() {
       <WeeklyReviewCard />
       {/* I6: XP Level badge */}
       <Card className="p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        {/* The levels' list moves under the badge on a small screen or with a big font size. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-[1_1_calc(12*var(--zrem))]">
             <div
-              className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl border border-(--stroke)"
+              className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center text-xl border border-(--stroke)"
               style={{ background: `${xpLevel.color}22` }}
             >
               {xpLevel.emoji}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2">
                 <Zap size={13} style={{ color: xpLevel.color }} aria-hidden="true" />
                 <span className="text-sm font-bold" style={{ color: xpLevel.color }}>{xpLevel.label}</span>
                 <span className="text-[10px] opacity-40 tabular-nums">{arNum(xp)} نقطة</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2">
                 <div
-                  className="w-32 h-1.5 rounded-full bg-(--card) overflow-hidden"
+                  className="w-32 max-w-full h-1.5 rounded-full bg-(--card) overflow-hidden"
                   role="progressbar"
                   aria-valuenow={xpLevel.xpInLevel}
                   aria-valuemin={0}
@@ -890,7 +891,7 @@ export function InsightsPage() {
               </div>
             </div>
           </div>
-          <div className="text-[10px] opacity-40 text-left leading-5">
+          <div className="text-[10px] opacity-40 text-left leading-5 flex flex-wrap gap-x-3">
             {XP_LEVELS.map((l) => (
               <div key={l.label} style={{ color: xp >= l.minXp ? l.color : undefined, opacity: xp >= l.minXp ? 1 : 0.3 }}>
                 {l.emoji} {l.label}
@@ -1018,7 +1019,7 @@ export function InsightsPage() {
 
       {/* ── يومك اليوم — Daily Snapshot ─────────────── */}
       <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
           <Sparkles size={14} aria-hidden="true" className="text-(--accent)" />
           <div className="text-xs font-semibold opacity-65">يومك اليوم</div>
           <div className="text-[10px] opacity-35 mr-auto">

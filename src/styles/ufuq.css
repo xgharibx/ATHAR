@@ -497,7 +497,8 @@
   gap: 3px;
   border-radius: 999px;
   color: var(--muted);
-  font-size: 10.5px;
+  /* Five tabs in a fixed bar: the labels grow with the phone's font size up to 15%, no more (textZoom.ts). */
+  font-size: calc(10.5px * min(var(--text-zoom, 1), 1.15) / var(--text-zoom, 1));
   font-weight: 600;
   line-height: 1;
   -webkit-tap-highlight-color: transparent;
@@ -1326,6 +1327,49 @@ body.quran-focus-mode .u-topbar {
 
 .u-topbar.is-root .u-topbar-row {
   height: 60px;
+}
+
+/* A narrow screen (a small phone, or a large display size): the bar's three
+   parts take what they need rather than equal thirds, the buttons are a little
+   smaller, and below 340px the leaderboard's trophy (also in «اكتشف») steps
+   out, so every button stays on the screen. */
+@media (max-width: 379px) {
+  .u-topbar-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .u-topbar-title {
+    justify-self: center;
+    min-width: 0;
+  }
+  .u-topbar-end {
+    gap: 0;
+  }
+  .u-topbar .u-icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (max-width: 339px) {
+  .u-topbar .u-hide-narrow {
+    display: none;
+  }
+  .u-topbar .u-brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Big text (the phone's font size) or a narrow screen: the mark alone, so the
+   design switch in the middle keeps its room and nothing overlaps. */
+:root[data-text-zoom="large"] .u-brand-slogan {
+  display: none;
+}
+@media (max-width: 359px) {
+  .u-brand-slogan {
+    display: none;
+  }
 }
 
 /* Beside the back button on the other pages: the mark alone, smaller. */

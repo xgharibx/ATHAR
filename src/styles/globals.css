@@ -4,6 +4,10 @@
 
 /* The one curve the app moves with (sheets, cards, lists, switches): iOS-like. */
 :root {
+  /* A rem that grows with the phone's font size (textZoom.ts sets --text-zoom).
+     Layout widths in rem do not grow when the system enlarges text, so a
+     "give way below N" width that must follow the text is written in zrem. */
+  --zrem: calc(1rem * var(--text-zoom, 1));
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
   --spring-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
@@ -4251,7 +4255,8 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
      is constrained by the floating dots, not by this. */
     padding: 4px 5px;
     border-radius: 20px;
-    font-size: 11px;
+    /* Fixed tabs: labels grow with the phone's font size up to 15%, no more (textZoom.ts). */
+    font-size: calc(11px * min(var(--text-zoom, 1), 1.15) / var(--text-zoom, 1));
     font-weight: 500;
     color: rgba(255, 255, 255, 0.5);
     transition:
@@ -4373,6 +4378,12 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   /* -------------------------------------------------------
    Floating Action Button
    ------------------------------------------------------- */
+  /* Away while a page is read downward (useHideOnScroll). */
+  .fab.is-away {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+    pointer-events: none;
+  }
   .fab {
     position: fixed;
     z-index: 9990;
@@ -9200,6 +9211,15 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   .floating-nav-row { gap: 6px; }
   .floating-nav-dots { width: 30px; height: 30px; }
   .floating-nav-balance { width: 30px; }
+}
+
+/* A large display size makes even a big phone this narrow (300px and less):
+   the bar's icons slim down further and the invisible counterweight to the
+   dots goes, so every icon stays on the screen. Also after the base rules. */
+@media (max-width: 320px) {
+  .floating-nav-row { gap: 4px; }
+  .floating-nav-balance { display: none; }
+  .floating-nav-item { padding: 9px 2px; min-width: 31px; }
 }
 
 /* ── Shorts feed ─────────────────────────────────────────────────────────

@@ -58,6 +58,7 @@
 
 .settings-row-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -88,12 +89,15 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* The words keep at least 9rem, more with a bigger font size (zrem): a wide
+   control (several choices, a time) goes under them on a small screen or
+   with a big font size instead of squeezing them to a word a line. */
 .settings-row-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 calc(9 * var(--zrem, 1rem));
 }
 
 .settings-row-title {
@@ -120,6 +124,9 @@
 
 .settings-row-control {
   flex-shrink: 0;
+  /* At the row's end, on its own line too when it has wrapped. */
+  margin-inline-start: auto;
+  max-width: 100%;
 }
 
 .settings-row-chevron {

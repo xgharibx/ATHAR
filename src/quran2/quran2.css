@@ -904,7 +904,12 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 @media (prefers-reduced-motion: reduce) {
   .q2-world-card, .q2-world-arrow { transition: none; }
 }
-.q2-niche.is-hero > .q2-niche-body { position: absolute; inset: 0; }
+/* The hero arch: its shape is a least height. Bigger text (the phone's font
+   size, a long ayah, a narrow screen) makes it taller rather than spilling out
+   over the page's top bar; the lamp keeps its room at the top. */
+.q2-niche.is-hero { display: flex; flex-direction: column; }
+.q2-niche.is-hero > .q2-niche-body { position: relative; flex: 1; display: flex; flex-direction: column; padding-top: max(96px, 26%); }
+.q2-niche.is-hero > .q2-niche-body > * { flex: 1; }
 
 /* ── «التسميع» ──────────────────────────────────────────────────────── */
 .q2-tw { position: relative; border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -1016,7 +1021,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 }
 @keyframes q2-mwait-in { to { opacity: 0.8; } }
 /* No page font yet (a website offline): the Complex's Uthmanic Hafs on the same lines. */
-.q2-madina-lines.is-text { font-family: "UthmanicHafs", "Amiri Quran", serif; font-size: clamp(12px, 4.7cqw, 30px); }
+.q2-madina-lines.is-text { font-family: "UthmanicHafs", "Amiri Quran", serif; font-size: calc(clamp(12px, 4.7cqw, 30px) / var(--text-zoom, 1)); }
 .q2-mushaf.is-full.has-chrome .q2-mstage {
   top: calc(var(--q2-top) + 72px);
   bottom: calc(var(--q2-bottom) + 72px);
@@ -1041,7 +1046,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   align-items: baseline;
   padding: 0 1.6cqw 0.8cqw;
   font-family: "Amiri", var(--q2-serif);
-  font-size: clamp(11px, 3.5cqw, 19px);
+  font-size: calc(clamp(11px, 3.5cqw, 19px) / var(--text-zoom, 1));
   line-height: 1.5;
   color: var(--q2-madina-ink);
 }
@@ -1060,7 +1065,9 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   grid-template-rows: repeat(15, minmax(0, 1fr));
   align-items: center;
   padding: 0.6cqw 2.2cqw;
-  font-size: clamp(14px, 5.75cqw, 36px);
+  /* The printed page keeps its size whatever the phone's font size: its
+     lines are fitted to the page (textZoom.ts sets --text-zoom). */
+  font-size: calc(clamp(14px, 5.75cqw, 36px) / var(--text-zoom, 1));
   line-height: 1.45;
 }
 .q2-madina.is-opening .q2-madina-lines { grid-template-rows: repeat(8, auto); align-content: center; gap: 0.55em; padding: 2.5cqw 4.5cqw; }
@@ -1081,10 +1088,10 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-sb-disc { fill: var(--q2-madina-paper); stroke: var(--q2-madina-gold); stroke-width: 1.8; }
 .q2-sb-medallion { fill: var(--q2-madina-paper); stroke: var(--q2-madina-gold); stroke-width: 2.2; stroke-linejoin: round; }
 .q2-sbanner text { fill: var(--q2-madina-ink); font-family: "Amiri", var(--q2-serif); text-anchor: middle; dominant-baseline: central; direction: rtl; unicode-bidi: plaintext; }
-.q2-sb-name { font-size: 47px; font-weight: 700; }
-.q2-sb-small { font-size: 23px; font-weight: 700; }
-.q2-sb-tiny { font-size: 15px; opacity: 0.8; }
-.q2-sb-num { font-size: 27px; font-weight: 700; }
+.q2-sb-name { font-size: calc(47px / var(--text-zoom, 1)); font-weight: 700; }
+.q2-sb-small { font-size: calc(23px / var(--text-zoom, 1)); font-weight: 700; }
+.q2-sb-tiny { font-size: calc(15px / var(--text-zoom, 1)); opacity: 0.8; }
+.q2-sb-num { font-size: calc(27px / var(--text-zoom, 1)); font-weight: 700; }
 
 /* The hizb marks, in the outer margin, at their line. */
 .q2-hizb {
@@ -1119,7 +1126,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-glyph.is-sel { box-shadow: inset 0 -0.09em 0 color-mix(in srgb, var(--q2-madina-rule) 75%, transparent); }
 .q2-glyph.is-sel:not([class*="q2-hl-"]) { background: var(--q2-madina-sel); }
 .q2-madina-foot { display: flex; justify-content: center; padding-top: 0.9cqw; }
-.q2-madina-num { font-family: "Amiri", var(--q2-serif); font-size: clamp(11px, 3.4cqw, 18px); color: var(--q2-madina-ink); }
+.q2-madina-num { font-family: "Amiri", var(--q2-serif); font-size: calc(clamp(11px, 3.4cqw, 18px) / var(--text-zoom, 1)); color: var(--q2-madina-ink); }
 
 /* The controls over the page, out of the way until called for. */
 .q2-mchrome {

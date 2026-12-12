@@ -30,7 +30,9 @@ describe("«اكتشف» in «أفق»", () => {
 
   it("shows the leaderboard near the top, and quietly on «اليوم» (a trophy in the top bar)", () => {
     expect(explore.indexOf('navigate("/leaderboard")')).toBeLessThan(explore.indexOf("UFUQ_EXPLORE_GROUPS.map"));
-    expect(read("src/components/ufuq/UfuqShell.tsx")).toContain('<NavLink to="/leaderboard" className="u-icon-btn" aria-label="المتصدرون">');
+    expect(read("src/components/ufuq/UfuqShell.tsx")).toContain('<NavLink to="/leaderboard" className="u-icon-btn u-hide-narrow" aria-label="المتصدرون">');
+    // Only a very narrow screen (below 340px, as a large display size makes) leaves it out, so every button fits.
+    expect(read("src/styles/ufuq.css")).toMatch(/@media \(max-width: 339px\) \{\s*\.u-topbar \.u-hide-narrow \{\s*display: none;/);
   });
 });
 
