@@ -146,15 +146,26 @@ const notesPath = `docs/PLAY_WHATS_NEW_${version}.txt`;
 const notes = existsSync(notesPath) ? readFileSync(notesPath, "utf8").trim().slice(0, 500) : "";
 const bundle = readFileSync(bundlePath);
 
-async function release(token, releaseStatus) {
+/** This build's version code, for a build Play already has (an internal release being promoted). */
+const gradleVersionCode = () => readFileSync("android/app/build.gradle", "utf8").match(/versionCode\s+(\d+)/)?.[1];
+
+async function release(token, releaseStatus, reuse = false) {
   const edit = await call(token, `${API}/edits`, { method: "POST" });
   try {
-    const uploaded = await call(token, `${UPLOAD}/edits/${edit.id}/bundles?uploadType=media`, {
-      method: "POST",
-      headers: { "content-type": "application/octet-stream" },
-      body: bundle,
-    });
-    console.log(`Uploaded version code ${uploaded.versionCode} (${(bundle.length / 1048576).toFixed(1)} MB).`);
+    let uploaded;
+    if (reuse) {
+      // The build is already on Play (a version code is used once): release it on this track.
+      uploaded = { versionCode: gradleVersionCode() };
+      if (!uploaded.versionCode) throw new Error("no versionCode in android/app/build.gradle");
+      console.log(`Version code ${uploaded.versionCode} is already on Play: releasing it on the ${track} track.`);
+    } else {
+      uploaded = await call(token, `${UPLOAD}/edits/${edit.id}/bundles?uploadType=media`, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream" },
+        body: bundle,
+      });
+      console.log(`Uploaded version code ${uploaded.versionCode} (${(bundle.length / 1048576).toFixed(1)} MB).`);
+    }
     await call(token, `${API}/edits/${edit.id}/tracks/${track}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -177,13 +188,20 @@ async function release(token, releaseStatus) {
 }
 
 const token = await accessToken();
+/** Play uses a version code once: this build was uploaded already (to internal testing), so it is released, not uploaded again. */
+const alreadyOnPlay = (error) => /already been used/i.test(String(error.detail ?? error.message));
 try {
-  await release(token, status);
+  try {
+    await release(token, status);
+  } catch (error) {
+    if (!alreadyOnPlay(error)) throw error;
+    await release(token, status, true);
+  }
 } catch (error) {
   // An app that has never been published only takes draft releases.
   if (status !== "draft" && /draft/i.test(String(error.detail ?? error.message))) {
     console.log("Play accepts only a draft release for this app now; releasing as a draft.");
-    await release(token, "draft");
+    await release(token, "draft", alreadyOnPlay(error));
   } else {
     console.error(error.message);
     process.exit(1);

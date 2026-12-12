@@ -11,6 +11,10 @@ on:
         description: "Also submit for review"
         type: boolean
         default: false
+      replace:
+        description: "Withdraw the version now waiting for review, and submit this one instead"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,4 +34,5 @@ jobs:
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
           SUBMIT: ${{ inputs.submit }}
-        run: node tools/scripts/asc-prepare-release.mjs $([ "$SUBMIT" = "true" ] && echo --submit)
+          REPLACE: ${{ inputs.replace }}
+        run: node tools/scripts/asc-prepare-release.mjs $([ "$SUBMIT" = "true" ] && echo --submit) $([ "$REPLACE" = "true" ] && echo --replace)
