@@ -114,8 +114,11 @@ front PrayerActivity
 shot 1-next-prayer PrayerActivity
 # 2. Today's five prayers and the way to the tasbeeh, scrolled with a finger
 # as on the watch (key presses would draw a keyboard-focus box no watch shows).
-"$ADB" shell input touchscreen swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 250
-sleep 2
+# Two swipes: the list stops at its end, with «التسبيح» in full.
+for _ in 1 2; do
+  "$ADB" shell input touchscreen swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 250
+  sleep 2
+done
 shot 2-today PrayerActivity
 # 3. The tasbeeh, a few counts in.
 front TasbeehActivity
