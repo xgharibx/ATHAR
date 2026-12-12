@@ -20,7 +20,10 @@ describe("Android release workflow", () => {
     expect(wf).toContain("node tools/scripts/play-upload.mjs");
     expect(script).toContain('const PACKAGE = "com.athar.adhkar";');
     expect(script).toContain("docs/PLAY_WHATS_NEW_${version}.txt");
-    expect(script).toContain('await release(token, "draft")');
+    expect(script).toContain('await release(token, "draft", alreadyOnPlay(error))');
+    // A version code is used once: a build already on Play (internal testing) is released, not uploaded again.
+    expect(script).toContain("/already been used/i");
+    expect(script).toContain("await release(token, status, true);");
   });
 
   it("reaches Google Play without a key file: GitHub's sign-in token, exchanged for the service account", () => {
