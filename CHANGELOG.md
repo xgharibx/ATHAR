@@ -38,7 +38,8 @@ the page title, «الفجر» covered the top bar, and the Madina page's lines 
   title instead of squeezing it to a word a line.
 - Rows of buttons wrap (the hadith reader, videos, the companion, reminders, prayer times,
   tasbeeh); the miracles section's six tabs and its search box fit; long reciter and track
-  names take two lines; the listening goal card's chips stay beside the ring.
+  names take two lines; the listening goal card's chips stay beside the ring; «إحصاءاتي»'s card
+  headers and the translation picker in Quran settings fit.
 
 ### A check on a real phone (CI)
 - `.github/workflows/big-text-check.yml` runs the app on an Android emulator with the font size
