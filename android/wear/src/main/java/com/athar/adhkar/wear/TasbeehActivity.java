@@ -13,6 +13,8 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,6 +52,7 @@ public class TasbeehActivity extends Activity {
     private TextView countView;
     private TextView targetView;
     private float rotary;
+    private StarsView stars;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,7 +62,6 @@ public class TasbeehActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(Color.BLACK);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         prayerView = text(13, Color.parseColor(GOLD), false);
@@ -82,7 +84,15 @@ public class TasbeehActivity extends Activity {
             reset();
             return true;
         });
-        setContentView(root);
+        // The night sky behind the count (StarsView); a tap anywhere still counts.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Color.BLACK);
+        stars = new StarsView(this);
+        frame.addView(stars, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.addView(root, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
         root.requestFocus();
         render();
     }
@@ -101,11 +111,13 @@ public class TasbeehActivity extends Activity {
         super.onResume();
         render();
         PrayerStore.fetchFromPhone(this);
+        stars.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        stars.stop();
         sendCountsToPhone();
     }
 

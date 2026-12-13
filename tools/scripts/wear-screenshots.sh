@@ -112,6 +112,17 @@ H=${SIZE#*x}
 # 1. The next prayer and its countdown.
 front PrayerActivity
 shot 1-next-prayer PrayerActivity
+# A few seconds of the moving sky, as a GIF to look at (not for Play: only
+# the .png pictures go there).
+if "$ADB" shell screenrecord --time-limit 6 /sdcard/athar-sky.mp4; then
+  "$ADB" pull /sdcard/athar-sky.mp4 "$OUT/sky.mp4" >/dev/null
+  ffmpeg -loglevel error -y -i "$OUT/sky.mp4" \
+    -vf "fps=15,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" \
+    -loop 0 "$OUT/sky.gif" || echo "No GIF of the sky"
+  rm -f "$OUT/sky.mp4"
+else
+  echo "This emulator could not record its screen; pictures only."
+fi
 # 2. Today's five prayers and the way to the tasbeeh, scrolled with a finger
 # as on the watch (key presses would draw a keyboard-focus box no watch shows).
 # Two swipes: the list stops at its end, with «التسبيح» in full.

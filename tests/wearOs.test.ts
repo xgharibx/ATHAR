@@ -87,4 +87,19 @@ describe("Athar on Wear OS", () => {
     expect(workflow).toContain("node tools/scripts/play-upload.mjs --images wearScreenshots wear-screenshots");
     for (const uses of workflow.match(/uses: \S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
   });
+
+  it("draws the «أفق» night sky behind both screens, only while they are in front", () => {
+    const sky = read("android/wear/src/main/java/com/athar/adhkar/wear/StarsView.java");
+    expect(sky).toContain("private static final long FRAME_MS = 33;");
+    // With the phone's animations off, the stars stay still.
+    expect(sky).toContain("Settings.Global.ANIMATOR_DURATION_SCALE");
+    for (const screen of ["PrayerActivity", "TasbeehActivity"]) {
+      const code = read(`android/wear/src/main/java/com/athar/adhkar/wear/${screen}.java`);
+      expect(code, screen).toContain("stars = new StarsView(this);");
+      expect(code, screen).toContain("stars.start();");
+      expect(code, screen).toContain("stars.stop();");
+    }
+    // A GIF of the sky with the screenshots, never sent to Play (only .png are).
+    expect(read("tools/scripts/wear-screenshots.sh")).toContain('-loop 0 "$OUT/sky.gif"');
+  });
 });

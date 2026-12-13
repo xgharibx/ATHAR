@@ -1,0 +1,71 @@
+name: Apple Watch design preview
+
+# Athar's Apple Watch app on a watch simulator (tools/scripts/watch-screenshots.sh):
+# a picture of each screen and a few seconds of the moving sky as a GIF,
+# attached to the run to look at. On a pull request that touches the watch
+# app, and by hand. (The App Store's watch pictures: watch-screenshots.yml.)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ios/App/AtharWatch/**"
+      - "tools/scripts/watch-screenshots.sh"
+      - ".github/workflows/watch-design.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-design-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Prepare the native project
+        run: npm ci
+
+      - name: Make sure the watchOS simulator is installed
+        run: |
+          set -euo pipefail
+          if ! xcrun simctl list runtimes | grep -q watchOS; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          xcrun simctl list runtimes | grep watchOS
+
+      - name: Build the watch app for the simulator
+        # The simulator has no iPhone to send the prayer times: launched with
+        # -AtharDemo, the app shows sample ones.
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -target AtharWatch \
+            -configuration Debug -sdk watchsimulator \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/watch-build" \
+            build | tail -25
+          test -d "$RUNNER_TEMP/watch-build/AtharWatch.app"
+
+      - name: Take the pictures
+        run: bash tools/scripts/watch-screenshots.sh "$RUNNER_TEMP/watch-build/AtharWatch.app" watch-design
+
+      - name: Attach them to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apple-watch-design
+          path: watch-design
+          if-no-files-found: warn
+          retention-days: 30

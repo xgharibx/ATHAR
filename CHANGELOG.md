@@ -4,6 +4,29 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.131 (build 144): the night sky on the watches
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### A moving night sky on Wear OS and the Apple Watch
+- Behind the prayer screen and the tasbeeh on both watches, the night sky of «أفق»: stars
+  that twinkle and drift slowly to the side, a few warm ones among them, a deep blue light
+  from the top, and now and then a shooting star. The same sky on both
+  (`android/wear/.../StarsView.java`, `StarSky` in `ios/App/AtharWatch/AtharWatchApp.swift`).
+- Kind to the battery: about 30 frames a second only while the screen is lit and in front.
+  On Wear OS it stops when the screen leaves (the watch face takes over in ambient mode); on
+  the Apple Watch it stands still when the wrist is down (the dimmed always-on screen). With
+  Remove animations (Wear OS) or Reduce Motion (Apple Watch) the stars stay still.
+- The sky stays put behind the prayer list as it scrolls; a tap anywhere on the tasbeeh
+  still counts.
+
+### Seeing the watches without a watch
+- `watch-design.yml`: the Apple Watch app on a watch simulator, a picture of each screen and
+  a few seconds of the sky as a GIF (`tools/scripts/watch-screenshots.sh`; the app shows
+  sample prayer times when launched with `-AtharDemo`, as the simulator has no iPhone).
+- The Wear OS screenshots (`wear-screenshots.yml`) now come with a GIF of the sky too; only
+  the pictures go to Google Play.
+
 ## 1.2.130 (build 143): every screen fits, at any font size and display size
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
