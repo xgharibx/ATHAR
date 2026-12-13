@@ -161,7 +161,7 @@ export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" |
           aria-label={`التقدم: ${count} من ${target}`}
         >
           <div
-            className={cn("h-full transition-[width] duration-200", count >= target ? "progress-ok" : "progress-accent")}
+            className={cn("h-full transition-[width] duration-(--dur-quick)", count >= target ? "progress-ok" : "progress-accent")}
             style={{ width: `${pct * 100}%` }}
           />
         </div>

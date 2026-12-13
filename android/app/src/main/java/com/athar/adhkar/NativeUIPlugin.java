@@ -7,11 +7,18 @@ import android.os.Build;
 import android.text.format.DateFormat;
 import android.util.AtomicFile;
 import android.util.Base64;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import androidx.appcompat.app.AlertDialog;
 import android.webkit.WebView;
 import androidx.fragment.app.FragmentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.datepicker.CalendarConstraints;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.datepicker.CompositeDateValidator;
 import com.google.android.material.datepicker.DateValidatorPointBackward;
 import com.google.android.material.datepicker.DateValidatorPointForward;
@@ -40,8 +47,12 @@ import org.json.JSONObject;
  *   setBackSwipe({ enabled })          nothing to do: Android's back gesture already works
  *   copyText({ text })                 the system clipboard → { systemConfirms } (Android 13+
  *                                      shows its own "copied" message, so the app skips its toast)
- *   pickDate({ value?, min?, max?, dark? })  the Material 3 calendar → { value: "yyyy-MM-dd" }
- *   pickTime({ value?, dark? })              the Material 3 clock    → { value: "HH:mm" }
+ *   pickDate({ value?, min?, max? })   the Material 3 calendar → { value: "yyyy-MM-dd" }
+ *   pickTime({ value? })               the Material 3 clock    → { value: "HH:mm" }
+ *   confirm({ title, message?, confirmLabel?, cancelLabel?, danger? })
+ *                                      the Material 3 alert → { ok }
+ *   prompt({ title, value?, placeholder?, confirmLabel? })
+ *                                      the Material 3 alert with a text field → { value } or { cancelled }
  *   setPullToRefresh({ enabled })      the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   setCanvasColor({ color })          the colour behind the page ("#rrggbb")
@@ -56,6 +67,96 @@ import org.json.JSONObject;
 public class NativeUIPlugin extends Plugin {
 
     private SwipeRefreshLayout refreshLayout;
+
+    // ── Questions ──────────────────────────────────────────────────────
+    //
+    // The phone's own alert (Material 3, the phone's colours, light or dark as
+    // the phone is), read right to left. The page asks through askConfirm and
+    // askText (src/lib/appDialogs.ts); a browser keeps the app's own sheet.
+
+    @PluginMethod
+    public void confirm(PluginCall call) {
+        String title = call.getString("title", "");
+        String message = call.getString("message", null);
+        String ok = call.getString("confirmLabel", "تم");
+        String cancel = call.getString("cancelLabel", "إلغاء");
+        boolean danger = Boolean.TRUE.equals(call.getBoolean("danger", false));
+        getActivity().runOnUiThread(() -> {
+            final boolean[] done = { false };
+            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getActivity()).setTitle(title);
+            if (message != null && !message.isEmpty()) builder.setMessage(message);
+            builder.setPositiveButton(ok, (d, w) -> answer(call, done, true));
+            builder.setNegativeButton(cancel, (d, w) -> answer(call, done, false));
+            builder.setOnDismissListener((d) -> answer(call, done, false));
+            AlertDialog dialog = builder.show();
+            rightToLeft(dialog);
+            if (danger) {
+                int error = MaterialColors.getColor(dialog.getContext(), androidx.appcompat.R.attr.colorError, 0xFFB3261E);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(error);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void prompt(PluginCall call) {
+        String title = call.getString("title", "");
+        String value = call.getString("value", "");
+        String placeholder = call.getString("placeholder", null);
+        String ok = call.getString("confirmLabel", "تم");
+        getActivity().runOnUiThread(() -> {
+            final boolean[] done = { false };
+            TextInputLayout field = new TextInputLayout(getActivity());
+            TextInputEditText input = new TextInputEditText(field.getContext());
+            input.setText(value);
+            input.setSingleLine(true);
+            input.setTextDirection(View.TEXT_DIRECTION_RTL);
+            if (placeholder != null) field.setHint(placeholder);
+            field.addView(input);
+            FrameLayout frame = new FrameLayout(getActivity());
+            int pad = Math.round(24 * getActivity().getResources().getDisplayMetrics().density);
+            frame.setPadding(pad, pad / 3, pad, 0);
+            frame.addView(field);
+            AlertDialog dialog = new MaterialAlertDialogBuilder(getActivity())
+                .setTitle(title)
+                .setView(frame)
+                .setPositiveButton(ok, (d, w) -> {
+                    if (done[0]) return;
+                    done[0] = true;
+                    JSObject out = new JSObject();
+                    out.put("value", input.getText() == null ? "" : input.getText().toString());
+                    call.resolve(out);
+                })
+                .setNegativeButton("إلغاء", (d, w) -> cancelled(call, done))
+                .setOnDismissListener((d) -> cancelled(call, done))
+                .show();
+            rightToLeft(dialog);
+            input.requestFocus();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            }
+        });
+    }
+
+    private static void answer(PluginCall call, boolean[] done, boolean ok) {
+        if (done[0]) return;
+        done[0] = true;
+        JSObject out = new JSObject();
+        out.put("ok", ok);
+        call.resolve(out);
+    }
+
+    private static void cancelled(PluginCall call, boolean[] done) {
+        if (done[0]) return;
+        done[0] = true;
+        JSObject out = new JSObject();
+        out.put("cancelled", true);
+        call.resolve(out);
+    }
+
+    /** The app is Arabic whatever the phone's language: title, text and buttons from the right. */
+    private static void rightToLeft(AlertDialog dialog) {
+        if (dialog.getWindow() != null) dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    }
 
     @PluginMethod
     public void setBackSwipe(PluginCall call) {

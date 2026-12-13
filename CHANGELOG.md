@@ -4,6 +4,24 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.135 (build 148): the phone's own questions, and no hand-written timing left
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### The phone's own alerts
+- «Are you sure?» and «name it» questions (deleting a list, renaming, starting
+  a new listening khatma, the update prompt…) are the phone's own alert in the
+  apps: Material 3 on Android (the phone's colours, read right to left, the
+  confirm button in the error colour when it deletes) and the iPhone's alert
+  (a destructive button in red). The website keeps the app's own sheet.
+
+### Timings in the screens' own code
+- The app's surfaces, panels, cards and page changes written with framer-motion
+  and the Tailwind timing classes now use the named lengths and curves
+  (`SEC`, `CURVE` in src/lib/motion.ts; `duration-(--dur-*)`). The Miracles
+  section's choreographed illustrations keep their own timing by design.
+- A test keeps new hand-written timings and curves out.
+
 ## 1.2.134 (build 147): the phone's own menus and pickers
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

@@ -10,6 +10,11 @@ import WebKit
  *   copyText({ text })                   the system pasteboard
  *   pickDate({ value?, min?, max? })     the system calendar  → { value: "yyyy-MM-dd" }
  *   pickTime({ value? })                 the system time wheel → { value: "HH:mm" }
+ *   confirm({ title, message?, confirmLabel?, cancelLabel?, danger? })
+ *                                        the system alert → { ok }
+ *   prompt({ title, value?, placeholder?, confirmLabel? })
+ *                                        the system alert with a text field
+ *                                        → { value } or { cancelled }
  *   setPullToRefresh({ enabled })        the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   setCanvasColor({ color })            the colour behind the page ("#rrggbb")
@@ -35,7 +40,57 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
         CAPPluginMethod(name: "vaultRemove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vaultClear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setCanvasColor", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "prompt", returnType: CAPPluginReturnPromise),
     ]
+
+    // MARK: Questions
+
+    /// The iPhone's own alert, in the phone's look. The page asks through
+    /// askConfirm and askText (src/lib/appDialogs.ts); a browser keeps the
+    /// app's own sheet.
+    @objc func confirm(_ call: CAPPluginCall) {
+        let title = call.getString("title") ?? ""
+        let message = call.getString("message")
+        let ok = call.getString("confirmLabel") ?? "تم"
+        let cancel = call.getString("cancelLabel") ?? "إلغاء"
+        let danger = call.getBool("danger") ?? false
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController else {
+                call.reject("unavailable")
+                return
+            }
+            let alert = UIAlertController(title: title, message: message?.isEmpty == false ? message : nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: cancel, style: .cancel) { _ in call.resolve(["ok": false]) })
+            alert.addAction(UIAlertAction(title: ok, style: danger ? .destructive : .default) { _ in call.resolve(["ok": true]) })
+            (host.presentedViewController ?? host).present(alert, animated: true)
+        }
+    }
+
+    @objc func prompt(_ call: CAPPluginCall) {
+        let title = call.getString("title") ?? ""
+        let value = call.getString("value") ?? ""
+        let placeholder = call.getString("placeholder")
+        let ok = call.getString("confirmLabel") ?? "تم"
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController else {
+                call.reject("unavailable")
+                return
+            }
+            let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+            alert.addTextField { field in
+                field.text = value
+                field.placeholder = placeholder
+                field.textAlignment = .right
+                field.clearButtonMode = .whileEditing
+            }
+            alert.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in call.resolve(["cancelled": true]) })
+            alert.addAction(UIAlertAction(title: ok, style: .default) { _ in
+                call.resolve(["value": alert.textFields?.first?.text ?? ""])
+            })
+            (host.presentedViewController ?? host).present(alert, animated: true)
+        }
+    }
 
     // MARK: Canvas colour
 

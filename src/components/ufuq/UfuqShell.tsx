@@ -22,6 +22,7 @@ import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 import { isUfuqTabRoot, ufuqTabFor, ufuqTitleFor, UFUQ_TABS, type UfuqTabId } from "@/components/ufuq/ufuqNav";
 
 import { LiveGardenLazy } from "@/components/ufuq/ufuqLazy";
+import { CURVE, SEC } from "@/lib/motion";
 
 const CommandPalette = React.lazy(() =>
   import("@/components/layout/CommandPalette").then((m) => ({ default: m.CommandPalette })),
@@ -310,7 +311,7 @@ export function UfuqShell() {
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: SEC.quick, ease: CURVE.out }}
             className="route-page-wrapper"
           >
             <Outlet />

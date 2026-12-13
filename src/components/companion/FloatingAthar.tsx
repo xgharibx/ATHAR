@@ -53,7 +53,7 @@ export function FloatingAthar(props: {
           "group fixed z-30 grid h-14 w-14 place-items-center rounded-full",
           "bg-linear-to-br from-emerald-300 via-emerald-400 to-teal-500 text-emerald-950",
           "shadow-[0_8px_30px_-4px_rgba(16,185,129,0.55)] ring-[3px] ring-emerald-300/40",
-          "active:scale-95 transition-all duration-300",
+          "active:scale-95 transition-all duration-(--dur-open)",
           "inset-e-4 bottom-[calc(var(--sab,env(safe-area-inset-bottom,0px))+5rem)]",
           "sm:inset-e-5 sm:bottom-[calc(var(--mobile-nav-height,0px)+5rem)]",
           props.className ?? "",

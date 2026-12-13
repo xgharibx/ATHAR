@@ -107,7 +107,7 @@ export const DhikrScrollChrome = React.memo(function DhikrScrollChrome(props: {
           className={[
             "fixed left-4 z-40",
             "w-11 h-11 rounded-2xl glass-strong border border-(--stroke) shadow-xl",
-            "flex items-center justify-center transition-all duration-200",
+            "flex items-center justify-center transition-all duration-(--dur-quick)",
             "hover:scale-105 active:scale-95",
           ].join(" ")}
         >

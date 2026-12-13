@@ -262,7 +262,7 @@ export default function EmbryologyVisual({ className }: MiracleVisualProps) {
             className="relative group"
           >
             <div
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${i === activeStage ? 'scale-125' : 'scale-100 opacity-40 hover:opacity-70'}`}
+              className={`w-3 h-3 rounded-full transition-all duration-(--dur-open) ${i === activeStage ? 'scale-125' : 'scale-100 opacity-40 hover:opacity-70'}`}
               style={{ backgroundColor: s.color }}
             />
             <span className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-amiri opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap" style={{ color: s.color }}>

@@ -37,6 +37,14 @@ export const DUR_QUICK = 180;
 export const DUR_INSTANT = 120;
 /** A large, slow change: a page-wide reveal. */
 export const DUR_SLOW = 520;
+/** The same lengths in seconds, for framer-motion's `duration`. */
+export const SEC = {
+  instant: DUR_INSTANT / 1000,
+  quick: DUR_QUICK / 1000,
+  close: DUR_CLOSE / 1000,
+  open: DUR_OPEN / 1000,
+  slow: DUR_SLOW / 1000,
+} as const;
 /** How fast a finger must flick (px per ms) for a drag to count as a throw. */
 export const FLICK = 0.55;
 

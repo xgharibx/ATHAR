@@ -6,6 +6,7 @@ import { arNum } from '@/lib/formatNumber';
 import { Link } from 'react-router-dom';
 import { ScrollReveal } from '@/ijaz/components/effects/ScrollAnimations';
 import { AnimatedGradientText } from '@/ijaz/components/effects/TextEffects';
+import { CURVE, SEC } from "@/lib/motion";
 
 /* Dynamic imports — no SSR */
 
@@ -295,7 +296,7 @@ export default function JourneyPage() {
                 className="h-full rounded-full"
                 style={{ background: `linear-gradient(90deg, ${step.gradientFrom}, ${step.gradientTo})` }}
                 animate={{ width: progress + '%' }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: SEC.slow, ease: 'easeOut' }}
               />
             </div>
           </div>
@@ -350,7 +351,7 @@ export default function JourneyPage() {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+              transition={{ duration: SEC.slow, ease: CURVE.standard }}
             >
               {/* Step Badge */}
               <ScrollReveal variant="fade-up">
@@ -385,7 +386,7 @@ export default function JourneyPage() {
                   className="text-center my-7 py-5 px-4 rounded-2xl glass-premium cosmic-border"
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.3, duration: 0.5 }}
+                  transition={{ delay: 0.3, duration: SEC.slow }}
                 >
                   <p
                     className="font-amiri text-verse-green text-xl md:text-2xl leading-loose verse-glow-pulse"
@@ -403,7 +404,7 @@ export default function JourneyPage() {
                 className="holographic-card rounded-2xl p-5 sm:p-8 mb-7"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.5 }}
+                transition={{ delay: 0.4, duration: SEC.slow }}
               >
                 <div className="text-text-secondary font-tajawal text-base md:text-lg leading-loose whitespace-pre-line">
                   {step.contentAr}

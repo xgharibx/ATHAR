@@ -98,7 +98,7 @@ export function PrayerGuidePage() {
             <div
               key={step.id}
               role="listitem"
-              className="rounded-2xl overflow-hidden transition-all duration-200"
+              className="rounded-2xl overflow-hidden transition-all duration-(--dur-quick)"
               style={{
                 background: isOpen ? "color-mix(in srgb, var(--accent) 13%, var(--card))" : "var(--card)",
                 border: isOpen ? "1px solid color-mix(in srgb, var(--accent) 45%, var(--stroke))" : "1px solid var(--stroke)",

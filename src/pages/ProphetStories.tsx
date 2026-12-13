@@ -55,7 +55,7 @@ function StoryCard({
   return (
     <div
       role="listitem"
-      className={`rounded-2xl overflow-hidden transition-all duration-200${!open ? " cv-auto" : ""}`}
+      className={`rounded-2xl overflow-hidden transition-all duration-(--dur-quick)${!open ? " cv-auto" : ""}`}
       style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
     >
       <button type="button"

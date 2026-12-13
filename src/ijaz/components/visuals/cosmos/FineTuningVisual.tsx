@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { MiracleVisualProps } from '../MiracleVisualRegistry';
+import { CURVE } from "@/lib/motion";
 
 // 🎯 الضبط الدقيق — Fine Tuning of the Universe
 // If any cosmic constant deviated by 10^-60, life would be impossible.
@@ -67,7 +68,7 @@ export default function FineTuningVisual({ className }: MiracleVisualProps) {
               <motion.div
                 initial={{ opacity: 0, x: 30 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+                transition={{ duration: 0.5, ease: CURVE.standard }}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-2/5 text-right">
@@ -78,7 +79,7 @@ export default function FineTuningVisual({ className }: MiracleVisualProps) {
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${c.percent * 100}%` }}
-                      transition={{ duration: 1.5, delay: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                      transition={{ duration: 1.5, delay: 0.2, ease: CURVE.standard }}
                       className="absolute inset-y-0 left-0 rounded-full"
                       style={{ background: `linear-gradient(90deg, ${c.color}60, ${c.color})` }}
                     />

@@ -342,7 +342,7 @@ export function QuranVocabPage() {
               style={{ background: "var(--card-2)" }}
             >
               <div
-                className="h-full rounded-full transition-all duration-300"
+                className="h-full rounded-full transition-all duration-(--dur-open)"
                 style={{ width: `${progress}%`, background: "#0ea5e9" }}
               />
             </div>
@@ -479,7 +479,7 @@ export function QuranVocabPage() {
           {/* Progress bar */}
           {!quizDone && (
             <div className="h-1 rounded-full mb-5 overflow-hidden" style={{ background: "var(--card)" }}>
-              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.round((quizIdx / quizQueue.length) * 100)}%`, background: "#a78bfa" }} />
+              <div className="h-full rounded-full transition-[width] duration-(--dur-slow)" style={{ width: `${Math.round((quizIdx / quizQueue.length) * 100)}%`, background: "#a78bfa" }} />
             </div>
           )}
 
@@ -866,7 +866,7 @@ export function QuranVocabPage() {
                 aria-label={`حفظت ${arNum(learned.size)} من ${arNum(QURAN_VOCAB.length)} كلمة`}
               >
                 <div
-                  className="h-full rounded-full transition-all duration-500"
+                  className="h-full rounded-full transition-all duration-(--dur-slow)"
                   style={{
                     width: `${Math.min(100, Math.round((learned.size / QURAN_VOCAB.length) * 100))}%`,
                     background: "var(--ok, #3ddc97)",
@@ -903,7 +903,7 @@ export function QuranVocabPage() {
                   <div key={label} className="flex items-center gap-2">
                     <span className="text-[9px] w-8 shrink-0 opacity-55 text-right">{label}</span>
                     <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
-                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%`, background: color }} />
+                      <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${total > 0 ? Math.round((done / total) * 100) : 0}%`, background: color }} />
                     </div>
                     <span className="text-[9px] tabular-nums opacity-45 w-8 text-left shrink-0">{done}/{total}</span>
                   </div>

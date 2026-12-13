@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LogicNode } from '@/ijaz/types';
 import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
+import { SEC } from "@/lib/motion";
 
 // Logic tree data from "بصائر" (Basaar) book
 const logicNodes: LogicNode[] = [
@@ -167,7 +168,7 @@ function LogicNodeCard({ node, depth = 0 }: { node: LogicNode; depth?: number })
     <motion.div
       initial={{ opacity: 0, x: depth > 0 ? -20 : 0 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, delay: depth * 0.1 }}
+      transition={{ duration: SEC.slow, delay: depth * 0.1 }}
       className={`${depth > 0 ? 'mr-6 sm:mr-10' : ''}`}
     >
       {/* Connection Line */}
@@ -180,7 +181,7 @@ function LogicNodeCard({ node, depth = 0 }: { node: LogicNode; depth?: number })
         className="w-full text-right group"
       >
         <div
-          className="relative p-4 sm:p-6 rounded-2xl border transition-all duration-300 hover:scale-[1.01]"
+          className="relative p-4 sm:p-6 rounded-2xl border transition-all duration-(--dur-open) hover:scale-[1.01]"
           style={{
             background: colors.bg,
             borderColor: colors.border,
@@ -224,7 +225,7 @@ function LogicNodeCard({ node, depth = 0 }: { node: LogicNode; depth?: number })
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3 }}
+                transition={{ duration: SEC.open }}
                 className="overflow-hidden"
               >
                 <div className="mt-4 pt-4 border-t" style={{ borderColor: colors.border }}>

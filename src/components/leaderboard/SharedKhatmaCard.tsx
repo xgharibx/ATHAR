@@ -273,7 +273,7 @@ function KhatmaView({ keys }: { keys: SharedKhatmaKeys }) {
 
       <div className="flex items-center gap-2">
         <div className="flex-1 h-2 rounded-full bg-(--card) overflow-hidden" role="progressbar" aria-valuenow={khatma.done} aria-valuemin={0} aria-valuemax={30} aria-label={`تقدم الختمة: ${arNum(khatma.done)} من ٣٠ جزءًا`}>
-          <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: "var(--ok)" }} />
+          <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, background: "var(--ok)" }} />
         </div>
         <span className="text-xs font-semibold tabular-nums" style={{ color: khatma.completedAt ? "var(--ok)" : undefined }}>
           {arNum(khatma.done)}/٣٠

@@ -105,7 +105,7 @@ export function AsmaAlHusnaPage() {
             {memorizedCount > 0 && (
               <div className="h-1.5 rounded-full mb-3 overflow-hidden" style={{ background: "var(--card-2)" }}>
                 <div
-                  className="h-full rounded-full transition-all duration-500"
+                  className="h-full rounded-full transition-all duration-(--dur-slow)"
                   style={{ width: `${pct}%`, background: "#f59e0b" }}
                 />
               </div>
@@ -181,7 +181,7 @@ export function AsmaAlHusnaPage() {
             <div
               key={name.id}
               role="listitem"
-              className={`rounded-2xl transition-all duration-200${!isExpanded ? " cv-auto" : ""}`}
+              className={`rounded-2xl transition-all duration-(--dur-quick)${!isExpanded ? " cv-auto" : ""}`}
               style={{
                 background: isExpanded ? "color-mix(in srgb, var(--accent) 13%, var(--card))" : "var(--card)",
                 border: `1px solid ${isExpanded ? "color-mix(in srgb, var(--accent) 45%, var(--stroke))" : "var(--stroke)"}`,
@@ -226,7 +226,7 @@ export function AsmaAlHusnaPage() {
               <div
                 id={`asma-panel-${name.id}`}
                 aria-hidden={!isExpanded}
-                className="overflow-hidden px-4 text-sm opacity-90 leading-relaxed text-right transition-all duration-300"
+                className="overflow-hidden px-4 text-sm opacity-90 leading-relaxed text-right transition-all duration-(--dur-open)"
                 style={{
                   maxHeight: isExpanded ? "400px" : "0",
                   paddingBottom: isExpanded ? "12px" : "0",

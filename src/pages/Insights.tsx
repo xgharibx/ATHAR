@@ -881,7 +881,7 @@ export function InsightsPage() {
                   aria-label={`تقدم المستوى: ${xpLevel.xpInLevel} من ${xpLevel.xpForLevel}`}
                 >
                   <div
-                    className="h-full rounded-full transition-all duration-700"
+                    className="h-full rounded-full transition-all duration-(--dur-slow)"
                     style={{ width: `${xpLevel.pct}%`, background: xpLevel.color }}
                   />
                 </div>
@@ -1069,7 +1069,7 @@ export function InsightsPage() {
               aria-label={`تقدم هدف القرآن: ${todayQuranAyahs} من ${quranGoal} آية`}
             >
               <div
-                className="h-full rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-(--dur-slow)"
                 style={{ width: `${quranGoalPct}%`, background: quranGoalPct >= 100 ? "var(--ok)" : "var(--accent)" }}
               />
             </div>
@@ -1095,7 +1095,7 @@ export function InsightsPage() {
               aria-label={`تقدم قائمة اليوم: ${checklistDoneCount} من ${checklistTotal}`}
             >
               <div
-                className="h-full rounded-full transition-all duration-500"
+                className="h-full rounded-full transition-all duration-(--dur-slow)"
                 style={{ width: `${checklistPct}%`, background: checklistPct >= 100 ? "var(--ok)" : "var(--accent)" }}
               />
             </div>
@@ -1284,7 +1284,7 @@ export function InsightsPage() {
                   <span className="text-[9px] opacity-60 tabular-nums leading-none mb-0.5">{arNum(day.count)}</span>
                 )}
                 <div
-                  className="w-full rounded-t-md transition-all duration-500"
+                  className="w-full rounded-t-md transition-all duration-(--dur-slow)"
                   style={{
                     height: `${barH}px`,
                     background: day.isToday
@@ -1354,7 +1354,7 @@ export function InsightsPage() {
                   <span className="text-[11px] font-bold tabular-nums" style={{ color: gradeColor }}>{arNum(pct)}٪ &mdash; {grade}</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--stroke) 50%, transparent)" }}>
-                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: gradeColor }} />
+                  <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, background: gradeColor }} />
                 </div>
                 <p className="text-[10px] opacity-45 mt-1">{arNum(daysRead)} من 30 يوم قرأت فيها</p>
               </div>
@@ -1375,7 +1375,7 @@ export function InsightsPage() {
                       <span className="text-[10px] opacity-55 tabular-nums">{arNum(read)} / {arNum(total)}</span>
                     </div>
                     <div className="h-1 rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--stroke) 50%, transparent)" }}>
-                      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+                      <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, background: color }} />
                     </div>
                   </div>
                 );
@@ -1452,7 +1452,7 @@ export function InsightsPage() {
               aria-label={`تقدم هدف القرآن: ${quranGoalPct}٪`}
             >
               <div
-                className="h-full rounded-full transition-[width] duration-500"
+                className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                 style={{ width: `${quranGoalPct}%`, background: quranGoalPct >= 100 ? "var(--ok)" : "var(--accent)" }}
               />
             </div>
@@ -1473,7 +1473,7 @@ export function InsightsPage() {
                         <span className="text-[9px] opacity-60 tabular-nums leading-none mb-0.5">{arNum(day.count)}</span>
                       )}
                       <div
-                        className="w-full rounded-t-md transition-all duration-500"
+                        className="w-full rounded-t-md transition-all duration-(--dur-slow)"
                         style={{
                           height: `${barH}px`,
                           background: day.isToday
@@ -1560,7 +1560,7 @@ export function InsightsPage() {
                     <div key={mo.label} className="flex-1 flex flex-col items-center gap-1" style={{ height: "100%", justifyContent: "flex-end" }}>
                       {mo.total > 0 && <span className="text-[9px] opacity-60 tabular-nums">{arNum(mo.total)}</span>}
                       <div
-                        className="w-full rounded-t-md transition-all duration-500"
+                        className="w-full rounded-t-md transition-all duration-(--dur-slow)"
                         style={{
                           height: mo.total > 0 ? `${Math.max(4, Math.round((mo.total / maxM) * 56))}px` : "3px",
                           background: mo.isCurrent ? "var(--accent)" : mo.total > 0 ? "color-mix(in srgb, var(--accent) 38%, transparent)" : "var(--card)",
@@ -1777,7 +1777,7 @@ export function InsightsPage() {
                     <span className="text-[9px] opacity-60 tabular-nums leading-none mb-0.5">{arNum(parseFloat(day.pages.toFixed(1)))}</span>
                   )}
                   <div
-                    className="w-full rounded-t-md transition-all duration-500"
+                    className="w-full rounded-t-md transition-all duration-(--dur-slow)"
                     style={{
                       height: `${barH}px`,
                       background: day.isToday ? "var(--accent)"
@@ -2121,7 +2121,7 @@ export function InsightsPage() {
                     aria-label={`تقدم ${s.title}: ${s.pctVal}٪`}
                   >
                     <div
-                      className="h-full rounded-full transition-[width] duration-500"
+                      className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                       style={{ width: `${s.pctVal}%`, background: s.pctVal >= 100 ? 'var(--ok)' : s.accent ?? 'var(--accent)' }}
                     />
                   </div>

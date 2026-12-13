@@ -1097,7 +1097,7 @@ export function DhikrList(props: Readonly<{
             className={[
               "fixed left-1/2 -translate-x-1/2 z-50",
               "px-5 py-2.5 rounded-2xl glass-strong border border-(--stroke) shadow-2xl",
-              "flex items-center gap-2 text-sm font-medium transition-all duration-200",
+              "flex items-center gap-2 text-sm font-medium transition-all duration-(--dur-quick)",
               "hover:scale-105 active:scale-95 focus-mode-exit",
             ].join(" ")}
           >

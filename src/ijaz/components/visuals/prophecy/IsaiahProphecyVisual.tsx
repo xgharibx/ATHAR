@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { MiracleVisualProps } from '../MiracleVisualRegistry';
+import { CURVE } from "@/lib/motion";
 
 // 📜 نبوءة إشعياء — Isaiah 42 foretells the Prophet of Kedar (Arabia)
 // Unfurling ancient scroll + word-by-word highlight of the prophecy words.
@@ -47,7 +48,7 @@ export default function IsaiahProphecyVisual({ className }: MiracleVisualProps) 
         <motion.div
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
-          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          transition={{ duration: 1.1, ease: CURVE.out, delay: 0.2 }}
           style={{ transformOrigin: 'center', background: 'linear-gradient(180deg,#efe2c4,#e3d2ab 55%,#d8c499)', boxShadow: 'inset 0 0 26px rgba(120,90,40,0.35)' }}
           className="flex-1 px-4 py-4 relative"
         >

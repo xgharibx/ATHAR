@@ -1,12 +1,15 @@
 /**
- * The app's own «are you sure?» and «name it» sheets, in place of the
- * browser's window.confirm and window.prompt (which open the phone's bare
- * system dialog in the app). The sheet itself is <AppDialogHost />
- * (components/ui/AppDialogs.tsx), mounted once in App.tsx.
+ * «Are you sure?» and «name it»: in the iPhone and Android apps the phone's
+ * own alert (NativeUI.confirm / NativeUI.prompt: the system look and colours);
+ * in a browser the app's own sheet, <AppDialogHost /> (components/ui/
+ * AppDialogs.tsx, mounted once in App.tsx), in place of window.confirm and
+ * window.prompt.
  *
  *   if (await askConfirm({ title: "حذف القائمة؟", confirmLabel: "حذف", danger: true })) …
  *   const name = await askText({ title: "اسم القائمة", initial: playlist.name });
  */
+import { hasNativeUI, nativeAskText, nativeConfirm } from "@/lib/nativeUI";
+
 export type ConfirmRequest = {
   kind: "confirm";
   title: string;
@@ -37,6 +40,12 @@ export function registerDialogHost(fn: (request: DialogRequest) => void): () => 
 }
 
 export function askConfirm(o: Omit<ConfirmRequest, "kind" | "resolve">): Promise<boolean> {
+  // In the app: the phone's own alert (the sheet only if it cannot be shown).
+  if (hasNativeUI()) return nativeConfirm(o).then((answer) => answer ?? sheetConfirm(o));
+  return sheetConfirm(o);
+}
+
+function sheetConfirm(o: Omit<ConfirmRequest, "kind" | "resolve">): Promise<boolean> {
   return new Promise((resolve) => {
     if (!show) {
       // No host (a test, or before the app mounts): the browser's own dialog.
@@ -48,6 +57,11 @@ export function askConfirm(o: Omit<ConfirmRequest, "kind" | "resolve">): Promise
 }
 
 export function askText(o: Omit<TextRequest, "kind" | "resolve">): Promise<string | null> {
+  if (hasNativeUI()) return nativeAskText(o).then((answer) => (answer === undefined ? sheetText(o) : answer));
+  return sheetText(o);
+}
+
+function sheetText(o: Omit<TextRequest, "kind" | "resolve">): Promise<string | null> {
   return new Promise((resolve) => {
     if (!show) {
       resolve(typeof window !== "undefined" && typeof window.prompt === "function" ? window.prompt(o.title, o.initial ?? "") : null);

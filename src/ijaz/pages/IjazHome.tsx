@@ -16,6 +16,7 @@ import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
 import { MIRACLE, REVELATION_YEAR, yearsAr, discoveryYear, verseRefAr, yearAr } from '@/ijaz/lib/utils';
 import { arNum } from '@/lib/formatNumber';
 import { countAr, type CountForms } from '@/lib/arabicCount';
+import { CURVE, SEC } from "@/lib/motion";
 
 const PATHS: CountForms = { one: 'مسار واحد', two: 'مساران', few: 'مسارات', many: 'مسارًا' };
 
@@ -135,7 +136,7 @@ function FloatingNav() {
           className="group relative flex items-center"
         >
           <span
-            className={`absolute left-0 -translate-x-full pr-3 text-xs font-tajawal whitespace-nowrap transition-all duration-300 ${
+            className={`absolute left-0 -translate-x-full pr-3 text-xs font-tajawal whitespace-nowrap transition-all duration-(--dur-open) ${
               i === activeSection
                 ? 'opacity-100 text-gold-primary'
                 : 'opacity-0 group-hover:opacity-70 text-text-muted'
@@ -144,7 +145,7 @@ function FloatingNav() {
             {label}
           </span>
           <div
-            className={`w-2 h-2 rounded-full transition-all duration-300 ${
+            className={`w-2 h-2 rounded-full transition-all duration-(--dur-open) ${
               i === activeSection
                 ? 'bg-gold-primary scale-150 shadow-[0_0_10px_rgba(212,168,83,0.5)]'
                 : 'bg-text-muted/30 hover:bg-text-muted/60'
@@ -498,7 +499,7 @@ export default function HomePage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 1.5, ease: CURVE.out }}
           >
             {/* Bismillah */}
             <motion.div
@@ -606,7 +607,7 @@ export default function HomePage() {
               className="mt-6 md:mt-8 max-w-6xl mx-auto"
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.45, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: 1.45, duration: 0.9, ease: CURVE.out }}
             >
               <div
                 className="relative overflow-hidden rounded-[30px] p-3 md:p-4 glass-premium"
@@ -624,7 +625,7 @@ export default function HomePage() {
                     initial={{ opacity: 0, y: isMobile ? 8 : 16, ...(isMobile ? {} : { filter: 'blur(8px)' }) }}
                     animate={{ opacity: 1, y: 0, ...(isMobile ? {} : { filter: 'blur(0px)' }) }}
                     exit={{ opacity: 0, y: isMobile ? -6 : -12, ...(isMobile ? {} : { filter: 'blur(8px)' }) }}
-                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: SEC.slow, ease: CURVE.out }}
                     className="relative grid gap-3 lg:grid-cols-[1.2fr_0.95fr]"
                   >
                     <div
@@ -721,7 +722,7 @@ export default function HomePage() {
                                 aria-label={`عرض المشهد ${index + 1}`}
                               >
                                 <span
-                                  className={`h-2 rounded-full transition-all duration-300 block ${
+                                  className={`h-2 rounded-full transition-all duration-(--dur-open) block ${
                                     index === activeShowcase ? 'w-7 bg-gold-primary shadow-[0_0_10px_rgba(212,168,83,0.45)]' : 'w-2 bg-white/20'
                                   }`}
                                 />
@@ -854,7 +855,7 @@ export default function HomePage() {
                       initial={{ opacity: 0, y: isMobile ? 16 : 30, ...(isMobile ? {} : { filter: 'blur(10px)' }) }}
                       animate={{ opacity: 1, y: 0, ...(isMobile ? {} : { filter: 'blur(0px)' }) }}
                       exit={{ opacity: 0, y: isMobile ? -10 : -30, ...(isMobile ? {} : { filter: 'blur(10px)' }) }}
-                      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                      transition={{ duration: SEC.slow, ease: CURVE.out }}
                     >
                       <Link to={'/ijaz/miracles/' + item.miracleSlug}>
                         <div
@@ -872,7 +873,7 @@ export default function HomePage() {
                           <div className="absolute bottom-4 right-4 w-8 h-8 border-b border-r border-gold-primary/20 pointer-events-none z-20" />
 
                           {/* Hover shimmer */}
-                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(212,168,83,0.06)_0%,transparent_60%)]" />
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-(--dur-slow) pointer-events-none z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(212,168,83,0.06)_0%,transparent_60%)]" />
 
                           {/* ── VERSE HERO ── */}
                           <div className="relative px-8 pt-10 pb-6 text-center">
@@ -881,7 +882,7 @@ export default function HomePage() {
                               key={item.miracleSlug + '-v'}
                               initial={{ opacity: 0, y: 8 }}
                               animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.5 }}
+                              transition={{ duration: SEC.slow }}
                               className="font-amiri text-verse-green text-2xl md:text-4xl leading-loose verse-glow-pulse relative z-10"
                             >
                               {item.quranText}
@@ -979,7 +980,7 @@ export default function HomePage() {
                           {/* Bottom bar */}
                           <div className="relative px-8 py-5 text-center">
                             <div className="absolute top-0 left-8 right-8 h-px bg-linear-to-r from-transparent via-gold-primary/10 to-transparent" />
-                            <p className="text-text-muted/55 text-xs font-tajawal group-hover:text-gold-primary transition-colors duration-300 tracking-wide">
+                            <p className="text-text-muted/55 text-xs font-tajawal group-hover:text-gold-primary transition-colors duration-(--dur-open) tracking-wide">
                               {'اضغط لاستكشاف الدليل الكامل ←'}
                             </p>
                           </div>
@@ -1000,7 +1001,7 @@ export default function HomePage() {
                   aria-label={`عرض المعجزة ${i + 1}`}
                 >
                   <span
-                    className={`h-2 rounded-full transition-all duration-500 block ${
+                    className={`h-2 rounded-full transition-all duration-(--dur-slow) block ${
                       i === activeShowcase
                         ? 'bg-gold-primary w-8 shadow-[0_0_10px_rgba(212,168,83,0.4)]'
                         : 'bg-text-muted/20 w-2'
@@ -1082,11 +1083,11 @@ export default function HomePage() {
               <ScrollReveal key={path.href} variant="fade-up" delay={i * 0.1}>
                 <Link to={path.href}>
                   <div
-                    className="glass-premium rounded-2xl p-6 text-center h-full hover:scale-[1.05] transition-all duration-500 group holographic-card"
+                    className="glass-premium rounded-2xl p-6 text-center h-full hover:scale-[1.05] transition-all duration-(--dur-slow) group holographic-card"
                     style={{ borderColor: path.color + '15' }}
                   >
                     <div
-                      className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500"
+                      className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-3xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-(--dur-slow)"
                       style={{ background: path.color + '12' }}
                     >
                       <IjazIcon name={path.icon} size={28} style={{ color: path.color }} />
@@ -1189,11 +1190,11 @@ export default function HomePage() {
               <ScrollReveal key={cat.id} variant="fade-up" delay={i * 0.08}>
                 <Link to={`/ijaz/categories/${cat.id}`} className="block group">
                   <div
-                    className="glass-premium rounded-2xl p-6 text-center hover:scale-[1.05] transition-all duration-500 holographic-card h-full"
+                    className="glass-premium rounded-2xl p-6 text-center hover:scale-[1.05] transition-all duration-(--dur-slow) holographic-card h-full"
                     style={{ borderColor: cat.color + '20' }}
                   >
                     <div
-                      className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-3xl transition-all duration-500 group-hover:scale-110 group-hover:rotate-6"
+                      className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center text-3xl transition-all duration-(--dur-slow) group-hover:scale-110 group-hover:rotate-6"
                       style={{ background: cat.color + '15' }}
                     >
                       <IjazIcon name={cat.id} size={28} style={{ color: cat.color }} />
