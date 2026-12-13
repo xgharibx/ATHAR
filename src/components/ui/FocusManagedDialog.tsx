@@ -1,7 +1,10 @@
 import * as React from "react";
+import { useBackClose } from "@/lib/backStack";
 
 type FocusManagedDialogProps = Omit<React.HTMLAttributes<HTMLDivElement>, "onKeyDown"> & {
   onClose: () => void;
+  /** Android's back button closes it (default). Off for flows back must not skip. */
+  backCloses?: boolean;
 };
 
 const FOCUSABLE_SELECTOR = [
@@ -38,10 +41,11 @@ export const sheetEventProps = {
 };
 
 /** A lightweight non-portal dialog wrapper for existing overlay sheets. */
-export function FocusManagedDialog({ onClose, children, ...props }: FocusManagedDialogProps) {
+export function FocusManagedDialog({ onClose, backCloses = true, children, ...props }: FocusManagedDialogProps) {
   const dialogRef = React.useRef<HTMLDivElement | null>(null);
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
+  useBackClose(backCloses, () => onCloseRef.current());
 
   React.useEffect(() => {
     const dialog = dialogRef.current;

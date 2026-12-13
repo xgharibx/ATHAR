@@ -998,13 +998,15 @@ export function DhikrList(props: Readonly<{
             ) : null}
           </div>
         </Modal>
-        {addOpen ? (
-          <div className="fixed inset-0 z-10000 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <button type="button" className="absolute inset-0" aria-label="إغلاق" onClick={() => { setAddOpen(false); setEditingItemIdx(null); }} />
-            <div ref={editSheetRef} className="relative z-10 glass-strong w-full max-w-lg max-h-[86dvh] rounded-3xl border border-(--stroke) overflow-auto shadow-2xl" dir="rtl" role="dialog" aria-modal="true" aria-label={editingItemIdx !== null ? "تعديل ذكر" : "إضافة ذكر"}>
-              {/* Drag handle */}
-              <div className="flex justify-center pt-3 pb-1"><div className="w-10 h-1 rounded-full bg-(--stroke)" /></div>
-              <div className="px-5 pb-5 pb-safe">
+        {/* The shared sheet: slides up, pulls down, back closes it (Modal). */}
+        <Modal
+          open={addOpen}
+          onClose={() => { setAddOpen(false); setEditingItemIdx(null); }}
+          ariaLabel={editingItemIdx !== null ? "تعديل ذكر" : "إضافة ذكر"}
+          portalClassName="z-10000"
+        >
+            <div ref={editSheetRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div className="px-5 pt-1 pb-5 pb-safe">
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <div className="flex items-center gap-2">
@@ -1087,8 +1089,7 @@ export function DhikrList(props: Readonly<{
                 </div>
               </div>
             </div>
-          </div>
-        ) : null}
+        </Modal>
         {focusMode && (
           <button type="button"
             onClick={() => setFocusMode(false)}

@@ -18,6 +18,9 @@ export function TrackRow({ track, n, onPlay, meta }: { track: ListenTrack; n: nu
   const heard = useListenStore((s) => (track.surah ? (s.heard[String(track.surah)] ?? 0) > 0 && track.kind !== "tawsheeh" : false));
   const downloaded = useListenStore((s) => Boolean(s.downloads[track.id]));
   const [actions, setActions] = React.useState(false);
+  // Mounted from the first open, so the sheet can slide away when closed.
+  const [actionsMounted, setActionsMounted] = React.useState(false);
+  if (actions && !actionsMounted) setActionsMounted(true);
   const resumePct = saved && saved.durationMs && saved.positionMs > 20_000 ? Math.min(100, (saved.positionMs / saved.durationMs) * 100) : 0;
 
   return (
@@ -52,7 +55,7 @@ export function TrackRow({ track, n, onPlay, meta }: { track: ListenTrack; n: nu
       <button type="button" className="ls-icon-btn" aria-label={`خيارات ${track.title}`} onClick={() => setActions(true)}>
         <MoreVertical size={18} aria-hidden="true" />
       </button>
-      {actions ? <TrackActions track={track} onClose={() => setActions(false)} /> : null}
+      {actionsMounted ? <TrackActions open={actions} track={track} onClose={() => setActions(false)} /> : null}
     </div>
   );
 }

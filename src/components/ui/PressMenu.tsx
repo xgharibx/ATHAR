@@ -6,6 +6,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import "@/styles/pressMenu.css";
+import { useBackClose } from "@/lib/backStack";
 
 export type PressMenuAction = {
   key: string;
@@ -18,6 +19,7 @@ export type PressMenuAction = {
 export function PressMenu(props: { open: boolean; onClose: () => void; label: string; preview: React.ReactNode; actions: PressMenuAction[] }) {
   const firstRef = React.useRef<HTMLButtonElement>(null);
   const { open, onClose } = props;
+  useBackClose(open, onClose);
   React.useEffect(() => {
     if (!open) return;
     const back = document.activeElement as HTMLElement | null;

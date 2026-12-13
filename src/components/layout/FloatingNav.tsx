@@ -7,6 +7,7 @@ import { warmYouTubeApi } from "@/lib/youtubePlayer";
 import { useQadaa } from "@/hooks/useQadaa";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
+import { useBackClose } from "@/lib/backStack";
 
 const NAV_ITEMS = [
   { path: "/", label: "الرئيسية", icon: House },
@@ -52,6 +53,7 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
   const [hidden, setHidden] = React.useState(false);
   const [surfaceHidden, setSurfaceHidden] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
+  useBackClose(moreOpen, () => setMoreOpen(false));
   const navRowRef = React.useRef<HTMLDivElement | null>(null);
   const moreRef = React.useRef<HTMLDivElement | null>(null);
   const moreBtnRef = React.useRef<HTMLButtonElement | null>(null);

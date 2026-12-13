@@ -49,6 +49,8 @@ import {
   deleteCustomReminder as deleteCustomReminderAction,
 } from "@/store/customReminderActions";
 import type { AtharContext } from "@/components/companion/FloatingAthar";
+import { useBackClose } from "@/lib/backStack";
+import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
 
 
 function dispatchNavigate(route: string) {
@@ -221,6 +223,7 @@ export function CompanionModal(props: {
   React.useEffect(() => () => { if (writingTimerRef.current) window.clearTimeout(writingTimerRef.current); }, []);
   const [verification, setVerification] = React.useState<VerificationReport | null>(null);
   const [showHistory, setShowHistory] = React.useState(false);
+  useBackClose(showHistory, () => setShowHistory(false));
   const [history, setHistory] = React.useState<CompanionConversation[]>([]);
   const [convId, setConvId] = React.useState<string | null>(null);
   const [partialStopped, setPartialStopped] = React.useState(false);
@@ -298,12 +301,25 @@ export function CompanionModal(props: {
 
   // Escape closes the sheet — expected of any modal, and the only keyboard
   // affordance on a hardware-keyboard Android/tablet.
+  // Every way of closing slides the sheet down first, as the shared sheets do;
+  // it can be pulled down, and Android's back button closes it.
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  // No grip: its header holds buttons, so the sheet is pulled by touch from
+  // the header or from the conversation's top (useSheetDrag's content pull).
+  const noGrip = React.useRef<HTMLElement | null>(null);
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+  const closeAnimated = React.useCallback(
+    () => slideSheetOut(panelRef.current, backdropRef.current, closeSheet),
+    [closeSheet],
+  );
+  useSheetDrag({ sheet: panelRef, handle: noGrip, backdrop: backdropRef, enabled: sheetOpen, onClose: closeSheet });
+  useBackClose(sheetOpen, closeAnimated);
   React.useEffect(() => {
     if (!sheetOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeSheet(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeAnimated(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen, closeSheet]);
+  }, [sheetOpen, closeAnimated]);
 
   // Persist history whenever messages change
   React.useEffect(() => {
@@ -496,12 +512,17 @@ export function CompanionModal(props: {
     <>
     <div className="fixed inset-0 z-10000 flex items-end justify-center p-2 sm:p-4" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), var(--kb, 0px))" }} dir="rtl">
       <div
+        ref={backdropRef}
         aria-hidden="true"
-        onClick={props.onClose}
-        className="absolute inset-0 bg-black/35 backdrop-blur-md"
+        onClick={closeAnimated}
+        className="absolute inset-0 bg-black/35 backdrop-blur-md animate-athar-modal-fade"
       />
       <div
-        className="relative flex h-[88vh] mt-[3vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl backdrop-blur-2xl"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="اسأل أثر"
+        className="relative flex h-[88vh] mt-[3vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl backdrop-blur-2xl animate-athar-modal-sheet"
         style={{
           maxHeight: "calc(100dvh - var(--kb, 0px) - 24px)",
           // Theme-aware, not emerald-hardcoded: the sheet used to be tinted
@@ -552,8 +573,8 @@ export function CompanionModal(props: {
           style={{ background: "color-mix(in srgb, var(--accent-2, var(--accent)) 10%, transparent)" }}
         />
 
-        {/* Header */}
-        <div className="relative flex items-center justify-between gap-2 border-b border-accent-16 px-4 py-3">
+        {/* Header: pull the sheet down by it. */}
+        <div className="relative flex items-center justify-between gap-2 border-b border-accent-16 px-4 py-3" style={{ touchAction: "none" }}>
           <div className="flex items-center gap-2.5">
             <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br from-(--accent) to-(--accent-2,var(--accent)) shadow-md">
               <Sparkles className="h-4 w-4 text-emerald-950" aria-hidden="true" />
@@ -572,7 +593,7 @@ export function CompanionModal(props: {
               className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-400/20 bg-emerald-500/10 text-emerald-100 transition hover:bg-emerald-500/20">
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={props.onClose} aria-label="إغلاق"
+            <button type="button" onClick={closeAnimated} aria-label="إغلاق"
               className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-white/80 transition hover:bg-white/10">
               <XIcon className="h-4 w-4" aria-hidden="true" />
             </button>

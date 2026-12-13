@@ -17,6 +17,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X as XIcon } from "lucide-react";
 import { sheetEventProps } from "@/components/ui/FocusManagedDialog";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
+import { useBackClose } from "@/lib/backStack";
 
 function isPhoneSheet(): boolean {
   return Boolean(globalThis.matchMedia?.("(max-width: 639px)")?.matches);
@@ -68,6 +69,8 @@ export function Modal(props: {
     onCloseRef.current = props.onClose;
   });
   const dragClose = React.useCallback(() => onCloseRef.current(), []);
+  // Android's back button closes the sheet on top first.
+  useBackClose(props.open, dragClose);
   useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
   React.useEffect(() => {

@@ -595,6 +595,36 @@
   border: 1px solid var(--stroke);
   box-shadow: 0 14px 40px -14px rgb(0 0 0 / 0.55);
   overflow: hidden;
+  /* Pulled up, it opens the full player (MiniPlayer.tsx); the page stays put. */
+  touch-action: none;
+  animation: ls-mini-in var(--dur-open) var(--ease-spring);
+  transition:
+    transform var(--dur-close) var(--ease-spring),
+    opacity var(--dur-close) ease;
+}
+/* An open sheet is the whole screen: the bar steps aside below it, as the
+   tab bar does (in «أفق» it rides in the tab bar, which steps aside itself). */
+body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
+  transform: translate3d(0, calc(100% + 24px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+.ls-mini.is-leaving {
+  transform: translate3d(0, calc(100% + 24px), 0) !important;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes ls-mini-in {
+  from {
+    transform: translate3d(0, calc(100% + 24px), 0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-mini {
+    animation: none;
+    transition: none;
+  }
 }
 
 @media (min-width: 1280px) {
@@ -668,15 +698,9 @@
     radial-gradient(120% 70% at 50% 0%, hsl(var(--h) 55% 30% / 0.95), transparent 70%),
     radial-gradient(90% 60% at 50% 100%, hsl(calc(var(--h) + 40) 50% 14%), transparent 70%),
     #05070d;
-  animation: ls-rise 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* It slides in and out, and follows a pull down: Cover (src/components/ui/Cover.tsx). */
 }
 
-@keyframes ls-rise {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-}
 
 .ls-full-top {
   display: flex;
@@ -898,7 +922,14 @@
   background: var(--bg);
   color: var(--fg);
   border-top: 1px solid var(--stroke);
-  animation: ls-rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Inside the shared sheet (Modal), which draws the panel and moves it. */
+[role="dialog"] .ls-sheet-body {
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-top: 4px;
 }
 
 .ls-sheet-title {

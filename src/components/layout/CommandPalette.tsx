@@ -16,6 +16,7 @@ import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { shareFileBlob } from "@/lib/shareTargets";
 import { cn } from "@/lib/utils";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
+import { useBackClose } from "@/lib/backStack";
 
 type Props = {
   open: boolean;
@@ -31,6 +32,8 @@ export function CommandPalette(props: Props) {
   const setPrefs = useNoorStore((s) => s.setPrefs);
   const exportState = useNoorStore((s) => s.exportState);
   const quranLastRead = useNoorStore((s) => s.quranLastRead);
+  // Android's back button closes the search first.
+  useBackClose(props.open, () => props.setOpen(false));
 
   const onQuickBackup = async () => {
     try {
@@ -208,7 +211,7 @@ export function CommandPalette(props: Props) {
       <Dialog.Portal>
         <Dialog.Overlay
           aria-hidden="true"
-          className={cn("fixed inset-0 z-60 bg-[var(--card)]0 backdrop-blur-xs opacity-0 transition", props.open && "opacity-100")}
+          className={cn("fixed inset-0 z-60 bg-black/40 backdrop-blur-xs opacity-0 transition", props.open && "opacity-100")}
           onClick={() => props.setOpen(false)}
         />
 

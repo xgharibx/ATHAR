@@ -23,7 +23,7 @@ import * as React from "react";
  */
 import type { CompanionConversation } from "@/lib/companionHistory";
 import { MemoryRouter } from "react-router-dom";
-import { CompanionPage, CompanionSettingsSheet } from "@/pages/Companion";
+import { CompanionPage, CompanionSettingsBody } from "@/pages/Companion";
 import { loadProfile } from "@/lib/companionProfile";
 
 function makeConv(over: Partial<CompanionConversation> = {}): CompanionConversation {
@@ -70,8 +70,9 @@ describe("Companion page — integration smoke", () => {
     // The switch lives in the page's settings sheet, off by default.
     expect(page).toContain('aria-label="إعدادات أثر"');
 
+    // The sheet itself is a portal (the shared Modal); its body holds the switch.
     const sheet = renderToString(
-      React.createElement(CompanionSettingsSheet, {
+      React.createElement(CompanionSettingsBody, {
         open: true,
         onClose: () => undefined,
         profile: loadProfile(),

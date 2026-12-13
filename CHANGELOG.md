@@ -4,6 +4,34 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.132 (build 145): sheets and the player move as one
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### One way to open, pull and close
+- One timing and one curve for every sheet, cover and menu (`src/lib/motion.ts`,
+  mirrored as CSS variables `--dur-open`, `--dur-close`, `--dur-quick`, `--ease-spring`).
+- The shared sheets now follow the finger when pulled down and slide away when
+  closed: their opening animation used to hold its end position, which outranked
+  the pull and the slide.
+- Android's back button closes the open sheet, menu or player first; only with
+  nothing open does it leave the page (`src/lib/backStack.ts`, `AtharActivity`).
+
+### The player
+- The full «السماع» player slides up when it opens, follows a pull down from
+  anywhere (the verses from their top) and slides away when let go or closed.
+- Pulling the mini player up opens the full player; its × slides the bar away
+  before stopping; it slides in when it appears and steps aside under open sheets.
+- The player's sleep timer and queue, and a track's options, are shared sheets.
+
+### Hand-made pop-ups moved onto the shared sheet
+- Prayer-times settings, the adhkar editor and the «اسأل أثر» settings.
+- The «اسأل أثر» chat sheet slides away on every close and can be pulled down.
+- The floating menus, quick tasbeeh, search, side menu, long-press menus,
+  Shorts library and video overlay close with the back button.
+- Three see-through backdrops (search, side menu, a prayer-times bar) had a
+  broken colour; they are dimmed again.
+
 ## 1.2.131 (build 144): the night sky on the watches
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
