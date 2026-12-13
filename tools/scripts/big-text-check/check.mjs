@@ -16,25 +16,28 @@ import { detect } from "./detect.mjs";
 const out = process.argv[2] ?? "big-text";
 mkdirSync(out, { recursive: true });
 const ORIGIN = "https://localhost";
-// The screens in the reports, and the ones most read.
+// The screens in the reports, and the ones most read. Few, as an emulator
+// without a GPU draws slowly (every screen in a browser: the PR's own scan).
 const SCREENS = [
   ["ufuq", "/"],
   ["ufuq", "/quran"],
   ["ufuq", "/quran/page/279"],
   ["ufuq", "/prayer-times"],
   ["ufuq", "/c/morning"],
-  ["ufuq", "/sebha"],
   ["ufuq", "/quran/read/18"],
-  ["ufuq", "/hadith/bukhari/1"],
-  ["ufuq", "/asma"],
-  ["ufuq", "/listen"],
   ["ufuq", "/settings"],
-  ["ufuq", "/explore"],
   ["classic", "/"],
   ["classic", "/quran"],
-  ["classic", "/prayer-times"],
-  ["classic", "/c/morning"],
 ];
+
+/** The phone still answers (an emulator can crash or freeze): if not, stop and keep what there is. */
+function alive() {
+  try {
+    return execFileSync("adb", ["get-state"], { timeout: 15_000 }).toString().trim() === "device";
+  } catch {
+    return false;
+  }
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const adb = (...args) => execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
@@ -104,6 +107,12 @@ async function evaluate(expression) {
 async function go(url) {
   try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
   try { socket.close(); } catch { /* already closed */ }
+// A screen left unchecked fails the run, so it is seen.
+const unchecked = SCREENS.length - report.screens.filter((screen) => !screen.error).length;
+if (unchecked) {
+  console.log(`${unchecked} of ${SCREENS.length} screens not checked`);
+  process.exitCode = 1;
+}
   await sleep(4500);
   front();
   await within(150_000, connect(), "reconnecting");
@@ -126,6 +135,11 @@ console.log("text zoom and screen:", JSON.stringify(zoom));
 const report = { zoom, screens: [] };
 let design = null;
 for (const [want, route] of SCREENS) {
+  if (!alive()) {
+    console.log("The phone stopped answering: the screens left are not checked.");
+    report.stoppedAt = route;
+    break;
+  }
   let found;
   try {
     if (want !== design) {

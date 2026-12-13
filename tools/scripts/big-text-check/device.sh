@@ -33,11 +33,13 @@ echo no | "$BIN/avdmanager" create avd -n athar-phone -k "$IMAGE" -d pixel_6 -p 
 # the whole setup below runs again once if the phone is gone.
 EMULATOR_PID=""
 boot() {
-  # The second try draws through another software renderer (ANGLE on SwiftShader).
-  local gpu=swiftshader_indirect
-  [ "$1" = 2 ] && gpu=swangle_indirect
+  # Software drawing (the CI machine has no GPU): ANGLE on SwiftShader first,
+  # the older SwiftShader path on the second try. The older one alone crashed
+  # or froze the emulator under the app's garden.
+  local gpu=swangle_indirect
+  [ "$1" = 2 ] && gpu=swiftshader_indirect
   "$SDK/emulator/emulator" -avd athar-phone -no-window -no-audio -no-boot-anim -no-snapshot \
-    -gpu "$gpu" -camera-back none -memory 4096 >"$OUT/emulator-$1.log" 2>&1 &
+    -gpu "$gpu" -camera-back none -memory 4096 -cores 4 >"$OUT/emulator-$1.log" 2>&1 &
   EMULATOR_PID=$!
   timeout 300 adb wait-for-device || { echo "The emulator did not connect"; tail -50 "$OUT/emulator-$1.log"; return 1; }
   for _ in $(seq 1 120); do
