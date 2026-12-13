@@ -8,6 +8,7 @@ import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.material.color.DynamicColors;
 
 public class AtharActivity extends BridgeActivity {
 
@@ -29,6 +30,9 @@ public class AtharActivity extends BridgeActivity {
         // 11C: Install AndroidX SplashScreen compat — required for Android 12+ splash
         //      to transition correctly (prevents black flash and respects postSplashScreenTheme)
         SplashScreen.installSplashScreen(this);
+        // The phone's own colours for what the system draws (selection menu,
+        // pickers, dialogs): from the wallpaper on Android 12 and later.
+        DynamicColors.applyToActivityIfAvailable(this);
         registerPlugin(WidgetRefreshPlugin.class);
         registerPlugin(AuthBridgePlugin.class);
         registerPlugin(ShareBridgePlugin.class);

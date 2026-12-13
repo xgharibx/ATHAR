@@ -194,10 +194,6 @@
   text-rendering: optimizeLegibility;
 }
 
-:root[data-design="ufuq"] ::selection {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
 /* Arabic is cursive: spacing letters apart breaks the script. */
 :root[data-design="ufuq"] :is(.tracking-wide, .tracking-wider, .tracking-widest, .uppercase) {
   letter-spacing: 0;
