@@ -13,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -33,6 +34,7 @@ public class PrayerActivity extends Activity implements SharedPreferences.OnShar
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ScrollView scroll;
+    private StarsView stars;
     private TextView labelView;
     private TextView nameView;
     private TextView countdownView;
@@ -100,12 +102,20 @@ public class PrayerActivity extends Activity implements SharedPreferences.OnShar
         column.addView(tasbeeh, pillParams);
 
         scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
         scroll.setFillViewport(true);
         scroll.setFocusable(true);
         scroll.setFocusableInTouchMode(true);
         scroll.addView(column);
-        setContentView(scroll);
+
+        // The night sky stays put behind the list as it scrolls.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        stars = new StarsView(this);
+        root.addView(stars, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(scroll, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
     }
 
     @Override
@@ -117,12 +127,14 @@ public class PrayerActivity extends Activity implements SharedPreferences.OnShar
         // The crown or bezel scrolls the screen that has focus.
         scroll.requestFocus();
         handler.post(tick);
+        stars.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
+        stars.stop();
         PrayerStore.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
     }
 

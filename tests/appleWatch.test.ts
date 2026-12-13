@@ -87,4 +87,24 @@ describe("Apple Watch app", () => {
     }
     expect(complications).toContain("containerBackground");
   });
+
+  it("draws the «أفق» night sky behind both screens, still when the wrist is down or with Reduce Motion", () => {
+    expect(watchApp).toContain("struct StarSky: View");
+    expect(watchApp).toContain("TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: still))");
+    expect(watchApp).toContain("let still = dimmed || reduceMotion");
+    expect(watchApp).toContain("@Environment(\\.isLuminanceReduced) private var dimmed");
+    expect(watchApp).toContain(".accessibilityHidden(true)");
+    // Behind the prayers and behind the tasbeeh.
+    expect(watchApp.match(/\bStarSky\(\)/g)?.length).toBe(2);
+  });
+
+  it("has its screens pictured on a watch simulator, with sample times only when asked", () => {
+    expect(watchApp).toContain('ProcessInfo.processInfo.arguments.contains("-AtharDemo")');
+    const workflow = read(".github/workflows/watch-design.yml");
+    expect(workflow).toContain("-target AtharWatch");
+    expect(workflow).toContain("bash tools/scripts/watch-screenshots.sh");
+    for (const uses of workflow.match(/uses: \S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
+    const script = read("tools/scripts/watch-screenshots.sh");
+    expect(script).toContain('xcrun simctl launch "$UDID" "$BUNDLE" -AtharDemo -AtharTasbeeh');
+  });
 });
