@@ -19,8 +19,10 @@
  *   node tools/scripts/play-upload.mjs --images wearScreenshots <folder of .png>
  *
  * track:  internal (default), alpha, beta, production; for the Wear OS app
- *         (android/wear) its own tracks: wear:qa (internal testing),
- *         wear:beta, wear:production.
+ *         (android/wear) its own tracks: wear:internal (internal testing),
+ *         wear:beta, wear:production. A watch track Play does not have yet is
+ *         made through the API (edits.tracks.create, form factor WEAR) when
+ *         Play allows it; what Play has is listed either way.
  * status: completed (default) or draft. An app never published yet only
  *         accepts draft releases; that refusal is retried as a draft.
  * Release notes: docs/PLAY_WHATS_NEW_<version>.txt (Arabic, 500 characters at most).
@@ -190,6 +192,32 @@ async function replaceImages(token) {
   }
 }
 
+/**
+ * The watch track to release on, in this edit. Play has the Wear OS app's own
+ * tracks once Wear OS is added as a form factor; if the one asked for is not
+ * there, a closed testing track for the watch is made (edits.tracks.create,
+ * form factor WEAR), which Play allows only once Wear OS is added.
+ */
+async function wearTrack(token, editId) {
+  const { tracks = [] } = await call(token, `${API}/edits/${editId}/tracks`);
+  const names = tracks.map((t) => t.track);
+  console.log(`Google Play's tracks: ${names.join(", ") || "(none)"}`);
+  if (names.includes(track)) return track;
+  const closed = names.find((name) => name.startsWith("wear:") && !/production|beta/.test(name));
+  if (closed) {
+    console.log(`No ${track} track: releasing on ${closed}.`);
+    return closed;
+  }
+  const made = "wear:qa";
+  console.log(`No ${track} track: making ${made} (closed testing, Wear OS).`);
+  await call(token, `${API}/edits/${editId}/tracks`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ track: made, type: "CLOSED_TESTING", formFactor: "WEAR" }),
+  });
+  return made;
+}
+
 async function release(token, releaseStatus, reuse = false) {
   const edit = await call(token, `${API}/edits`, { method: "POST" });
   try {
@@ -207,11 +235,12 @@ async function release(token, releaseStatus, reuse = false) {
       });
       console.log(`Uploaded version code ${uploaded.versionCode} (${(bundle.length / 1048576).toFixed(1)} MB).`);
     }
-    await call(token, `${API}/edits/${edit.id}/tracks/${track}`, {
+    const onTrack = isWearTrack ? await wearTrack(token, edit.id) : track;
+    await call(token, `${API}/edits/${edit.id}/tracks/${onTrack}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        track,
+        track: onTrack,
         releases: [{
           name: `${version} (${uploaded.versionCode})`,
           versionCodes: [String(uploaded.versionCode)],
@@ -221,7 +250,7 @@ async function release(token, releaseStatus, reuse = false) {
       }),
     });
     await call(token, `${API}/edits/${edit.id}:commit`, { method: "POST" });
-    console.log(`Released ${version} on the ${track} track as ${releaseStatus}${notes ? ", with its notes" : ""}.`);
+    console.log(`Released ${version} on the ${onTrack} track as ${releaseStatus}${notes ? ", with its notes" : ""}.`);
   } catch (error) {
     await call(token, `${API}/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
     throw error;

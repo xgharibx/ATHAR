@@ -72,7 +72,9 @@ describe("Athar on Wear OS", () => {
     expect(upload).toContain("const WEAR_VERSION_OFFSET = 900000;");
     const release = read(".github/workflows/android-release.yml");
     expect(release).toContain(":app:bundleRelease :wear:bundleRelease");
-    expect(release).toContain('internal) wear_track="wear:qa" ;;');
+    expect(release).toContain('internal) wear_track="wear:internal" ;;');
+    // A missing watch track is listed and, where Play allows, made through the API.
+    expect(upload).toContain('JSON.stringify({ track: made, type: "CLOSED_TESTING", formFactor: "WEAR" })');
     // It never holds up the phone's release.
     expect(release).toMatch(/Upload the watch app to Google Play[\s\S]*?continue-on-error: true/);
   });

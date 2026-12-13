@@ -66,7 +66,7 @@ echo; echo "PLAY_WIF_PROVIDER = projects/$PROJECT_NUMBER/locations/global/worklo
 
 | مسار الهاتف | مسار الساعة |
 |---|---|
-| internal | `wear:qa` (الاختبار الداخلي للساعة) |
+| internal | `wear:internal` (الاختبار الداخلي للساعة؛ إن لم يوجد يُنشأ `wear:qa` عبر الـ API) |
 | beta | `wear:beta` |
 | production | `wear:production` |
 
