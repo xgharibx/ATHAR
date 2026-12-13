@@ -12,7 +12,8 @@
  *   autoSave     save what you listen to as you listen (the apps)
  */
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { safeJSONStorage, safeMerge } from "@/lib/safePersist";
 import type { ListenTrack } from "@/lib/listen/catalog";
 
 export type HistoryEntry = { track: ListenTrack; at: number; positionMs: number; durationMs: number };
@@ -210,7 +211,8 @@ export const useListenStore = create<ListenState>()(
     {
       name: "athar_listen_v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: safeJSONStorage(),
+      merge: safeMerge("athar_listen_v1"),
     },
   ),
 );

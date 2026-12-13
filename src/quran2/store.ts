@@ -4,6 +4,7 @@
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { keepMatchingTypes, safeJSONStorage } from "@/lib/safePersist";
 import type { CardState } from "./hifz/fsrs";
 import type { HifzDirection } from "./hifz/plan";
 import { addBits, emptyBits, TOTAL_AYAHS } from "./reading/khatma";
@@ -230,12 +231,14 @@ export const useQ2Store = create<State>()(
     {
       name: "athar_quran2_v1",
       version: 1,
+      storage: safeJSONStorage(),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<State>;
+        // A field of the wrong type takes its default instead of crashing a screen.
+        const p = keepMatchingTypes(persisted, current, "athar_quran2_v1");
         return {
           ...current,
           ...p,
-          prefs: { ...Q2_DEFAULT_PREFS, ...(p.prefs ?? {}) },
+          prefs: { ...Q2_DEFAULT_PREFS, ...keepMatchingTypes(p.prefs, Q2_DEFAULT_PREFS, "athar_quran2_v1.prefs") },
           marks: p.marks ?? {},
           khatma: p.khatma && typeof p.khatma.bits === "string" ? { ...freshKhatma(), ...p.khatma } : freshKhatma(),
           readLog: p.readLog ?? {},

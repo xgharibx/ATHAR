@@ -4,6 +4,37 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.137 (build 150): saved data that can't be read never stops the app
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### Before
+- If the main save was cut off (the phone lost power mid-save), empty or not
+  readable, every screen showed «تعذّر تحميل بيانات الحساب بأمان» and retrying
+  never helped.
+- A list or setting of the wrong type in any save (main, Quran, listening)
+  showed «تعذر عرض التطبيق» on every screen.
+- That screen's second button erased everything saved, with no question asked.
+
+### Now
+- Every save (main, Quran, listening, hadith, miracles) reads through one safe
+  layer (`src/lib/safePersist.ts`). A save that can't be read is set aside and
+  the last good copy comes back, or that part starts fresh while the rest is
+  kept.
+- A field of the wrong type takes its default instead of crashing a screen.
+- A last good copy of each save is kept once the app has run 20 seconds
+  without a crash (a very large save is not doubled).
+- A short notice says when something was repaired.
+- The crash screen's button repairs (last good copies back, current saves kept
+  aside); starting from nothing is a separate, smaller choice that asks first.
+- A failed copy of old hadith data to the database is tried again at the next
+  launch and never treated as damage.
+- The phone's native copy of saved data follows a save repaired as the app
+  starts, so it can't bring a damaged one back.
+
+Checked in a phone-size browser: 18 kinds of damage across the five saves. The
+app opened on every one, with no errors.
+
 ## 1.2.136 (build 149): each phone feels like itself
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
