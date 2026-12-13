@@ -8,6 +8,8 @@ import { useQadaa } from "@/hooks/useQadaa";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { useBackClose } from "@/lib/backStack";
+import { usePresence } from "@/hooks/usePresence";
+import { DUR_QUICK } from "@/lib/motion";
 
 const NAV_ITEMS = [
   { path: "/", label: "الرئيسية", icon: House },
@@ -47,19 +49,25 @@ function hasCssHiddenNavSurface(): boolean {
     || document.querySelector('[role="dialog"][data-state="open"], .sebha-focus') !== null;
 }
 
-export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
+export function FloatingNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const [hidden, setHidden] = React.useState(false);
   const [surfaceHidden, setSurfaceHidden] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
-  useBackClose(moreOpen, () => setMoreOpen(false));
+  // Back and Escape close the menu (and the focus goes back to its button).
+  useBackClose(moreOpen, () => {
+    setMoreOpen(false);
+    moreBtnRef.current?.focus();
+  });
+  // Still drawn while it folds away.
+  const moreMenu = usePresence(moreOpen, DUR_QUICK);
   const navRowRef = React.useRef<HTMLDivElement | null>(null);
   const moreRef = React.useRef<HTMLDivElement | null>(null);
   const moreBtnRef = React.useRef<HTMLButtonElement | null>(null);
   const lastScrollY = React.useRef(0);
   const ticking = React.useRef(false);
-  const navUnavailable = hidden || Boolean(drawerOpen) || surfaceHidden;
+  const navUnavailable = hidden || surfaceHidden;
 
   const activity = useNoorStore((s) => s.activity);
   const khatmaDone = useNoorStore((s) => s.khatmaDone);
@@ -115,9 +123,8 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
     return () => observer.disconnect();
   }, []);
 
-  // Dismiss the overflow menu the way a native one behaves: tap anywhere else,
-  // press Escape, or navigate. Focus returns to the button so keyboard users
-  // are not dropped back at the top of the document.
+  // Dismiss the overflow menu the way a native one behaves: tap anywhere
+  // else, or navigate (back and Escape: above).
   React.useEffect(() => {
     if (!moreOpen) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -125,24 +132,14 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
       if (moreRef.current?.contains(t) || moreBtnRef.current?.contains(t)) return;
       setMoreOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMoreOpen(false);
-        moreBtnRef.current?.focus();
-      }
-    };
     document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
   }, [moreOpen]);
 
   // A hidden nav must not leave an orphaned popover floating on screen.
   React.useEffect(() => {
-    if (hidden || drawerOpen || surfaceHidden) setMoreOpen(false);
-  }, [hidden, drawerOpen, surfaceHidden]);
+    if (hidden || surfaceHidden) setMoreOpen(false);
+  }, [hidden, surfaceHidden]);
 
   // `opacity` and `pointer-events` only hide the row visually. Keep it out of
   // keyboard navigation too; the explicit tabIndex fallback also covers older
@@ -253,13 +250,14 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
   // thumb already is after tapping الترتيب.
   const overflow = (
     <div className="floating-nav-dock">
-      {moreOpen && (
+      {moreMenu.mounted && (
         <div
           id="floating-nav-more-menu"
           ref={moreRef}
           role="menu"
           aria-label="المزيد"
           className="floating-nav-more-menu"
+          data-leaving={moreMenu.leaving || undefined}
         >
           {MORE_ITEMS.map((item, i) => {
             const active = location.pathname.startsWith(item.path);
@@ -314,9 +312,8 @@ export function FloatingNav({ drawerOpen }: { drawerOpen?: boolean }) {
   return (
     <div
       ref={navRowRef}
-      className={`floating-nav-row xl:hidden ${hidden || drawerOpen ? "nav-hidden" : ""}`}
+      className={`floating-nav-row xl:hidden ${hidden ? "nav-hidden" : ""}`}
       aria-hidden={navUnavailable ? "true" : undefined}
-      style={drawerOpen ? { pointerEvents: "none" } : undefined}
     >
       {/* Invisible twin of the dots on the opposite side. It is what keeps the
           bar dead centre while the dots sit beside it: laying them out as a row

@@ -581,7 +581,7 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  z-index: 60;
+  z-index: var(--z-chrome);
   bottom: calc(var(--mobile-nav-height, 64px) + (var(--mobile-nav-gap, 8px) * 2) + var(--sab, 0px));
   display: flex;
   align-items: center;
@@ -688,7 +688,7 @@ body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
 .ls-full {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: var(--z-cover);
   display: flex;
   flex-direction: column;
   color: #f5efe2;
@@ -904,32 +904,14 @@ body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
   margin-inline-start: 4px;
 }
 
-.ls-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 10001;
-  background: rgb(0 0 0 / 0.5);
-  display: flex;
-  align-items: flex-end;
-}
-
+/* The body of the player's sheets and a track's options: inside the shared
+   sheet (Modal), which draws the panel, moves it and closes it. */
 .ls-sheet-body {
-  width: 100%;
-  max-height: 78vh;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow-y: auto;
-  border-radius: 26px 26px 0 0;
-  padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
-  background: var(--bg);
+  padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
   color: var(--fg);
-  border-top: 1px solid var(--stroke);
-}
-/* Inside the shared sheet (Modal), which draws the panel and moves it. */
-[role="dialog"] .ls-sheet-body {
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding-top: 4px;
 }
 
 .ls-sheet-title {

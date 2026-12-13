@@ -127,7 +127,8 @@ function Verses({ surah, timings, positionMs, canSeek }: { surah: number; timing
 }
 
 /** The full player's own sheets sit above it (it is z-index 10000). */
-const OVER_PLAYER = "z-[10001]";
+/** Its sheets open over the player (the layer above a cover). */
+const OVER_PLAYER = "z-(--z-cover-sheet)";
 
 function SleepSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = useListenPlayer();
@@ -200,11 +201,10 @@ export default function FullPlayer({ open }: { open: boolean }) {
   const [sheet, setSheet] = React.useState<"sleep" | "queue" | null>(null);
   const [scrub, setScrub] = React.useState<number | null>(null);
 
-  // Keys while it is up (the back button and the page's scroll: Cover).
+  // Space plays and pauses while it is up (back, Escape and the page's scroll: Cover).
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !sheet) closeFullPlayer();
       if (e.key === " " && (e.target as HTMLElement)?.tagName !== "INPUT") {
         e.preventDefault();
         toggleListen();
@@ -212,7 +212,7 @@ export default function FullPlayer({ open }: { open: boolean }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheet, open]);
+  }, [open]);
 
   React.useEffect(() => {
     if (!track) closeFullPlayer();

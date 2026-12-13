@@ -2,21 +2,29 @@
 .press-menu {
   position: fixed;
   inset: 0;
-  z-index: 2147483000;
+  z-index: var(--z-cover-sheet);
   display: grid;
   place-items: center;
   padding: 24px 18px calc(24px + env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, 0.42);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   backdrop-filter: blur(16px) saturate(1.2);
-  animation: press-menu-fade 200ms ease both;
+  animation: press-menu-fade var(--dur-quick) ease both;
 }
 .press-menu-stack {
   width: min(420px, 100%);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  animation: press-menu-pop 320ms var(--spring-pop, cubic-bezier(0.34, 1.36, 0.64, 1)) both;
+  animation: press-menu-pop var(--dur-open) var(--ease-pop) both;
+}
+/* Folding away: the way in, backwards and quicker (usePresence keeps it drawn). */
+.press-menu[data-leaving] {
+  animation: press-menu-fade var(--dur-quick) ease reverse both;
+  pointer-events: none;
+}
+.press-menu[data-leaving] .press-menu-stack {
+  animation: press-menu-pop var(--dur-quick) var(--ease-in) reverse both;
 }
 .press-menu-preview {
   max-height: 42vh;

@@ -1003,7 +1003,6 @@ export function DhikrList(props: Readonly<{
           open={addOpen}
           onClose={() => { setAddOpen(false); setEditingItemIdx(null); }}
           ariaLabel={editingItemIdx !== null ? "تعديل ذكر" : "إضافة ذكر"}
-          portalClassName="z-10000"
         >
             <div ref={editSheetRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="px-5 pt-1 pb-5 pb-safe">

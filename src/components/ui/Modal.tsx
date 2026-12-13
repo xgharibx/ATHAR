@@ -81,7 +81,7 @@ export function Modal(props: {
   return (
     <Dialog.Root open={mounted} onOpenChange={(open) => { if (!open && props.open) props.onClose(); }}>
       <Dialog.Portal>
-        <div className={["fixed inset-0 z-50 sm:flex sm:items-center sm:justify-center", props.portalClassName ?? ""].join(" ")} dir="rtl">
+        <div className={["fixed inset-0 z-(--z-sheet) sm:flex sm:items-center sm:justify-center", props.portalClassName ?? ""].join(" ")} dir="rtl">
           <Dialog.Overlay
             ref={backdropRef}
             aria-hidden="true"
