@@ -9,6 +9,7 @@ import { requestPrayerLocation } from "@/hooks/usePrayerTimes";
 import { arNum } from "@/lib/formatNumber";
 import { FocusManagedDialog } from "@/components/ui/FocusManagedDialog";
 import { markPermissionsAsked } from "@/lib/firstRunPermissions";
+import { SEC } from "@/lib/motion";
 
 type ReminderPermission = "granted" | "denied" | "prompt";
 
@@ -151,7 +152,7 @@ export function OnboardingFlow() {
           initial={{ opacity: 0, y: 24, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -16, scale: 0.97 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
+          transition={{ duration: SEC.close, ease: "easeOut" }}
         >
           <div className="text-5xl mb-5 text-center" aria-hidden="true">{current.emoji}</div>
           <h2 className="text-xl font-bold text-center mb-3 arabic-text" id="onboarding-title">{current.title}</h2>

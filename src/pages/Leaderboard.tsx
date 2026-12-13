@@ -1392,7 +1392,7 @@ function WeeklyChallengeCard() {
           aria-label={`تقدم التحدي: ${arNum(Math.min(status.count, status.target))} من ${arNum(status.target)}`}
         >
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full transition-all duration-(--dur-slow)"
             style={{
               width: `${Math.min(100, (status.count / status.target) * 100)}%`,
               background: status.completed ? "var(--ok)" : "var(--accent)"

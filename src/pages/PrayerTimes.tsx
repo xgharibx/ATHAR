@@ -661,7 +661,7 @@ function TrackingTab({ timings }: { timings: Record<string, string> | null }) {
             return (
               <div key={d.key} className="flex-1 flex flex-col items-center gap-1">
                 <div className="w-full rounded-full bg-(--card) overflow-hidden" style={{ height: 60 }}>
-                  <div className={cn("w-full rounded-full transition-all duration-500", isToday ? "bg-(--accent)" : "bg-(--card-2)")}
+                  <div className={cn("w-full rounded-full transition-all duration-(--dur-slow)", isToday ? "bg-(--accent)" : "bg-(--card-2)")}
                     style={{ height: `${Math.round(pct * 100)}%`, marginTop: `${100 - Math.round(pct * 100)}%` }} />
                 </div>
                 <div className={cn("text-[10px] tabular-nums", isToday ? "text-(--accent) font-bold" : "opacity-40")}>{d.day}</div>
@@ -963,7 +963,7 @@ function StatsTab() {
                 aria-valuenow={Math.round(pct)}
                 aria-label={`${PRAYER_LABELS[prayer]}: ${done} من ٣٠ يوم (${Math.round(pct)}%)`}
               >
-                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: "var(--accent)" }} />
+                <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, backgroundColor: "var(--accent)" }} />
               </div>
               <div className="w-8 text-right text-xs font-semibold tabular-nums" style={{ color: "var(--accent)" }}>{toArabicIndic(pct)}٪</div>
               <div className="w-9 text-right text-[10px] opacity-40 tabular-nums">{toArabicIndic(done)}/٣٠</div>

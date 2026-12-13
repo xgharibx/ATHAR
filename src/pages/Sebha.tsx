@@ -293,7 +293,7 @@ function DailyGoalCard({
         <>
           <div className="h-2 rounded-full bg-(--card) border border-(--stroke) overflow-hidden">
             <div
-              className="h-full rounded-full transition-[width] duration-500"
+              className="h-full rounded-full transition-[width] duration-(--dur-slow)"
               style={{ width: `${pctDone}%`, background: completed ? "var(--ok)" : "var(--accent)" }}
             />
           </div>
@@ -638,7 +638,7 @@ function TasbeehStatsCard({
                 <span className="text-[9px] opacity-40 w-14 shrink-0">هذا: {tw.toLocaleString()}</span>
                 <div className="flex-1 h-2 rounded-full bg-(--card) overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-[width] duration-500"
+                    className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                     style={{ width: `${twPct}%`, background: 'var(--accent)' }}
                   />
                 </div>
@@ -648,7 +648,7 @@ function TasbeehStatsCard({
                 <span className="text-[9px] opacity-40 w-14 shrink-0">سبق: {lw.toLocaleString()}</span>
                 <div className="flex-1 h-2 rounded-full bg-(--card) overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-[width] duration-500"
+                    className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                     style={{ width: `${lwPct}%`, background: 'var(--card-2)' }}
                   />
                 </div>
@@ -1136,7 +1136,7 @@ export function SebhaPage() {
           aria-valuenow={Math.round(allPercent)}
           aria-label={`تقدم الجلسة: ${Math.round(allPercent)}%`}
         >
-          <div className="h-full progress-accent transition-[width] duration-300" style={{ width: `${allPercent}%` }} />
+          <div className="h-full progress-accent transition-[width] duration-(--dur-open)" style={{ width: `${allPercent}%` }} />
         </div>
       </Card>
 
@@ -1758,7 +1758,7 @@ function AsmaHusnaCounter({
               <div className="arabic-text text-base font-bold leading-7 mt-1 truncate" title={n.meaning}>{n.arabic}</div>
               <div className="text-[10px] opacity-55 truncate" title={n.meaning}>{n.meaning}</div>
               <div className="mt-2 h-1 rounded-full bg-(--card-2) overflow-hidden">
-                <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${pctDone}%`, background: pctDone >= 100 ? "var(--ok)" : "var(--accent)" }} />
+                <div className="h-full rounded-full transition-[width] duration-(--dur-open)" style={{ width: `${pctDone}%`, background: pctDone >= 100 ? "var(--ok)" : "var(--accent)" }} />
               </div>
             </button>
           );

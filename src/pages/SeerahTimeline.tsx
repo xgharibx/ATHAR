@@ -62,7 +62,7 @@ function BookCard({
   return (
     <div
       role="listitem"
-      className="rounded-2xl overflow-hidden transition-all duration-200"
+      className="rounded-2xl overflow-hidden transition-all duration-(--dur-quick)"
       style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
     >
       {/* Book header row */}

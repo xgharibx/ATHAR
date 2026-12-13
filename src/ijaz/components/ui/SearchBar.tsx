@@ -6,6 +6,7 @@ import { searchMiracles, getSemanticSuggestions } from '@/ijaz/lib/search';
 import { SearchResult } from '@/ijaz/types';
 import { getVisualizationColor, truncate } from '@/ijaz/lib/utils';
 import { RESULT, countAr } from '@/lib/arabicCount';
+import { SEC } from "@/lib/motion";
 
 interface SearchBarProps {
   large?: boolean;
@@ -79,7 +80,7 @@ export default function SearchBar({ large = false, autoFocus = false }: SearchBa
       <div
         className={`relative flex items-center gap-3 ${
           large ? 'px-6 py-4' : 'px-4 py-3'
-        } rounded-2xl bg-deep-navy/80 backdrop-blur-xl border transition-all duration-300 ${
+        } rounded-2xl bg-deep-navy/80 backdrop-blur-xl border transition-all duration-(--dur-open) ${
           isOpen ? 'border-gold-primary/50 shadow-gold-md' : 'border-border-subtle hover:border-border-gold'
         }`}
       >
@@ -159,7 +160,7 @@ export default function SearchBar({ large = false, autoFocus = false }: SearchBa
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: SEC.quick }}
             className="absolute z-50 w-full mt-2 rounded-2xl bg-deep-navy/95 backdrop-blur-xl border border-border-gold shadow-gold-lg overflow-hidden"
           >
             <div className="p-2 max-h-[60vh] overflow-y-auto">

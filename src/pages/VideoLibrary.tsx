@@ -106,7 +106,7 @@ function ThinBar({ percent, accent }: { percent: number; accent?: string }) {
   return (
     <div className="h-1 rounded-full bg-(--card) overflow-hidden">
       <div
-        className="h-full rounded-full transition-all duration-700"
+        className="h-full rounded-full transition-all duration-(--dur-slow)"
         style={{ width: `${Math.max(0, Math.min(100, percent))}%`, background: accent ?? "var(--accent)" }}
       />
     </div>
@@ -140,7 +140,7 @@ function SheikhBannerCard({
     >
       {/* Gradient bg */}
       <div
-        className="absolute inset-0 transition-transform duration-700 group-hover:scale-105"
+        className="absolute inset-0 transition-transform duration-(--dur-slow) group-hover:scale-105"
         style={{
           background: `radial-gradient(ellipse at 25% 5%, ${channel.accent}55 0%, transparent 55%),
                        radial-gradient(ellipse at 82% 88%, ${channel.accent}22 0%, transparent 48%),
@@ -268,7 +268,7 @@ function CourseCard2({
         <img
           src={thumb}
           alt={course.title}
-          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-(--dur-slow) group-hover:scale-105"
           loading="lazy"
         />
       ) : (
@@ -1811,7 +1811,7 @@ function WatchScreen({
               </div>
               <ChevronLeft
                 size={16}
-                className="opacity-40 transition-transform duration-300"
+                className="opacity-40 transition-transform duration-(--dur-open)"
                 style={{ transform: playlistOpen ? "rotate(-90deg)" : "rotate(0deg)" }}
               />
             </div>

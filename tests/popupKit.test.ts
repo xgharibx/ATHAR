@@ -56,6 +56,26 @@ describe("motion values", () => {
     expect(literal).toEqual([]);
   });
 
+  it("time the screens' own motion too: framer-motion and Tailwind use the named lengths and curves", () => {
+    // Choreographed explanatory animations (the Miracles visuals) keep their own
+    // timing, and sound notes are not motion; the app's own surfaces do not.
+    const exempt = (p: string) => p.startsWith(join("src", "ijaz", "components", "visuals")) || p.endsWith(join("lib", "dhikrCatalog.ts")) || p.endsWith(join("lib", "motion.ts"));
+    const short: string[] = [];
+    const curves: string[] = [];
+    const classes: string[] = [];
+    for (const p of sourceFiles("src")) {
+      const src = read(p);
+      if (/\bease:\s*\[/.test(src) && !p.endsWith(join("lib", "motion.ts"))) curves.push(p);
+      if (!exempt(p)) {
+        for (const m of src.matchAll(/\bduration:\s*([0-9]*\.[0-9]+)\b/g)) if (Number(m[1]) >= 0.04 && Number(m[1]) < 0.8) short.push(`${p}: ${m[0]}`);
+      }
+      for (const m of src.matchAll(/(?<![\w-])duration-(\d+)\b/g)) if (Number(m[1]) < 800) classes.push(`${p}: ${m[0]}`);
+    }
+    expect(short).toEqual([]);
+    expect(curves).toEqual([]);
+    expect(classes).toEqual([]);
+  });
+
   it("are the only curves the app writes: no literal cubic-bezier outside the definitions", () => {
     const defs = new Set(["src/styles/globals.css", "src/lib/motion.ts"]);
     const files = [...sourceFiles("src"), ...cssFiles("src")].filter((p) => !defs.has(p));

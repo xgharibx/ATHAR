@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { MiracleVisualProps } from '../MiracleVisualRegistry';
+import { CURVE } from "@/lib/motion";
 
 // 📜 البشارة في الإنجيل — The Gospel's promise of "the Paraclete" → Periklytos → Ahmad ﷺ
 // Unfurling Gospel scroll + word-by-word highlight + transliteration match cards (same design as Isaiah 40).
@@ -44,7 +45,7 @@ export default function ProphecyBibleVisual({ className }: MiracleVisualProps) {
         <motion.div
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
-          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          transition={{ duration: 1.1, ease: CURVE.out, delay: 0.2 }}
           style={{ transformOrigin: 'center', background: 'linear-gradient(180deg,#f0e9da,#e6dcc6 55%,#dccfb2)', boxShadow: 'inset 0 0 26px rgba(90,70,120,0.3)' }}
           className="flex-1 px-4 py-4 relative"
         >

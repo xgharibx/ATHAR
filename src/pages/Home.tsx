@@ -53,6 +53,7 @@ import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
 import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import { SEC } from "@/lib/motion";
 
 // Shared empty value, so the store selectors return the same object each time.
 const NO_CHECKLIST: Record<string, boolean> = {};
@@ -885,7 +886,7 @@ export function HomePage() {
     <div className={initialLaunch ? "stack-y-3" : "stack-y-3 page-enter"}>
       <AdhkarLoadStatus hasData error={error} isFetching={isFetching} onRetry={() => { void refetch(); }} />
       <Card className="p-5 overflow-hidden relative">
-        <motion.div initial={initialLaunch ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+        <motion.div initial={initialLaunch ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: SEC.close }}>
           <div>
             <div>
               <div className="mb-2 flex items-center gap-2 flex-wrap">
@@ -938,7 +939,7 @@ export function HomePage() {
                   <span className="text-xs opacity-60" aria-hidden="true">📖</span>
                   <div className="w-28 h-1.5 rounded-full bg-(--card) overflow-hidden shrink-0" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={quranReadingPct} aria-label={`${quranReadingPct}% مقروء`}>
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full rounded-full transition-all duration-(--dur-slow)"
                       style={{ width: `${quranReadingPct}%`, background: "var(--accent)" }}
                     />
                   </div>
@@ -1029,7 +1030,7 @@ export function HomePage() {
                       <span className="text-[22px] leading-none" aria-hidden="true">📝</span>
                       <span className="text-[10px] font-medium opacity-60 leading-tight mt-0.5 max-w-[76px] text-center whitespace-normal">{pack.title}</span>
                       <div className="w-full h-[3px] rounded-full bg-(--card) overflow-hidden mt-1">
-                        <div className="h-full rounded-full transition-all duration-300"
+                        <div className="h-full rounded-full transition-all duration-(--dur-open)"
                           style={{ width: `${pctDone}%`, background: isComplete ? "var(--ok)" : "var(--accent)" }} />
                       </div>
                     </button>
@@ -1071,7 +1072,7 @@ export function HomePage() {
                       <span className="text-[22px] leading-none">{identity.icon}</span>
                       <span className="text-[10px] font-medium opacity-60 leading-tight mt-0.5 w-full text-center whitespace-normal">{identity.badge}</span>
                       <div className="w-full h-[3px] rounded-full bg-(--card) overflow-hidden mt-1">
-                        <div className="h-full rounded-full transition-all duration-300"
+                        <div className="h-full rounded-full transition-all duration-(--dur-open)"
                           style={{ width: `${pctDone}%`, background: isComplete ? "var(--ok)" : identity.accent }} />
                       </div>
                     </button>
@@ -1194,7 +1195,7 @@ export function HomePage() {
                     aria-expanded={showItems}
                     aria-controls="home-checklist-items"
                   >
-                    <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-200", showItems && "rotate-180")} />
+                    <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-(--dur-quick)", showItems && "rotate-180")} />
                   </button>
                 </div>
               </div>
@@ -1203,7 +1204,7 @@ export function HomePage() {
               <>
               <div className="mt-2.5 h-1 rounded-full bg-(--card) overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-[width] duration-700"
+                  className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                   style={{ width: `${xpPct}%`, backgroundColor: xpLevel.color }}
                 />
               </div>
@@ -1234,7 +1235,7 @@ export function HomePage() {
               {DAILY_CHECKLIST_ITEMS.length > 0 && (
                 <div className="mt-2.5 h-1 rounded-full bg-(--card) overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-[width] duration-500"
+                    className="h-full rounded-full transition-[width] duration-(--dur-slow)"
                     style={{
                       width: `${Math.round(((DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length) / DAILY_CHECKLIST_ITEMS.length) * 100)}%`,
                       background: adaptiveMission.debtToday.length === 0 ? "var(--ok)" : "var(--accent)",
@@ -1547,7 +1548,7 @@ export function HomePage() {
                     aria-expanded={dailyWirdExpanded}
                     aria-controls="home-daily-wird-content"
                   >
-                    <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-200", dailyWirdExpanded && "rotate-180")} />
+                    <ChevronDown size={14} aria-hidden="true" className={cn("transition-transform duration-(--dur-quick)", dailyWirdExpanded && "rotate-180")} />
                   </button>
                   <Button variant="secondary" onClick={copyDailyWird} disabled={!dailyWird} aria-label="نسخ الورد">
                     <Copy size={16} aria-hidden="true" />
@@ -1682,7 +1683,7 @@ export function HomePage() {
                 </span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--stroke) 60%, transparent)" }}>
-                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: "var(--accent)" }} />
+                <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, background: "var(--accent)" }} />
               </div>
             </div>
             <span className="text-[10px] opacity-30 shrink-0">❮</span>

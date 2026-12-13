@@ -228,7 +228,7 @@ export default function Companions() {
                 </div>
                 <ChevronRight
                   size={16}
-                  className="shrink-0 mt-1 transition-transform duration-200"
+                  className="shrink-0 mt-1 transition-transform duration-(--dur-quick)"
                   style={{
                     color: "var(--muted)",
                     transform: isOpen ? "rotate(90deg)" : "rotate(180deg)",

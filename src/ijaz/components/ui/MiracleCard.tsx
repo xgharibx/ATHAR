@@ -8,6 +8,7 @@ import { miracleNumber } from '@/ijaz/data/miracles';
 import { arNum } from '@/lib/formatNumber';
 import { countAr } from '@/lib/arabicCount';
 import { Atom, BookmarkCheck, Brain, Check, Dna, Globe2, ScrollText } from 'lucide-react';
+import { CURVE, SEC } from "@/lib/motion";
 
 interface MiracleCardProps {
   miracle: Miracle;
@@ -26,7 +27,7 @@ export default function MiracleCard({ miracle, index }: MiracleCardProps) {
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-50px' }}
-      transition={{ duration: 0.6, delay: index * 0.05, ease: [0.4, 0, 0.2, 1] }}
+      transition={{ duration: SEC.slow, delay: index * 0.05, ease: CURVE.standard }}
       style={{ position: 'relative', zIndex: 1 }}
       whileHover={{ zIndex: 20 }}
     >

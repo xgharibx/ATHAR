@@ -116,7 +116,7 @@ export function VideoThumbnail({ youtubeId, title, titleAr, duration, onClick }:
           src={`https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`}
           alt={title}
           loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-(--dur-slow)"
         />
         {/* Play overlay */}
         <div className="absolute inset-0 bg-vanta/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

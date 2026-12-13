@@ -21,6 +21,7 @@ import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
+import { SEC } from "@/lib/motion";
 
 /** «حديقة الليل»: the living night garden, loaded only when that theme is on. */
 const LiveGardenBackdrop = React.lazy(() =>
@@ -235,7 +236,7 @@ function SidebarItem({ s, onNavigate }: { s: import("@/data/types").Section; onN
         <div className="mt-1 flex items-center gap-2">
           <div aria-hidden="true" className="flex-1 h-1 rounded-full bg-(--card-2) overflow-hidden">
             <div
-              className="h-full rounded-full transition-[width] duration-300"
+              className="h-full rounded-full transition-[width] duration-(--dur-open)"
               style={{ width: `${percent}%`, background: identity.accent }}
             />
           </div>
@@ -640,7 +641,7 @@ function ClassicAppShell() {
             {/* One tap to «أفق», in the middle of the bar; on an inner page
                 scrolled past its heading, the page's title takes its place. */}
             <div className="flex-1 flex justify-center min-w-0 relative">
-              <div className={cn("transition-[opacity,transform] duration-300 ease-(--spring)", compactTitle ? "opacity-0 scale-95 pointer-events-none" : "opacity-100")} aria-hidden={compactTitle ? true : undefined}>
+              <div className={cn("transition-[opacity,transform] duration-(--dur-open) ease-(--spring)", compactTitle ? "opacity-0 scale-95 pointer-events-none" : "opacity-100")} aria-hidden={compactTitle ? true : undefined}>
                 <DesignSwitch />
               </div>
               {compactTitle ? (
@@ -712,7 +713,7 @@ function ClassicAppShell() {
                 key={location.pathname}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
+                transition={{ duration: SEC.quick, ease: "easeOut" }}
                 className="route-page-wrapper"
               >
                 <Outlet />
@@ -734,7 +735,7 @@ function ClassicAppShell() {
               <ChevronLeft
                 size={16}
                 aria-hidden="true"
-                className={cn("opacity-50 transition-transform duration-200", footerExpanded ? "-rotate-90" : "rotate-90")}
+                className={cn("opacity-50 transition-transform duration-(--dur-quick)", footerExpanded ? "-rotate-90" : "rotate-90")}
               />
             </button>
             {footerExpanded && (

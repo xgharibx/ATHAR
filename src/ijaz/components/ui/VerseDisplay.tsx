@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { QuranicVerse } from '@/ijaz/types';
 import { verseRefAr } from '@/ijaz/lib/utils';
 import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
+import { CURVE } from "@/lib/motion";
 
 interface VerseDisplayProps {
   verse: QuranicVerse;
@@ -35,7 +36,7 @@ export default function VerseDisplay({
         initial: { opacity: 0, y: 20 },
         whileInView: { opacity: 1, y: 0 },
         viewport: { once: true },
-        transition: { duration: 0.8, ease: [0.4, 0, 0.2, 1] as const },
+        transition: { duration: 0.8, ease: CURVE.standard },
       }
     : {};
 

@@ -99,7 +99,7 @@ export function WuduGuidePage() {
               aria-label={`التقدم: ${arNum(done.size)} من ${arNum(WUDU_STEPS.length)} خطوات`}
             >
               <div
-                className="h-full rounded-full transition-all duration-400"
+                className="h-full rounded-full transition-all duration-(--dur-open)"
                 style={{
                   width: `${(done.size / WUDU_STEPS.length) * 100}%`,
                   background: allDone ? "var(--ok)" : "#06b6d4",
@@ -134,7 +134,7 @@ export function WuduGuidePage() {
             <div
               key={step.id}
               role="listitem"
-              className="relative rounded-2xl transition-all duration-200"
+              className="relative rounded-2xl transition-all duration-(--dur-quick)"
               style={{
                 background: isDone
                   ? "color-mix(in srgb, var(--ok, #3ddc97) 12%, var(--card))"

@@ -37,7 +37,7 @@ export default function CategoryBadge({
     lg: 'px-5 py-2.5 text-base gap-2',
   };
 
-  const className = `inline-flex items-center rounded-full font-tajawal font-medium transition-all duration-300 ${sizeClasses[size]} ${
+  const className = `inline-flex items-center rounded-full font-tajawal font-medium transition-all duration-(--dur-open) ${sizeClasses[size]} ${
     interactive ? 'cursor-pointer hover:scale-105' : ''
   } ${selected ? 'ring-2 ring-offset-2 ring-offset-vanta' : ''}`;
   const style = {

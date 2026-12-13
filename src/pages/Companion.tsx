@@ -1929,7 +1929,7 @@ function HistoryItem(props: {
   const variant = props.variant;
 
   const containerCls = [
-    "group relative overflow-hidden rounded-2xl border transition-all duration-200",
+    "group relative overflow-hidden rounded-2xl border transition-all duration-(--dur-quick)",
     variant === "pinned"
       ? "border-amber-300/35 shadow-[0_4px_24px_-8px_rgba(251,191,36,0.4)]"
       : props.isCurrent

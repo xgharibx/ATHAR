@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CURVE, SEC } from "@/lib/motion";
 
 // ─── Content Parser ───────────────────────────────────────────────
 // Format: separate sections with a blank line before a title,
@@ -61,7 +62,7 @@ export default function DeepDivePanel({
         onClick={() => setIsOpen(!isOpen)}
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.99 }}
-        className="group w-full flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl transition-all duration-300 border font-tajawal text-sm cursor-pointer"
+        className="group w-full flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl transition-all duration-(--dur-open) border font-tajawal text-sm cursor-pointer"
         style={{
           background: isOpen ? `${accentColor}0A` : `${accentColor}04`,
           borderColor: isOpen ? `${accentColor}45` : `${accentColor}22`,
@@ -75,7 +76,7 @@ export default function DeepDivePanel({
         <span className="flex items-center gap-2.5">
           <motion.span
             animate={{ rotate: isOpen ? 15 : 0, scale: isOpen ? 1.2 : 1 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: SEC.open }}
             className="text-base leading-none shrink-0"
             style={{ color: accentColor }}
           >
@@ -97,7 +98,7 @@ export default function DeepDivePanel({
         {/* Right side: animated chevron */}
         <motion.span
           animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: SEC.close, ease: CURVE.standard }}
           className="shrink-0"
           style={{ color: accentColor }}
         >
@@ -123,7 +124,7 @@ export default function DeepDivePanel({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.38, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: SEC.open, ease: CURVE.out }}
             style={{ overflow: 'hidden' }}
           >
             <div

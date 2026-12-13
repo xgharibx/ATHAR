@@ -27,7 +27,7 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 const getConfetti = async () => (opts: Record<string, unknown>) => { void celebrate([opts]); };
 import toast from "react-hot-toast";
 import { writeClipboard } from "@/lib/nativeUI";
-import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, EASE_OUT, EASE_STANDARD } from "@/lib/motion";
+import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, EASE_OUT, EASE_STANDARD, SEC } from "@/lib/motion";
 
 // D8: parse hadith grade from benefit text
 function parseHadithGrade(benefit: string): { grade: string; color: string } | null {
@@ -376,7 +376,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
       ref={cardRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.18 }}
+      transition={{ duration: SEC.quick }}
       className={cn(
         "dhikr-list-card glass-strong rounded-3xl border border-(--stroke) overflow-hidden cv-auto glass-hover",
         done && "border-ok-25"
@@ -627,7 +627,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
             aria-label={`التقدم: ${current} من ${target}`}
           >
             <div
-              className={cn("h-full transition-[width] duration-300", done ? "progress-ok" : "progress-accent")}
+              className={cn("h-full transition-[width] duration-(--dur-open)", done ? "progress-ok" : "progress-accent")}
               style={{ width: `${Math.round((target ? current / target : 0) * 100)}%` }}
             />
           </div>
