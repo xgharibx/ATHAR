@@ -28,7 +28,7 @@
   font-weight: 650;
   white-space: nowrap;
   scroll-snap-align: center;
-  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  transition: background-color var(--dur-quick) ease, color var(--dur-quick) ease, box-shadow var(--dur-quick) ease, border-color var(--dur-quick) ease;
   -webkit-tap-highlight-color: transparent;
 }
 

@@ -10,7 +10,7 @@
 .rolling-strip {
   display: flex;
   flex-direction: column;
-  transition: transform 360ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+  transition: transform var(--dur-open) var(--ease-spring);
   will-change: transform;
 }
 .rolling-strip > span {

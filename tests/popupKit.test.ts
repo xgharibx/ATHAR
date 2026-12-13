@@ -7,18 +7,21 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, FLICK, SPRING } from "@/lib/motion";
+import { CURVE, DUR_CLOSE, DUR_OPEN, DUR_QUICK, DUR_SLOW, FLICK, SPRING } from "@/lib/motion";
 import { handleBack, openCount, pushBack } from "@/lib/backStack";
+import { scrollLockCount } from "@/lib/scrollLock";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
-function sourceFiles(dir: string): string[] {
+function filesMatching(dir: string, re: RegExp): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return sourceFiles(p);
-    return /\.tsx?$/.test(name) ? [p] : [];
+    if (statSync(p).isDirectory()) return filesMatching(p, re);
+    return re.test(name) ? [p] : [];
   });
 }
+const sourceFiles = (dir: string) => filesMatching(dir, /\.tsx?$/);
+const cssFiles = (dir: string) => filesMatching(dir, /\.css$/);
 
 describe("motion values", () => {
   it("are defined once, in code and in CSS, with the same numbers", () => {
@@ -26,8 +29,23 @@ describe("motion values", () => {
     expect(css).toContain(`--dur-open: ${DUR_OPEN}ms;`);
     expect(css).toContain(`--dur-close: ${DUR_CLOSE}ms;`);
     expect(css).toContain(`--dur-quick: ${DUR_QUICK}ms;`);
+    expect(css).toContain(`--dur-slow: ${DUR_SLOW}ms;`);
     expect(css).toContain(`--spring: ${SPRING};`);
+    for (const [name, points] of Object.entries(CURVE)) {
+      if (name === "spring") continue;
+      expect(css).toContain(`--ease-${name}: cubic-bezier(${points.join(", ")});`);
+    }
     expect(FLICK).toBeGreaterThan(0);
+  });
+
+  it("are the only curves the app writes: no literal cubic-bezier outside the definitions", () => {
+    const defs = new Set(["src/styles/globals.css", "src/lib/motion.ts"]);
+    const files = [...sourceFiles("src"), ...cssFiles("src")].filter((p) => !defs.has(p));
+    const literal = files.filter((p) => /cubic-bezier\(/.test(read(p)));
+    expect(literal).toEqual([]);
+    // globals.css: only the variable definitions themselves.
+    const globals = read("src/styles/globals.css").split("\n").filter((l) => l.includes("cubic-bezier("));
+    expect(globals.every((l) => /^\s*--(spring|ease-[a-z]+):/.test(l))).toBe(true);
   });
 
   it("drive the shared sheet's animations, which do not hold their end (a held one outranks the finger)", () => {
@@ -37,9 +55,15 @@ describe("motion values", () => {
     const drag = read("src/hooks/useSheetDrag.ts");
     expect(drag).toContain('from "@/lib/motion"');
     expect(drag).toContain("SHEET_OUT_MS = DUR_CLOSE");
+    // The Quran's sheet moves with the same hook, not a copy of it.
     const q2 = read("src/quran2/components/ui.tsx");
-    expect(q2).toContain("SHEET_EXIT_MS = DUR_CLOSE");
-    expect(q2).toContain("SHEET_FLICK = FLICK");
+    expect(q2).toContain("useSheetDrag({ sheet: ref, handle: gripRef, backdrop: backRef");
+    expect(q2).not.toMatch(/addEventListener\("touch(start|move)"/);
+  });
+
+  it("counts a throw only while the finger is still moving when it lets go", () => {
+    const drag = read("src/hooks/useSheetDrag.ts");
+    expect(drag).toContain("performance.now() - lastT < HELD_MS && speed > FLICK");
   });
 });
 
@@ -79,6 +103,63 @@ describe("back closes what is open first", () => {
         return /\srole="dialog"|\saria-modal(=|\s)|<Dialog\.Root\b/.test(src) && !KIT.test(src);
       });
     expect(missing).toEqual([]);
+  });
+});
+
+describe("one of each, shared by every surface", () => {
+  it("one scroll lock, counted, so sheets over covers close in any order", () => {
+    expect(scrollLockCount()).toBe(0);
+    const writers = sourceFiles("src").filter((p) => /style\.overflow = "hidden"/.test(read(p)));
+    // The AI chat's own lock also pins the page (iOS keyboard); everything else shares one.
+    expect(writers.sort()).toEqual(["src/components/companion/CompanionModal.tsx", "src/lib/scrollLock.ts"]);
+    for (const p of ["src/components/ui/Modal.tsx", "src/components/ui/Cover.tsx", "src/components/ui/SidePanel.tsx", "src/quran2/components/ui.tsx"]) {
+      expect(read(p)).toContain("useScrollLock(");
+    }
+  });
+
+  it("one Escape: the back stack's, so no surface on the kit listens for it itself", () => {
+    expect(read("src/lib/backStack.ts")).toContain('if (e.key !== "Escape" || e.isComposing || stack.length === 0) return;');
+    for (const p of [
+      "src/components/ui/Cover.tsx", "src/components/ui/SidePanel.tsx", "src/components/ui/FocusManagedDialog.tsx",
+      "src/components/ui/PressMenu.tsx", "src/quran2/components/ui.tsx", "src/components/listen/FullPlayer.tsx",
+      "src/components/layout/QuickTasbeehFab.tsx", "src/components/layout/FloatingMedia.tsx", "src/components/layout/FloatingNav.tsx",
+      "src/components/shorts/ShortsLibrary.tsx", "src/components/companion/CompanionModal.tsx",
+    ]) {
+      expect(read(p), p).not.toMatch(/key === "Escape"/);
+    }
+  });
+
+  it("one focus trap", () => {
+    const definers = sourceFiles("src").filter((p) => /const FOCUSABLE_SELECTOR|function getFocusableElements/.test(read(p)));
+    expect(definers).toEqual(["src/lib/focusTrap.ts"]);
+  });
+
+  it("named layers instead of numbers on the kit and its users", () => {
+    const css = read("src/styles/globals.css");
+    for (const name of ["chrome", "sheet", "cover", "cover-sheet"]) expect(css).toMatch(new RegExp(`--z-${name}: \\d+;`));
+    expect(read("src/components/ui/Modal.tsx")).toContain("z-(--z-sheet)");
+    const numbered = sourceFiles("src").filter((p) => /z-1000[01]\b|z-\[1000[01]\]/.test(read(p)));
+    expect(numbered).toEqual([]);
+  });
+
+  it("menus fold away and panels slide away instead of vanishing", () => {
+    expect(read("src/components/layout/FloatingNav.tsx")).toContain("usePresence(moreOpen, DUR_QUICK)");
+    expect(read("src/components/ui/PressMenu.tsx")).toContain("usePresence(open, DUR_QUICK)");
+    expect(read("src/components/ui/SidePanel.tsx")).toContain("usePresence(props.open, DUR_CLOSE)");
+    expect(read("src/styles/globals.css")).toContain(".floating-nav-more-menu[data-leaving]");
+    expect(read("src/styles/pressMenu.css")).toContain(".press-menu[data-leaving]");
+    // The video overlay leaves through its parent's AnimatePresence, not one of its own.
+    expect(read("src/ijaz/components/ui/VideoOverlay.tsx")).not.toContain("<AnimatePresence");
+  });
+
+  it("the quick tasbeeh, the media panel, the Shorts library and the AI panels are on the kit", () => {
+    expect(read("src/components/layout/QuickTasbeehFab.tsx")).toContain('<Modal open={open} onClose={() => setOpen(false)} ariaLabel="تسبيح سريع">');
+    expect(read("src/components/layout/FloatingMedia.tsx")).toContain('<Modal open={open} onClose={() => setOpen(false)} ariaLabel="السماع">');
+    expect(read("src/components/shorts/ShortsLibrary.tsx")).toContain('<Cover open={open} onClose={onClose} label="مكتبة المقاطع" className="shorts-lib">');
+    const companion = read("src/pages/Companion.tsx");
+    expect(companion).toContain("open={showHistory}");
+    expect(companion).toContain("open={showPins}");
+    expect(companion).not.toContain('className="fixed inset-0 z-50 flex justify-start"');
   });
 });
 

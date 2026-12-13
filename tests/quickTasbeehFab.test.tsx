@@ -55,58 +55,61 @@ describe("Quick Tasbeeh floating counter", () => {
     expect(document.activeElement).toBe(pageButton);
   });
 
-  it("returns focus to its trigger after the user closes the counter", () => {
+  it("returns focus to its trigger after the user closes the counter", async () => {
     mount();
-    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
+    const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
+    trigger.focus();
     act(() => trigger.click());
-    expect(document.activeElement).toBe(container.querySelector('button[aria-label="إغلاق"]'));
+    expect(document.activeElement).toBe(document.querySelector('button[aria-label="إغلاق"]'));
 
-    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="إغلاق"]')!.click());
-    expect(document.activeElement).toBe(container.querySelector('button[aria-label="تسبيح سريع"]'));
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="إغلاق"]')!.click());
+    // The shared sheet hands the focus back once it has closed.
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(document.activeElement).toBe(document.querySelector('button[aria-label="تسبيح سريع"]'));
   });
 
   it("announces the selected dhikr and target to assistive technology", () => {
     mount();
-    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
 
-    const phrase = [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "سبحان الله")!;
-    const target = [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "100")!;
+    const phrase = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "سبحان الله")!;
+    const target = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "100")!;
     expect(phrase.getAttribute("aria-pressed")).toBe("true");
     expect(target.getAttribute("aria-pressed")).toBe("true");
 
-    act(() => [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "الحمد لله")!.click());
+    act(() => [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "الحمد لله")!.click());
     expect(phrase.getAttribute("aria-pressed")).toBe("false");
-    expect([...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "الحمد لله")!.getAttribute("aria-pressed")).toBe("true");
+    expect([...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "الحمد لله")!.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("closes when the app route changes", () => {
     mount();
-    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
+    const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
     act(() => trigger.click());
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(container.querySelector('[role="dialog"]')?.getAttribute("data-state")).toBe("open");
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')?.getAttribute("data-state")).toBe("open");
 
     const nextLink = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent?.trim() === "انتقال")!;
     nextLink.focus();
     act(() => nextLink.click());
 
-    expect(container.textContent).toContain("الصفحة التالية");
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
-    expect(document.activeElement).not.toBe(container.querySelector('button[aria-label="تسبيح سريع"]'));
+    expect(document.body.textContent).toContain("الصفحة التالية");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).not.toBe(document.querySelector('button[aria-label="تسبيح سريع"]'));
   });
 
   it("counts taps and stops the visible round at its selected target", () => {
     mount();
-    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
-    act(() => [...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === "33")!.click());
-    const countButton = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("اضغط للعدّ"))!;
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
+    act(() => [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "33")!.click());
+    const countButton = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("اضغط للعدّ"))!;
 
     for (let i = 0; i < 34; i += 1) act(() => countButton.click());
 
-    expect(container.textContent).toContain("33 / 33");
+    expect(document.body.textContent).toContain("33 / 33");
     expect(useNoorStore.getState().quickTasbeeh.subhanallah).toBe(33);
     expect(useNoorStore.getState().tasbeehLifetime.subhanallah).toBe(34);
-    expect(container.textContent).toContain("تم 33 — سبحان الله");
+    expect(document.body.textContent).toContain("تم 33 — سبحان الله");
   });
 
   it("shows the Ufuq counter on Quran pages and counts using shared progress", () => {
@@ -114,11 +117,11 @@ describe("Quick Tasbeeh floating counter", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     act(() => root.render(<MemoryRouter initialEntries={["/quran"]}><QuickTasbeehFab variant="ufuq" /></MemoryRouter>));
-    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
+    const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!;
     expect(trigger).not.toBeNull();
     expect(trigger.style.bottom).toContain("--u-tabbar-h");
     act(() => trigger.click());
-    act(() => [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("اضغط للعدّ"))!.click());
+    act(() => [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("اضغط للعدّ"))!.click());
     expect(useNoorStore.getState().quickTasbeeh.subhanallah).toBe(1);
   });
 });

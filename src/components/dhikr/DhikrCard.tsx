@@ -27,6 +27,7 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 const getConfetti = async () => (opts: Record<string, unknown>) => { void celebrate([opts]); };
 import toast from "react-hot-toast";
 import { writeClipboard } from "@/lib/nativeUI";
+import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, EASE_OUT, EASE_STANDARD } from "@/lib/motion";
 
 // D8: parse hadith grade from benefit text
 function parseHadithGrade(benefit: string): { grade: string; color: string } | null {
@@ -412,7 +413,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
                 minWidth: 0,
                 overflowX: actionsOpen ? "auto" : "hidden",
                 overflowY: "hidden",
-                transition: "max-width 300ms cubic-bezier(0.4,0,0.2,1), opacity 200ms ease",
+                transition: `max-width ${DUR_OPEN}ms ${EASE_STANDARD}, opacity ${DUR_QUICK}ms ease`,
                 opacity: actionsOpen ? 1 : 0,
                 flexShrink: 1,
               }}
@@ -553,7 +554,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
                       strokeDasharray: circumference,
                       strokeDashoffset: circumference - (current / target) * circumference,
                       stroke: done ? "var(--ok)" : "var(--accent)",
-                      transition: "stroke-dashoffset 0.25s cubic-bezier(0.2,0,0,1), stroke 0.3s ease",
+                      transition: `stroke-dashoffset ${DUR_CLOSE}ms ${EASE_OUT}, stroke ${DUR_CLOSE}ms ease`,
                     }}
                     className="progress-ring-circle"
                   />

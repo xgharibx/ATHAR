@@ -112,7 +112,7 @@
 }
 
 .q2 button { -webkit-tap-highlight-color: transparent; font-family: inherit; }
-.q2-press { transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+.q2-press { transition: transform var(--dur-quick) var(--ease-out), opacity var(--dur-quick) ease; }
 .q2-press:active { transform: scale(0.97); }
 .q2 :focus-visible { outline: 2px solid var(--q2-gold); outline-offset: 2px; border-radius: 10px; }
 
@@ -275,7 +275,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-width: 44px; min-height: 44px; padding: 10px; border-radius: 16px;
   background: var(--card); border: 1px solid var(--stroke); color: inherit;
-  transition: background-color 150ms ease;
+  transition: background-color var(--dur-quick) ease;
 }
 .app-bar-btn:hover { background: var(--card-2); }
 .app-bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -314,8 +314,8 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 }
 
 /* A switch, a day of the week, and words for screen readers only. */
-.q2-switch { position: relative; width: 48px; height: 28px; flex: none; border-radius: 999px; background: var(--q2-line); transition: background-color 0.2s ease; }
-.q2-switch > span { position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: inset-inline-start 0.2s ease; }
+.q2-switch { position: relative; width: 48px; height: 28px; flex: none; border-radius: 999px; background: var(--q2-line); transition: background-color var(--dur-quick) ease; }
+.q2-switch > span { position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: inset-inline-start var(--dur-quick) ease; }
 .q2-switch.is-on { background: var(--q2-green); }
 .q2-switch.is-on > span { inset-inline-start: 23px; }
 .q2-day { display: grid; place-items: center; width: 30px; height: 30px; margin: 4px auto 0; border-radius: 50%; font-size: 12px; color: var(--q2-soft); background: var(--q2-line); }
@@ -408,7 +408,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  transition: color var(--dur-quick) ease, background-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 .q2-index-tab.is-on {
   color: var(--q2-green);
@@ -571,7 +571,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   color: var(--q2-faint);
 }
 .q2-page-mark::before, .q2-page-mark::after { content: ""; flex: 1; height: 1px; background: var(--q2-line); }
-.q2-ayah { border-radius: 10px; transition: background-color 0.25s ease; padding: 2px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.q2-ayah { border-radius: 10px; transition: background-color var(--dur-close) ease; padding: 2px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .q2-ayah.is-now { background: var(--q2-ayah); }
 /* Your colours on ayahs, and the bookmark and note signs on the ayah number. */
 .q2 {
@@ -587,7 +587,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
 .q2-ayah.q2-hl-blue { background: var(--q2-hl-blue); }
 /* The ayah at the head of its sheet, in the colour you gave it. */
-.q2-sheet-ayah { border-radius: 8px; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color 0.2s ease; }
+.q2-sheet-ayah { border-radius: 8px; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color var(--dur-quick) ease; }
 .q2-sheet-ayah.q2-hl-green { background: var(--q2-hl-green); }
 .q2-sheet-ayah.q2-hl-gold { background: var(--q2-hl-gold); }
 .q2-sheet-ayah.q2-hl-rose { background: var(--q2-hl-rose); }
@@ -598,7 +598,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-end.is-bookmarked::after { content: ""; display: inline-block; width: 9px; height: 14px; margin-inline-start: 3px; background: var(--q2-gold); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); vertical-align: 0.55em; }
 .q2-end.has-note::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-end: 3px; border-radius: 999px; background: var(--q2-green); vertical-align: 0.5em; }
 .q2-ayah.is-target { background: var(--q2-gold-soft); }
-.q2-w { border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color 0.12s ease, color 0.12s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.q2-w { border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color var(--dur-instant) ease, color var(--dur-instant) ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .q2-w.is-now { background: var(--q2-word); color: var(--q2-green); }
 .q2-w.is-picked { background: var(--q2-gold-soft); outline: 1px solid color-mix(in srgb, var(--q2-gold) 50%, transparent); }
 .q2-mark { color: var(--q2-gold); }
@@ -625,7 +625,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-player-row { display: flex; align-items: center; gap: 6px; max-width: 760px; margin: 0 auto; }
 /* While you read, the reader's bars step aside, as on the printed page: the top one leaves
    only the strip behind the phone's status bar, the player slides below the screen. */
-.q2-reader .q2-top, .q2-reader .q2-player { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.q2-reader .q2-top, .q2-reader .q2-player { transition: transform var(--dur-close) var(--ease-out); }
 .q2-reader.is-calm .q2-top { transform: translateY(calc(-100% + var(--q2-top))); }
 .q2-reader.is-calm .q2-player { transform: translateY(calc(100% + 2px)); }
 .q2-mplaying.is-fixed { position: fixed; z-index: 46; }
@@ -848,7 +848,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-orbit span { margin-top: 6px; font-size: 12px; color: var(--q2-soft); }
 
 /* Rising in, staggered. */
-.q2-rise { animation: q2-rise-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.q2-rise { animation: q2-rise-in var(--dur-slow) var(--ease-out) both; }
 @keyframes q2-rise-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* A world on the home: an arch-topped tile with its star medallion. */
@@ -906,7 +906,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
     radial-gradient(115% 85% at 100% 0%, color-mix(in srgb, var(--q2-green) 9%, transparent), transparent 70%),
     var(--q2-card);
   box-shadow: var(--q2-shadow);
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  transition: transform var(--dur-quick) ease, border-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 .q2-world-card.is-primary { border-color: color-mix(in srgb, var(--q2-green) 27%, var(--q2-line)); }
 .q2-world-card:active { transform: scale(0.985); }
@@ -917,7 +917,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-world-copy { display: grid; min-width: 0; gap: 4px; }
 .q2-world-copy b { font-family: var(--q2-display); font-size: 15px; font-weight: 650; line-height: 1.4; }
 .q2-world-copy > span { display: -webkit-box; overflow: hidden; color: var(--q2-soft); font-size: 11px; line-height: 1.55; text-align: start; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.q2-world-arrow { position: absolute; inset-inline-start: 14px; bottom: 13px; color: var(--q2-green); opacity: 0.78; transition: transform 180ms ease; }
+.q2-world-arrow { position: absolute; inset-inline-start: 14px; bottom: 13px; color: var(--q2-green); opacity: 0.78; transition: transform var(--dur-quick) ease; }
 .q2-world-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--q2-green) 38%, var(--q2-line)); box-shadow: var(--q2-shadow), 0 8px 20px -14px color-mix(in srgb, var(--q2-green) 60%, transparent); }
 .q2-world-card:hover .q2-world-arrow { transform: translateX(-3px); }
 @media (max-width: 360px) {
@@ -936,7 +936,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-niche.is-hero > .q2-niche-body > * { flex: 1; }
 
 /* ── «التسميع» ──────────────────────────────────────────────────────── */
-.q2-tw { position: relative; border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.q2-tw { position: relative; border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* A short word («لَمْ»، «قُلْ») is narrower than a fingertip: its touch reaches a
    little into the spaces around it, without moving a letter of the line. */
 .q2-tw::after { content: ""; position: absolute; inset: 0 -6px; }
@@ -1007,7 +1007,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   overflow: hidden;
   /* The finger turns the page; the browser does nothing else with it here. */
   touch-action: none;
-  transition: top 220ms cubic-bezier(0.2, 0.8, 0.2, 1), bottom 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: top var(--dur-close) var(--ease-out), bottom var(--dur-close) var(--ease-out);
 }
 /* The strip of pages: the next on the left, the one before on the right, as a mushaf opens. */
 .q2-mtrack {
@@ -1041,7 +1041,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   border: 2px solid color-mix(in srgb, var(--q2-madina-rule) 22%, transparent);
   border-top-color: var(--q2-madina-rule);
   opacity: 0;
-  animation: q2-spin 0.9s linear infinite, q2-mwait-in 0.2s ease 0.4s forwards;
+  animation: q2-spin 0.9s linear infinite, q2-mwait-in var(--dur-quick) ease 0.4s forwards;
 }
 @keyframes q2-mwait-in { to { opacity: 0.8; } }
 /* No page font yet (a website offline): the Complex's Uthmanic Hafs on the same lines. */
@@ -1138,7 +1138,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-madina.is-right .q2-hizb { right: 0; }
 .q2-madina.is-left .q2-hizb { left: 0; }
 
-.q2-glyph { cursor: pointer; border-radius: 0.2em; transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; -webkit-tap-highlight-color: transparent; }
+.q2-glyph { cursor: pointer; border-radius: 0.2em; transition: background-color var(--dur-quick) ease, color var(--dur-quick) ease, box-shadow var(--dur-quick) ease; -webkit-tap-highlight-color: transparent; }
 .q2-glyph.is-end { color: var(--q2-madina-soft); }
 /* Your colours on the page, as in the reader. */
 .q2-glyph.q2-hl-green { background: var(--q2-hl-green); }
@@ -1175,14 +1175,14 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   backdrop-filter: blur(18px) saturate(1.18);
   /* Slid off the screen, never faded: a fading frosted bar is drawn black
      for a moment on the iPhone. */
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+  transition: transform var(--dur-close) var(--ease-out), visibility 0s;
 }
 .q2-mchrome.is-top { top: calc(var(--q2-top) + 10px); }
 .q2-mchrome.is-bottom { bottom: calc(var(--q2-bottom) + 10px); }
 .q2-mushaf.is-full:not(.has-chrome) .q2-mchrome {
   visibility: hidden;
   pointer-events: none;
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.28s;
+  transition: transform var(--dur-close) var(--ease-out), visibility 0s linear var(--dur-close);
 }
 .q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-top { transform: translateY(calc(-100% - var(--q2-top) - 16px)); }
 .q2-mushaf.is-full:not(.has-chrome) .q2-mchrome.is-bottom { transform: translateY(calc(100% + var(--q2-bottom) + 16px)); }
@@ -1200,7 +1200,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   border-radius: 14px;
   color: color-mix(in srgb, var(--q2-madina-ink) 78%, var(--q2-madina-rule));
   background: color-mix(in srgb, var(--q2-madina-rule) 6%, transparent);
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  transition: color var(--dur-quick) ease, background-color var(--dur-quick) ease, border-color var(--dur-quick) ease, transform var(--dur-quick) ease;
 }
 .q2-mchrome .q2-icon-btn:active { background: color-mix(in srgb, var(--q2-madina-rule) 15%, transparent); }
 .q2-mchrome .q2-icon-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--q2-madina-rule) 28%, transparent); background: color-mix(in srgb, var(--q2-madina-rule) 10%, transparent); }
@@ -1254,7 +1254,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   background: color-mix(in srgb, var(--q2-madina-paper) 94%, white 6%);
   border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 18%, transparent);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
-  animation: q2-rise 0.18s ease;
+  animation: q2-rise var(--dur-quick) ease;
 }
 .q2[data-palette="night"] .q2-tones { background: color-mix(in srgb, var(--q2-madina-paper) 92%, white 8%); border-color: color-mix(in srgb, var(--q2-madina-ink) 12%, transparent); }
 .q2-tone { display: grid; justify-items: center; gap: 5px; min-width: 64px; padding: 8px 6px 6px; border-radius: 14px; font-size: 12.5px; font-weight: 700; color: inherit; }
@@ -1293,7 +1293,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-tw.q2-tj-khafi { box-shadow: inset 0 -3px 0 var(--q2-gold); background: var(--q2-gold-soft); }
 .q2-tw.q2-tj-jali { box-shadow: inset 0 -3px 0 var(--q2-danger); background: color-mix(in srgb, var(--q2-danger) 12%, transparent); }
 .q2-meter { display: inline-block; width: 64px; height: 6px; margin-inline-start: 10px; border-radius: 99px; background: var(--q2-line); overflow: hidden; vertical-align: middle; }
-.q2-meter > span { display: block; height: 100%; background: var(--q2-green); transform-origin: right; transition: transform 0.15s linear; }
+.q2-meter > span { display: block; height: 100%; background: var(--q2-green); transform-origin: right; transition: transform var(--dur-quick) linear; }
 .q2-note { padding: 10px 12px; border-radius: 14px; font-size: 14.5px; line-height: 1.8; border: 1px solid var(--q2-line); }
 .q2-note.is-jali { border-color: color-mix(in srgb, var(--q2-danger) 40%, transparent); background: color-mix(in srgb, var(--q2-danger) 8%, transparent); }
 .q2-note.is-khafi { border-color: var(--q2-gold-line); background: var(--q2-gold-soft); }
@@ -1314,7 +1314,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 .q2-dl-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--q2-soft); }
 .q2-dl-state.is-done { color: var(--q2-green); font-weight: 600; }
 .q2-dl-bar { display: block; height: 4px; margin-top: 6px; border-radius: 999px; background: var(--q2-line); overflow: hidden; }
-.q2-dl-bar i { display: block; height: 100%; border-radius: inherit; background: var(--q2-green); transition: width 300ms ease; }
+.q2-dl-bar i { display: block; height: 100%; border-radius: inherit; background: var(--q2-green); transition: width var(--dur-open) ease; }
 .q2-dl-go { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 999px; color: var(--q2-green); background: var(--q2-green-soft); border: 1px solid color-mix(in srgb, var(--q2-green) 24%, transparent); }
 
 /* The memorisation reminder's time (the app's own picker, not the system's time box). */
@@ -1329,7 +1329,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 }
 
 /* «انتقل إلى صفحة»: the Madina page's number, touched. */
-.q2-mslider-num { cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+.q2-mslider-num { cursor: pointer; transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease; }
 .q2-mslider-num:hover { background: color-mix(in srgb, var(--q2-madina-rule) 10%, transparent); }
 .q2-mslider-num:focus-visible { outline: 2px solid color-mix(in srgb, var(--q2-madina-rule) 58%, transparent); outline-offset: 3px; }
 .q2-pagepick { padding: 4px 2px 6px; }
@@ -1355,7 +1355,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   background: var(--q2-madina-paper);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--q2-madina-ink) 6%, transparent), 0 14px 34px rgba(30, 26, 18, 0.12);
   padding: 10px 6px 8px;
-  animation: q2-tm-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: q2-tm-in var(--dur-close) var(--ease-out);
 }
 .q2[data-palette="night"] .q2-tm-sheet { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
 .q2-tm-sheet .q2-madina { width: 100%; }
@@ -1373,7 +1373,7 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
   background: linear-gradient(var(--q2-madina-gold), var(--q2-madina-gold)) bottom 0.18em left 6% / 88% 2.5px no-repeat, radial-gradient(90% 130% at 50% 100%, color-mix(in srgb, var(--q2-lamp, #f4d58a) 45%, transparent), transparent 75%);
 }
 /* Said: it comes back in the page's ink. */
-.q2-glyph.tm-said { animation: q2-tm-said 700ms ease; }
+.q2-glyph.tm-said { animation: q2-tm-said var(--dur-slow) ease; }
 @keyframes q2-tm-said { from { color: color-mix(in srgb, var(--q2-madina-rule) 70%, transparent); } }
 /* Left out while reciting. */
 .q2-glyph.tm-missed { color: var(--q2-danger, #c2412f); background: color-mix(in srgb, var(--q2-danger, #c2412f) 10%, transparent); }

@@ -4,8 +4,8 @@
  */
 import * as React from "react";
 import { ToastBar, toast as hotToast, type Toast } from "react-hot-toast";
+import { SPRING } from "@/lib/motion";
 
-const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 export function SwipeBanner({ t }: { t: Toast }) {
   const ref = React.useRef<HTMLDivElement>(null);

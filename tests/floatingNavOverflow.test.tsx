@@ -29,7 +29,8 @@ function mount(path = "/") {
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 const qa = (sel: string) => Array.from(document.querySelectorAll(sel)) as HTMLElement[];
 const moreBtn = () => q('button[aria-label="المزيد"]')!;
-const menu = () => q('[role="menu"]');
+// The open menu: once closed it folds away (still drawn, marked data-leaving).
+const menu = () => q('[role="menu"]:not([data-leaving])');
 const items = () => qa('[role="menuitem"]');
 const click = (el: HTMLElement) => act(() => { el.click(); });
 

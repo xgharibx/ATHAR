@@ -139,7 +139,7 @@
 }
 
 .ls-press {
-  transition: transform 160ms ease, opacity 160ms ease;
+  transition: transform var(--dur-quick) ease, opacity var(--dur-quick) ease;
 }
 
 .ls-press:active {
@@ -437,7 +437,7 @@
   place-items: center;
   flex-shrink: 0;
   color: var(--fg);
-  transition: background 160ms ease;
+  transition: background var(--dur-quick) ease;
 }
 
 .ls-icon-btn:hover {
@@ -670,7 +670,7 @@ body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
   display: block;
   height: 100%;
   background: var(--accent);
-  transition: width 500ms linear;
+  transition: width var(--dur-slow) linear;
 }
 
 /* In «أفق» it rides above the tab bar, in the same stack as the radio strip. */
@@ -889,7 +889,7 @@ body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
   padding: 10px 6px;
   border-radius: 16px;
   opacity: 0.34;
-  transition: opacity 400ms ease, transform 400ms ease, background 400ms ease;
+  transition: opacity var(--dur-open) ease, transform var(--dur-open) ease, background var(--dur-open) ease;
 }
 
 .ls-ayah.is-now {
@@ -1241,7 +1241,7 @@ body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq) {
   color: var(--on-accent, #000);
   background: var(--accent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent), 0 12px 26px -10px color-mix(in srgb, var(--accent) 90%, transparent);
-  transition: transform 160ms ease;
+  transition: transform var(--dur-quick) ease;
 }
 
 .ls-spot-go:active {

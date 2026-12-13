@@ -3,7 +3,8 @@
  * The Quran section's bottom sheet: its ✕, Escape or a tap outside slide it
  * away (it is still drawn while it leaves, then gone); its top strip can be
  * held and pulled down, the sheet following the finger, closing when let go
- * far enough and springing back otherwise.
+ * far enough and springing back otherwise. It moves with the app's shared
+ * sheet behaviour (useSheetDrag), so it follows the same rules as every sheet.
  */
 import * as React from "react";
 import { act } from "react";
@@ -67,7 +68,7 @@ describe("closing", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(sheet()).not.toBeNull();
     expect(sheet()!.classList.contains("is-leaving")).toBe(true);
-    expect(sheet()!.style.transform).toBe("translateY(100%)");
+    expect(sheet()!.style.transform).toContain("100%");
     expect(sheet()!.textContent).toContain("محتوى");
     act(() => vi.advanceTimersByTime(300));
     expect(sheet()).toBeNull();
@@ -93,7 +94,7 @@ describe("pulling the top strip", () => {
     pointer("pointerdown", 100);
     pointer("pointermove", 160);
     pointer("pointermove", 220);
-    expect(sheet()!.style.transform).toBe("translateY(120px)");
+    expect(sheet()!.style.transform).toBe("translate3d(0px, 120px, 0px)");
     act(() => vi.advanceTimersByTime(400));
     pointer("pointerup", 220);
     expect(onClose).not.toHaveBeenCalled();
@@ -107,8 +108,10 @@ describe("pulling the top strip", () => {
     act(() => vi.advanceTimersByTime(400));
     pointer("pointermove", 320);
     pointer("pointerup", 320);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // It slides the rest of the way, then closes, with nothing left to wait for.
+    expect(sheet()!.style.transform).toContain("100%");
     act(() => vi.advanceTimersByTime(300));
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(sheet()).toBeNull();
   });
 
@@ -116,7 +119,7 @@ describe("pulling the top strip", () => {
     mount();
     pointer("pointerdown", 300);
     pointer("pointermove", 100);
-    expect(sheet()!.style.transform).toBe("translateY(-14px)");
+    expect(sheet()!.style.transform).toBe("translate3d(0px, -14px, 0px)");
     pointer("pointerup", 100);
   });
 });

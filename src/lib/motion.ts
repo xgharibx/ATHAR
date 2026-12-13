@@ -31,8 +31,10 @@ export const EASE_POP = bezier(CURVE.pop);
 export const DUR_OPEN = 340;
 /** Something leaving: a sheet or cover sliding away, a drag let go. */
 export const DUR_CLOSE = 260;
-/** A small change: a press, a fade, a chip, a menu. */
+/** A small change: a fade, a chip, a menu. */
 export const DUR_QUICK = 180;
+/** The shortest: a press, a highlight. */
+export const DUR_INSTANT = 120;
 /** A large, slow change: a page-wide reveal. */
 export const DUR_SLOW = 520;
 /** How fast a finger must flick (px per ms) for a drag to count as a throw. */

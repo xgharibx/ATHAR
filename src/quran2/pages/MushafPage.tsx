@@ -37,6 +37,7 @@ import { arDigits } from "../data/arabic";
 import { countAyahsRead } from "../bridge";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { EASE_OUT } from "@/lib/motion";
 
 const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1 } as const;
 
@@ -278,7 +279,7 @@ export default function Q2MushafPage() {
   const place = React.useCallback((x: number, ms = 0) => {
     const el = track.current;
     if (!el) return;
-    el.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.2, 0.75, 0.25, 1)` : "none";
+    el.style.transition = ms ? `transform ${ms}ms ${EASE_OUT}` : "none";
     el.style.transform = `translate3d(${x}px, 0, 0)`;
   }, []);
   // A new page in view (turned, chosen on the slider, or the screen resized): the strip is set straight.
