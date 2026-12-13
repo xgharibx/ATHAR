@@ -97,8 +97,12 @@ struct StarSky: View {
                     let alpha = star.alpha * (0.55 + 0.45 * twinkle) * (dimmed ? 0.5 : 1)
                     let color = star.warm ? Color(red: 1.0, green: 0.91, blue: 0.69) : .white
                     if star.radius > 1.2 {
-                        let r = star.radius * 2.6
-                        canvas.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color.opacity(alpha * 0.24)))
+                        // A soft halo: light at the centre, nothing at the edge.
+                        let r = star.radius * 3.2
+                        canvas.fill(
+                            Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                            with: .radialGradient(Gradient(colors: [color.opacity(max(0, min(1, alpha)) * 0.6), color.opacity(0)]), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r)
+                        )
                     }
                     let r = star.radius
                     canvas.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color.opacity(max(0, min(1, alpha)))))

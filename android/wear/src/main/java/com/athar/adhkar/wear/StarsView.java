@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -42,6 +43,10 @@ public class StarsView extends View {
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sky = new Paint();
     private final Paint trail = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** A soft halo for the brighter stars: light at the centre, nothing at the edge (radius 1, scaled per star). */
+    private final RadialGradient haloWhite = halo(Color.WHITE);
+    private final RadialGradient haloWarm = halo(Color.rgb(255, 233, 176));
+    private final Matrix haloAt = new Matrix();
     private final Random random = new Random(1447);
     private final float density;
     private boolean running;
@@ -79,6 +84,12 @@ public class StarsView extends View {
         trail.setStrokeCap(Paint.Cap.ROUND);
         nextShoot = SystemClock.uptimeMillis() + 4000;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    private static RadialGradient halo(int color) {
+        return new RadialGradient(0f, 0f, 1f,
+            new int[] { Color.argb(150, Color.red(color), Color.green(color), Color.blue(color)), Color.argb(0, Color.red(color), Color.green(color), Color.blue(color)) },
+            null, Shader.TileMode.CLAMP);
     }
 
     /** Moves the sky while the screen is in front. */
@@ -130,9 +141,14 @@ public class StarsView extends View {
             float alpha = star.alpha * (0.55f + 0.45f * (float) twinkle);
             int color = star.warm ? Color.rgb(255, 233, 176) : Color.WHITE;
             if (star.radius > 1.2f * density) {
-                glow.setColor(color);
-                glow.setAlpha(Math.round(alpha * 60));
-                canvas.drawCircle(x, y, star.radius * 2.6f, glow);
+                float halo = star.radius * 3.2f;
+                haloAt.setScale(halo, halo);
+                haloAt.postTranslate(x, y);
+                RadialGradient shader = star.warm ? haloWarm : haloWhite;
+                shader.setLocalMatrix(haloAt);
+                glow.setShader(shader);
+                glow.setAlpha(Math.round(Math.max(0f, Math.min(1f, alpha)) * 255));
+                canvas.drawCircle(x, y, halo, glow);
             }
             paint.setColor(color);
             paint.setAlpha(Math.round(Math.max(0f, Math.min(1f, alpha)) * 255));
