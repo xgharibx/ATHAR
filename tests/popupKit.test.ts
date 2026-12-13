@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CURVE, DUR_CLOSE, DUR_INSTANT, DUR_OPEN, DUR_QUICK, DUR_SLOW, FLICK, SPRING } from "@/lib/motion";
-import { handleBack, openCount, pushBack } from "@/lib/backStack";
+import { handleBack, openCount, previewBack, pushBack } from "@/lib/backStack";
 import { scrollLockCount } from "@/lib/scrollLock";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -201,13 +201,61 @@ describe("one of each, shared by every surface", () => {
   });
 });
 
+describe("option C: each phone feels like itself", () => {
+  it("Android: the surface on top follows the back gesture, and springs back when it is cancelled", () => {
+    const seen: Array<number | null> = [];
+    const off = pushBack(() => undefined, (p) => seen.push(p));
+    previewBack(0.25);
+    window.__atharBackPreview?.(0.6);
+    window.__atharBackPreview?.("cancel");
+    expect(seen).toEqual([0.25, 0.6, null]);
+    off();
+    const java = read("android/app/src/main/java/com/athar/adhkar/AtharActivity.java");
+    expect(java).toContain("public void handleOnBackProgressed(@NonNull BackEventCompat backEvent)");
+    expect(java).toContain("public void handleOnBackCancelled()");
+    expect(java).toContain("window.__atharBackPreview&&window.__atharBackPreview(");
+    expect(read("android/app/src/main/AndroidManifest.xml")).toContain('android:enableOnBackInvokedCallback="true"');
+    // Every kit surface hands its element to the back stack to move.
+    expect(read("src/components/ui/Modal.tsx")).toContain("useBackClose(props.open, dragClose, { ref: sheetRef });");
+    expect(read("src/components/ui/Cover.tsx")).toContain("useBackClose(props.open, close, { ref });");
+    expect(read("src/quran2/components/ui.tsx")).toContain("useBackClose(open, close, { ref });");
+    expect(read("src/components/ui/SidePanel.tsx")).toContain('useBackClose(props.open, close, { ref: panelRef, toward: "start" });');
+  });
+
+  it("iPhone: a full-screen cover pushes the page back into a card", () => {
+    expect(read("src/main.tsx")).toContain("document.documentElement.dataset.platform = nativePlatform();");
+    const cover = read("src/components/ui/Cover.tsx");
+    expect(cover).toContain("useCardStack(props.open);");
+    expect(cover).toContain('document.documentElement.dataset.platform !== "ios"');
+    const css = read("src/styles/globals.css");
+    expect(css).toContain('html[data-platform="ios"][data-cover-stack] #root {');
+    expect(css).toContain('html[data-platform="ios"] .cover-card {');
+  });
+
+  it("a tall sheet pulled up by its grip takes the whole height, and comes back down before it closes", () => {
+    const drag = read("src/hooks/useSheetDrag.ts");
+    expect(drag).toContain("if (raw < -EXPAND_PULL && !expanded && height >= window.innerHeight * TALL && height < window.innerHeight * 0.97)");
+    expect(drag).toContain("} else if (dy > 24 && expanded && !far && !flicked) {");
+    expect(read("src/styles/globals.css")).toContain("[data-sheet-expanded] {");
+  });
+
+  it("a track's ⋯ is the phone's own action sheet in the apps", () => {
+    expect(read("src/components/listen/TrackRow.tsx")).toContain("chooseTrackAction(track, navigate).then((shown) => { if (!shown) setActions(true); })");
+    expect(read("src/lib/listen/trackActions.ts")).toContain("await nativeChoose({ title:");
+    expect(read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java")).toContain("new BottomSheetDialog(getActivity())");
+    const ios = read("ios/App/App/NativeUIPlugin.swift");
+    expect(ios).toContain("preferredStyle: .actionSheet");
+    expect(ios).toContain("popover.sourceView = host.view");
+  });
+});
+
 describe("the player", () => {
   it("opens and closes the full player on the shared cover", () => {
     const full = read("src/components/listen/FullPlayer.tsx");
     expect(full).toContain("<Cover");
     expect(full).not.toContain("createPortal");
     const cover = read("src/components/ui/Cover.tsx");
-    expect(cover).toContain("useBackClose(props.open, close)");
+    expect(cover).toContain("useBackClose(props.open, close, { ref });");
     expect(cover).toContain("useSheetDrag(");
     expect(cover).toContain("DUR_OPEN");
     expect(cover).toContain("DUR_CLOSE");

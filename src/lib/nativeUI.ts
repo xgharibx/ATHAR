@@ -19,6 +19,7 @@ type NativeUIPlugin = {
   setCanvasColor(o: { color: string }): Promise<void>;
   confirm(o: { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<{ ok: boolean }>;
   prompt(o: { title: string; value?: string; placeholder?: string; confirmLabel?: string }): Promise<{ value?: string; cancelled?: boolean }>;
+  actionSheet(o: { title?: string; actions: Array<{ label: string; destructive?: boolean }> }): Promise<{ index: number }>;
   addListener(event: "pullToRefresh", cb: () => void): Promise<PluginListenerHandle>;
 };
 
@@ -120,6 +121,21 @@ export async function nativeAskText(o: { title: string; initial?: string; placeh
     const { initial, ...rest } = o;
     const r = await NativeUI.prompt({ ...rest, ...(initial ? { value: initial } : {}) });
     return r.cancelled ? null : (r.value ?? "");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The phone's own choice of actions (the iPhone's action sheet, Android's
+ * Material bottom sheet): the chosen index, null when dismissed, undefined
+ * outside the app or when it cannot be shown (the caller keeps its own sheet).
+ */
+export async function nativeChoose(o: { title?: string; actions: Array<{ label: string; destructive?: boolean }> }): Promise<number | null | undefined> {
+  if (!hasNativeUI()) return undefined;
+  try {
+    const { index } = await NativeUI.actionSheet(o);
+    return index >= 0 ? index : null;
   } catch {
     return undefined;
   }

@@ -9,8 +9,9 @@ import { useNavigate } from "react-router-dom";
 import type { ListenTrack } from "@/lib/listen/catalog";
 import { enqueue, playNext } from "@/lib/listen/player";
 import { useListenStore } from "@/lib/listen/store";
-import { canDownloadListening, downloadTracks, removeDownloadedTracks } from "@/lib/listen/downloads";
+import { canDownloadListening, removeDownloadedTracks } from "@/lib/listen/downloads";
 import { Modal } from "@/components/ui/Modal";
+import { startDownload } from "@/lib/listen/trackActions";
 
 export function TrackActions({ open, track, onClose }: { open: boolean; track: ListenTrack; onClose: () => void }) {
   const navigate = useNavigate();
@@ -65,10 +66,7 @@ export function TrackActions({ open, track, onClose }: { open: boolean; track: L
                   className="ls-option"
                   onClick={() => {
                     done("بدأ التنزيل — يكمل في الخلفية");
-                    void downloadTracks([track], { title: track.title }).then((r) => {
-                      if (r && r.saved >= r.total) toast.success(`حُفظت «${track.title}» للاستماع دون إنترنت`, { duration: 2200 });
-                      else if (r) toast.error("تعذّر التنزيل، أعد المحاولة عند توفر الاتصال");
-                    });
+                    startDownload(track);
                   }}
                 >
                   <CloudDownload size={19} aria-hidden="true" /> تنزيل للاستماع دون إنترنت

@@ -34,7 +34,7 @@ export function Q2Sheet({ open, onClose, label, children }: {
   const [kept, setKept] = React.useState<React.ReactNode>(children);
   if (open && kept !== children) setKept(children);
 
-  useBackClose(open, close);
+  useBackClose(open, close, { ref });
   useScrollLock(open);
   useSheetDrag({ sheet: ref, handle: gripRef, backdrop: backRef, enabled: open && mounted, onClose: close });
 

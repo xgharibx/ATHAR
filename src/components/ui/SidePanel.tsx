@@ -31,7 +31,7 @@ export function SidePanel(props: {
     onCloseRef.current = props.onClose;
   });
   const close = React.useCallback(() => onCloseRef.current(), []);
-  useBackClose(props.open, close);
+  useBackClose(props.open, close, { ref: panelRef, toward: "start" });
   useScrollLock(props.open);
 
   // Focus moves into the panel, and back where it was when it closes.

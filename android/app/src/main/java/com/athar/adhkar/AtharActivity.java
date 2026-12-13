@@ -5,7 +5,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.WebView;
+import androidx.activity.BackEventCompat;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.google.android.material.color.DynamicColors;
@@ -69,6 +71,18 @@ public class AtharActivity extends BridgeActivity {
         pendingAuthUrl = readAuthUrl(getIntent());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            // Android 13 and later: while the back gesture is held, the sheet or
+            // panel on top follows it (src/lib/backStack.ts), as the system's own do.
+            @Override
+            public void handleOnBackProgressed(@NonNull BackEventCompat backEvent) {
+                previewBack(String.valueOf(backEvent.getProgress()));
+            }
+
+            @Override
+            public void handleOnBackCancelled() {
+                previewBack("'cancel'");
+            }
+
             @Override
             public void handleOnBackPressed() {
                 handleAtharBackPressed();
@@ -376,6 +390,13 @@ public class AtharActivity extends BridgeActivity {
             }
         };
         handler.post(attempt);
+    }
+
+    /** Hands the back gesture's progress (0..1, or 'cancel') to the page. */
+    private void previewBack(String progress) {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) return;
+        webView.evaluateJavascript("window.__atharBackPreview&&window.__atharBackPreview(" + progress + ")", null);
     }
 
     private void handleAtharBackPressed() {

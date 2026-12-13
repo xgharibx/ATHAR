@@ -14,6 +14,12 @@ import androidx.appcompat.app.AlertDialog;
 import android.webkit.WebView;
 import androidx.fragment.app.FragmentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import com.getcapacitor.JSArray;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -53,6 +59,8 @@ import org.json.JSONObject;
  *                                      the Material 3 alert → { ok }
  *   prompt({ title, value?, placeholder?, confirmLabel? })
  *                                      the Material 3 alert with a text field → { value } or { cancelled }
+ *   actionSheet({ title?, actions: [{ label, destructive? }] })
+ *                                      the Material 3 bottom sheet of choices → { index } (-1: none)
  *   setPullToRefresh({ enabled })      the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   setCanvasColor({ color })          the colour behind the page ("#rrggbb")
@@ -134,6 +142,67 @@ public class NativeUIPlugin extends Plugin {
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
             }
+        });
+    }
+
+    /**
+     * A choice of actions (a track's ⋯): the phone's own Material 3 bottom sheet,
+     * one row per action, read right to left; a destructive one in the error colour.
+     */
+    @PluginMethod
+    public void actionSheet(PluginCall call) {
+        String title = call.getString("title", null);
+        JSArray actions = call.getArray("actions", new JSArray());
+        getActivity().runOnUiThread(() -> {
+            final boolean[] done = { false };
+            BottomSheetDialog sheet = new BottomSheetDialog(getActivity());
+            LinearLayout list = new LinearLayout(sheet.getContext());
+            list.setOrientation(LinearLayout.VERTICAL);
+            list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            float dp = getActivity().getResources().getDisplayMetrics().density;
+            list.setPadding(0, Math.round(8 * dp), 0, Math.round(24 * dp));
+            if (title != null && !title.isEmpty()) {
+                TextView head = new TextView(sheet.getContext());
+                head.setText(title);
+                head.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+                head.setGravity(Gravity.CENTER);
+                head.setPadding(Math.round(24 * dp), Math.round(12 * dp), Math.round(24 * dp), Math.round(12 * dp));
+                list.addView(head);
+            }
+            TypedValue ripple = new TypedValue();
+            sheet.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+            int error = MaterialColors.getColor(sheet.getContext(), androidx.appcompat.R.attr.colorError, 0xFFB3261E);
+            for (int i = 0; i < actions.length(); i++) {
+                JSONObject action = actions.optJSONObject(i);
+                if (action == null) continue;
+                final int index = i;
+                TextView row = new TextView(sheet.getContext());
+                row.setText(action.optString("label", ""));
+                row.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+                if (action.optBoolean("destructive", false)) row.setTextColor(error);
+                row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                row.setMinHeight(Math.round(56 * dp));
+                row.setPadding(Math.round(24 * dp), 0, Math.round(24 * dp), 0);
+                row.setBackgroundResource(ripple.resourceId);
+                row.setOnClickListener((v) -> {
+                    if (done[0]) return;
+                    done[0] = true;
+                    JSObject out = new JSObject();
+                    out.put("index", index);
+                    call.resolve(out);
+                    sheet.dismiss();
+                });
+                list.addView(row);
+            }
+            sheet.setContentView(list);
+            sheet.setOnDismissListener((d) -> {
+                if (done[0]) return;
+                done[0] = true;
+                JSObject out = new JSObject();
+                out.put("index", -1);
+                call.resolve(out);
+            });
+            sheet.show();
         });
     }
 

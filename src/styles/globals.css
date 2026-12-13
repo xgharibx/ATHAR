@@ -5473,9 +5473,7 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
     scroll-behavior: smooth !important;
   }
 
-  /* Bonus: if a custom JS-driven smooth-scroll is layered on top (see the
-   `smoothScrollTo()` helper in src/lib/scrollAnimation.ts), this rule
-   honors the user's reduced-motion preference. */
+  /* The smooth auto-advance scroll stops for anyone who asks for less motion. */
   @media (prefers-reduced-motion: reduce) {
     .dhikr-auto-advance-smooth,
     .virtuoso-auto-advance-smooth * {
@@ -10300,4 +10298,49 @@ body:has(.sebha-focus) .floating-nav-row {
 @keyframes palette-in { from { opacity: 0; transform: translateX(-50%) scale(0.98); } to { transform: translateX(-50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .palette-back, .palette-panel { animation: none !important; }
+}
+
+/* iPhone (html[data-platform="ios"]): a full-screen cover (Cover.tsx) is a card
+   whose top edge leaves the page behind peeking, and the page shrinks back into
+   a card of its own, as iOS does for its sheets and players. */
+html[data-platform="ios"] #root {
+  transition:
+    transform var(--dur-open) var(--ease-spring),
+    border-radius var(--dur-open) var(--ease-spring);
+}
+html[data-platform="ios"][data-cover-stack],
+html[data-platform="ios"][data-cover-stack] body {
+  background: #000;
+}
+html[data-platform="ios"][data-cover-stack] #root {
+  transform-origin: 50% var(--stack-origin-y, 0px);
+  transform: translate3d(0, env(safe-area-inset-top, 0px), 0) scale(0.92);
+  border-radius: 12px;
+  overflow: hidden;
+}
+html[data-platform="ios"] .cover-card {
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+}
+html[data-platform="ios"] .ls-full.cover-card {
+  padding-top: 14px;
+}
+html[data-platform="ios"] .shorts-lib.cover-card {
+  padding-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-platform="ios"] #root {
+    transition: none;
+  }
+}
+
+/* A tall sheet pulled up by its grip takes the whole height (useSheetDrag), as
+   an iOS sheet's large size and a Material bottom sheet's expanded state do. */
+[data-sheet-expanded] {
+  max-height: calc(100dvh - var(--sat, 0px) - 8px - var(--kb, 0px)) !important;
+  height: calc(100dvh - var(--sat, 0px) - 8px - var(--kb, 0px));
+  transition:
+    max-height var(--dur-open) var(--ease-spring),
+    height var(--dur-open) var(--ease-spring);
 }

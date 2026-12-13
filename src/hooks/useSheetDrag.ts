@@ -9,8 +9,6 @@
 import * as React from "react";
 import { DUR_CLOSE, FLICK, SPRING, reducedMotion } from "@/lib/motion";
 
-/** The one curve the app's sheets and cards move with (src/lib/motion.ts). */
-export { SPRING };
 export const SHEET_OUT_MS = DUR_CLOSE;
 const SETTLE_MS = DUR_CLOSE;
 const NO_DRAG = "input, textarea, select, [contenteditable='true'], [data-sheet-no-drag], .sortable-row, .sortable-grip";
@@ -27,6 +25,11 @@ function scrolledAncestor(target: Element | null, sheet: HTMLElement): boolean {
 const OUT = "translate3d(0, 100%, 0)";
 /** A finger still for this long before letting go has stopped throwing. */
 const HELD_MS = 80;
+/** A sheet at least this tall (share of the screen) can be pulled up to the whole height… */
+const TALL = 0.75;
+/** …by its grip, this far (px). */
+const EXPAND_PULL = 40;
+const EXPANDED = "data-sheet-expanded";
 
 /** Slides the sheet out (and the backdrop with it), then calls `done`. */
 export function slideSheetOut(sheet: HTMLElement | null, backdrop: HTMLElement | null, done: () => void): void {
@@ -83,6 +86,7 @@ export function useSheetDrag(opts: {
     let lastT = 0;
     let speed = 0;
     let dy = 0;
+    let raw = 0;
     let dragging = false;
     let decided = false;
 
@@ -102,6 +106,7 @@ export function useSheetDrag(opts: {
       lastT = performance.now();
       speed = 0;
       dy = 0;
+      raw = 0;
       dragging = true;
     };
     const follow = (y: number) => {
@@ -109,7 +114,7 @@ export function useSheetDrag(opts: {
       speed = (y - lastY) / Math.max(1, now - lastT);
       lastY = y;
       lastT = now;
-      const raw = y - startY;
+      raw = y - startY;
       // Pulling up past the top only stretches a little, as on iOS.
       dy = raw < 0 ? Math.max(-14, raw / 4) : raw;
       place(dy);
@@ -122,7 +127,18 @@ export function useSheetDrag(opts: {
       // A throw is the speed at the moment of letting go: a quick pull that
       // then held still is not one.
       const flicked = performance.now() - lastT < HELD_MS && speed > FLICK;
-      if (dy > 24 && (far || flicked)) {
+      const expanded = el.hasAttribute(EXPANDED);
+      const height = el.getBoundingClientRect().height;
+      // (A full-screen cover is already the whole height.)
+      if (raw < -EXPAND_PULL && !expanded && height >= window.innerHeight * TALL && height < window.innerHeight * 0.97) {
+        // A tall sheet pulled up by its grip: the whole height (styles: [data-sheet-expanded]).
+        el.setAttribute(EXPANDED, "");
+        place(0, reducedMotion() ? 0 : SETTLE_MS);
+      } else if (dy > 24 && expanded && !far && !flicked) {
+        // Pulled down from the whole height: back to its own height first.
+        el.removeAttribute(EXPANDED);
+        place(0, reducedMotion() ? 0 : SETTLE_MS);
+      } else if (dy > 24 && (far || flicked)) {
         slideSheetOut(el, backdrop?.current ?? null, () => onCloseRef.current());
       } else {
         place(0, reducedMotion() ? 0 : SETTLE_MS);
