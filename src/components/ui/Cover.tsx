@@ -11,6 +11,8 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { useSheetDrag } from "@/hooks/useSheetDrag";
 import { useBackClose } from "@/lib/backStack";
+import { useScrollLock } from "@/lib/scrollLock";
+import { trapTab } from "@/lib/focusTrap";
 import { DUR_CLOSE, DUR_OPEN, SPRING, reducedMotion } from "@/lib/motion";
 
 export function Cover(props: {
@@ -71,16 +73,14 @@ export function Cover(props: {
   }, [leaving]);
 
   // The page behind does not scroll while the cover is up.
+  useScrollLock(props.open);
+
+  // Focus moves into the cover, and back where it was when it closes.
   React.useEffect(() => {
     if (!props.open) return;
-    const body = document.body.style.overflow;
-    const html = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = body;
-      document.documentElement.style.overflow = html;
-    };
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus({ preventScroll: true });
+    return () => previous?.focus?.({ preventScroll: true });
   }, [props.open]);
 
   if (!mounted) return null;
@@ -88,10 +88,12 @@ export function Cover(props: {
     <div
       ref={ref}
       className={props.className}
-      style={{ ...props.style, willChange: "transform", pointerEvents: leaving ? "none" : undefined }}
+      style={{ ...props.style, outline: "none", willChange: "transform", pointerEvents: leaving ? "none" : undefined }}
       role="dialog"
       aria-modal="true"
       aria-label={props.label}
+      tabIndex={-1}
+      onKeyDown={(e) => trapTab(e, ref.current)}
       data-no-swipe
     >
       {props.children}

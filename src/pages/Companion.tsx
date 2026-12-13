@@ -93,7 +93,7 @@ import { shareFileBlob, shareImageBlob, shareOrCopy } from "@/lib/shareTargets";
 import { canSendCompanionAiMessage, grantCompanionAiConsent } from "@/lib/companionConsent";
 import { CompanionAiConsentDialog } from "@/components/companion/CompanionAiConsentDialog";
 import { writeClipboard } from "@/lib/nativeUI";
-import { useBackClose } from "@/lib/backStack";
+import { SidePanel } from "@/components/ui/SidePanel";
 import { Modal } from "@/components/ui/Modal";
 
 const NoorStarfield = React.lazy(() => import("@/components/background/NoorStarfield"));
@@ -209,8 +209,6 @@ export function CompanionPage() {
 
   const [showHistory, setShowHistory] = React.useState(false);
   const [showPins, setShowPins] = React.useState(false);
-  useBackClose(showHistory, () => setShowHistory(false));
-  useBackClose(showPins, () => setShowPins(false));
   const [pins, setPins] = React.useState<PinnedReply[]>(() => listPins());
   const [history, setHistory] = React.useState<CompanionConversation[]>([]);
   /* Live AI endpoint reachability — surfaces a chip on the header so users
@@ -753,15 +751,14 @@ export function CompanionPage() {
         onClearMemory={() => { clearMemory(); toast("مُسحت ذاكرة الأسئلة", { icon: "🧹" }); }}
       />
 
-      {/* History slide-over */}
-      {showHistory ? (
-        <div className="fixed inset-0 z-50 flex justify-start" dir="rtl">
-          <button type="button" aria-label="إغلاق" onClick={() => setShowHistory(false)}
-            className="absolute inset-0 bg-black/55 backdrop-blur-md" />
-          <div
-            className="relative flex h-full w-[92%] max-w-md flex-col shadow-2xl backdrop-blur-xl"
-            style={{ backgroundColor: "color-mix(in srgb, var(--bg) 42%, transparent)" }}
-          >
+      {/* History slide-over: the shared side panel (slides in, swipe back to close). */}
+      <SidePanel
+        open={showHistory}
+        onClose={() => setShowHistory(false)}
+        label="المحادثات السابقة"
+        className="shadow-2xl backdrop-blur-xl"
+        style={{ backgroundColor: "color-mix(in srgb, var(--bg) 42%, transparent)" }}
+      >
             <StarrySlideOverBg />
             <div className="flex items-center justify-between gap-2 border-b border-(--stroke) p-4">
               <div>
@@ -867,19 +864,16 @@ export function CompanionPage() {
                 </span>
               </span>
             </div>
-          </div>
-        </div>
-      ) : null}
+      </SidePanel>
 
-      {/* Pinned replies slide-over */}
-      {showPins ? (
-        <div className="fixed inset-0 z-50 flex justify-start" dir="rtl">
-          <button type="button" aria-label="إغلاق" onClick={() => setShowPins(false)}
-            className="absolute inset-0 bg-black/55 backdrop-blur-md" />
-          <div
-            className="relative flex h-full w-[92%] max-w-md flex-col shadow-2xl backdrop-blur-xl"
-            style={{ backgroundColor: "color-mix(in srgb, var(--bg) 42%, transparent)" }}
-          >
+      {/* Pinned replies slide-over: the shared side panel (slides in, swipe back to close). */}
+      <SidePanel
+        open={showPins}
+        onClose={() => setShowPins(false)}
+        label="الإجابات المثبَّتة"
+        className="shadow-2xl backdrop-blur-xl"
+        style={{ backgroundColor: "color-mix(in srgb, var(--bg) 42%, transparent)" }}
+      >
             <StarrySlideOverBg />
             <div className="flex items-center justify-between gap-2 border-b border-(--stroke) p-4">
               <div>
@@ -913,9 +907,7 @@ export function CompanionPage() {
                 ))
               )}
             </div>
-          </div>
-        </div>
-      ) : null}
+      </SidePanel>
 
       {/* Onboarding card (first run only) */}
       {showOnboarding && messages.length === 0 ? (

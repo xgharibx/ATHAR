@@ -823,13 +823,12 @@ export function ShortsPage() {
         <Bookmark size={18} />
       </button>
 
-      {libraryOpen && (
-        <ShortsLibrary
-          index={data ?? null}
-          onPlay={openFromLibrary}
-          onClose={() => setLibraryOpen(false)}
-        />
-      )}
+      <ShortsLibrary
+        open={libraryOpen}
+        index={data ?? null}
+        onPlay={openFromLibrary}
+        onClose={() => setLibraryOpen(false)}
+      />
 
       <div className="shorts-scroller" ref={containerRef} tabIndex={-1}>
         {feed.map((short, i) => (

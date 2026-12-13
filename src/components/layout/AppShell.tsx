@@ -1,6 +1,5 @@
 import * as React from "react";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import * as Dialog from "@radix-ui/react-dialog";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Menu, Search, Settings2, House, BookOpenText, Heart, LineChart, X, ChevronLeft, CircleDot, Sun, Moon, Clock, BookMarked, Clapperboard, Trophy, Sparkles, Atom } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -22,22 +21,12 @@ import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
-import { useBackClose } from "@/lib/backStack";
 
 /** «حديقة الليل»: the living night garden, loaded only when that theme is on. */
 const LiveGardenBackdrop = React.lazy(() =>
   import("@/components/ufuq/garden/LiveGardenBackdrop").then((m) => ({ default: m.LiveGardenBackdrop })),
 );
 
-/**
- * The header's hamburger drawer, hidden at the owner's request.
- *
- * Everything it opened is still reachable — the bottom bar, the dots menu, the
- * home screen's section grid, and search — so the space is better spent on
- * something that only appears when it has something to say. The drawer itself
- * is untouched below; flip this to bring the button back.
- */
-const SHOW_HEADER_MENU = false;
 
 const CommandPalette = React.lazy(() =>
   import("@/components/layout/CommandPalette").then((m) => ({ default: m.CommandPalette }))
@@ -55,68 +44,6 @@ const QuickTasbeehFab = React.lazy(() =>
 const FloatingMedia = React.lazy(() =>
   import("@/components/layout/FloatingMedia").then((m) => ({ default: m.FloatingMedia }))
 );
-
-/* -------------------------------------------------- */
-/*  Swipe-to-dismiss bottom sheet wrapper              */
-/* -------------------------------------------------- */
-const BottomSheetContent = React.forwardRef<HTMLDivElement, {
-  children: React.ReactNode;
-  onClose: () => void;
-}>(function BottomSheetContent({ children, onClose }, forwardedRef) {
-  const sheetRef = React.useRef<HTMLDivElement>(null);
-  const dragRef = React.useRef({ startY: 0, currentY: 0, active: false });
-
-  const onTouchStart = React.useCallback((e: React.TouchEvent) => {
-    const touchY = e.touches[0].clientY;
-    dragRef.current = { startY: touchY, currentY: touchY, active: true };
-  }, []);
-
-  const onTouchMove = React.useCallback((e: React.TouchEvent) => {
-    if (!dragRef.current.active || !sheetRef.current) return;
-    const dy = e.touches[0].clientY - dragRef.current.startY;
-    if (dy < 0) return; // don't drag up
-    dragRef.current.currentY = e.touches[0].clientY;
-    sheetRef.current.style.transform = `translateY(${dy}px)`;
-    sheetRef.current.style.transition = "none";
-  }, []);
-
-  const onTouchEnd = React.useCallback(() => {
-    if (!dragRef.current.active || !sheetRef.current) return;
-    dragRef.current.active = false;
-    const dy = dragRef.current.currentY - dragRef.current.startY;
-
-    if (dy > 120) {
-      // Dismiss: animate out then close
-      sheetRef.current.style.transition = "transform 280ms cubic-bezier(.4,0,1,1)";
-      sheetRef.current.style.transform = "translateY(100%)";
-      setTimeout(onClose, 260);
-    } else {
-      // Spring back
-      sheetRef.current.style.transition = "transform 300ms cubic-bezier(.16,1,.3,1)";
-      sheetRef.current.style.transform = "translateY(0)";
-    }
-  }, [onClose]);
-
-  return (
-    <Dialog.Content
-      ref={forwardedRef}
-      className="fixed z-50 inset-x-0 bottom-0 outline-hidden drawer-content-enter"
-      style={{ maxHeight: "92dvh", paddingBottom: "var(--sab)" }}
-    >
-      <Dialog.Title className="sr-only">القائمة الرئيسية</Dialog.Title>
-      <Dialog.Description className="sr-only">روابط سريعة وأقسام الأذكار في تطبيق أثر</Dialog.Description>
-      <div
-        ref={sheetRef}
-        className="glass-strong rounded-t-[28px] h-full overflow-auto overscroll-contain border-t border-(--stroke) shadow-2xl"
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        {children}
-      </div>
-    </Dialog.Content>
-  );
-});
 
 const APP_FOOTER_TEXT = `هذا البرنامج صدقة جارية عني، وعن والديّ وجدتي وإخوتي وأهلي، وعن كل من أحببته في الله وأحبني فيه، وعن من كرهني لسبب أو بدون، وعن من آذاني أو آذيته.
 
@@ -462,10 +389,6 @@ function SidebarContent(props: { onNavigate?: () => void; mobile?: boolean }) {
   );
 }
 
-/** Alias kept for the mobile hamburger drawer — renders SidebarContent in mobile mode */
-function MobileSidebarContent(props: { onNavigate?: () => void }) {
-  return <SidebarContent mobile onNavigate={props.onNavigate} />;
-}
 
 /**
  * Two frames for the same pages: the classic one below, or «أفق» (the new
@@ -539,8 +462,6 @@ function ClassicAppShell() {
   const location = useLocation();
   const wide = useWideScreen();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
-  useBackClose(drawerOpen, () => setDrawerOpen(false));
   const [isPrimaryShell, setIsPrimaryShell] = React.useState(true);
   const [footerExpanded, setFooterExpanded] = React.useState(false);
   const topBarRef = React.useRef<HTMLElement>(null);
@@ -683,16 +604,16 @@ function ClassicAppShell() {
       ) : null}
 
       {/* Floating bottom navigation for mobile */}
-      <FloatingNav drawerOpen={drawerOpen} />
+      <FloatingNav />
 
       {/* Floating quick tasbeeh FAB */}
       <React.Suspense fallback={null}>
-        <QuickTasbeehFab drawerOpen={drawerOpen} />
+        <QuickTasbeehFab />
       </React.Suspense>
 
       {/* «السماع»: the floating media button (the radio is one of its ways) */}
       <React.Suspense fallback={null}>
-        <FloatingMedia drawerOpen={drawerOpen} />
+        <FloatingMedia />
       </React.Suspense>
 
       {/* «السماع»: what is playing, above the bottom bar */}
@@ -702,25 +623,8 @@ function ClassicAppShell() {
       <header ref={topBarRef} data-app-topbar="" className="sticky top-0 z-30" style={{ paddingTop: "var(--sat)" }}>
         <div className="mx-auto max-w-[1400px] px-4 pt-3">
           <div className="glass rounded-3xl px-3 py-3 flex items-center justify-between gap-2 overflow-hidden">
-            {/* Logo + mobile menu — allowed to shrink at high zoom */}
+            {/* Logo — allowed to shrink at high zoom */}
             <div className="flex items-center gap-2 min-w-0 shrink">
-              {/* Mobile menu */}
-              <div className="xl:hidden shrink-0" hidden={!SHOW_HEADER_MENU}>
-                <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
-                  <Dialog.Trigger asChild>
-                    <IconButton aria-label="القائمة">
-                      <Menu size={18} aria-hidden="true" />
-                    </IconButton>
-                  </Dialog.Trigger>
-                  <Dialog.Portal>
-                    <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40 drawer-overlay-enter" />
-                    <BottomSheetContent onClose={() => setDrawerOpen(false)}>
-                      <MobileSidebarContent onNavigate={() => setDrawerOpen(false)} />
-                    </BottomSheetContent>
-                  </Dialog.Portal>
-                </Dialog.Root>
-              </div>
-
               <UpdatePill />
 
               {/* A section's own way back (the Quran's) comes here. */}

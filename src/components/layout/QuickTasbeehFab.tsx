@@ -6,7 +6,7 @@ import { countHaptic } from "@/lib/haptics";
 import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { IconTasbeeh } from "@/components/ufuq/UfuqIcons";
-import { useBackClose } from "@/lib/backStack";
+import { Modal, ModalCloseButton } from "@/components/ui/Modal";
 
 const TASBEEHAT = [
   { key: "subhanallah" as const, label: "سُبْحَانَ الله", short: "سبحان الله" },
@@ -18,11 +18,14 @@ const TASBEEHAT = [
 type TasbeehKey = typeof TASBEEHAT[number]["key"];
 const QUICK_TASBEEH_BOTTOM = "calc(var(--mobile-nav-height) + var(--sab) - 6px)";
 
-export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpen?: boolean; variant?: "classic" | "ufuq" }) {
-  // All hooks must be declared before any early return
+/**
+ * The floating counter: a button over the page that opens a quick tasbeeh in
+ * the shared sheet (slides up, pulls down, back and Escape close it, and the
+ * focus goes back to the button).
+ */
+export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" | "ufuq" }) {
   const location = useLocation();
   const [open, setOpen] = React.useState(false);
-  useBackClose(open, () => setOpen(false));
   const [selected, setSelected] = React.useState<TasbeehKey>("subhanallah");
   const storedTarget = useNoorStore((s) => s.sebhaTarget);
   const [target, setTarget] = React.useState<33 | 100 | 1000>(100);
@@ -35,62 +38,21 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
   // text (more of it with a big font size); back on the way up.
   const away = useHideOnScroll(!open);
 
-  // Ref for the FAB trigger button (for focus return on dialog close)
-  const fabRef = React.useRef<HTMLButtonElement>(null);
+  // It lives beside the routed page, so a new page closes it rather than
+  // leaving the old page's counter over the new one.
   const previousPathname = React.useRef(location.pathname);
-  const restoreFocusOnClose = React.useRef(false);
-
-  // Focus trap: cycle Tab/Shift+Tab within the open dialog
-  const panelRef = React.useRef<HTMLDivElement>(null);
-  const trapFocus = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab") return;
-    const el = panelRef.current;
-    if (!el) return;
-    const focusable = Array.from(el.querySelectorAll<HTMLElement>(
-      'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-    ));
-    if (focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey) {
-      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-    } else {
-      if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-  }, []);
-  // Return focus only after the user has actually opened the panel. The FAB is
-  // lazy-loaded by AppShell, so focusing it on the initial closed render would
-  // steal keyboard focus from the page as soon as its chunk arrives.
-  React.useEffect(() => {
-    if (open) {
-      restoreFocusOnClose.current = true;
-      return;
-    }
-    if (!restoreFocusOnClose.current) return;
-    restoreFocusOnClose.current = false;
-    if (!drawerOpen) fabRef.current?.focus();
-  }, [open, drawerOpen]);
-  // The FAB lives beside the routed page in AppShell, so close its panel when
-  // navigation changes instead of leaving the old page's dialog over the new one.
   React.useEffect(() => {
     if (previousPathname.current === location.pathname) return;
     previousPathname.current = location.pathname;
-    // Route changes hand focus to the destination page; do not treat this as
-    // a user dismissal that should return focus to the old page's FAB.
-    restoreFocusOnClose.current = false;
     setOpen(false);
   }, [location.pathname]);
-  // Close expansion when the hamburger drawer opens
-  React.useEffect(() => { if (drawerOpen) setOpen(false); }, [drawerOpen]);
-  // Sync FAB target with Sebha stored target on open to prevent lock
+  // Sync the target with the Sebha's stored one on open.
   React.useEffect(() => {
     if (open && (storedTarget === 33 || storedTarget === 100 || storedTarget === 1000)) {
       setTarget(storedTarget as 33 | 100 | 1000);
     }
   }, [open, storedTarget]);
 
-  // Hide when drawer is open — all hooks already called above
-  if (drawerOpen) return null;
   // The Quran's pages have «السماع» in that corner's place; two buttons there covered the page.
   if (variant === "classic" && !open && (location.pathname.startsWith("/quran") || location.pathname.startsWith("/mushaf"))) return null;
 
@@ -112,10 +74,9 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
     setTimeout(() => setPulse(false), 200);
   };
 
-  if (!open) {
-    return (
+  return (
+    <>
       <button type="button"
-        ref={fabRef}
         className={cn("fab xl:hidden", away && "is-away")}
         style={{
           bottom,
@@ -123,52 +84,17 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
         }}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-expanded={open}
         aria-label="تسبيح سريع"
       >
         {/* A string of beads, as on «السبحة» (it used to be drawn as a clock). */}
         <IconTasbeeh size={26} active />
       </button>
-    );
-  }
-
-  return (
-    <div
-      className="fixed z-9990 xl:hidden"
-      style={{
-        bottom,
-        right: "calc(16px + var(--sar))",
-      }}
-      onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } }}
-    >
-      {/* Backdrop */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs z-[-1]"
-        onClick={() => setOpen(false)}
-      />
-
-      {/* Panel */}
-      <div
-        className="w-[280px] glass-strong rounded-3xl p-4 border border-(--stroke) page-enter"
-        style={{ boxShadow: "0 12px 48px rgba(0,0,0,0.5)" }}
-        ref={panelRef}
-        onKeyDown={trapFocus}
-        role="dialog"
-        aria-modal="true"
-        data-state="open"
-        aria-label="تسبيح سريع"
-      >
-        {/* Close */}
+      <Modal open={open} onClose={() => setOpen(false)} ariaLabel="تسبيح سريع">
+        <div className="px-4 pt-1 pb-4">
         <div className="flex items-center justify-between mb-3">
           <div className="text-sm font-semibold">تسبيح سريع</div>
-          <button type="button"
-            autoFocus
-            onClick={() => setOpen(false)}
-            className="w-11 h-11 rounded-full bg-(--card) border border-(--stroke) grid place-items-center text-xs"
-            aria-label="إغلاق"
-          >
-            ✕
-          </button>
+          <ModalCloseButton onClose={() => setOpen(false)} />
         </div>
 
         {/* Selector */}
@@ -252,7 +178,8 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
         >
           {count >= target ? `تم ${target} — ${current.short}` : "اضغط للعدّ"}
         </button>
-      </div>
-    </div>
+        </div>
+      </Modal>
+    </>
   );
 }

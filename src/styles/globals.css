@@ -8,13 +8,26 @@
      Layout widths in rem do not grow when the system enlarges text, so a
      "give way below N" width that must follow the text is written in zrem. */
   --zrem: calc(1rem * var(--text-zoom, 1));
+  /* How things move: the same values as src/lib/motion.ts (a test keeps them
+     in step). Curves by role, lengths by role; nothing else is written in. */
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
-  /* How things move (src/lib/motion.ts): one curve, three lengths. */
   --ease-spring: var(--spring);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --spring-pop: var(--ease-pop);
   --dur-open: 340ms;
   --dur-close: 260ms;
   --dur-quick: 180ms;
-  --spring-pop: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --dur-slow: 520ms;
+  /* Layers, low to high: bars that float over the page; sheets and side
+     panels over the bars (the bars step aside while one is open); full-screen
+     covers (the player, the AI chat); a sheet opened from a cover. */
+  --z-chrome: 60;
+  --z-sheet: 70;
+  --z-cover: 10000;
+  --z-cover-sheet: 10001;
 }
 
 @theme {
@@ -9663,9 +9676,10 @@ body.shorts-open header.sticky {
 .shorts-library-open:active { transform: scale(0.94); }
 
 .shorts-lib {
-  position: absolute;
+  /* On the shared cover (ShortsLibrary.tsx), over the whole feed. */
+  position: fixed;
   inset: 0;
-  z-index: 6;
+  z-index: var(--z-cover);
   display: flex;
   flex-direction: column;
   background: rgba(8, 11, 10, 0.94);
@@ -10214,4 +10228,62 @@ body:has(.sebha-focus) .floating-nav-row {
 }
 .hero-head > :last-child:not(.flex-1) {
   margin-inline-start: auto;
+}
+
+/* SidePanel (src/components/ui/SidePanel.tsx): slides in from the start edge
+   (the right), and away on any close; a swipe moves it inline first. */
+.side-panel {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  display: flex;
+  justify-content: flex-start;
+}
+.side-panel-back {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: side-panel-fade var(--dur-open) ease backwards;
+  transition: opacity var(--dur-close) ease;
+}
+.side-panel-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 92%;
+  max-width: 28rem;
+  outline: none;
+  overscroll-behavior: contain;
+  will-change: transform;
+  animation: side-panel-in var(--dur-open) var(--ease-spring) backwards;
+  transition: transform var(--dur-close) var(--ease-spring);
+}
+.side-panel[data-leaving] {
+  pointer-events: none;
+}
+.side-panel[data-leaving] .side-panel-back {
+  opacity: 0 !important;
+}
+.side-panel[data-leaving] .side-panel-body {
+  transform: translate3d(100%, 0, 0) !important;
+}
+@keyframes side-panel-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes side-panel-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-panel-back,
+  .side-panel-body {
+    animation: none;
+    transition: none;
+  }
 }
