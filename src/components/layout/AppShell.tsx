@@ -22,6 +22,7 @@ import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
+import { useBackClose } from "@/lib/backStack";
 
 /** «حديقة الليل»: the living night garden, loaded only when that theme is on. */
 const LiveGardenBackdrop = React.lazy(() =>
@@ -539,6 +540,7 @@ function ClassicAppShell() {
   const wide = useWideScreen();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  useBackClose(drawerOpen, () => setDrawerOpen(false));
   const [isPrimaryShell, setIsPrimaryShell] = React.useState(true);
   const [footerExpanded, setFooterExpanded] = React.useState(false);
   const topBarRef = React.useRef<HTMLElement>(null);
@@ -711,7 +713,7 @@ function ClassicAppShell() {
                     </IconButton>
                   </Dialog.Trigger>
                   <Dialog.Portal>
-                    <Dialog.Overlay className="fixed inset-0 bg-[var(--card)]0 z-40 drawer-overlay-enter" />
+                    <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40 drawer-overlay-enter" />
                     <BottomSheetContent onClose={() => setDrawerOpen(false)}>
                       <MobileSidebarContent onNavigate={() => setDrawerOpen(false)} />
                     </BottomSheetContent>

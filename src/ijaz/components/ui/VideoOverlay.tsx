@@ -1,5 +1,6 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
+import { useBackClose } from "@/lib/backStack";
 
 interface VideoOverlayProps {
   youtubeId: string;
@@ -16,6 +17,7 @@ export default function VideoOverlay({
   thumbnailUrl: _thumbnailUrl,
   onClose,
 }: VideoOverlayProps) {
+  useBackClose(true, onClose);
   return (
     <AnimatePresence>
       <motion.div

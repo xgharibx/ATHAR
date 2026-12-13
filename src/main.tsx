@@ -9,6 +9,8 @@ import { SwipeBanner } from "@/components/ui/SwipeBanner";
 
 // Must run before any module that validates data.
 import "@/lib/validationConfig";
+// Android's back button closes the open sheet first (window.__atharBack).
+import "@/lib/backStack";
 import App from "./App";
 import "./styles/fonts.css";
 import "./styles/globals.css";

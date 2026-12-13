@@ -93,6 +93,8 @@ import { shareFileBlob, shareImageBlob, shareOrCopy } from "@/lib/shareTargets";
 import { canSendCompanionAiMessage, grantCompanionAiConsent } from "@/lib/companionConsent";
 import { CompanionAiConsentDialog } from "@/components/companion/CompanionAiConsentDialog";
 import { writeClipboard } from "@/lib/nativeUI";
+import { useBackClose } from "@/lib/backStack";
+import { Modal } from "@/components/ui/Modal";
 
 const NoorStarfield = React.lazy(() => import("@/components/background/NoorStarfield"));
 
@@ -207,6 +209,8 @@ export function CompanionPage() {
 
   const [showHistory, setShowHistory] = React.useState(false);
   const [showPins, setShowPins] = React.useState(false);
+  useBackClose(showHistory, () => setShowHistory(false));
+  useBackClose(showPins, () => setShowPins(false));
   const [pins, setPins] = React.useState<PinnedReply[]>(() => listPins());
   const [history, setHistory] = React.useState<CompanionConversation[]>([]);
   /* Live AI endpoint reachability — surfaces a chip on the header so users
@@ -1260,22 +1264,20 @@ export function CompanionSettingsSheet(props: {
   onEditProfile: () => void;
   onClearMemory: () => void;
 }) {
-  // Mounted only while open, so a half-made confirmation never outlives it.
-  return props.open ? <SettingsSheetBody {...props} /> : null;
+  // The shared sheet: slides up, pulls down, back closes it. Its body is
+  // mounted only while open, so a half-made confirmation never outlives it.
+  return (
+    <Modal open={props.open} onClose={props.onClose} ariaLabel="إعدادات أثر">
+      <CompanionSettingsBody {...props} />
+    </Modal>
+  );
 }
 
-function SettingsSheetBody(props: Parameters<typeof CompanionSettingsSheet>[0]) {
+/** What the settings sheet holds (also rendered on its own by the tests). */
+export function CompanionSettingsBody(props: Parameters<typeof CompanionSettingsSheet>[0]) {
   const [confirmClear, setConfirmClear] = React.useState(false);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" dir="rtl">
-      <button type="button" aria-label="إغلاق" onClick={props.onClose} className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
-      <div
-        role="dialog"
-        aria-label="إعدادات أثر"
-        className="relative w-full max-w-lg rounded-t-3xl border border-(--stroke) bg-(--bg) p-4 shadow-2xl"
-        style={{ paddingBottom: "calc(var(--sab, 0px) + 16px)" }}
-      >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-(--stroke)" aria-hidden="true" />
+      <div className="px-4 pt-1 pb-4" dir="rtl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-bold text-(--fg)">إعدادات أثر</h2>
           <button type="button" onClick={props.onClose} aria-label="إغلاق" className="rounded-lg p-1.5 hover:bg-(--card-2) transition">
@@ -1330,7 +1332,6 @@ function SettingsSheetBody(props: Parameters<typeof CompanionSettingsSheet>[0]) 
           </div>
         </div>
       </div>
-    </div>
   );
 }
 

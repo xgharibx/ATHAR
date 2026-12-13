@@ -7,7 +7,8 @@
  * others (the night prayers, for instance) the surah is shown to read along.
  */
 import * as React from "react";
-import { createPortal } from "react-dom";
+import { Cover } from "@/components/ui/Cover";
+import { Modal } from "@/components/ui/Modal";
 import { useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -125,15 +126,18 @@ function Verses({ surah, timings, positionMs, canSeek }: { surah: number; timing
   );
 }
 
-function SleepSheet({ onClose }: { onClose: () => void }) {
+/** The full player's own sheets sit above it (it is z-index 10000). */
+const OVER_PLAYER = "z-[10001]";
+
+function SleepSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = useListenPlayer();
   const pick = (v: number | "track" | 0) => {
     setSleepTimer(v);
     onClose();
   };
-  return createPortal(
-    <div className="ls-sheet" onClick={onClose} role="presentation">
-      <div className="ls-sheet-body" role="dialog" aria-modal="true" aria-label="مؤقّت النوم" onClick={(e) => e.stopPropagation()}>
+  return (
+    <Modal open={open} onClose={onClose} ariaLabel="مؤقّت النوم" portalClassName={OVER_PLAYER}>
+      <div className="ls-sheet-body">
         <div className="ls-sheet-title">نَم على صوت القرآن</div>
         {[15, 30, 45, 60, 90].map((m) => (
           <button key={m} type="button" className={`ls-option ${p.sleep.mode === "time" && p.sleep.minutes === m ? "is-on" : ""}`} onClick={() => pick(m)}>
@@ -150,16 +154,15 @@ function SleepSheet({ onClose }: { onClose: () => void }) {
         ) : null}
         <p className="ls-credit mt-3">يخفت الصوت تدريجيًا في الثواني الأخيرة، ثم يتوقف.</p>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
-function QueueSheet({ onClose }: { onClose: () => void }) {
+function QueueSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = useListenPlayer();
-  return createPortal(
-    <div className="ls-sheet" onClick={onClose} role="presentation">
-      <div className="ls-sheet-body" role="dialog" aria-modal="true" aria-label="قائمة التشغيل" onClick={(e) => e.stopPropagation()}>
+  return (
+    <Modal open={open} onClose={onClose} ariaLabel="قائمة التشغيل" portalClassName={OVER_PLAYER}>
+      <div className="ls-sheet-body">
         <div className="ls-sheet-title">قائمة التشغيل، {arabicDigits(p.queue.length)}</div>
         <div className="ls-list">
           {p.queue.map((t, i) => (
@@ -180,12 +183,11 @@ function QueueSheet({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
-export default function FullPlayer() {
+export default function FullPlayer({ open }: { open: boolean }) {
   const navigate = useNavigate();
   const p = useListenPlayer();
   const track = p.current;
@@ -198,7 +200,9 @@ export default function FullPlayer() {
   const [sheet, setSheet] = React.useState<"sleep" | "queue" | null>(null);
   const [scrub, setScrub] = React.useState<number | null>(null);
 
+  // Keys while it is up (the back button and the page's scroll: Cover).
   React.useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !sheet) closeFullPlayer();
       if (e.key === " " && (e.target as HTMLElement)?.tagName !== "INPUT") {
@@ -207,13 +211,8 @@ export default function FullPlayer() {
       }
     };
     window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [sheet]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet, open]);
 
   React.useEffect(() => {
     if (!track) closeFullPlayer();
@@ -226,12 +225,12 @@ export default function FullPlayer() {
   const hasVerses = Boolean(track.surah);
   const rateIndex = RATES.indexOf(p.rate);
 
-  return createPortal(
-    <div
+  return (
+    <Cover
+      open={open}
+      onClose={closeFullPlayer}
+      label={`يُتلى الآن: ${track.title}`}
       className="ls-full has-garden"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`يُتلى الآن: ${track.title}`}
       style={{ ["--h" as string]: hueFor(track.artist), ["--ls-anim" as string]: playing ? "running" : "paused" }}
     >
       <div className="ls-full-garden" aria-hidden="true">
@@ -239,6 +238,7 @@ export default function FullPlayer() {
           <LiveGardenLazy forcedMode="night" stage />
         </React.Suspense>
       </div>
+      {/* Pulled down from anywhere (the verses from their top), it slides away: Cover. */}
       <div className="ls-full-top">
         <button type="button" className="ls-icon-btn" aria-label="تصغير المشغّل" onClick={closeFullPlayer}>
           <ChevronDown size={26} aria-hidden="true" />
@@ -392,10 +392,9 @@ export default function FullPlayer() {
         </button>
       </div>
 
-      {sheet === "sleep" ? <SleepSheet onClose={() => setSheet(null)} /> : null}
-      {sheet === "queue" ? <QueueSheet onClose={() => setSheet(null)} /> : null}
-    </div>,
-    document.body,
+      <SleepSheet open={sheet === "sleep"} onClose={() => setSheet(null)} />
+      <QueueSheet open={sheet === "queue"} onClose={() => setSheet(null)} />
+    </Cover>
   );
 }
 

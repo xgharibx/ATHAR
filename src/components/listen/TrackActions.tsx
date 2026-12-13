@@ -3,7 +3,6 @@
  * in your favourites, put it in one of your lists (or a new one).
  */
 import * as React from "react";
-import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
 import { BookOpen, CloudDownload, Heart, ListEnd, ListPlus, ListStart, Plus, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -11,8 +10,9 @@ import type { ListenTrack } from "@/lib/listen/catalog";
 import { enqueue, playNext } from "@/lib/listen/player";
 import { useListenStore } from "@/lib/listen/store";
 import { canDownloadListening, downloadTracks, removeDownloadedTracks } from "@/lib/listen/downloads";
+import { Modal } from "@/components/ui/Modal";
 
-export function TrackActions({ track, onClose }: { track: ListenTrack; onClose: () => void }) {
+export function TrackActions({ open, track, onClose }: { open: boolean; track: ListenTrack; onClose: () => void }) {
   const navigate = useNavigate();
   const favorite = useListenStore((s) => Boolean(s.favorites[track.id]));
   const toggleFavorite = useListenStore((s) => s.toggleFavorite);
@@ -23,20 +23,15 @@ export function TrackActions({ track, onClose }: { track: ListenTrack; onClose: 
   const [picking, setPicking] = React.useState(false);
   const [newName, setNewName] = React.useState("");
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const done = (message: string) => {
     toast.success(message, { duration: 1600 });
     onClose();
   };
 
-  return createPortal(
-    <div className="ls-sheet" role="presentation" onClick={onClose}>
-      <div className="ls-sheet-body" role="dialog" aria-modal="true" aria-label={track.title} onClick={(e) => e.stopPropagation()}>
+  // The shared sheet: slides up, pulls down, back closes it (Modal).
+  return (
+    <Modal open={open} onClose={onClose} ariaLabel={track.title}>
+      <div className="ls-sheet-body">
         <div className="ls-sheet-title">
           {track.title}
           <div className="text-[12px] font-normal text-(--muted) mt-1">{track.artist}</div>
@@ -118,7 +113,6 @@ export function TrackActions({ track, onClose }: { track: ListenTrack; onClose: 
           </>
         )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

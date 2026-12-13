@@ -7,17 +7,13 @@
  * Transforms only, written straight to the sheet while the finger moves.
  */
 import * as React from "react";
+import { DUR_CLOSE, FLICK, SPRING, reducedMotion } from "@/lib/motion";
 
-/** The one curve the app's sheets and cards move with (iOS-like). */
-export const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
-export const SHEET_OUT_MS = 260;
-const SETTLE_MS = 280;
-const FLICK = 0.55;
+/** The one curve the app's sheets and cards move with (src/lib/motion.ts). */
+export { SPRING };
+export const SHEET_OUT_MS = DUR_CLOSE;
+const SETTLE_MS = DUR_CLOSE;
 const NO_DRAG = "input, textarea, select, [contenteditable='true'], [data-sheet-no-drag], .sortable-row, .sortable-grip";
-
-function reducedMotion(): boolean {
-  return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-}
 
 /** The nearest element between `target` and `sheet` that can scroll up. */
 function scrolledAncestor(target: Element | null, sheet: HTMLElement): boolean {
@@ -28,15 +24,19 @@ function scrolledAncestor(target: Element | null, sheet: HTMLElement): boolean {
   return sheet.scrollTop > 0;
 }
 
+const OUT = "translate3d(0, 100%, 0)";
+
 /** Slides the sheet out (and the backdrop with it), then calls `done`. */
 export function slideSheetOut(sheet: HTMLElement | null, backdrop: HTMLElement | null, done: () => void): void {
-  if (!sheet || reducedMotion()) {
+  // Already slid away (a pull let go): nothing left to wait for. (The browser
+  // rewrites the style as "translate3d(0px, 100%, 0px)"; a pull moves in px.)
+  if (!sheet || reducedMotion() || sheet.style.transform.includes("100%")) {
     done();
     return;
   }
   const ms = SHEET_OUT_MS;
   sheet.style.transition = `transform ${ms}ms ${SPRING}`;
-  sheet.style.transform = "translate3d(0, 100%, 0)";
+  sheet.style.transform = OUT;
   if (backdrop) {
     backdrop.style.transition = `opacity ${ms}ms ease`;
     backdrop.style.opacity = "0";

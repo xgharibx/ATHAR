@@ -2,17 +2,17 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { arDigits } from "../data/arabic";
-import { SPRING } from "@/hooks/useSheetDrag";
+import { DUR_CLOSE, FLICK, SPRING, reducedMotion } from "@/lib/motion";
+import { useBackClose } from "@/lib/backStack";
 
-/** How long a sheet takes to slide away, and to spring back. */
-const SHEET_EXIT_MS = 240;
-const SHEET_SETTLE_MS = 260;
+/** How long a sheet takes to slide away, and to spring back (the app's one timing). */
+const SHEET_EXIT_MS = DUR_CLOSE;
+const SHEET_SETTLE_MS = DUR_CLOSE;
 /** Let go after a flick this fast (px/ms) and the sheet closes, however short the pull. */
-const SHEET_FLICK = 0.55;
+const SHEET_FLICK = FLICK;
 /** Inputs where a vertical drag belongs to the control, not the sheet. */
 const SHEET_NO_DRAG = "input, textarea, select, [contenteditable='true'], [data-sheet-no-drag]";
 
-const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * A bottom sheet. Its ✕, Escape or a tap outside closes it, sliding it away.
@@ -40,6 +40,8 @@ export function Q2Sheet({ open, onClose, label, children }: {
   const leaving = mounted && !open;
   const [kept, setKept] = React.useState<React.ReactNode>(children);
   if (open && kept !== children) setKept(children);
+  // Android's back button closes it first.
+  useBackClose(open, () => onCloseRef.current());
 
   React.useEffect(() => {
     if (!open) return;

@@ -73,8 +73,10 @@ function enterMessage(container: HTMLElement, text: string) {
 }
 
 function consentButton(label: string) {
-  const dialog = document.body.querySelector('[role="dialog"]');
-  expect(dialog).not.toBeNull();
+  // The consent dialog is the top one: the embedded chat sheet is a dialog too.
+  const dialogs = Array.from(document.body.querySelectorAll('[role="dialog"]'));
+  const dialog = dialogs[dialogs.length - 1];
+  expect(dialog).toBeDefined();
   return Array.from(dialog?.querySelectorAll("button") ?? [])
     .find((button) => button.textContent?.includes(label));
 }

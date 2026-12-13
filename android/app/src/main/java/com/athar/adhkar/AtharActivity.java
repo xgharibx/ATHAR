@@ -381,8 +381,11 @@ public class AtharActivity extends BridgeActivity {
             return;
         }
 
+        // An open sheet, cover or menu closes first (src/lib/backStack.ts);
+        // only with nothing open does back leave the page.
         webView.evaluateJavascript(
             "(function(){" +
+                "if(window.__atharBack&&window.__atharBack()==='closed'){return 'closed';}" +
                 "var path=location.pathname||'/';" +
                 "var search=location.search||'';" +
                 "var hash=location.hash||'';" +

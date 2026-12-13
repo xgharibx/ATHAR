@@ -17,6 +17,7 @@ import { playTracks } from "@/lib/listen/player";
 import { resumable, useListenStore } from "@/lib/listen/store";
 import { ListenEmblem } from "@/components/listen/ListenEmblem";
 import { onOpenMediaPanel } from "@/lib/mediaPanel";
+import { useBackClose } from "@/lib/backStack";
 
 function useRadioState() {
   const [state, setState] = React.useState(getRadioState);
@@ -38,6 +39,7 @@ const SPOT: React.CSSProperties = {
 
 export function FloatingMedia({ drawerOpen }: { drawerOpen?: boolean }) {
   const [open, setOpen] = React.useState(false);
+  useBackClose(open, () => setOpen(false));
   const radio = useRadioState();
   const last = useListenStore((s) => resumable(s.history)[0]);
   const navigate = useNavigate();

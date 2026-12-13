@@ -15,6 +15,7 @@ import { Heart, History, EyeOff, X, Play, RotateCcw } from "lucide-react";
 
 import { useNoorStore } from "@/store/noorStore";
 import { shortsByIds, type Short, type ShortsIndex } from "@/lib/shortsFeed";
+import { useBackClose } from "@/lib/backStack";
 
 type Tab = "liked" | "history" | "hidden";
 
@@ -61,6 +62,7 @@ export function ShortsLibrary({
 }) {
   const [tab, setTab] = React.useState<Tab>("liked");
   const dialogRef = React.useRef<HTMLDivElement | null>(null);
+  useBackClose(true, onClose);
 
   React.useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;

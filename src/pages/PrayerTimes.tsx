@@ -11,6 +11,7 @@ import {
 import toast from "react-hot-toast";
 
 import { Card } from "@/components/ui/Card";
+import { Modal, ModalCloseButton } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { PrayerCountdown } from "@/components/layout/PrayerCountdown";
@@ -324,7 +325,7 @@ function CityRow({ city, country, label, dayKey, onRemove }: {
 
 // ─── SettingsPanel (P4, P5, P6, P7) ──────────────────────────────────────────
 
-function SettingsPanel({ onClose }: { onClose: () => void }) {
+function SettingsPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   const prefs            = useNoorStore((s) => s.prefs);
   const reminders        = useNoorStore((s) => s.reminders);
   const setPrefs         = useNoorStore((s) => s.setPrefs);
@@ -352,14 +353,16 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
     void audioRef.current.play();
   };
 
+  React.useEffect(() => { if (!open) audioRef.current?.pause(); }, [open]);
   React.useEffect(() => { return () => { audioRef.current?.pause(); }; }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--card)]0 backdrop-blur-xs p-4">
-      <Card className="w-full max-w-md max-h-[78dvh] overflow-y-auto p-5 stack-y-5" role="dialog" aria-modal="true" aria-label="إعدادات مواقيت الصلاة">
+    // The shared sheet: slides up, pulls down, back closes it (Modal).
+    <Modal open={open} onClose={onClose} ariaLabel="إعدادات مواقيت الصلاة">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 stack-y-5">
         <div className="flex items-center justify-between">
           <div className="font-semibold">إعدادات مواقيت الصلاة</div>
-          <button type="button" aria-label="إغلاق" onClick={onClose} autoFocus className="opacity-50 hover:opacity-80 transition-opacity p-1"><X size={18} aria-hidden="true" /></button>
+          <ModalCloseButton onClose={onClose} />
         </div>
 
         {/* P5 */}
@@ -438,8 +441,8 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
           </div>
           <input ref={fileRef} type="file" accept="audio/mp3,audio/mpeg,audio/*" className="hidden" onChange={handleAdhanUpload} />
         </div>
-      </Card>
-    </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -658,7 +661,7 @@ function TrackingTab({ timings }: { timings: Record<string, string> | null }) {
             return (
               <div key={d.key} className="flex-1 flex flex-col items-center gap-1">
                 <div className="w-full rounded-full bg-(--card) overflow-hidden" style={{ height: 60 }}>
-                  <div className={cn("w-full rounded-full transition-all duration-500", isToday ? "bg-(--accent)" : "bg-[var(--card)]0")}
+                  <div className={cn("w-full rounded-full transition-all duration-500", isToday ? "bg-(--accent)" : "bg-(--card-2)")}
                     style={{ height: `${Math.round(pct * 100)}%`, marginTop: `${100 - Math.round(pct * 100)}%` }} />
                 </div>
                 <div className={cn("text-[10px] tabular-nums", isToday ? "text-(--accent) font-bold" : "opacity-40")}>{d.day}</div>
@@ -1590,7 +1593,7 @@ export function PrayerTimesPage() {
         {activeTab === "arc" && <div role="tabpanel" id="pt-panel-arc" aria-labelledby="pt-tab-arc" tabIndex={0}><DayArcTab timings={timings} /></div>}
       </Card>
 
-      {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
+      <SettingsPanel open={showSettings} onClose={() => setShowSettings(false)} />
       </>}
     </div>
   );

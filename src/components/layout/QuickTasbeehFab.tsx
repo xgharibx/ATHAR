@@ -6,6 +6,7 @@ import { countHaptic } from "@/lib/haptics";
 import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { IconTasbeeh } from "@/components/ufuq/UfuqIcons";
+import { useBackClose } from "@/lib/backStack";
 
 const TASBEEHAT = [
   { key: "subhanallah" as const, label: "سُبْحَانَ الله", short: "سبحان الله" },
@@ -21,6 +22,7 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
   // All hooks must be declared before any early return
   const location = useLocation();
   const [open, setOpen] = React.useState(false);
+  useBackClose(open, () => setOpen(false));
   const [selected, setSelected] = React.useState<TasbeehKey>("subhanallah");
   const storedTarget = useNoorStore((s) => s.sebhaTarget);
   const [target, setTarget] = React.useState<33 | 100 | 1000>(100);
