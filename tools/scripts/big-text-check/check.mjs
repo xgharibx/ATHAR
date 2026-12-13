@@ -110,7 +110,25 @@ async function go(url) {
   await sleep(4500);
   front();
   await within(150_000, connect(), "reconnecting");
-  await sleep(2500);
+  await settle();
+}
+
+/** Waits until the page has loaded what it fetches (no new request for 3 s, 25 s at most). */
+async function settle() {
+  let last = -1;
+  let still = 0;
+  for (let i = 0; i < 50 && still < 6; i++) {
+    await sleep(500);
+    let count = last;
+    try {
+      count = await evaluate("performance.getEntriesByType('resource').length + (document.readyState === 'complete' ? 0 : 100000)");
+    } catch {
+      /* mid-navigation */
+    }
+    still = count === last ? still + 1 : 0;
+    last = count;
+  }
+  await sleep(1500);
 }
 
 async function seed(design) {
