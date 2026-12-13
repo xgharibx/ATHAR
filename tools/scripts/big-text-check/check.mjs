@@ -107,12 +107,6 @@ async function evaluate(expression) {
 async function go(url) {
   try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
   try { socket.close(); } catch { /* already closed */ }
-// A screen left unchecked fails the run, so it is seen.
-const unchecked = SCREENS.length - report.screens.filter((screen) => !screen.error).length;
-if (unchecked) {
-  console.log(`${unchecked} of ${SCREENS.length} screens not checked`);
-  process.exitCode = 1;
-}
   await sleep(4500);
   front();
   await within(150_000, connect(), "reconnecting");
@@ -168,3 +162,9 @@ for (const [want, route] of SCREENS) {
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
 }
 try { socket.close(); } catch { /* already closed */ }
+// A screen left unchecked fails the run, so it is seen.
+const unchecked = SCREENS.length - report.screens.filter((screen) => !screen.error).length;
+if (unchecked) {
+  console.log(`${unchecked} of ${SCREENS.length} screens not checked`);
+  process.exitCode = 1;
+}
