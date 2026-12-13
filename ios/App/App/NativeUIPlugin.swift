@@ -15,6 +15,8 @@ import WebKit
  *   prompt({ title, value?, placeholder?, confirmLabel? })
  *                                        the system alert with a text field
  *                                        → { value } or { cancelled }
+ *   actionSheet({ title?, actions: [{ label, destructive? }] })
+ *                                        the system action sheet → { index } (-1: none)
  *   setPullToRefresh({ enabled })        the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   setCanvasColor({ color })            the colour behind the page ("#rrggbb")
@@ -42,7 +44,37 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
         CAPPluginMethod(name: "setCanvasColor", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prompt", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "actionSheet", returnType: CAPPluginReturnPromise),
     ]
+
+    /// A choice of actions (a track's ⋯): the iPhone's own action sheet, with
+    /// «إلغاء» at the bottom and a destructive action in red.
+    @objc func actionSheet(_ call: CAPPluginCall) {
+        let title = call.getString("title")
+        let actions = call.getArray("actions", JSObject.self) ?? []
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController else {
+                call.reject("unavailable")
+                return
+            }
+            let sheet = UIAlertController(title: title?.isEmpty == false ? title : nil, message: nil, preferredStyle: .actionSheet)
+            for (index, action) in actions.enumerated() {
+                let label = action["label"] as? String ?? ""
+                let destructive = action["destructive"] as? Bool ?? false
+                sheet.addAction(UIAlertAction(title: label, style: destructive ? .destructive : .default) { _ in
+                    call.resolve(["index": index])
+                })
+            }
+            sheet.addAction(UIAlertAction(title: "إلغاء", style: .cancel) { _ in call.resolve(["index": -1]) })
+            // On an iPad an action sheet is a popover and needs a place to point at.
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = host.view
+                popover.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.maxY - 80, width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            (host.presentedViewController ?? host).present(sheet, animated: true)
+        }
+    }
 
     // MARK: Questions
 

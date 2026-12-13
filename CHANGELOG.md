@@ -4,6 +4,28 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.136 (build 149): each phone feels like itself
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### Android
+- The back gesture (Android 13 and later) previews before it closes: as the
+  finger moves in from the edge, the sheet, cover or side panel on top shrinks
+  and slides with it; letting go closes it, and changing your mind puts it back.
+- The track «⋯» menu in «السماع» is the phone's own Material bottom sheet.
+
+### iPhone
+- A full-screen cover (the player, the Shorts library…) pushes the page behind
+  back into a card, as iPhone apps do; it comes forward again on close.
+- The track «⋯» menu is the iPhone's own action sheet.
+
+### Both
+- A tall sheet pulls up to full height and a short pull down brings it back.
+
+### Clean-up
+- Seven files nothing used (about 650 lines) and two unused libraries
+  (howler, lenis) are gone, with three unused exports of the motion kit.
+
 ## 1.2.135 (build 148): the phone's own questions, and no hand-written timing left
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

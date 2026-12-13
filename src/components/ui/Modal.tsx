@@ -71,7 +71,7 @@ export function Modal(props: {
   });
   const dragClose = React.useCallback(() => onCloseRef.current(), []);
   // Android's back button closes the sheet on top first.
-  useBackClose(props.open, dragClose);
+  useBackClose(props.open, dragClose, { ref: sheetRef });
   useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
   useScrollLock(props.open);

@@ -4,7 +4,9 @@ import { arabicDigits, formatDuration, type ListenTrack } from "@/lib/listen/cat
 import { toggleListen } from "@/lib/listen/player";
 import { useListenStore } from "@/lib/listen/store";
 import { useListenNowPlaying } from "@/lib/listen/useListen";
+import { useNavigate } from "react-router-dom";
 import { TrackActions } from "@/components/listen/TrackActions";
+import { chooseTrackAction } from "@/lib/listen/trackActions";
 
 /**
  * One track in a list: its number, title and length, a mark when you have
@@ -17,6 +19,7 @@ export function TrackRow({ track, n, onPlay, meta }: { track: ListenTrack; n: nu
   const saved = useListenStore((s) => s.history.find((h) => h.track.id === track.id));
   const heard = useListenStore((s) => (track.surah ? (s.heard[String(track.surah)] ?? 0) > 0 && track.kind !== "tawsheeh" : false));
   const downloaded = useListenStore((s) => Boolean(s.downloads[track.id]));
+  const navigate = useNavigate();
   const [actions, setActions] = React.useState(false);
   // Mounted from the first open, so the sheet can slide away when closed.
   const [actionsMounted, setActionsMounted] = React.useState(false);
@@ -52,7 +55,13 @@ export function TrackRow({ track, n, onPlay, meta }: { track: ListenTrack; n: nu
           ) : null}
         </span>
       </button>
-      <button type="button" className="ls-icon-btn" aria-label={`خيارات ${track.title}`} onClick={() => setActions(true)}>
+      <button
+        type="button"
+        className="ls-icon-btn"
+        aria-label={`خيارات ${track.title}`}
+        // The phone's own action sheet in the app; the shared sheet on the web.
+        onClick={() => void chooseTrackAction(track, navigate).then((shown) => { if (!shown) setActions(true); })}
+      >
         <MoreVertical size={18} aria-hidden="true" />
       </button>
       {actionsMounted ? <TrackActions open={actions} track={track} onClose={() => setActions(false)} /> : null}

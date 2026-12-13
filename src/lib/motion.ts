@@ -24,8 +24,6 @@ const bezier = (p: readonly number[]) => `cubic-bezier(${p.join(", ")})`;
 export const SPRING = bezier(CURVE.spring);
 export const EASE_OUT = bezier(CURVE.out);
 export const EASE_STANDARD = bezier(CURVE.standard);
-export const EASE_IN = bezier(CURVE.in);
-export const EASE_POP = bezier(CURVE.pop);
 
 /** Something arriving: a sheet or cover sliding in. */
 export const DUR_OPEN = 340;

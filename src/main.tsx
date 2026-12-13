@@ -25,6 +25,7 @@ import { startKeyboardInset } from "@/lib/keyboardInset";
 import { startNativeVault } from "@/lib/nativeVault";
 import { DESIGN_BOOTSTRAP_STORAGE_KEY } from "@/lib/design";
 import { applyTextZoom } from "@/lib/textZoom";
+import { nativePlatform } from "@/lib/nativeUI";
 
 const APP_RUNTIME_VERSION = (import.meta.env.VITE_RUNTIME_VERSION as string | undefined) ?? "local-dev";
 const APP_RUNTIME_VERSION_KEY = "noor_app_runtime_version";
@@ -204,6 +205,8 @@ if (rootContainer) {
     installAppShellBehaviour();
     // The phone's font size, for the few styles that must know it (textZoom.ts).
     applyTextZoom();
+    // "ios" | "android" | "web": what the styles adapt to (the iPhone's card stack…).
+    document.documentElement.dataset.platform = nativePlatform();
     // In «أفق», its garden (code and drawing worker) starts loading with the
     // app instead of after the first screen, so it is ready sooner.
     try {

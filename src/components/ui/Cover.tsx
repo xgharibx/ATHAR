@@ -15,6 +15,25 @@ import { useScrollLock } from "@/lib/scrollLock";
 import { trapTab } from "@/lib/focusTrap";
 import { DUR_CLOSE, DUR_OPEN, SPRING, reducedMotion } from "@/lib/motion";
 
+/**
+ * On the iPhone a full-screen cover pushes the page back into a card behind
+ * it, as iOS does for its own (styles: html[data-cover-stack]); one count for
+ * all covers. Elsewhere it does nothing.
+ */
+let stacked = 0;
+function useCardStack(open: boolean): void {
+  React.useEffect(() => {
+    if (!open || document.documentElement.dataset.platform !== "ios") return;
+    const html = document.documentElement;
+    // The card shrinks toward the top of what is on screen, wherever the page is scrolled.
+    html.style.setProperty("--stack-origin-y", `${window.scrollY}px`);
+    if (stacked++ === 0) html.dataset.coverStack = "";
+    return () => {
+      if (--stacked === 0) delete html.dataset.coverStack;
+    };
+  }, [open]);
+}
+
 export function Cover(props: {
   open: boolean;
   onClose: () => void;
@@ -38,7 +57,8 @@ export function Cover(props: {
   });
   const close = React.useCallback(() => onCloseRef.current(), []);
 
-  useBackClose(props.open, close);
+  useBackClose(props.open, close, { ref });
+  useCardStack(props.open);
   useSheetDrag({ sheet: ref, handle: props.handleRef ?? noHandle, enabled: props.open && mounted, onClose: close });
 
   // In: from below the screen to its place.
@@ -87,7 +107,7 @@ export function Cover(props: {
   return createPortal(
     <div
       ref={ref}
-      className={props.className}
+      className={[props.className ?? "", "cover-card"].join(" ")}
       style={{ ...props.style, outline: "none", willChange: "transform", pointerEvents: leaving ? "none" : undefined }}
       role="dialog"
       aria-modal="true"

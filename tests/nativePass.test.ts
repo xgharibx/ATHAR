@@ -14,6 +14,7 @@ const plugin = {
   addListener: vi.fn(async () => ({ remove: vi.fn() })),
   confirm: vi.fn(async () => ({ ok: true })),
   prompt: vi.fn(async (): Promise<{ value?: string; cancelled?: boolean }> => ({ value: "قائمة الفجر" })),
+  actionSheet: vi.fn(async () => ({ index: 1 })),
 };
 let native = true;
 vi.mock("@capacitor/core", () => ({
@@ -59,6 +60,15 @@ describe("native controls", () => {
     const pending = askConfirm({ title: "حذف؟" });
     expect(plugin.confirm).not.toHaveBeenCalled();
     void pending;
+  });
+
+  it("offers a choice of actions with the phone's own sheet: the index, or null when dismissed", async () => {
+    const { nativeChoose } = await import("@/lib/nativeUI");
+    expect(await nativeChoose({ title: "سورة الفاتحة", actions: [{ label: "أ" }, { label: "ب", destructive: true }] })).toBe(1);
+    plugin.actionSheet.mockResolvedValueOnce({ index: -1 });
+    expect(await nativeChoose({ actions: [{ label: "أ" }] })).toBeNull();
+    native = false;
+    expect(await nativeChoose({ actions: [{ label: "أ" }] })).toBeUndefined();
   });
 
   it("keeps the web pickers in a browser", async () => {
