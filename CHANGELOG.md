@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.134 (build 147): the phone's own menus and pickers
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### The phone's own look for what the system draws
+- Android: the text selection menu, its handles and highlight, the cursor and
+  the date and time pickers are now the phone's own: Material 3, light or dark
+  as the phone is set, in the phone's colours (from the wallpaper on Android 12
+  and later). The app's ink-and-gold overrides and its picker theme are gone.
+- iPhone: the date and time sheet is light or dark as the phone is set.
+- Both: the page no longer paints its own selection highlight or cursor colour,
+  so the system's show.
+- The status bar on Android 14 and older keeps its dark ink.
+
 ## 1.2.133 (build 146): every pop-up on the shared kit
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

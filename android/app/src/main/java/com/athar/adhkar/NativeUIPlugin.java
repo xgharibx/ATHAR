@@ -103,17 +103,15 @@ public class NativeUIPlugin extends Plugin {
 
     // ── Pickers ─────────────────────────────────────────────────────────────
     //
-    // Material 3: the clock and calendar of current Android apps, in Athar's
-    // green and gold, light or dark as the app is ({ dark } from the page), with
-    // Arabic titles and buttons. They replaced the platform dialogs, which drew
-    // the 2014 look with the app's AppCompat theme.
+    // Material 3: the clock and calendar of current Android apps, in the phone's
+    // own colours and light or dark as the phone is (the activity's Material 3
+    // DayNight theme with dynamic colour), with Arabic titles and buttons.
 
     @PluginMethod
     public void pickDate(PluginCall call) {
         int[] initial = parseDay(call.getString("value"));
         int[] min = parseDay(call.getString("min"));
         int[] max = parseDay(call.getString("max"));
-        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
         getActivity().runOnUiThread(() -> {
             if (!(getActivity() instanceof FragmentActivity)) {
                 call.reject("unavailable");
@@ -133,7 +131,6 @@ public class NativeUIPlugin extends Plugin {
             if (!validators.isEmpty()) constraints.setValidator(CompositeDateValidator.allOf(validators));
             long selection = initial != null ? utcMillis(initial) : MaterialDatePicker.todayInUtcMilliseconds();
             MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
-                .setTheme(dark ? R.style.Athar_DatePicker_Dark : R.style.Athar_DatePicker_Light)
                 .setTitleText("اختر التاريخ")
                 .setPositiveButtonText("تم")
                 .setNegativeButtonText("إلغاء")
@@ -163,7 +160,6 @@ public class NativeUIPlugin extends Plugin {
     @PluginMethod
     public void pickTime(PluginCall call) {
         String value = call.getString("value");
-        boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
         getActivity().runOnUiThread(() -> {
             if (!(getActivity() instanceof FragmentActivity)) {
                 call.reject("unavailable");
@@ -179,7 +175,6 @@ public class NativeUIPlugin extends Plugin {
                 min = Integer.parseInt(parts[1]);
             }
             MaterialTimePicker picker = new MaterialTimePicker.Builder()
-                .setTheme(dark ? R.style.Athar_TimePicker_Dark : R.style.Athar_TimePicker_Light)
                 .setTimeFormat(DateFormat.is24HourFormat(getContext()) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
                 .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
                 .setHour(h)

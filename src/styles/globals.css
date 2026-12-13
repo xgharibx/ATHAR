@@ -2400,7 +2400,6 @@
     background: color-mix(in srgb, var(--bg) 84%, var(--fg) 8%) !important;
     color: var(--fg) !important;
     -webkit-text-fill-color: var(--fg) !important;
-    caret-color: var(--accent);
     color-scheme: dark;
   }
 
@@ -3070,10 +3069,7 @@
     opacity: 0.9;
   }
 
-  /* Selection */
-  ::selection {
-    background: rgba(255, 215, 128, 0.28);
-  }
+  /* Selection: the phone's own highlight and handles (no ::selection colour). */
 
   /* -------------------------------------------------------
    Quran: Surah number ornamental circle

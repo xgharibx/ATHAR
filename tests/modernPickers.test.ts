@@ -26,13 +26,11 @@ describe("Android pickers", () => {
     expect(read("android/app/build.gradle")).toContain('"com.google.android.material:material:');
   });
 
-  it("are in the app's colours, light or dark as the app is", () => {
-    const styles = read("android/app/src/main/res/values/pickers.xml");
-    for (const name of ["Athar.TimePicker.Light", "Athar.TimePicker.Dark", "Athar.DatePicker.Light", "Athar.DatePicker.Dark"]) {
-      expect(styles).toContain(`<style name="${name}"`);
-    }
-    expect(plugin).toContain("dark ? R.style.Athar_TimePicker_Dark : R.style.Athar_TimePicker_Light");
-    expect(plugin).toContain("dark ? R.style.Athar_DatePicker_Dark : R.style.Athar_DatePicker_Light");
+  it("are in the phone's own colours, light or dark as the phone is (not the app's)", () => {
+    expect(plugin).not.toMatch(/\.setTheme\(/);
+    expect(plugin).not.toContain('call.getBoolean("dark"');
+    expect(read("ios/App/App/NativeUIPlugin.swift")).not.toContain("overrideUserInterfaceStyle");
+    expect(read("src/lib/nativeUI.ts")).not.toContain("dark:");
   });
 });
 

@@ -32,15 +32,13 @@ describe("native controls", () => {
   it("uses the phone's pickers in the app and offers «مسح» when there is a date", async () => {
     const { pickNativeDate, pickNativeTime } = await import("@/lib/nativeUI");
     expect(await pickNativeDate({ value: "2026-11-19", min: "2026-01-01" })).toBe("2026-11-20");
-    expect(plugin.pickDate).toHaveBeenCalledWith({ value: "2026-11-19", min: "2026-01-01", clearable: true, dark: expect.any(Boolean) });
+    expect(plugin.pickDate).toHaveBeenCalledWith({ value: "2026-11-19", min: "2026-01-01", clearable: true });
     expect(await pickNativeTime("05:00")).toBe("05:30");
-    // The pickers follow the app's look, not the phone's.
+    // The pickers are the phone's own, light or dark as the phone is: the app's look is not passed.
     document.documentElement.classList.add("light");
     await pickNativeTime("05:00");
-    expect(plugin.pickTime).toHaveBeenLastCalledWith({ value: "05:00", dark: false });
+    expect(plugin.pickTime).toHaveBeenLastCalledWith({ value: "05:00" });
     document.documentElement.classList.remove("light");
-    await pickNativeTime("05:00");
-    expect(plugin.pickTime).toHaveBeenLastCalledWith({ value: "05:00", dark: true });
     plugin.pickDate.mockRejectedValueOnce(new Error("cancelled"));
     expect(await pickNativeDate({})).toBeNull();
   });
