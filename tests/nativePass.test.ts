@@ -12,6 +12,8 @@ const plugin = {
   vaultRemove: vi.fn(async () => undefined),
   vaultClear: vi.fn(async () => undefined),
   addListener: vi.fn(async () => ({ remove: vi.fn() })),
+  confirm: vi.fn(async () => ({ ok: true })),
+  prompt: vi.fn(async (): Promise<{ value?: string; cancelled?: boolean }> => ({ value: "قائمة الفجر" })),
 };
 let native = true;
 vi.mock("@capacitor/core", () => ({
@@ -41,6 +43,22 @@ describe("native controls", () => {
     document.documentElement.classList.remove("light");
     plugin.pickDate.mockRejectedValueOnce(new Error("cancelled"));
     expect(await pickNativeDate({})).toBeNull();
+  });
+
+  it("asks with the phone's own alert in the app, and the app's sheet in a browser", async () => {
+    const { askConfirm, askText } = await import("@/lib/appDialogs");
+    expect(await askConfirm({ title: "حذف القائمة؟", body: "لا يمكن التراجع.", confirmLabel: "حذف", danger: true })).toBe(true);
+    expect(plugin.confirm).toHaveBeenCalledWith({ title: "حذف القائمة؟", message: "لا يمكن التراجع.", confirmLabel: "حذف", danger: true });
+    expect(await askText({ title: "اسم القائمة", initial: "قائمتي" })).toBe("قائمة الفجر");
+    expect(plugin.prompt).toHaveBeenCalledWith({ title: "اسم القائمة", value: "قائمتي" });
+    plugin.prompt.mockResolvedValueOnce({ cancelled: true });
+    expect(await askText({ title: "اسم القائمة" })).toBeNull();
+    // In a browser the plugin is never asked (the sheet answers there).
+    native = false;
+    plugin.confirm.mockClear();
+    const pending = askConfirm({ title: "حذف؟" });
+    expect(plugin.confirm).not.toHaveBeenCalled();
+    void pending;
   });
 
   it("keeps the web pickers in a browser", async () => {

@@ -34,6 +34,21 @@ describe("Android pickers", () => {
   });
 });
 
+describe("the phone's own questions", () => {
+  it("are Material 3 alerts on Android and UIAlertController on the iPhone, read right to left", () => {
+    const android = read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java");
+    expect(android).toContain("new MaterialAlertDialogBuilder(getActivity())");
+    expect(android).toContain("setLayoutDirection(View.LAYOUT_DIRECTION_RTL)");
+    expect(android).toMatch(/public void confirm\(PluginCall call\)/);
+    expect(android).toMatch(/public void prompt\(PluginCall call\)/);
+    const ios = read("ios/App/App/NativeUIPlugin.swift");
+    expect(ios).toContain('CAPPluginMethod(name: "confirm"');
+    expect(ios).toContain('CAPPluginMethod(name: "prompt"');
+    expect(ios).toContain("UIAlertController(title: title");
+    expect(ios).toContain("style: danger ? .destructive : .default");
+  });
+});
+
 describe("no system dialogs in the pages", () => {
   const files = sourceFiles("src").filter((f) => !f.endsWith(join("ui", "Pickers.tsx")) && !f.endsWith(join("lib", "appDialogs.ts")));
 

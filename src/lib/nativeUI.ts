@@ -17,6 +17,8 @@ type NativeUIPlugin = {
   vaultRemove(o: { key: string }): Promise<void>;
   vaultClear(): Promise<void>;
   setCanvasColor(o: { color: string }): Promise<void>;
+  confirm(o: { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<{ ok: boolean }>;
+  prompt(o: { title: string; value?: string; placeholder?: string; confirmLabel?: string }): Promise<{ value?: string; cancelled?: boolean }>;
   addListener(event: "pullToRefresh", cb: () => void): Promise<PluginListenerHandle>;
 };
 
@@ -93,6 +95,33 @@ export async function pickNativeDate(o: { value?: string; min?: string; max?: st
     return (await NativeUI.pickDate({ ...clean(o), clearable: Boolean(o.value) })).value;
   } catch {
     return null;
+  }
+}
+
+/**
+ * The phone's own alert for a yes/no question. Resolves to the answer, or
+ * undefined outside the app or when the plugin cannot show it (the caller then
+ * keeps the app's own sheet).
+ */
+export async function nativeConfirm(o: { title: string; body?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<boolean | undefined> {
+  if (!hasNativeUI()) return undefined;
+  try {
+    const { body, ...rest } = o;
+    return (await NativeUI.confirm({ ...rest, ...(body ? { message: body } : {}) })).ok;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The phone's own alert with a text field: the text, null when cancelled, undefined outside the app. */
+export async function nativeAskText(o: { title: string; initial?: string; placeholder?: string; confirmLabel?: string }): Promise<string | null | undefined> {
+  if (!hasNativeUI()) return undefined;
+  try {
+    const { initial, ...rest } = o;
+    const r = await NativeUI.prompt({ ...rest, ...(initial ? { value: initial } : {}) });
+    return r.cancelled ? null : (r.value ?? "");
+  } catch {
+    return undefined;
   }
 }
 
