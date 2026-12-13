@@ -157,9 +157,10 @@ jobs:
         run: node tools/scripts/play-upload.mjs android/app/build/outputs/bundle/release/app-release.aab "${{ inputs.track }}" "${{ inputs.status }}"
 
       # Athar on Wear OS goes to the watch's own track of the same Play app
-      # (internal testing is "wear:qa"). It never holds up the phone's release:
-      # until Wear OS is added under Play Console › Advanced settings › Form
-      # factors, this step only warns.
+      # (internal testing is "wear:internal"; play-upload.mjs lists Play's tracks
+      # and makes a watch track through the API when the one asked for is
+      # missing). It never holds up the phone's release: until Wear OS is added
+      # under Play Console › Advanced settings › Form factors, this step only warns.
       - name: Upload the watch app to Google Play
         if: ${{ env.HAS_PLAY == 'true' && inputs.track != 'alpha' }}
         continue-on-error: true
@@ -167,7 +168,7 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           case "${{ inputs.track }}" in
-            internal) wear_track="wear:qa" ;;
+            internal) wear_track="wear:internal" ;;
             *) wear_track="wear:${{ inputs.track }}" ;;
           esac
           node tools/scripts/play-upload.mjs android/wear/build/outputs/bundle/release/wear-release.aab "$wear_track" "${{ inputs.status }}" \
