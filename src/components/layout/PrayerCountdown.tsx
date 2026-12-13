@@ -62,16 +62,20 @@ export function PrayerCountdown(props: Readonly<{
     ? "clamp(88px, 22vw, 124px)"
     : "clamp(108px, 26vw, 152px)";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center">
-      <div className="min-w-0 overflow-hidden">
+    // The ring sits beside the words, and under them when the two would not
+    // fit side by side (a small screen, a big font size), centred.
+    <div className="flex flex-wrap gap-3 items-center">
+      <div className="min-w-0 overflow-hidden flex-[1_1_calc(8*var(--zrem))]">
         <div className="flex items-center gap-2 text-xs opacity-65">
           <div className="countdown-live-dot" aria-hidden="true" />
           <Bell size={14} aria-hidden="true" className={isImminent ? "text-(--accent) animate-bounce" : "opacity-60"} />
           <span>الحالة الآن</span>
         </div>
         <div
-          className={[compact ? "mt-2 font-bold leading-tight wrap-break-word" : "mt-3 text-4xl font-bold leading-tight wrap-break-word"].join(" ")}
-          style={compact ? { fontSize: "clamp(1rem, 4.5vw, 1.5rem)" } : undefined}
+          className={[compact ? "mt-2 font-bold leading-tight wrap-break-word" : "mt-3 font-bold leading-tight wrap-break-word"].join(" ")}
+          // Sized to the screen's width as well, so a name («العشاء») stays whole
+          // beside the ring on a small phone or with a big font size.
+          style={{ fontSize: compact ? "clamp(1rem, 4.5vw, 1.5rem)" : "clamp(1.375rem, 8vw, 2.25rem)" }}
           aria-live="polite"
           aria-atomic="true"
         >
@@ -82,7 +86,7 @@ export function PrayerCountdown(props: Readonly<{
         </div>
       </div>
 
-      <div className="relative shrink-0" style={{ width: containerSize, height: containerSize }}>
+      <div className="relative shrink-0 mx-auto" style={{ width: containerSize, height: containerSize }}>
         {/* SVG uses viewBox for coordinate system; fills container 100% so it scales */}
         <svg width="100%" height="100%" viewBox={`0 0 ${ringSize} ${ringSize}`} className="-rotate-90" aria-hidden="true">
           <circle

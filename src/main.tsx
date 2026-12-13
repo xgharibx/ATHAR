@@ -22,6 +22,7 @@ import { markStartupReady } from "@/lib/startup";
 import { startKeyboardInset } from "@/lib/keyboardInset";
 import { startNativeVault } from "@/lib/nativeVault";
 import { DESIGN_BOOTSTRAP_STORAGE_KEY } from "@/lib/design";
+import { applyTextZoom } from "@/lib/textZoom";
 
 const APP_RUNTIME_VERSION = (import.meta.env.VITE_RUNTIME_VERSION as string | undefined) ?? "local-dev";
 const APP_RUNTIME_VERSION_KEY = "noor_app_runtime_version";
@@ -199,6 +200,8 @@ if (rootContainer) {
     // Suppress browser-only affordances (page pinch-zoom, double-tap zoom) on
     // touch devices, so the app does not behave like a web page inside itself.
     installAppShellBehaviour();
+    // The phone's font size, for the few styles that must know it (textZoom.ts).
+    applyTextZoom();
     // In «أفق», its garden (code and drawing worker) starts loading with the
     // app instead of after the first screen, so it is ready sooner.
     try {

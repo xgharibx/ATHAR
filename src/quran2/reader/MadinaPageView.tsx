@@ -14,7 +14,13 @@ import { madinaFontPalette, madinaLines, type MadinaGlyph, type MadinaPage } fro
 import type { Q2MarkColor, Q2NightTone } from "../store";
 import { SurahBanner } from "./SurahBanner";
 
-/** Shrink a line wider than the page, so every line stays whole. */
+/**
+ * Shrink a line wider than the page, so every line stays whole. The shrink is
+ * a share of the page's own size (em): a line's width follows its font size
+ * whatever the phone's text zoom does to it, so it comes out exactly as wide
+ * as the page. (A size in px read back from the page already holds the zoom,
+ * and the zoom then applies again: at 200% every line came out twice as wide.)
+ */
 function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
   React.useLayoutEffect(() => {
     const root = ref.current;
@@ -25,7 +31,7 @@ function useFit(ref: React.RefObject<HTMLElement | null>, key: string) {
         const room = line.clientWidth;
         let natural = 0;
         for (const child of Array.from(line.children) as HTMLElement[]) natural += child.offsetWidth;
-        if (natural > room && room > 0) line.style.fontSize = `${(parseFloat(getComputedStyle(line).fontSize) * room) / natural}px`;
+        if (natural > room && room > 0) line.style.fontSize = `${(room / natural).toFixed(4)}em`;
       });
     };
     fit();

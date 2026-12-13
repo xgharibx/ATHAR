@@ -57,7 +57,7 @@ export default function Q2Hub() {
   return (
     <main className="q2-main">
       <Niche className="q2-rise is-hero" style={{ aspectRatio: "0.9", maxWidth: 430, margin: "6px auto 0" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", textAlign: "center", height: "100%", minHeight: "inherit", padding: "0 22px 26px" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", textAlign: "center", padding: "0 22px 26px" }}>
           <div className="q2-eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Rosette size={10} /> آية اليوم <Rosette size={10} />
           </div>

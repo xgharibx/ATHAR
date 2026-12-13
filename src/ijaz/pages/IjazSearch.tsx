@@ -58,7 +58,7 @@ export default function SearchPage() {
           className="mb-8"
         >
           <div className="relative">
-            <div className="flex items-center gap-3 px-6 py-4 rounded-2xl bg-deep-navy/80 backdrop-blur-xl border border-border-subtle focus-within:border-gold-primary/50 focus-within:shadow-gold-md transition-all">
+            <div className="flex items-center gap-3 px-4 sm:px-6 py-4 rounded-2xl bg-deep-navy/80 backdrop-blur-xl border border-border-subtle focus-within:border-gold-primary/50 focus-within:shadow-gold-md transition-all">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gold-primary shrink-0">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
@@ -68,7 +68,7 @@ export default function SearchPage() {
                 value={query}
                 onChange={(e) => handleSearch(e.target.value)}
                 placeholder="ابحث عن معجزة... كيف بدأ الكون؟ ما هي مراحل الجنين؟"
-                className="flex-1 bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted font-tajawal text-lg"
+                className="flex-1 min-w-0 bg-transparent border-none outline-hidden text-text-primary placeholder:text-text-muted font-tajawal text-lg"
                 dir="rtl"
                 autoFocus
               />

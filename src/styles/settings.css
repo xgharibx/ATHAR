@@ -58,6 +58,7 @@
 
 .settings-row-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -67,6 +68,13 @@
   color: var(--fg);
   background: none;
   border: 0;
+}
+
+/* A row that ends in only a chevron, a short value or a switch stays on one
+   line: its words wrap instead. Only wide controls go under the words. */
+.settings-row-head:not(:has(> .settings-row-control)),
+.settings-row-head:has(> .settings-row-control > [role="switch"]) {
+  flex-wrap: nowrap;
 }
 
 .settings-row-head.is-button {
@@ -88,12 +96,15 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* The words keep at least 9rem, more with a bigger font size (zrem): a wide
+   control (several choices, a time) goes under them on a small screen or
+   with a big font size instead of squeezing them to a word a line. */
 .settings-row-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 calc(9 * var(--zrem, 1rem));
 }
 
 .settings-row-title {
@@ -120,6 +131,9 @@
 
 .settings-row-control {
   flex-shrink: 0;
+  /* At the row's end, on its own line too when it has wrapped. */
+  margin-inline-start: auto;
+  max-width: 100%;
 }
 
 .settings-row-chevron {
@@ -466,6 +480,35 @@
   line-height: 1.6;
   color: var(--muted);
 }
+
+/* On a narrow screen or with a big font size, three columns leave a word a
+   line: the choices become rows, the miniature phone beside its words. */
+@media (max-width: 379px) {
+  .design-picker { grid-template-columns: minmax(0, 1fr); }
+  .design-choice {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  .design-choice > .design-mock { grid-row: 1 / span 2; height: 100px; }
+  .design-choice-label { flex-wrap: wrap; }
+  .design-choice-new { margin-inline-start: 0; }
+}
+:root[data-text-zoom="large"] .design-picker { grid-template-columns: minmax(0, 1fr); }
+:root[data-text-zoom="large"] .design-choice {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
+}
+:root[data-text-zoom="large"] .design-choice > .design-mock { grid-row: 1 / span 2; height: 100px; }
+:root[data-text-zoom="large"] .design-choice-label { flex-wrap: wrap; }
+:root[data-text-zoom="large"] .design-choice-new { margin-inline-start: 0; }
 
 /* Miniature phones. Fixed colours: each shows its own design, whatever is on. */
 .design-mock {

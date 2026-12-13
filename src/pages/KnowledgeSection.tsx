@@ -292,7 +292,7 @@ export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfi
             style={{ borderRadius: "inherit", background: `linear-gradient(to bottom left, color-mix(in srgb, ${accent} 18%, transparent), color-mix(in srgb, ${accent} 8%, transparent))` }}
           />
           <div className="relative">
-            <div className="flex items-start gap-3 mb-3">
+            <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
                 onClick={() => navigate(-1)}

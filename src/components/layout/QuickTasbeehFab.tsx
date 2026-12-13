@@ -4,6 +4,8 @@ import { useNoorStore } from "@/store/noorStore";
 import { cn } from "@/lib/utils";
 import { countHaptic } from "@/lib/haptics";
 import { useCountHapticsReady } from "@/lib/useCountHaptics";
+import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { IconTasbeeh } from "@/components/ufuq/UfuqIcons";
 
 const TASBEEHAT = [
   { key: "subhanallah" as const, label: "سُبْحَانَ الله", short: "سبحان الله" },
@@ -27,6 +29,9 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
   const prefs = useNoorStore((s) => s.prefs);
   const [pulse, setPulse] = React.useState(false);
   useCountHapticsReady(open);
+  // Steps aside while a page is read downward, so it does not sit over the
+  // text (more of it with a big font size); back on the way up.
+  const away = useHideOnScroll(!open);
 
   // Ref for the FAB trigger button (for focus return on dialog close)
   const fabRef = React.useRef<HTMLButtonElement>(null);
@@ -109,7 +114,7 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
     return (
       <button type="button"
         ref={fabRef}
-        className="fab xl:hidden"
+        className={cn("fab xl:hidden", away && "is-away")}
         style={{
           bottom,
           right: "calc(16px + var(--sar))",
@@ -118,10 +123,8 @@ export function QuickTasbeehFab({ drawerOpen, variant = "classic" }: { drawerOpe
         aria-haspopup="dialog"
         aria-label="تسبيح سريع"
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 6v6l4 2" />
-        </svg>
+        {/* A string of beads, as on «السبحة» (it used to be drawn as a clock). */}
+        <IconTasbeeh size={26} active />
       </button>
     );
   }

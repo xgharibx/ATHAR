@@ -1168,12 +1168,12 @@ export function RemindersPage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pb-32 pt-4" dir="rtl">
       {/* ─── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-[1_1_calc(10*var(--zrem))] items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent-15 border border-accent-35">
             <Bell className="h-5 w-5 text-(--accent)" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-lg font-bold text-(--fg)">
               تذكيراتي
             </h1>
@@ -1182,7 +1182,7 @@ export function RemindersPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <Link
             to="/companion"
             className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-(--stroke) bg-(--card) px-2.5 min-h-[40px] text-[11px] font-semibold hover:bg-(--card-2) transition"

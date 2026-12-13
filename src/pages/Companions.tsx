@@ -212,7 +212,7 @@ export default function Companions() {
                       {companion.title}
                     </p>
                   )}
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                     {companion.death && (
                       <span className="text-[11px]" style={{ color: "var(--muted)" }}>
                         الوفاة: {westernToArabicDigits(companion.death)}

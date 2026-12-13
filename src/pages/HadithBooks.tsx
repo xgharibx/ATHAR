@@ -566,7 +566,8 @@ export function HadithBooksPage() {
               <div className="text-xs opacity-60 mt-1 leading-5">الصحيحان والسنن والموطأ والأربعون، {countAr(totalHadiths, HADITH)}</div>
             </div>
           </div>
-          <div className="relative mt-4 grid grid-cols-2 gap-2">
+          {/* Two tiles side by side, one above the other when they would cut their words short (a small screen, a big font size). */}
+          <div className="relative mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(9*var(--zrem))),1fr))] gap-2">
             <button type="button"
               onClick={() => navigate("/hadith/memo")}
               className="flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-right press-effect"

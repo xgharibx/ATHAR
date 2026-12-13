@@ -1059,8 +1059,11 @@ export function SebhaPage() {
 
       {/* Header card */}
       <Card className="p-5 overflow-hidden relative">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+        {/* The text keeps at least 13rem (more with a bigger font size); on a
+            narrow screen the buttons move under it instead of squeezing it to
+            a word a line. */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-[1_1_calc(13*var(--zrem))]">
             <IconButton aria-label="رجوع" onClick={() => navigate(-1)}>
               <ArrowRight size={18} aria-hidden="true" />
             </IconButton>
@@ -1075,7 +1078,7 @@ export function SebhaPage() {
                 عداد هادئ للتسبيح والصلاة على النبي، محفوظ ضمن يومك الإيماني.
               </div>
               {/* Leaderboard daily challenge */}
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] opacity-60">
+              <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] opacity-60">
                 <Target size={11} aria-hidden="true" className="text-(--accent) shrink-0" />
                 <span>تحدي اليوم في الترتيب:</span>
                 <span className="font-semibold text-(--accent)">{dailyChallenge.label} × {dailyChallenge.target}</span>
@@ -1205,7 +1208,7 @@ export function SebhaPage() {
           <div
             role="radiogroup"
             aria-label="وضع العدّ"
-            className="flex items-center gap-1 rounded-2xl border border-(--stroke) bg-(--card) p-1"
+            className="flex flex-wrap items-center gap-1 rounded-2xl border border-(--stroke) bg-(--card) p-1 max-w-full"
           >
             {TARGETS.map((value) => (
               <button

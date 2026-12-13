@@ -356,7 +356,8 @@ export function HadithReaderPage() {
           </div>
 
           {/* Action bar: each button says what it does. */}
-          <div className="relative mt-4 grid grid-cols-5 gap-1.5 pr-2" role="toolbar" aria-label="أدوات الحديث">
+          {/* Five in a row while each label fits; fewer per row on a narrow screen or with a big font size. */}
+          <div className="relative mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(2.9*var(--zrem))),1fr))] gap-1.5 pr-2" role="toolbar" aria-label="أدوات الحديث">
             <ActionButton
               icon={BrainCircuit}
               label={isMemoCard ? "في الحفظ" : "حفظ"}

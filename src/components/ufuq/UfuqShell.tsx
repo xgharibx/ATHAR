@@ -4,6 +4,7 @@
  * and floating buttons while the new design is on (see AppShell).
  */
 import * as React from "react";
+import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -53,29 +54,6 @@ function useScrolled(threshold = 8) {
   return scrolled;
 }
 
-/** Hide the bar while reading down a page; bring it back on the way up. */
-function useHideOnScroll() {
-  const [hidden, setHidden] = React.useState(false);
-  React.useEffect(() => {
-    let last = window.scrollY;
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const delta = y - last;
-        if (delta > 48 && y > 160) setHidden(true);
-        else if (delta < -24 || y < 80) setHidden(false);
-        last = y;
-        ticking = false;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return hidden;
-}
 
 /**
  * Athar's own mark — the fingerprint with «أثر» across it, taken from the
@@ -171,7 +149,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
           <DayNightToggle />
           {/* «المتصدرون», quietly: a trophy on «اليوم», as games sit in a phone's own apps. */}
           {location.pathname === "/" ? (
-            <NavLink to="/leaderboard" className="u-icon-btn" aria-label="المتصدرون">
+            <NavLink to="/leaderboard" className="u-icon-btn u-hide-narrow" aria-label="المتصدرون">
               <Trophy size={19} aria-hidden="true" />
             </NavLink>
           ) : null}

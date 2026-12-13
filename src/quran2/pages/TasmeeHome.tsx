@@ -62,7 +62,7 @@ export default function Q2TasmeeHome() {
   return (
     <main className="q2-main">
       <Niche className="q2-rise is-hero" style={{ aspectRatio: "1.15", maxWidth: 430, margin: "4px auto 0" }}>
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center", padding: "0 22px 22px" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center", padding: "0 22px 22px" }}>
           <h1 className="q2-h1" style={{ fontSize: 32 }}>التسميع</h1>
           <p className="q2-soft" style={{ fontSize: 14, lineHeight: 1.9, marginTop: 4 }}>
             اتلُ من حفظك، فيتتبعك «أثر» كلمةً كلمة، ويريك ما فاتك، وتسمع نطق القارئ لكل كلمة.

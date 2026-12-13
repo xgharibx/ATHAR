@@ -105,7 +105,7 @@ export function TranslationPicker(props: {
               aria-checked={active}
               onClick={() => onChange(src.id)}
               className={[
-                "group relative flex flex-col items-stretch gap-0.5 rounded-xl px-2 py-2 text-[11.5px] font-semibold transition",
+                "group relative flex min-w-0 flex-col items-stretch gap-0.5 rounded-xl px-2 py-2 text-[11.5px] font-semibold transition",
                 active
                   ? "bg-linear-to-br from-emerald-400 to-teal-500 text-emerald-950 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.55)]"
                   : "text-(--muted) hover:bg-(--card-2)",

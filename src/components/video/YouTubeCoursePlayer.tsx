@@ -331,8 +331,8 @@ export function YouTubeCoursePlayer({
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex items-center gap-2">
+          {/* Action buttons: as many in a row as fit their words, the rest on the next row. */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(4.5*var(--zrem))),1fr))] gap-2">
             <button
               type="button"
               onClick={onBookmark}
