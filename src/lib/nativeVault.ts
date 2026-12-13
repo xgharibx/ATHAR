@@ -13,6 +13,7 @@
  * Nothing changes in how the app reads or writes; this only watches.
  */
 import { hasNativeUI, nativeVault } from "@/lib/nativeUI";
+import { DAMAGED_SUFFIX, STORE_NAMES } from "@/lib/safePersist";
 
 /** Short-lived keys that are not worth keeping (scroll positions and the like). */
 const SKIP = /^(scroll_y:|scroll_active_path$|sb-.*-auth-token-code-verifier$)/;
@@ -73,6 +74,12 @@ export function startNativeVault(): void {
       void nativeVault.clear().catch(() => undefined);
     }
   };
+
+  // Saves repaired as they loaded, before mirroring started (safePersist.ts),
+  // are brought in line now, or the copy would put a damaged save back.
+  for (const name of STORE_NAMES) {
+    for (const key of [name, name + DAMAGED_SUFFIX]) schedule(key, localStorage.getItem(key));
+  }
 
   // Save what is waiting when the app goes to the background.
   document.addEventListener("visibilitychange", () => {

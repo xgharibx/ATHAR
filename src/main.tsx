@@ -26,6 +26,7 @@ import { startNativeVault } from "@/lib/nativeVault";
 import { DESIGN_BOOTSTRAP_STORAGE_KEY } from "@/lib/design";
 import { applyTextZoom } from "@/lib/textZoom";
 import { nativePlatform } from "@/lib/nativeUI";
+import { keepGoodCopies, repairAllSaves, takeRecoveryNotes } from "@/lib/safePersist";
 
 const APP_RUNTIME_VERSION = (import.meta.env.VITE_RUNTIME_VERSION as string | undefined) ?? "local-dev";
 const APP_RUNTIME_VERSION_KEY = "noor_app_runtime_version";
@@ -44,6 +45,33 @@ if (!authNoticeWindow.__atharNativeAuthNoticeInstalled) {
 
 type ErrorBoundaryState = { hasError: boolean; message: string };
 
+/** Set when the app crashed: its saves are then not kept as the last good copies. */
+let appCrashed = false;
+
+/**
+ * Tells the person once when saved data had to be repaired as it loaded
+ * (src/lib/safePersist.ts), and keeps the saves the app started from as the
+ * last good copies once it has run a while without a crash.
+ */
+function watchSavedData(): void {
+  const report = () => {
+    const notes = takeRecoveryNotes();
+    if (!notes.length) return;
+    const restored = notes.some((n) => n.how === "backup");
+    toast(
+      restored
+        ? "تعذّرت قراءة جزء من بياناتك المحفوظة، فاستُعيدت آخر نسخة سليمة منها."
+        : "تعذّرت قراءة جزء من بياناتك المحفوظة، فعاد إلى وضعه الأول وبقي الباقي كما هو.",
+      { id: "saved-data-repaired", duration: 7000 },
+    );
+  };
+  window.setTimeout(report, 4000);
+  window.setTimeout(() => {
+    report();
+    if (!appCrashed) keepGoodCopies();
+  }, 20000);
+}
+
 class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, message: "" };
 
@@ -52,6 +80,7 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
   }
 
   componentDidCatch(error: Error) {
+    appCrashed = true;
     // B9: Stable root — capture the offending error so we can log a single
     //     diagnostic line. The duplicate-root symptom was caused by external
     //     integrations re-running this module, which used to call
@@ -70,23 +99,33 @@ class AppErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBou
         <div className="glass rounded-3xl p-6 max-w-md w-full border border-(--stroke)">
           <div className="text-lg font-semibold">تعذر عرض التطبيق</div>
           <div className="mt-2 text-sm opacity-75 leading-7">
-            تم اكتشاف خطأ أثناء تحميل الواجهة. يمكنك تحديث الصفحة أو إعادة تعيين التخزين المحلي.
+            تم اكتشاف خطأ أثناء تحميل الواجهة. جرّب التحديث أولًا، فإن تكرر فأصلِح البيانات المحفوظة: تعود آخر نسخة سليمة منها، وتبقى الحالية محفوظة جانبًا.
           </div>
           <div className="mt-2 text-xs opacity-60 wrap-break-word">{this.state.message}</div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className="px-4 py-3 rounded-2xl bg-(--card) border border-(--stroke) min-h-[44px]" onClick={() => globalThis.location.reload()}>
               تحديث الصفحة
             </button>
             <button type="button"
               className="px-4 py-3 rounded-2xl bg-(--card) border border-(--stroke) min-h-[44px]"
               onClick={() => {
-                localStorage.clear();
+                repairAllSaves();
                 globalThis.location.reload();
               }}
             >
-              إعادة تهيئة التطبيق
+              إصلاح البيانات المحفوظة
             </button>
           </div>
+          <button type="button"
+            className="mt-3 text-xs opacity-60 underline min-h-[44px]"
+            onClick={() => {
+              if (!globalThis.confirm("سيُحذف كل ما حفظه التطبيق على هذا الجهاز: التقدّم والمفضلة والإعدادات. هل تريد البدء من جديد؟")) return;
+              localStorage.clear();
+              globalThis.location.reload();
+            }}
+          >
+            البدء من جديد
+          </button>
         </div>
       </div>
     );
@@ -243,6 +282,8 @@ if (rootContainer) {
     startKeyboardInset();
     // A native copy of what the app saves, so a cleared web storage can be restored (see nativeVault.ts).
     startNativeVault();
+
+    watchSavedData();
 
     const root = ReactDOM.createRoot(sentinel);
     (window as unknown as Record<string, unknown>)[ROOT_INSTANCE_KEY] = root;

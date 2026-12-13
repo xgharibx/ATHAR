@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { safeJSONStorage, safeMerge } from "@/lib/safePersist";
 import { canonicalSlug } from "@/ijaz/data/aliases";
 
 type IjazPrefsState = {
@@ -30,6 +31,8 @@ export const useIjazPrefs = create<IjazPrefsState>()(
     {
       name: "athar-ijaz-prefs",
       version: 2,
+      storage: safeJSONStorage(),
+      merge: safeMerge("athar-ijaz-prefs"),
       // v2: merged duplicate miracles. Marks on an old address follow it.
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<IjazPrefsState>;

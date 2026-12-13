@@ -113,12 +113,30 @@ describe("Noor store account scope", () => {
     });
   });
 
-  it("restores the previous in-memory owner when the destination snapshot is corrupt", async () => {
+  it("opens the destination account even when its snapshot is damaged, setting it aside without mixing in the previous account", async () => {
     seedStore("noor_store_v1::user-a", { "account-a:1": true });
     await hydrateAccountStorageOwner("user:user-a");
     localStorage.setItem("noor_store_v1::user-b", "not valid JSON");
 
-    await expect(hydrateAccountStorageOwner("user:user-b")).rejects.toThrow();
+    await hydrateAccountStorageOwner("user:user-b");
+    expect(getAccountStorageOwner()).toBe("user:user-b");
+    expect(useNoorStore.getState().favorites).toEqual({});
+    expect(localStorage.getItem("noor_store_v1__damaged::user-b")).toBe("not valid JSON");
+    expect(localStorage.getItem("noor_store_v1::user-a")).toContain("account-a:1");
+  });
+
+  it("restores the previous in-memory owner when loading fails for another reason", async () => {
+    seedStore("noor_store_v1::user-a", { "account-a:1": true });
+    await hydrateAccountStorageOwner("user:user-a");
+    seedStore("noor_store_v1::user-b", { "account-b:1": true });
+    const persistApi = useNoorStore.persist as unknown as { rehydrate: () => Promise<void> };
+    const real = persistApi.rehydrate;
+    persistApi.rehydrate = () => Promise.reject(new Error("storage unavailable"));
+    try {
+      await expect(hydrateAccountStorageOwner("user:user-b")).rejects.toThrow("storage unavailable");
+    } finally {
+      persistApi.rehydrate = real;
+    }
     expect(getAccountStorageOwner()).toBe("user:user-a");
     expect(useNoorStore.getState().favorites).toEqual({ "account-a:1": true });
   });

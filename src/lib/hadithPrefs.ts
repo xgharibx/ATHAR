@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { safeJSONStorage, safeMerge } from "@/lib/safePersist";
 import { planDef, type HadithPlanId, type HadithPlanState } from "@/lib/hadithPlans";
 import { localDayKey } from "@/lib/reviewToday";
 
@@ -122,7 +123,7 @@ export const useHadithPrefs = create<HadithPrefsState>()(
           return { inFolders };
         }),
     }),
-    { name: "athar-hadith-prefs", version: 1 },
+    { name: "athar-hadith-prefs", version: 1, storage: safeJSONStorage(), merge: safeMerge("athar-hadith-prefs") },
   ),
 );
 

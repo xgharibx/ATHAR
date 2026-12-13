@@ -1,6 +1,7 @@
 ﻿import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { isDailySection } from "@/lib/dailySections";
+import { keepMatchingTypes, readSaved, setAsideSave } from "@/lib/safePersist";
 import type { CustomAdhkarPack } from "@/data/types";
 import { createDhikrItemId, dhikrStateKey, newDhikrItemId } from "@/lib/dhikrItemIdentity";
 import type { CustomReminder } from "@/data/reminderTypes";
@@ -2735,7 +2736,8 @@ export const useNoorStore = create<NoorState>()(
         // promise is awaited in the installed version. Import legacy Hadith data
         // while reading the snapshot so it cannot be stripped before IDB commits.
         getItem: async (name) => {
-          const serialized = accountScopedLocalStorage.getItem(name);
+          // A damaged save is set aside here and the last good copy read instead.
+          const serialized = readSaved(accountScopedLocalStorage, name);
           if (serialized === null) return null;
 
           let envelope: { state?: unknown; version?: unknown };
@@ -2758,12 +2760,17 @@ export const useNoorStore = create<NoorState>()(
             const oldNT = legacy.hadithNotes;
             const oldMC = legacy.hadithMemoCards;
             if (oldBM || oldPR || oldNT || oldMC) {
-              await migrateHadithStateToIDB({
-                bookmarks: (oldBM as Record<string, boolean>) ?? {},
-                progress: (oldPR as Record<string, number>) ?? {},
-                notes: (oldNT as Record<string, string>) ?? {},
-                memoCards: (oldMC as Record<string, HadithMemoCard>) ?? {},
-              });
+              try {
+                await migrateHadithStateToIDB({
+                  bookmarks: (oldBM as Record<string, boolean>) ?? {},
+                  progress: (oldPR as Record<string, number>) ?? {},
+                  notes: (oldNT as Record<string, string>) ?? {},
+                  memoCards: (oldMC as Record<string, HadithMemoCard>) ?? {},
+                });
+              } catch (cause) {
+                // The save is fine; the copy is tried again at the next launch.
+                throw new TransientLoadError(cause instanceof Error ? cause.message : String(cause), { cause });
+              }
             }
           }
 
@@ -2800,11 +2807,12 @@ export const useNoorStore = create<NoorState>()(
       // crashed (Settings → Appearance, the «أفق» home). Saved values win;
       // anything missing takes its default.
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<NoorState>;
+        // A field of the wrong type takes its default instead of crashing a screen.
+        const saved = keepMatchingTypes(persisted, current, "noor_store_v1");
         return {
           ...current,
           ...saved,
-          prefs: normalizePrefs(saved.prefs),
+          prefs: normalizePrefs(keepMatchingTypes(saved.prefs, DEFAULT_PREFS, "noor_store_v1.prefs")),
           reminders: { ...current.reminders, ...(saved.reminders && typeof saved.reminders === "object" ? saved.reminders : {}) },
         };
       },
@@ -2941,6 +2949,9 @@ let scopeTransitionQueue: Promise<void> = Promise.resolve();
 let latestScopeRequest = 0;
 let persistHydrationError: unknown = null;
 
+/** A load that failed for a reason other than the save itself: tried again next launch, never set aside. */
+class TransientLoadError extends Error {}
+
 /**
  * Switches the persisted app snapshot only after the target owner is known.
  * Writes are paused while old in-memory state is replaced so none of it can
@@ -2961,6 +2972,12 @@ export function hydrateAccountStorageOwner(owner: AccountStorageOwner): Promise<
     try {
       persistHydrationError = null;
       await useNoorStore.persist.rehydrate();
+      if (persistHydrationError && !(persistHydrationError instanceof TransientLoadError)) {
+        // A save that still fails to load is set aside for the last good copy (or a fresh start).
+        setAsideSave(accountScopedLocalStorage, "noor_store_v1");
+        persistHydrationError = null;
+        await useNoorStore.persist.rehydrate();
+      }
       if (persistHydrationError) throw persistHydrationError;
       if (request !== latestScopeRequest) return;
       await Promise.all([hydrateHadithState(), hydrateCustomReminders()]);
