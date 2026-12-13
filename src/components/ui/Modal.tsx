@@ -18,6 +18,7 @@ import { X as XIcon } from "lucide-react";
 import { sheetEventProps } from "@/components/ui/FocusManagedDialog";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
 import { useBackClose } from "@/lib/backStack";
+import { useScrollLock } from "@/lib/scrollLock";
 
 function isPhoneSheet(): boolean {
   return Boolean(globalThis.matchMedia?.("(max-width: 639px)")?.matches);
@@ -73,25 +74,14 @@ export function Modal(props: {
   useBackClose(props.open, dragClose);
   useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
-  React.useEffect(() => {
-    if (!props.open) return;
-    // Both elements: on a phone WebView the page scrolls from <html> as often as <body>.
-    const prevBody = document.body.style.overflow;
-    const prevHtml = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevBody;
-      document.documentElement.style.overflow = prevHtml;
-    };
-  }, [props.open]);
+  useScrollLock(props.open);
 
   if (!mounted) return null;
 
   return (
     <Dialog.Root open={mounted} onOpenChange={(open) => { if (!open && props.open) props.onClose(); }}>
       <Dialog.Portal>
-        <div className={["fixed inset-0 z-50 sm:flex sm:items-center sm:justify-center", props.portalClassName ?? ""].join(" ")} dir="rtl">
+        <div className={["fixed inset-0 z-(--z-sheet) sm:flex sm:items-center sm:justify-center", props.portalClassName ?? ""].join(" ")} dir="rtl">
           <Dialog.Overlay
             ref={backdropRef}
             aria-hidden="true"

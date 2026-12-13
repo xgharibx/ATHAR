@@ -15,7 +15,7 @@
     var(--card);
   color: var(--fg);
   -webkit-tap-highlight-color: transparent;
-  transition: border-color 300ms ease, background 300ms ease, transform 160ms ease;
+  transition: border-color var(--dur-open) ease, background var(--dur-open) ease, transform var(--dur-quick) ease;
 }
 
 .ds-switch:active {
@@ -48,7 +48,7 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
-  transition: inset 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  transition: inset var(--dur-open) var(--ease-out), opacity var(--dur-quick) ease;
 }
 
 .ds-switch.is-ufuq .ds-label {
@@ -67,7 +67,7 @@
   /* Garden green, whatever the theme, so the little flower always shows. */
   background: linear-gradient(160deg, #4f9a63, #1f5a37);
   box-shadow: 0 4px 12px -4px rgb(20 60 35 / 0.85), inset 0 0 0 1px rgb(255 255 255 / 0.18);
-  transition: transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1), background 300ms ease;
+  transition: transform var(--dur-open) var(--ease-pop), background var(--dur-open) ease;
 }
 
 /* RTL: the handle starts on the right and slides left into «أفق». */
@@ -178,7 +178,7 @@
 }
 
 .ds-flower.is-growing .ds-bloom {
-  animation: ds-bloom 4.8s cubic-bezier(0.34, 1.5, 0.64, 1) infinite;
+  animation: ds-bloom 4.8s var(--ease-pop) infinite;
 }
 
 /* The stem rises from its base (a scale, so only the compositor's work). */
@@ -249,13 +249,13 @@
   pointer-events: none;
   will-change: transform, opacity;
   transform: scale(0.001);
-  animation: ds-curtain-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ds-curtain-grow var(--dur-open) var(--ease-out) forwards;
 }
 .ds-curtain.is-out {
   transform: scale(1);
   animation: none;
   opacity: 0;
-  transition: opacity 300ms ease;
+  transition: opacity var(--dur-open) ease;
 }
 @keyframes ds-curtain-grow {
   from {

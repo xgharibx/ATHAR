@@ -1,6 +1,8 @@
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useBackClose } from "@/lib/backStack";
+import { useScrollLock } from "@/lib/scrollLock";
+import { CURVE, DUR_OPEN, DUR_QUICK } from "@/lib/motion";
 
 interface VideoOverlayProps {
   youtubeId: string;
@@ -17,14 +19,19 @@ export default function VideoOverlay({
   thumbnailUrl: _thumbnailUrl,
   onClose,
 }: VideoOverlayProps) {
+  // Back and Escape close it; its parent's AnimatePresence plays the way out.
   useBackClose(true, onClose);
+  useScrollLock(true);
   return (
-    <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-100 flex items-center justify-center p-4"
+        transition={{ duration: DUR_QUICK / 1000 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={titleAr}
+        className="fixed inset-0 z-(--z-cover) flex items-center justify-center p-4"
         onClick={onClose}
       >
         {/* Backdrop */}
@@ -35,7 +42,7 @@ export default function VideoOverlay({
           initial={{ scale: 0.9, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.9, opacity: 0, y: 20 }}
-          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: DUR_OPEN / 1000, ease: CURVE.spring }}
           className="relative z-10 w-full max-w-5xl"
           onClick={(e) => e.stopPropagation()}
         >
@@ -90,7 +97,6 @@ export default function VideoOverlay({
           </div>
         </motion.div>
       </motion.div>
-    </AnimatePresence>
   );
 }
 

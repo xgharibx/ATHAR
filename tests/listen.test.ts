@@ -131,7 +131,7 @@ describe("the ways in", () => {
     expect(home).toContain("<ListenSpotlight");
     expect(home).not.toContain("toggleRadio");
     // The floating button of the classic design is «السماع» now; the radio is one of its ways.
-    expect(read("src/components/layout/AppShell.tsx")).toContain("<FloatingMedia drawerOpen={drawerOpen} />");
+    expect(read("src/components/layout/AppShell.tsx")).toContain("<FloatingMedia />");
     expect(read("src/components/layout/FloatingMedia.tsx")).toContain('to: "/listen/golden"');
     expect(read("src/components/ufuq/UfuqHome.tsx")).toContain("<ListenEntry />");
     expect(read("src/components/ufuq/UfuqShell.tsx")).toContain('<ListenMiniPlayer variant="ufuq" />');

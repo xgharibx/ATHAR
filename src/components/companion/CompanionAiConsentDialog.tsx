@@ -12,7 +12,7 @@ export function CompanionAiConsentDialog(props: {
       open={props.open}
       onClose={props.onCancel}
       ariaLabel="إذن إرسال الرسائل إلى OpenAI"
-      portalClassName="z-10001"
+      portalClassName="z-(--z-cover-sheet)"
     >
       <div className="stack-y-4 px-5 pb-6 pt-4" dir="rtl">
         <div className="flex items-center gap-3">

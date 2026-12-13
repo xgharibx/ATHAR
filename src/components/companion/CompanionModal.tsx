@@ -299,8 +299,6 @@ export function CompanionModal(props: {
     };
   }, [props.open]);
 
-  // Escape closes the sheet — expected of any modal, and the only keyboard
-  // affordance on a hardware-keyboard Android/tablet.
   // Every way of closing slides the sheet down first, as the shared sheets do;
   // it can be pulled down, and Android's back button closes it.
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -313,13 +311,8 @@ export function CompanionModal(props: {
     [closeSheet],
   );
   useSheetDrag({ sheet: panelRef, handle: noGrip, backdrop: backdropRef, enabled: sheetOpen, onClose: closeSheet });
+  // Back and Escape (src/lib/backStack.ts).
   useBackClose(sheetOpen, closeAnimated);
-  React.useEffect(() => {
-    if (!sheetOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeAnimated(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen, closeAnimated]);
 
   // Persist history whenever messages change
   React.useEffect(() => {
@@ -510,7 +503,7 @@ export function CompanionModal(props: {
   // the sheet. From <body> it is a true top-level overlay.
   return createPortal(
     <>
-    <div className="fixed inset-0 z-10000 flex items-end justify-center p-2 sm:p-4" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), var(--kb, 0px))" }} dir="rtl">
+    <div className="fixed inset-0 z-(--z-cover) flex items-end justify-center p-2 sm:p-4" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), var(--kb, 0px))" }} dir="rtl">
       <div
         ref={backdropRef}
         aria-hidden="true"

@@ -90,7 +90,7 @@ describe("iOS-style touches", () => {
     const css = read("src/styles/globals.css");
     expect(css).toMatch(/--spring: cubic-bezier\(0\.32, 0\.72, 0, 1\)/);
     expect(css).toMatch(/--animate-athar-modal-sheet: athar-modal-sheet/);
-    expect(read("src/styles/ufuq.css")).toMatch(/--u-spring: var\(--spring/);
+    expect(read("src/styles/ufuq.css")).toMatch(/--u-spring: var\(--(ease-)?spring/);
   });
 
   it("banners at the top can be flicked away; the classic top bar takes the page title when scrolled", () => {

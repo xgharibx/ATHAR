@@ -121,7 +121,7 @@
 
   --u-radius-card: 22px;
   --u-radius-inner: 14px;
-  --u-spring: var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+  --u-spring: var(--ease-spring);
 
   /* Tailwind's scale, retuned: tighter, concentric corners and soft shadows. */
   --radius-md: 0.5rem;
@@ -300,7 +300,7 @@
   top: 0;
   z-index: 30;
   padding-top: var(--sat);
-  transition: background-color 220ms ease, border-color 220ms ease;
+  transition: background-color var(--dur-close) ease, border-color var(--dur-close) ease;
   border-bottom: 1px solid transparent;
 }
 
@@ -331,7 +331,7 @@
   max-width: 52vw;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 200ms ease, transform 200ms var(--u-spring);
+  transition: opacity var(--dur-quick) ease, transform var(--dur-quick) var(--u-spring);
 }
 
 .u-topbar.is-scrolled .u-topbar-title,
@@ -368,7 +368,7 @@
   border-radius: 999px;
   color: var(--fg);
   background: transparent;
-  transition: background-color 160ms ease, transform 160ms var(--u-spring);
+  transition: background-color var(--dur-quick) ease, transform var(--dur-quick) var(--u-spring);
 }
 
 .u-icon-btn:hover {
@@ -396,13 +396,13 @@
   pointer-events: none;
   /* Slid away, never faded: fading the parent of a frosted (backdrop-filter)
      bar makes the iPhone draw the bar black for a moment. */
-  transition: transform 340ms var(--u-spring), visibility 0s;
+  transition: transform var(--dur-open) var(--u-spring), visibility 0s;
 }
 
 .u-tabbar-wrap.is-hidden {
   transform: translateY(140%);
   visibility: hidden;
-  transition: transform 340ms var(--u-spring), visibility 0s linear 340ms;
+  transition: transform var(--dur-open) var(--u-spring), visibility 0s linear var(--dur-open);
 }
 
 .u-tabbar {
@@ -502,7 +502,7 @@
   font-weight: 600;
   line-height: 1;
   -webkit-tap-highlight-color: transparent;
-  transition: color 200ms ease, transform 160ms var(--u-spring);
+  transition: color var(--dur-quick) ease, transform var(--dur-quick) var(--u-spring);
 }
 
 .u-tab:active {
@@ -549,7 +549,7 @@ body:has(.sebha-focus) .u-tabbar-wrap {
   transform: translateY(140%);
   visibility: hidden;
   pointer-events: none;
-  transition: transform 340ms var(--u-spring), visibility 0s linear 340ms;
+  transition: transform var(--dur-open) var(--u-spring), visibility 0s linear var(--dur-open);
 }
 
 /* Keep the floating counter out of immersive reading surfaces. */
@@ -559,8 +559,11 @@ body.focus-mode .u-frame .fab {
   pointer-events: none;
 }
 
+/* The Shorts feed is full-screen with its own close and library buttons at
+   the top, which the bar used to cover (the classic header hides there too). */
 body.focus-mode .u-topbar,
-body.quran-focus-mode .u-topbar {
+body.quran-focus-mode .u-topbar,
+body.shorts-open .u-topbar {
   display: none;
 }
 
@@ -621,7 +624,7 @@ body.quran-focus-mode .u-topbar {
 }
 
 .u-card-press {
-  transition: transform 180ms var(--u-spring), box-shadow 180ms ease;
+  transition: transform var(--dur-quick) var(--u-spring), box-shadow var(--dur-quick) ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -641,7 +644,7 @@ body.quran-focus-mode .u-topbar {
   font-weight: 600;
   background: var(--accent);
   color: var(--on-accent);
-  transition: transform 160ms var(--u-spring), filter 160ms ease;
+  transition: transform var(--dur-quick) var(--u-spring), filter var(--dur-quick) ease;
 }
 
 .u-pill-btn:active {
@@ -961,7 +964,7 @@ body.quran-focus-mode .u-topbar {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
-  transition: background-color 180ms ease, color 180ms ease;
+  transition: background-color var(--dur-quick) ease, color var(--dur-quick) ease;
 }
 
 .u-daily-tab.is-on {
@@ -971,7 +974,7 @@ body.quran-focus-mode .u-topbar {
 }
 
 .u-daily-panel {
-  animation: u-daily-in 260ms var(--u-spring);
+  animation: u-daily-in var(--dur-close) var(--u-spring);
 }
 
 @keyframes u-daily-in {
@@ -1267,7 +1270,7 @@ body.quran-focus-mode .u-topbar {
   font-weight: 500;
   background: var(--u-surface);
   border: 1px solid var(--u-hairline);
-  transition: transform 160ms var(--u-spring), background-color 160ms ease;
+  transition: transform var(--dur-quick) var(--u-spring), background-color var(--dur-quick) ease;
 }
 
 .u-chip:active {
@@ -1491,7 +1494,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
     var(--veil) 66%,
     transparent 86%
   );
-  transition: opacity 400ms ease;
+  transition: opacity var(--dur-open) ease;
 }
 
 .u-garden-veil.is-light {
@@ -1531,7 +1534,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   pointer-events: none;
   display: block;
   /* The garden blooms in as its first frame arrives, instead of popping in. */
-  animation: u-garden-in 700ms ease-out both;
+  animation: u-garden-in var(--dur-slow) ease-out both;
 }
 @keyframes u-garden-in {
   from {
@@ -1755,7 +1758,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 
 /* Night or day, from the top bar: the moon shows at night, the sun by day; they turn into each other. */
 .u-daynight { position: relative; }
-.u-daynight svg { position: absolute; inset: 0; margin: auto; transition: transform 420ms var(--u-spring, cubic-bezier(0.2, 0.8, 0.2, 1)), opacity 240ms ease; }
+.u-daynight svg { position: absolute; inset: 0; margin: auto; transition: transform var(--dur-open) var(--u-spring, var(--ease-out)), opacity var(--dur-close) ease; }
 .u-daynight .u-daynight-sun { color: #e9b44c; transform: rotate(0deg) scale(1); opacity: 1; }
 .u-daynight .u-daynight-moon { color: #e8dcc0; transform: rotate(-70deg) scale(0.5); opacity: 0; }
 .u-daynight.is-night .u-daynight-sun { transform: rotate(90deg) scale(0.5); opacity: 0; }

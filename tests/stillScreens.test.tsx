@@ -61,12 +61,14 @@ describe("the classic floating nav slides, it never fades", () => {
 
   it("the bar itself does not transition opacity, and comes back visible at once", () => {
     const base = rulesWith(globals, ".floating-nav-row").find(({ selector }) => selector === ".floating-nav-row")!;
-    expect(base.body).toMatch(/transform 320ms/);
+    // The shared slide length; back visible at once.
+    expect(base.body).toMatch(/transform var\(--dur-open\)/);
     expect(base.body).toMatch(/visibility 0s/);
     expect(base.body).not.toMatch(/opacity/);
     const hidden = rulesWith(globals, ".floating-nav-row.nav-hidden")[0];
-    // Hidden only once the slide has finished.
-    expect(hidden.body).toMatch(/visibility 0s linear 320ms/);
+    // Hidden only once the slide has finished: the same named length as the slide.
+    expect(hidden.body).toMatch(/transform var\(--dur-open\)/);
+    expect(hidden.body).toMatch(/visibility 0s linear var\(--dur-open\)/);
   });
 
   it("the quick buttons beside it keep their fade (they are not frosted)", () => {
@@ -139,7 +141,7 @@ describe("nothing on a still screen repaints itself forever", () => {
     // The flower loops for as long as the switch is shown (asked for), moving
     // only small shapes; reduce-motion stops it.
     expect(css).toMatch(/ds-stem 4\.8s ease-in-out infinite/);
-    expect(css).toMatch(/ds-bloom 4\.8s cubic-bezier\([^)]*\) infinite/);
+    expect(css).toMatch(/ds-bloom 4\.8s var\(--ease-[a-z]+\) infinite/);
     for (const name of ["ds-leaf", "ds-bloom"]) expect(keyframes(css, name), name).not.toMatch(paint);
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.ds-flower\.is-growing \*/);
     expect(read("src/components/layout/DesignSwitch.tsx")).toMatch(/<Flower growing \/>/);

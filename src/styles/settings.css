@@ -43,7 +43,7 @@
 
 .settings-row {
   position: relative;
-  transition: background 0.4s ease, box-shadow 0.4s ease;
+  transition: background var(--dur-open) ease, box-shadow var(--dur-open) ease;
 }
 
 .settings-row.is-highlighted {
@@ -367,7 +367,7 @@
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
   overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
 }
 
 .settings-theme-swatch::after {
@@ -429,7 +429,7 @@
   background: transparent;
   color: var(--fg);
   text-align: start;
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  transition: border-color var(--dur-quick) ease, transform var(--dur-quick) ease;
 }
 
 .design-choice:active {

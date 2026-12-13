@@ -6,6 +6,7 @@
  */
 import * as React from "react";
 import "@/styles/rollingNumber.css";
+import { DUR_QUICK, SPRING } from "@/lib/motion";
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -19,7 +20,7 @@ export function RollingNumber({ value, className }: { value: number; className?:
     prev.current = n;
     const el = ref.current;
     if (!el?.animate || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    el.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 200, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+    el.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: DUR_QUICK, easing: SPRING });
   }, [n]);
   return (
     <span ref={ref} className={["rolling-number", className ?? ""].join(" ")} aria-live="polite" aria-atomic="true">

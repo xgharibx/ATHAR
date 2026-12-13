@@ -1,8 +1,9 @@
 /**
  * The back button closes what is open first. Every sheet, cover, menu and
- * drawer registers itself while it is open; Android's back button closes the
- * one on top, and only with nothing open does back leave the page
- * (AtharActivity.handleAtharBackPressed asks window.__atharBack first).
+ * drawer registers itself while it is open; Android's back button and Escape
+ * close the one on top, and only with nothing open does back leave the page
+ * (AtharActivity.handleAtharBackPressed asks window.__atharBack first). The
+ * surfaces themselves listen for neither.
  */
 import * as React from "react";
 
@@ -54,4 +55,16 @@ declare global {
 
 if (typeof window !== "undefined") {
   window.__atharBack = () => (handleBack() ? "closed" : "none");
+  // Escape: first, before any page or dialog library sees it, and only while
+  // something is open (a page's own Escape still works when nothing is).
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || e.isComposing || stack.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      handleBack();
+    },
+    true,
+  );
 }

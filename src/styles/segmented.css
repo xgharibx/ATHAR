@@ -17,7 +17,7 @@
   border-radius: 9px;
   background: color-mix(in srgb, var(--fg) 14%, var(--bg));
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  transition: inset-inline-start 320ms var(--spring, cubic-bezier(0.32, 0.72, 0, 1));
+  transition: inset-inline-start var(--dur-open) var(--ease-spring);
   z-index: -1;
 }
 .seg > button {
@@ -29,7 +29,7 @@
   font-size: 13px;
   font-weight: 600;
   border-radius: 9px;
-  transition: color 200ms ease;
+  transition: color var(--dur-quick) ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

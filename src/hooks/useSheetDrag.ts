@@ -25,6 +25,8 @@ function scrolledAncestor(target: Element | null, sheet: HTMLElement): boolean {
 }
 
 const OUT = "translate3d(0, 100%, 0)";
+/** A finger still for this long before letting go has stopped throwing. */
+const HELD_MS = 80;
 
 /** Slides the sheet out (and the backdrop with it), then calls `done`. */
 export function slideSheetOut(sheet: HTMLElement | null, backdrop: HTMLElement | null, done: () => void): void {
@@ -117,7 +119,10 @@ export function useSheetDrag(opts: {
       dragging = false;
       decided = false;
       const far = dy > Math.min(180, el.offsetHeight * 0.3);
-      if (dy > 24 && (far || speed > FLICK)) {
+      // A throw is the speed at the moment of letting go: a quick pull that
+      // then held still is not one.
+      const flicked = performance.now() - lastT < HELD_MS && speed > FLICK;
+      if (dy > 24 && (far || flicked)) {
         slideSheetOut(el, backdrop?.current ?? null, () => onCloseRef.current());
       } else {
         place(0, reducedMotion() ? 0 : SETTLE_MS);

@@ -25,7 +25,7 @@ html.light .nh {
   --nh-sun: #e9a316;
 }
 
-.nh-press { transition: transform 0.14s ease, opacity 0.2s ease; -webkit-tap-highlight-color: transparent; }
+.nh-press { transition: transform var(--dur-quick) ease, opacity var(--dur-quick) ease; -webkit-tap-highlight-color: transparent; }
 .nh-press:active { transform: scale(0.98); }
 
 .nh-eyebrow { font-size: 12.5px; font-weight: 600; color: var(--nh-soft); }
@@ -50,7 +50,7 @@ html.light .nh {
 }
 
 .nh-bar { display: block; height: 3px; border-radius: 99px; background: var(--nh-line); overflow: hidden; }
-.nh-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--nh-ink); transition: width 0.5s ease; }
+.nh-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--nh-ink); transition: width var(--dur-slow) ease; }
 
 .nh-link {
   display: inline-flex;
@@ -153,7 +153,7 @@ html.light .nh-hero::before {
   border-radius: 99px;
   border: 1.5px dashed color-mix(in srgb, var(--fg) 22%, transparent);
   color: #fff;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: background-color var(--dur-quick) ease, border-color var(--dur-quick) ease, transform var(--dur-quick) ease;
 }
 .nh-prayer.is-due .nh-prayer-mark { border-style: solid; border-color: color-mix(in srgb, var(--fg) 45%, transparent); }
 .nh-prayer.is-done .nh-prayer-mark { background: var(--ok); border-color: var(--ok); transform: scale(1.06); }
@@ -185,7 +185,7 @@ html.light .nh-hero::before {
   color: var(--fg);
   text-align: start;
   white-space: pre-line;
-  animation: nh-in 0.35s ease;
+  animation: nh-in var(--dur-open) ease;
 }
 .nh-wird-text.is-clamped {
   display: -webkit-box;
@@ -201,7 +201,7 @@ html.light .nh-hero::before {
 .nh-counter { position: relative; width: 72px; height: 72px; flex-shrink: 0; border-radius: 99px; -webkit-tap-highlight-color: transparent; }
 .nh-counter svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nh-counter-track { fill: var(--nh-tint); stroke: var(--nh-line); stroke-width: 3; }
-.nh-counter-arc { fill: none; stroke: var(--nh-ink); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dashoffset 0.25s ease; }
+.nh-counter-arc { fill: none; stroke: var(--nh-ink); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dashoffset var(--dur-close) ease; }
 .nh-counter-label { position: relative; display: flex; align-items: baseline; justify-content: center; height: 100%; align-items: center; color: var(--fg); font-variant-numeric: tabular-nums; }
 .nh-counter-label b { font-size: 21px; font-weight: 800; }
 .nh-counter-label small { font-size: 12px; color: var(--nh-soft); }

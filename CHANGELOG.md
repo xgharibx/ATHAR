@@ -4,6 +4,34 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.133 (build 146): every pop-up on the shared kit
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+### The rest of the pop-ups, on the kit
+- Quick tasbeeh and the «السماع» panel are shared sheets: they slide up, follow
+  a pull down, and back and Escape close them, returning focus to their button.
+- The Shorts library is a full-screen cover (pull down to close); the «اسأل أثر»
+  conversations and pinned answers are a new shared side panel that slides in
+  from the edge and follows a swipe back.
+- The «المزيد» menu and the long-press menu fold away instead of vanishing; the
+  search palette fades in and out; the Miracles video overlay plays its exit.
+- The Quran's sheets now move with the same drag code as every other sheet
+  (its own copy is gone).
+
+### One of each
+- One scroll lock (counted, so stacked sheets close in any order), one Escape
+  (the back stack's), one focus trap, five named curves (`--ease-*`), five named
+  lengths (`--dur-*`) and named layers (`--z-*`), mirrored in `src/lib/motion.ts`.
+- All 380 interaction timings and every curve in the stylesheets use them; the
+  delays that hide a bar after it slides use the same length as the slide.
+- A quick pull followed by holding still no longer counts as a flick.
+
+### Fixes
+- «أفق»: the top bar no longer covers the Shorts feed's own buttons.
+- The header's hidden side-menu drawer (unreachable since it was switched off)
+  and its separate drag code were removed.
+
 ## 1.2.132 (build 145): sheets and the player move as one
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

@@ -9,15 +9,14 @@
  */
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Headphones, Loader2, Moon, Music, Play, Radio, Sparkles, Square, X } from "lucide-react";
+import { BookOpen, Headphones, Loader2, Moon, Music, Play, Radio, Sparkles, Square } from "lucide-react";
 import "@/styles/listen.css";
-import { cn } from "@/lib/utils";
 import { getRadioState, playRadio, stopRadio, subscribeRadio } from "@/lib/radioPlayer";
 import { playTracks } from "@/lib/listen/player";
 import { resumable, useListenStore } from "@/lib/listen/store";
 import { ListenEmblem } from "@/components/listen/ListenEmblem";
 import { onOpenMediaPanel } from "@/lib/mediaPanel";
-import { useBackClose } from "@/lib/backStack";
+import { Modal, ModalCloseButton } from "@/components/ui/Modal";
 
 function useRadioState() {
   const [state, setState] = React.useState(getRadioState);
@@ -37,130 +36,63 @@ const SPOT: React.CSSProperties = {
   left: "16px",
 };
 
-export function FloatingMedia({ drawerOpen }: { drawerOpen?: boolean }) {
+export function FloatingMedia() {
   const [open, setOpen] = React.useState(false);
-  useBackClose(open, () => setOpen(false));
   const radio = useRadioState();
   const last = useListenStore((s) => resumable(s.history)[0]);
   const navigate = useNavigate();
-  const fabRef = React.useRef<HTMLButtonElement>(null);
-  const panelRef = React.useRef<HTMLDivElement>(null);
-  const wasOpen = React.useRef(false);
-  /** The button that asked for the panel (the Quran's top bar), for focus to go back to. */
-  const opener = React.useRef<HTMLElement | null>(null);
 
-  const trapFocus = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab") return;
-    const el = panelRef.current;
-    if (!el) return;
-    const focusable = Array.from(el.querySelectorAll<HTMLElement>('button:not([disabled]),[href],[tabindex]:not([tabindex="-1"])'));
-    if (!focusable.length) return;
-    const first = focusable[0]!;
-    const lastEl = focusable[focusable.length - 1]!;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      lastEl.focus();
-    } else if (!e.shiftKey && document.activeElement === lastEl) {
-      e.preventDefault();
-      first.focus();
-    }
-  }, []);
-
-  // Asked for from elsewhere: on a phone or tablet only (a wide screen has the sidebar).
+  // Asked for from elsewhere (the Quran's top bar): on a phone or tablet only
+  // (a wide screen has the sidebar). The shared sheet returns the focus to
+  // whatever asked when it closes.
   React.useEffect(
     () =>
       onOpenMediaPanel(() => {
-        if (drawerOpen || window.matchMedia("(min-width: 1280px)").matches) return false;
-        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (window.matchMedia("(min-width: 1280px)").matches) return false;
         setOpen(true);
         return true;
       }),
-    [drawerOpen],
+    [],
   );
-
-  // Back to the button when the panel closes (only after it was open).
-  React.useEffect(() => {
-    if (open) wasOpen.current = true;
-    else if (wasOpen.current && !drawerOpen) {
-      (fabRef.current ?? opener.current)?.focus();
-      opener.current = null;
-    }
-  }, [open, drawerOpen]);
-  React.useEffect(() => {
-    if (drawerOpen) setOpen(false);
-  }, [drawerOpen]);
-
-  if (drawerOpen) return null;
-  // Only the radio playing brings the button out; otherwise the panel opens
-  // when asked (the Quran's top bar).
-  if (!open && !radio.playing) return null;
 
   const go = (to: string) => {
     setOpen(false);
     navigate(to);
   };
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        ref={fabRef}
-        className={cn("fab xl:hidden", radio.playing && "ring-2 ring-ok-60")}
-        style={SPOT}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={radio.playing ? "السماع: راديو القرآن يُبث الآن" : "السماع"}
-      >
-        {radio.loading ? (
-          <Loader2 size={22} aria-hidden="true" className="animate-spin" />
-        ) : radio.playing ? (
-          <span className="fm-eq" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        ) : (
-          <Headphones size={22} aria-hidden="true" />
-        )}
-      </button>
-    );
-  }
-
   return (
-    <div
-      className="fixed z-9990 xl:hidden"
-      style={SPOT}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          setOpen(false);
-        }
-      }}
-    >
-      <div aria-hidden="true" className="fixed inset-0 bg-black/40 backdrop-blur-xs z-[-1]" onClick={() => setOpen(false)} />
-      <div
-        className="w-[300px] max-w-[calc(100vw-32px)] glass-strong rounded-3xl p-4 border border-(--stroke) page-enter"
-        style={{ boxShadow: "0 12px 48px rgba(0,0,0,0.5)" }}
-        ref={panelRef}
-        onKeyDown={trapFocus}
-        role="dialog"
-        aria-modal="true"
-        aria-label="السماع"
-      >
+    <>
+      {/* Only the radio playing brings the button out; otherwise the panel
+          opens when asked. */}
+      {radio.playing ? (
+        <button
+          type="button"
+          className="fab xl:hidden ring-2 ring-ok-60"
+          style={SPOT}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label="السماع: راديو القرآن يُبث الآن"
+        >
+          {radio.loading ? (
+            <Loader2 size={22} aria-hidden="true" className="animate-spin" />
+          ) : (
+            <span className="fm-eq" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </button>
+      ) : null}
+      <Modal open={open} onClose={() => setOpen(false)} ariaLabel="السماع">
+        <div className="px-4 pt-1 pb-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Headphones size={17} aria-hidden="true" style={{ color: "var(--accent)" }} />
             <div className="text-[15px] font-bold">السماع</div>
           </div>
-          <button
-            type="button"
-            autoFocus
-            onClick={() => setOpen(false)}
-            className="w-9 h-9 rounded-full bg-(--card) border border-(--stroke) grid place-items-center"
-            aria-label="إغلاق"
-          >
-            <X size={15} aria-hidden="true" />
-          </button>
+          <ModalCloseButton onClose={() => setOpen(false)} />
         </div>
 
         {radio.playing ? (
@@ -217,7 +149,8 @@ export function FloatingMedia({ drawerOpen }: { drawerOpen?: boolean }) {
             <Radio size={15} aria-hidden="true" /> راديو القرآن، بث مباشر
           </button>
         ) : null}
-      </div>
-    </div>
+        </div>
+      </Modal>
+    </>
   );
 }
