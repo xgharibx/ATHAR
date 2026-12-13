@@ -10293,3 +10293,15 @@ body:has(.sebha-focus) .floating-nav-row {
     transition: none;
   }
 }
+
+/* The search palette (CommandPalette.tsx): Radix keeps it drawn while its
+   closing animation runs, so it fades and settles in, and out again. */
+.palette-back[data-state="open"] { animation: palette-fade var(--dur-quick) ease both; }
+.palette-back[data-state="closed"] { animation: palette-fade var(--dur-quick) ease reverse both; }
+.palette-panel[data-state="open"] { animation: palette-in var(--dur-quick) var(--ease-out) both; }
+.palette-panel[data-state="closed"] { animation: palette-in var(--dur-quick) var(--ease-in) reverse both; }
+@keyframes palette-fade { from { opacity: 0; } }
+@keyframes palette-in { from { opacity: 0; transform: translateX(-50%) scale(0.98); } to { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .palette-back, .palette-panel { animation: none !important; }
+}

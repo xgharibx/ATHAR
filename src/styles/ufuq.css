@@ -559,8 +559,11 @@ body.focus-mode .u-frame .fab {
   pointer-events: none;
 }
 
+/* The Shorts feed is full-screen with its own close and library buttons at
+   the top, which the bar used to cover (the classic header hides there too). */
 body.focus-mode .u-topbar,
-body.quran-focus-mode .u-topbar {
+body.quran-focus-mode .u-topbar,
+body.shorts-open .u-topbar {
   display: none;
 }
 

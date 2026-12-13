@@ -14,7 +14,6 @@ import type { NoorTheme } from "@/store/noorStore";
 import type { FlatDhikr } from "@/data/types";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { shareFileBlob } from "@/lib/shareTargets";
-import { cn } from "@/lib/utils";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { useBackClose } from "@/lib/backStack";
 
@@ -211,7 +210,7 @@ export function CommandPalette(props: Props) {
       <Dialog.Portal>
         <Dialog.Overlay
           aria-hidden="true"
-          className={cn("fixed inset-0 z-(--z-sheet) bg-black/40 backdrop-blur-xs opacity-0 transition", props.open && "opacity-100")}
+          className="palette-back fixed inset-0 z-(--z-sheet) bg-black/40 backdrop-blur-xs"
           onClick={() => props.setOpen(false)}
         />
 
@@ -230,7 +229,7 @@ export function CommandPalette(props: Props) {
             const restoreTarget = restoreFocusRef.current;
             if (restoreTarget?.isConnected) restoreTarget.focus({ preventScroll: true });
           }}
-          className={cn("fixed left-1/2 top-14 z-(--z-sheet) -translate-x-1/2 w-[92vw] max-w-2xl opacity-0 scale-[.98] transition", props.open && "opacity-100 scale-100")}
+          className="palette-panel fixed left-1/2 top-14 z-(--z-sheet) -translate-x-1/2 w-[92vw] max-w-2xl"
         >
           <Dialog.Title className="sr-only">البحث السريع</Dialog.Title>
         <div className="glass-strong rounded-3xl overflow-hidden border border-(--stroke)">

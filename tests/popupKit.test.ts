@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CURVE, DUR_CLOSE, DUR_OPEN, DUR_QUICK, DUR_SLOW, FLICK, SPRING } from "@/lib/motion";
+import { CURVE, DUR_CLOSE, DUR_INSTANT, DUR_OPEN, DUR_QUICK, DUR_SLOW, FLICK, SPRING } from "@/lib/motion";
 import { handleBack, openCount, pushBack } from "@/lib/backStack";
 import { scrollLockCount } from "@/lib/scrollLock";
 
@@ -30,12 +30,30 @@ describe("motion values", () => {
     expect(css).toContain(`--dur-close: ${DUR_CLOSE}ms;`);
     expect(css).toContain(`--dur-quick: ${DUR_QUICK}ms;`);
     expect(css).toContain(`--dur-slow: ${DUR_SLOW}ms;`);
+    expect(css).toContain(`--dur-instant: ${DUR_INSTANT}ms;`);
     expect(css).toContain(`--spring: ${SPRING};`);
     for (const [name, points] of Object.entries(CURVE)) {
       if (name === "spring") continue;
       expect(css).toContain(`--ease-${name}: cubic-bezier(${points.join(", ")});`);
     }
     expect(FLICK).toBeGreaterThan(0);
+  });
+
+  it("time every interaction in the stylesheets (ambient loops of 0.8 s and more are their own)", () => {
+    const literal: string[] = [];
+    for (const p of cssFiles("src")) {
+      for (const m of read(p).matchAll(/\b(?:transition|animation|transition-duration|animation-duration)\s*:([^;{}]*)[;}]/g)) {
+        // The first time in each comma part is its length; later ones are delays.
+        for (const part of m[1]!.split(/,(?![^(]*\))/)) {
+          const t = part.match(/(?<![\w.(-])(\d*\.?\d+)(ms|s)\b/);
+          // After a named length, a time is a delay.
+          if (!t || part.slice(0, t.index).includes("var(--dur-")) continue;
+          const ms = Number(t[1]) * (t[2] === "ms" ? 1 : 1000);
+          if (ms >= 40 && ms < 800) literal.push(`${p}: ${part.trim()}`);
+        }
+      }
+    }
+    expect(literal).toEqual([]);
   });
 
   it("are the only curves the app writes: no literal cubic-bezier outside the definitions", () => {
