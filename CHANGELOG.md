@@ -4,6 +4,23 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.145 (build 158): libraries brought up to date
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Every library updated to its newest minor or patch release (about 230
+  packages, direct and indirect), including everything in Dependabot's two
+  pull requests (#160, #161) and more: Capacitor 8.7.1 (iPhone and Android
+  bridge, with the iPhone's Swift package moved to 8.7.1), the Anthropic SDK
+  1.20, Radix dialogs, menus, sliders and switches, TanStack Query, Lucide
+  icons, Vite 8.4.3, ESLint 10.17, Prettier, PostCSS and the Arabic fonts.
+- GitHub Actions: CodeQL 4.39.6, upload-artifact 7 and download-artifact 8,
+  pinned to exact commits.
+- jsdom (the test browser) is held at 31.2: Vitest 5.1 cannot yet read the
+  files jsdom 31.3 makes. Dependabot skips 31.3+ until it can.
+- The AI chat test now asks for reduced motion: jsdom 31.2 reads the motion
+  setting, so a reply types out unless motion is reduced.
+
 ## 1.2.144 (build 157): every layer named, the old Mushaf's styles gone
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

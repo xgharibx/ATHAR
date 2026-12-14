@@ -86,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  document.documentElement.classList.remove("reduce-motion");
 });
 
 describe("interactive controls inside content rows", () => {
@@ -114,6 +115,9 @@ describe("interactive controls inside content rows", () => {
     // The person has already allowed messages to the AI service.
     const { grantCompanionAiConsent } = await import("@/lib/companionConsent");
     grantCompanionAiConsent();
+    // The reply appears whole (as with «تقليل الحركة»), so its reminder chip is
+    // there at once; with motion it types out, now that jsdom answers matchMedia.
+    document.documentElement.classList.add("reduce-motion");
     mount(<MemoryRouter><CompanionModal open prefill="أضف تذكيرًا" onClose={() => {}} /><LocationMarker /></MemoryRouter>);
 
     expect(document.body.textContent).not.toContain("MiniMax");
