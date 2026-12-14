@@ -10,6 +10,7 @@ import { cleanVerdict, verdictColor, type DorarTakhrij } from "@/lib/dorarTakhri
 import { GradeChip } from "@/components/hadith/GradeChip";
 import { arNum, westernToArabicDigits as arDigits } from "@/lib/formatNumber";
 import { HADITH_GRADERS } from "@/data/hadithTypes";
+import { Expand } from "@/components/ui/Expand";
 
 
 export function TakhrijCard({
@@ -114,7 +115,7 @@ export function TakhrijCard({
               <span>أحكام علماء آخرين عليه ({arNum(takhrij.others.length)})</span>
               <ChevronDown size={15} aria-hidden="true" style={{ transform: showOtherOpinions ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
             </button>
-            {showOtherOpinions && (
+            <Expand open={showOtherOpinions}>
               <div className="stack-y-2 mt-1">
                 {takhrij.others.map((o, i) => (
                   <div key={i} className="rounded-2xl p-3 text-xs" style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}>
@@ -130,7 +131,7 @@ export function TakhrijCard({
                   </div>
                 ))}
               </div>
-            )}
+            </Expand>
           </div>
         )}
 

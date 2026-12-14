@@ -9,6 +9,7 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { Expand } from "@/components/ui/Expand";
 
 async function sharePrayerStep(step: { title: string; arabic?: string; description: string }) {
   const text = [step.title, step.arabic, step.description].filter(Boolean).join("\n\n");
@@ -141,7 +142,7 @@ export function PrayerGuidePage() {
                 </div>
               </button>
 
-              <div id={`prayer-step-panel-${step.id}`} hidden={!isOpen} className="px-4 pb-4">
+              <Expand open={isOpen} id={`prayer-step-panel-${step.id}`} className="px-4 pb-4">
                   <div className="h-px mb-3" style={{ background: "color-mix(in srgb, var(--accent) 25%, var(--stroke))" }} />
                   {step.arabic && (
                     <p
@@ -176,7 +177,7 @@ export function PrayerGuidePage() {
                       <Share2 size={14} aria-hidden="true" />
                     </button>
                   </div>
-                </div>
+                </Expand>
             </div>
           );
         })}

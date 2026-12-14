@@ -11,6 +11,7 @@ import { BookOpenText, Loader2, Sparkles, WifiOff, ChevronDown, ChevronLeft } fr
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { fetchSharhHadith, type SharhHadith } from "@/lib/hadithSharhAPI";
+import { Expand } from "@/components/ui/Expand";
 
 export function SharhSection({
   sharhId,
@@ -92,7 +93,7 @@ export function SharhSection({
           </div>
         )}
 
-        {data && expanded && (
+        <Expand open={!!data && expanded}>{data && (
           <div className="mt-3 stack-y-4">
             {/* غريب الألفاظ */}
             {data.words_meanings && data.words_meanings.length > 0 && (
@@ -168,7 +169,7 @@ export function SharhSection({
             </div>
 
           </div>
-        )}
+        )}</Expand>
       </div>
     </Card>
   );

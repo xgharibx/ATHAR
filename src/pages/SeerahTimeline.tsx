@@ -14,6 +14,7 @@ import toast from "react-hot-toast";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { Expand } from "@/components/ui/Expand";
 
 const SEERAH_BOOKMARKS_KEY = "noor_seerah_bookmarks";
 
@@ -113,11 +114,7 @@ function BookCard({
       </button>
 
       {/* Expanded content */}
-      <div
-        id={`seerah-panel-${book.id}`}
-        aria-hidden={!open}
-        className={open ? "block" : "hidden"}
-      >
+      <Expand open={open} id={`seerah-panel-${book.id}`}>
         <div className="px-4 pb-4 stack-y-4">
           <div className="h-px" style={{ background: "var(--stroke)" }} />
 
@@ -283,7 +280,7 @@ function BookCard({
             </button>
           </div>
         </div>
-      </div>
+      </Expand>
     </div>
   );
 }

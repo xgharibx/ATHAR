@@ -4,6 +4,19 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.142 (build 155): sections open and close in place
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Sections that popped open and vanished (the prophets' stories, the Seerah
+  books, knowledge entries, the prayer guide's steps, the Qadaa questions,
+  a hadith's other rulings and its explanation, the footer) now grow to their
+  content's height with the app's spring and shrink back (`Expand`). A closed
+  section is 0 high and cannot be reached by tab; its content is drawn only
+  while open, as before.
+- Pages inside the app's frame fade in once: 37 screens added a second,
+  slower fade of their own.
+
 ## 1.2.141 (build 154): a gold that reads on the Light theme
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
