@@ -36,6 +36,8 @@ export function Modal(props: {
   portalClassName?: string;
   /** Maximum height class. Mobile default: max-h-[88vh]; desktop: max-h-[85vh]. */
   maxHeightClass?: string;
+  /** Focus the sheet itself on open, not its first button (no focus outline on a button nobody chose). */
+  focusSheetOnOpen?: boolean;
 }) {
   const restoreFocusRef = React.useRef<HTMLElement | null>(null);
   const sheetRef = React.useRef<HTMLDivElement>(null);
@@ -92,10 +94,14 @@ export function Modal(props: {
           <Dialog.Content
             ref={sheetRef}
             tabIndex={-1}
-            onOpenAutoFocus={() => {
+            onOpenAutoFocus={(event) => {
               restoreFocusRef.current = document.activeElement instanceof HTMLElement
                 ? document.activeElement
                 : null;
+              if (props.focusSheetOnOpen) {
+                event.preventDefault();
+                sheetRef.current?.focus({ preventScroll: true });
+              }
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
@@ -110,7 +116,8 @@ export function Modal(props: {
               leaving ? "pointer-events-none" : "",
             ].join(" ")}
             // `--kb`: on iPhone the keyboard covers the page, so a sheet with a field lifts above it.
-            style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)", bottom: "var(--kb, 0px)", maxHeight: "calc(88dvh - var(--kb, 0px))", overscrollBehavior: "contain" }}
+            // No focus ring on the panel itself: it takes focus only so the first button need not.
+            style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)", bottom: "var(--kb, 0px)", maxHeight: "calc(88dvh - var(--kb, 0px))", overscrollBehavior: "contain", outline: "none" }}
             data-no-swipe
             {...sheetEventProps}
           >

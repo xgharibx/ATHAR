@@ -1,28 +1,20 @@
 /**
- * "Add to Home Screen" prompt — Android/desktop AND iOS.
+ * "Add to Home Screen" prompt, for computers and for phones without a store app
+ * to offer (a Huawei phone before the AppGallery listing exists).
  *
- * Two genuinely different flows, because Apple never implemented
- * `beforeinstallprompt`:
- *
- *  - Chromium (Android, desktop): the browser fires `beforeinstallprompt`, we
- *    stash it and can trigger a real install dialog from our own button.
- *  - iOS Safari: no such event and no programmatic install exists at all. The
- *    only path is the user tapping Share → "أضف إلى الشاشة الرئيسية". So on iOS
- *    this banner is *instructional* — it shows where to tap. Previously the
- *    component only listened for `beforeinstallprompt`, which meant iOS users
- *    saw nothing whatsoever and had no way to discover that installing was
- *    even possible.
+ * iPhone, iPad and Android phones are offered the real app from their store
+ * instead (GetTheAppPrompt), so this banner stays away there. Where it shows,
+ * Chromium fires `beforeinstallprompt`: we keep the event and trigger the
+ * browser's own install dialog from our button.
  *
  * Never shown when the app is already installed (running standalone), and the
  * dismissal is remembered.
  */
 import { useState, useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
+import { isStorePhone } from "@/lib/getTheApp";
 
 const DISMISSED_KEY = "noor_pwa_install_dismissed";
-/** Delay before appearing, so it doesn't collide with first paint. */
-const APPEAR_DELAY_MS = 3500;
-
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
   prompt(): Promise<void>;
@@ -39,24 +31,14 @@ function isStandalone(): boolean {
   return iosStandalone || mq || minimal;
 }
 
-/**
- * iOS detection that also catches iPadOS 13+, which reports itself as
- * "Macintosh" — the touch-point check is what separates a real iPad from a Mac.
- */
-function isIOS(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/i.test(ua)) return true;
-  return /Macintosh/i.test(ua) && typeof document !== "undefined" && navigator.maxTouchPoints > 1;
-}
-
 export function PwaInstallBanner() {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
-  const [ios, setIos] = useState(false);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) return;
+    // A phone with a store app is offered the app instead (GetTheAppPrompt).
+    if (isStorePhone()) return;
     if (localStorage.getItem(DISMISSED_KEY)) return;
     // Already installed → nothing to advertise.
     if (isStandalone()) return;
@@ -68,16 +50,6 @@ export function PwaInstallBanner() {
     };
     window.addEventListener("beforeinstallprompt", handler);
 
-    // iOS will never fire the event above, so surface the manual instructions
-    // on a timer instead.
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (isIOS()) {
-      timer = setTimeout(() => {
-        setIos(true);
-        setVisible(true);
-      }, APPEAR_DELAY_MS);
-    }
-
     // If the user installs while the banner is up, retire it immediately.
     const installed = () => {
       localStorage.setItem(DISMISSED_KEY, "1");
@@ -88,7 +60,6 @@ export function PwaInstallBanner() {
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installed);
-      if (timer) clearTimeout(timer);
     };
   }, []);
 
@@ -128,29 +99,16 @@ export function PwaInstallBanner() {
         <p className="text-sm font-semibold leading-snug text-(--fg)">
           ثبّت أثر على شاشتك الرئيسية
         </p>
-        {ios ? (
-          // No install API on iOS — tell the user exactly where to tap.
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-(--muted)">
-            <span>اضغط</span>
-            <ShareGlyph />
-            <span>في شريط المتصفح، ثم اختر «أضف إلى الشاشة الرئيسية»</span>
-          </p>
-        ) : (
-          <p className="mt-0.5 text-xs text-(--muted)">وصول أسرع بدون متصفح</p>
-        )}
+        <p className="mt-0.5 text-xs text-(--muted)">وصول أسرع بدون متصفح</p>
       </div>
 
-      {/* iOS has no programmatic install, so there is deliberately no
-          "install" button there — only the dismiss control. */}
-      {!ios ? (
-        <button
-          type="button"
-          onClick={handleInstall}
-          className="shrink-0 rounded-xl bg-(--ok) px-3 py-1.5 text-xs font-bold text-white transition-transform active:scale-95"
-        >
-          تثبيت
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={handleInstall}
+        className="shrink-0 rounded-xl bg-(--ok) px-3 py-1.5 text-xs font-bold text-white transition-transform active:scale-95"
+      >
+        تثبيت
+      </button>
 
       <button
         type="button"
@@ -163,26 +121,5 @@ export function PwaInstallBanner() {
         </svg>
       </button>
     </div>
-  );
-}
-
-/** Apple's Share glyph, inlined so the instruction is unmistakable. */
-function ShareGlyph() {
-  return (
-    <svg
-      className="inline-block h-4 w-4 shrink-0 align-text-bottom text-(--accent)"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      role="img"
-      aria-label="زر المشاركة"
-    >
-      <path d="M12 16V3" />
-      <path d="M8 7l4-4 4 4" />
-      <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-    </svg>
   );
 }

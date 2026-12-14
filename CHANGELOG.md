@@ -4,6 +4,27 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.146 (build 159): the website offers the app on phones
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Opening athark.org on a phone now shows «أثر أجمل في تطبيقه»: the app icon,
+  three things the app does better (the adhan on time even when the phone is
+  locked, the whole Madina mushaf without internet, widgets and the watch
+  app) and one button to the right store: App Store on iPhone and iPad,
+  Google Play on Android, AppGallery on a Huawei phone once its listing
+  exists. «متابعة على الموقع» closes it for a week; going to the store, for
+  a month. It slides up like every sheet, pulls down to close, and follows
+  the theme in light and dark.
+- On a first visit it comes before the welcome screens, which follow once
+  it is closed (two dialogs at once fought over focus and froze the page).
+- Computers keep the «add to home screen» banner; phones no longer see it,
+  and its iPhone instructions are gone.
+- Sheets no longer put the keyboard focus (and its outline) on their first
+  button when they open, if they ask not to.
+- The Apple Watch screenshot workflow no longer runs (and fails) when its
+  own file changes; it still runs by hand.
+
 ## 1.2.145 (build 158): libraries brought up to date
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
