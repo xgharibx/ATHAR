@@ -23,6 +23,8 @@ import { CUSTOM_REMINDER_PERMISSION_CHANGE_EVENT } from "@/lib/customReminderNot
 import { listenForAppResume } from "@/lib/reminderAppResume";
 import { syncAllWidgets } from "@/lib/widgetDataBridge";
 import { PwaInstallBanner } from "@/components/brand/PwaInstallBanner";
+import { GetTheAppPrompt } from "@/components/brand/GetTheAppPrompt";
+import { useAppOfferShowing } from "@/lib/getTheApp";
 import { useCloudSync } from "@/hooks/useCloudSync";
 import { useQueryClient } from "@tanstack/react-query";
 import { idbPruneQuranTranslationCache } from "@/lib/quranIDB";
@@ -257,6 +259,8 @@ function AppContent() {
   const reminders = useNoorStore((s) => s.reminders);
   const customReminders = useNoorStore((s) => s.customReminders);
   const onboardingDone = useNoorStore((s) => s.onboardingDone);
+  // On a phone's first visit the website offers the app first; the welcome screens follow.
+  const appOfferShowing = useAppOfferShowing();
   const sectionCompletions = useNoorStore((s) => s.sectionCompletions);
   // Two yes/no answers, not the whole count map: every tap on a dhikr changes
   // that map, and watching it here redrew the whole app (and every card of a
@@ -616,13 +620,15 @@ function AppContent() {
 
   return (
     <>
-      {!onboardingDone && <OnboardingFlow />}
+      {!onboardingDone && !appOfferShowing && <OnboardingFlow />}
       {/* Once on a new phone: the permissions still missing, also when onboarding was skipped or restored as done. */}
       {onboardingDone && <FirstRunPermissions />}
       <AppLockGate />
       <AppDialogHost />
       <LeaderboardSyncBridge />
       <PwaInstallBanner />
+      {/* On a phone, the website offers the app from that phone's store. */}
+      <GetTheAppPrompt />
       <Routes>
         {/* «القرآن الكريم»: reading, the printed page, memorising and reciting take the whole screen. */}
         <Route element={<S><QuranReadingShell /></S>}>

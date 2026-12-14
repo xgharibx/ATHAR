@@ -7,9 +7,6 @@ on:
         description: 'Generate fresh screenshots instead of reusing the verified-size artifact from the original run'
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['.github/workflows/watch-screenshots.yml']
 permissions:
   contents: read
   actions: read
