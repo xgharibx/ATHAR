@@ -37,6 +37,7 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { Modal } from "@/components/ui/Modal";
 import { SortableList } from "@/components/ui/SortableList";
 import { arNum } from "@/lib/formatNumber";
+import { NumberField } from "@/components/ui/NumberField";
 
 /**
  * Toolbar controls hidden for now at the owner's request.
@@ -1033,13 +1034,11 @@ export function DhikrList(props: Readonly<{
                       className="h-8 w-8 rounded-xl bg-(--card) border border-(--stroke) grid place-items-center hover:bg-(--card-2) transition text-sm"
                       aria-label="تقليل العدد"
                     >−</button>
-                    <input
-                      type="number"
+                    <NumberField
                       min={1}
                       max={9999}
                       value={customCount}
                       onChange={(e) => setCustomCount(e.target.value)}
-                      inputMode="numeric"
                       className="w-16 h-8 px-2 rounded-xl bg-(--card) border border-(--stroke) text-center text-sm outline-hidden focus:border-(--accent)"
                       aria-label="عدد التكرار"
                     />

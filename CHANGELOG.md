@@ -4,7 +4,7 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
-## 1.2.138 (build 151): the text selection menu in the phone's own colours (Android)
+## 1.2.138 (build 151): number boxes that work on Arabic phones, and the phone's own lists and menus
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
 
@@ -15,7 +15,27 @@ Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
   theme but this one leaked through. It is gone from the splash theme and
   cleared in the app's theme. The older test that required that green for
   start-up continuity now requires the opposite.
-- The Android emulator check now photographs the selection menu.
+- The Android emulator check now photographs the selection menu and a
+  drop-down list.
+
+### Number boxes (ayah, page, counts, targets: 25 boxes)
+- On a phone set to Arabic, a number box showed its value in Arabic digits
+  (١) while the keyboard typed Western ones, so what was typed was lost; and
+  the ayah box went back to «1» the moment it was emptied, so another number
+  could not be typed. Every number box is now one shared box
+  (`NumberField`): Western digits always, Arabic and Persian digits typed are
+  turned into them, and it may stay empty while typing (the page's value
+  comes back when it is left). The page picker starts in Western digits too.
+
+### The phone's own lists and menus (Phase 3)
+- Drop-down lists (17 of them: surah, reminders, wird, prayer settings…) open
+  the phone's own list in the apps: Android's Material dialog with one choice,
+  the iPhone's list sheet with a tick, scrolled to the current choice.
+- The home quick menu «⋯» and «المزيد» in the hadith reader open the phone's
+  own action sheet.
+- Long-press menus open Android's own bottom sheet. The iPhone keeps its menu,
+  drawn as the iPhone's own context menu, which a web page cannot open.
+- The website keeps the app's own sheets.
 
 ## 1.2.137 (build 150): saved data that can't be read never stops the app
 

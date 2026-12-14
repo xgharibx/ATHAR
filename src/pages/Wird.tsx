@@ -15,6 +15,7 @@ import {
   SLOT_LABELS, SLOT_ORDER, TEMPLATES, WEEKDAY_SHORT, completionRate, countOn, dueOn, isAutoLinkCompatible, ratio, streak, weekRow,
   type WirdAuto, type WirdItem, type WirdKind, type WirdSlot,
 } from "@/lib/wird";
+import { NumberField } from "@/components/ui/NumberField";
 
 const KIND_LABEL: Record<WirdKind, string> = { quran: "قرآن", dhikr: "ذكر", task: "عمل" };
 const AUTO_LABEL: Record<WirdAuto, string> = {
@@ -182,8 +183,7 @@ export function WirdPage() {
               ))}
             </div>
             <div className="flex gap-2 items-center">
-              <input
-                type="number" inputMode="numeric" min={1} max={10000} value={draft.target}
+              <NumberField min={1} max={10000} value={draft.target}
                 onChange={(e) => setDraft({ ...draft, target: Math.max(1, Number(e.target.value) || 1) })}
                 className="w-24 rounded-2xl bg-(--card) border border-(--stroke) px-3 py-2.5 text-sm" aria-label="المقدار"
               />

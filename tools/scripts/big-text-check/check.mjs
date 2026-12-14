@@ -127,6 +127,19 @@ try {
 } catch (error) {
   console.log(`  (no selection picture: ${String(error).slice(0, 120)})`);
 }
+// A drop-down list opens as the phone's own list (a Material dialog with one choice).
+try {
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  await go(`${ORIGIN}/quran/tafsir`);
+  await evaluate(`new Promise((done) => setTimeout(done, 2500))`);
+  await evaluate(`(() => { const b = document.querySelector('[aria-label="السورة"]'); b?.scrollIntoView({ block: "center" }); b?.click(); return !!b; })()`);
+  execFileSync("sleep", ["3"]);
+  writeFileSync(`${out}/list.png`, adb("exec-out", "screencap", "-p"));
+  console.log("drop-down list photographed");
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+} catch (error) {
+  console.log(`  (no list picture: ${String(error).slice(0, 120)})`);
+}
 try { socket.close(); } catch { /* already closed */ }
   await sleep(4500);
   front();

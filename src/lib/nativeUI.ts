@@ -20,6 +20,7 @@ type NativeUIPlugin = {
   confirm(o: { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<{ ok: boolean }>;
   prompt(o: { title: string; value?: string; placeholder?: string; confirmLabel?: string }): Promise<{ value?: string; cancelled?: boolean }>;
   actionSheet(o: { title?: string; actions: Array<{ label: string; destructive?: boolean }> }): Promise<{ index: number }>;
+  pickOne(o: { title?: string; options: string[]; selected: number }): Promise<{ index: number }>;
   addListener(event: "pullToRefresh", cb: () => void): Promise<PluginListenerHandle>;
 };
 
@@ -135,6 +136,21 @@ export async function nativeChoose(o: { title?: string; actions: Array<{ label: 
   if (!hasNativeUI()) return undefined;
   try {
     const { index } = await NativeUI.actionSheet(o);
+    return index >= 0 ? index : null;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A drop-down list as the phone's own (Android's Material dialog with one
+ * choice, the iPhone's list sheet with a tick): the chosen index, null when
+ * closed, undefined outside the app or when it cannot be shown.
+ */
+export async function nativePickOne(o: { title?: string; options: string[]; selected: number }): Promise<number | null | undefined> {
+  if (!hasNativeUI()) return undefined;
+  try {
+    const { index } = await NativeUI.pickOne(o);
     return index >= 0 ? index : null;
   } catch {
     return undefined;

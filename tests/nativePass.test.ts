@@ -15,6 +15,7 @@ const plugin = {
   confirm: vi.fn(async () => ({ ok: true })),
   prompt: vi.fn(async (): Promise<{ value?: string; cancelled?: boolean }> => ({ value: "قائمة الفجر" })),
   actionSheet: vi.fn(async () => ({ index: 1 })),
+  pickOne: vi.fn(async () => ({ index: 2 })),
 };
 let native = true;
 vi.mock("@capacitor/core", () => ({
@@ -69,6 +70,18 @@ describe("native controls", () => {
     expect(await nativeChoose({ actions: [{ label: "أ" }] })).toBeNull();
     native = false;
     expect(await nativeChoose({ actions: [{ label: "أ" }] })).toBeUndefined();
+  });
+
+  it("opens drop-down lists as the phone's own list, with the current choice", async () => {
+    const { nativePickOne } = await import("@/lib/nativeUI");
+    expect(await nativePickOne({ title: "السورة", options: ["الفاتحة", "البقرة", "آل عمران"], selected: 0 })).toBe(2);
+    expect(plugin.pickOne).toHaveBeenCalledWith({ title: "السورة", options: ["الفاتحة", "البقرة", "آل عمران"], selected: 0 });
+    plugin.pickOne.mockResolvedValueOnce({ index: -1 });
+    expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeNull();
+    plugin.pickOne.mockRejectedValueOnce(new Error("not implemented"));
+    expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeUndefined();
+    native = false;
+    expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeUndefined();
   });
 
   it("keeps the web pickers in a browser", async () => {

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { NumberField } from "@/components/ui/NumberField";
 
 // ─── Small item row in the create/edit form ──────────────────────────────────
 function ItemRow({
@@ -38,13 +39,11 @@ function ItemRow({
         dir="rtl"
         aria-label={`نص الذكر ${index + 1}`}
       />
-      <input
-        type="number"
+      <NumberField
         min={1}
         max={9999}
         value={count}
         onChange={(e) => onCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-        inputMode="numeric"
         className="w-16 px-2 py-2 rounded-xl bg-(--card) border border-(--stroke) text-center text-sm outline-hidden focus:border-(--accent)"
         aria-label={`عدد الذكر ${index + 1}`}
       />

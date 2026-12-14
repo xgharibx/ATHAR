@@ -66,7 +66,7 @@ import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
 import { PremiumShareComposer } from "@/components/share/PremiumShareComposer";
 import type { PosterContent } from "@/lib/premiumPoster";
-import { writeClipboard } from "@/lib/nativeUI";
+import { hasNativeUI, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 
 
 /* ------------------------------------------------------------------ */
@@ -322,6 +322,20 @@ export function HadithReaderPage() {
     });
   };
 
+  const moreActions = [
+    [Sparkles, "اسأل عن الحديث", () => setAskOpen(true)],
+    [Copy, "نسخ النص", () => void copyText()],
+    [Type, "إعدادات القراءة", () => setSettingsOpen(true)],
+    [ListTree, "فهرس الكتاب", () => navigate(`/hadith/${bookKey}`)],
+  ] as const;
+  // In the apps, the phone's own action sheet; the app's sheet in a browser.
+  const openMore = () => {
+    if (!hasNativeUI()) return setMoreOpen(true);
+    void nativeChoose({ title: hadith ? hadithRef(meta?.title ?? "", hadith) : "المزيد", actions: moreActions.map(([, label]) => ({ label })) }).then((index) => {
+      if (index === undefined) setMoreOpen(true);
+      else if (index !== null) moreActions[index]?.[2]();
+    });
+  };
 
   return (
     <div dir="rtl" className="relative min-h-screen-safe overflow-hidden page-enter pb-floating-nav">
@@ -380,7 +394,7 @@ export function HadithReaderPage() {
               onClick={() => { setDraftNote(existingNote); setShowNoteEditor((v) => !v); }}
             />
             <ActionButton icon={Share2} label="مشاركة" onClick={shareText} />
-            <ActionButton icon={MoreHorizontal} label="المزيد" onClick={() => setMoreOpen(true)} />
+            <ActionButton icon={MoreHorizontal} label="المزيد" onClick={openMore} />
           </div>
         </Card>
       </div>
@@ -690,12 +704,7 @@ export function HadithReaderPage() {
       <Modal open={moreOpen} onClose={() => setMoreOpen(false)} ariaLabel="المزيد">
         <div dir="rtl" className="p-4 stack-y-1">
           <h2 className="px-2 pb-2 text-base font-bold">{hadith ? hadithRef(meta?.title ?? "", hadith) : "المزيد"}</h2>
-          {([
-            [Sparkles, "اسأل عن الحديث", () => setAskOpen(true)],
-            [Copy, "نسخ النص", () => void copyText()],
-            [Type, "إعدادات القراءة", () => setSettingsOpen(true)],
-            [ListTree, "فهرس الكتاب", () => navigate(`/hadith/${bookKey}`)],
-          ] as const).map(([Icon, label, run]) => (
+          {moreActions.map(([Icon, label, run]) => (
             <button
               key={label}
               type="button"

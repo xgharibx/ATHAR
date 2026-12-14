@@ -83,6 +83,7 @@ import { Modal, ModalCloseButton } from "@/components/ui/Modal";
 import { Card } from "@/components/ui/Card";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
+import { NumberField } from "@/components/ui/NumberField";
 
 /* ───────────────────── category helpers ───────────────────── */
 
@@ -617,8 +618,7 @@ function ReminderFormDrawer(props: {
 
         {showMonthlyField ? (
           <Field label="يوم الشهر">
-            <input
-              type="number"
+            <NumberField
               min={1}
               max={31}
               value={form.dayOfMonth}
@@ -659,9 +659,7 @@ function ReminderFormDrawer(props: {
                 </Select>
                 {form.anchorOffsetMinutes !== 0 ? (
                   <span className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      inputMode="numeric"
+                    <NumberField
                       min={1}
                       max={240}
                       value={Math.abs(form.anchorOffsetMinutes)}

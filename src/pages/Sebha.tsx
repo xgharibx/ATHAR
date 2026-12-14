@@ -50,6 +50,7 @@ import { normalizeArabic, startVoiceTasbeeh, VOICE_TASBEEH_PHRASES, voiceTasbeeh
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { RollingNumber } from "@/components/ui/RollingNumber";
+import { NumberField } from "@/components/ui/NumberField";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -323,14 +324,12 @@ function DailyGoalCard({
           </div>
           {editing && (
             <div className="mt-2 flex items-center gap-2">
-              <input
-                type="number"
+              <NumberField
                 min={0}
                 max={10000}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 className="flex-1 rounded-xl bg-(--card) border border-(--stroke) px-2 py-1 text-xs outline-hidden"
-                inputMode="numeric"
               />
               <Button size="sm" onClick={() => { onChangeGoal(Math.max(0, Number(draft) || 0)); setEditing(false); }}>حفظ</Button>
               <Button size="sm" variant="secondary" onClick={() => { setDraft(String(goal)); setEditing(false); }}>إلغاء</Button>
@@ -353,14 +352,12 @@ function DailyGoalCard({
       )}
       {editing && goal === 0 && (
         <div className="mt-2 flex items-center gap-2">
-          <input
-            type="number"
+          <NumberField
             min={1}
             max={10000}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             className="flex-1 rounded-xl bg-(--card) border border-(--stroke) px-2 py-1 text-xs outline-hidden"
-            inputMode="numeric"
             placeholder="100"
           />
           <Button size="sm" onClick={() => { onChangeGoal(Math.max(1, Number(draft) || 100)); setEditing(false); }}>حفظ</Button>
@@ -1579,14 +1576,12 @@ export function SebhaPage() {
             </div>
             <div>
               <label htmlFor="custom-target" className="text-xs opacity-60 mb-1 block">الهدف</label>
-              <input
+              <NumberField
                 id="custom-target"
-                type="number"
                 min={1}
                 max={10000}
                 value={customTargetInput}
                 onChange={(e) => setCustomTargetInput(e.target.value)}
-                inputMode="numeric"
                 className="w-full rounded-xl bg-(--card) border border-(--stroke) px-3 py-2 text-sm outline-hidden focus:border-accent-50 transition"
               />
             </div>
