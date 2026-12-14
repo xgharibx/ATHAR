@@ -78,7 +78,7 @@ export function AppLockGate() {
   const method = appLockMethodLabel(status?.kind ?? "passcode");
   return (
     <div
-      className="fixed inset-0 z-[2147483000] flex flex-col items-center justify-center gap-5 bg-(--bg) p-8 text-center"
+      className="fixed inset-0 z-(--z-curtain) flex flex-col items-center justify-center gap-5 bg-(--bg) p-8 text-center"
       dir="rtl"
       role={locked ? "dialog" : undefined}
       aria-modal={locked ? true : undefined}

@@ -144,8 +144,6 @@
 .q2-icon-btn:active { background: var(--q2-line); }
 .q2-main { padding: 16px 16px calc(var(--q2-bottom) + 118px); max-width: 760px; margin: 0 auto; }
 
-@keyframes q2-lamp { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
-
 /* ── In the app's frame ─────────────────────────────────────────────── */
 /* The browsing pages live inside the app (its header and bars); the
    section's sky is drawn behind everything, in <body>. */

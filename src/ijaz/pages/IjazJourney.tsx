@@ -281,7 +281,7 @@ export default function JourneyPage() {
       {/* ===== FLOATING PROGRESS BAR ===== */}
       <motion.div
         style={{ opacity: headerOpacity }}
-        className="fixed top-0 left-0 right-0 z-50 bg-vanta/60 backdrop-blur-2xl border-b border-border-subtle/30"
+        className="fixed top-0 left-0 right-0 z-(--z-overlay) bg-vanta/60 backdrop-blur-2xl border-b border-border-subtle/30"
       >
         <div className="container mx-auto px-6 py-3 flex items-center justify-between">
           <Link to="/ijaz" className="text-gold-primary font-amiri text-lg font-bold hover:text-gold-light transition-colors">

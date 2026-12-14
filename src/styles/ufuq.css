@@ -386,7 +386,7 @@
   position: fixed;
   inset-inline: 0;
   bottom: calc(var(--u-tabbar-gap) + var(--sab));
-  z-index: 9999;
+  z-index: var(--z-nav);
   display: flex;
   justify-content: center;
   pointer-events: none;

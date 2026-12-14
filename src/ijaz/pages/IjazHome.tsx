@@ -85,7 +85,7 @@ function ScrollProgress() {
 
   return (
     <motion.div
-      className="fixed top-0 left-0 right-0 h-[2px] z-100 origin-left"
+      className="fixed top-0 left-0 right-0 h-[2px] z-(--z-page-top) origin-left"
       style={{
         scaleX,
         background: 'linear-gradient(90deg, #6366f1, #a5b4fc, #e879f9, #2dd4a8)',
@@ -125,7 +125,7 @@ function FloatingNav() {
   }, []);
 
   return (
-    <div className="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 items-center">
+    <div className="fixed right-4 top-1/2 -translate-y-1/2 z-(--z-overlay) hidden lg:flex flex-col gap-3 items-center">
       {sectionLabels.map((label, i) => (
         <button
           key={i}
