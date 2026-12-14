@@ -3,7 +3,7 @@
 .premium-share-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-nav);
   display: flex;
   align-items: flex-end;
   justify-content: center;

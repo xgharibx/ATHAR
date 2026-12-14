@@ -244,7 +244,7 @@
    opacity only, so the compositor keeps it moving while the page is busy. */
 .ds-curtain {
   position: fixed;
-  z-index: 2147483000;
+  z-index: var(--z-curtain);
   border-radius: 50%;
   pointer-events: none;
   will-change: transform, opacity;

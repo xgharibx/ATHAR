@@ -958,7 +958,7 @@ export function DhikrList(props: Readonly<{
             <button type="button"
               onClick={() => { setEditingItemIdx(null); setCustomText(""); setCustomCount("1"); setCustomBenefit(""); setAddOpen(true); }}
               aria-label="إضافة ذكر"
-              className="fixed right-4 z-9991 h-14 w-14 rounded-2xl bg-(--accent) text-(--on-accent) shadow-2xl grid place-items-center active:scale-95 transition"
+              className="fixed right-4 z-(--z-fab-over) h-14 w-14 rounded-2xl bg-(--accent) text-(--on-accent) shadow-2xl grid place-items-center active:scale-95 transition"
               style={{ bottom: "calc(var(--mobile-nav-height) + (var(--mobile-nav-gap) * 2) + var(--mobile-fab-size) + var(--mobile-fab-gap) + var(--sab))" }}
             >
               <Plus size={22} aria-hidden="true" />
@@ -1094,7 +1094,7 @@ export function DhikrList(props: Readonly<{
             aria-label="إنهاء وضع التركيز"
             style={{ bottom: "var(--dhikr-fixed-bottom, 26px)" }}
             className={[
-              "fixed left-1/2 -translate-x-1/2 z-50",
+              "fixed left-1/2 -translate-x-1/2 z-(--z-overlay)",
               "px-5 py-2.5 rounded-2xl glass-strong border border-(--stroke) shadow-2xl",
               "flex items-center gap-2 text-sm font-medium transition-all duration-(--dur-quick)",
               "hover:scale-105 active:scale-95 focus-mode-exit",

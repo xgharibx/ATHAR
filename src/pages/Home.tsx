@@ -1143,7 +1143,7 @@ export function HomePage() {
                     <Dropdown.Content
                       align="start"
                       sideOffset={8}
-                      style={{ zIndex: 100000 }}
+                      style={{ zIndex: "var(--z-menu)" }}
                       className="glass-strong rounded-3xl min-w-[240px] border border-(--stroke) p-2 shadow-2xl"
                     >
                       <Dropdown.Label className="px-3 pt-2 text-[11px] font-semibold opacity-45">ملخص سريع</Dropdown.Label>

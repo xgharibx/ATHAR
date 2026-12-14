@@ -69,7 +69,7 @@ export const DhikrScrollChrome = React.memo(function DhikrScrollChrome(props: {
       {createPortal(
         <div
           className={[
-            "fixed left-3 right-3 z-100 flex items-center gap-3",
+            "fixed left-3 right-3 z-(--z-page-top) flex items-center gap-3",
             "rounded-2xl px-4 py-2.5",
             "dhikr-progress-pill",
             pillShown ? "is-shown" : "",

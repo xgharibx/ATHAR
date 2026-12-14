@@ -161,7 +161,7 @@ export default function SearchBar({ large = false, autoFocus = false }: SearchBa
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: SEC.quick }}
-            className="absolute z-50 w-full mt-2 rounded-2xl bg-deep-navy/95 backdrop-blur-xl border border-border-gold shadow-gold-lg overflow-hidden"
+            className="absolute z-(--z-overlay) w-full mt-2 rounded-2xl bg-deep-navy/95 backdrop-blur-xl border border-border-gold shadow-gold-lg overflow-hidden"
           >
             <div className="p-2 max-h-[60vh] overflow-y-auto">
               {results.map((result, i) => {

@@ -4,6 +4,21 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.144 (build 157): every layer named, the old Mushaf's styles gone
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Every app-wide layer (bars, sheets, the player, covers, the lock screen,
+  the design switch) now uses a named layer (`--z-…`) from one scale in
+  `globals.css`, instead of numbers like 9999 written in each file. Nothing
+  moves on screen: the order is the same, checked on 8 screens before and
+  after. A test keeps bare numbers of 50 and up from coming back.
+- Removed the styles of the old Mushaf reader, which no screen draws any
+  more: 363 rules, 15 animations and their labels. `globals.css` goes from
+  10,416 to 7,741 lines (2,675 fewer), so the app's stylesheet is smaller to
+  load and easier to read.
+- Removed the test that checked the old reader's top bar.
+
 ## 1.2.143 (build 156): every expanding part opens the same way
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

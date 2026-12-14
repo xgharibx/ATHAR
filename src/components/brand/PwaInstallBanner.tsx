@@ -111,7 +111,7 @@ export function PwaInstallBanner() {
   return (
     <div
       dir="rtl"
-      className="fixed bottom-20 inset-x-3 z-9995 flex items-center gap-3 rounded-2xl border border-(--stroke) bg-(--bg)/95 px-4 py-3 shadow-2xl backdrop-blur-xl"
+      className="fixed bottom-20 inset-x-3 z-(--z-install) flex items-center gap-3 rounded-2xl border border-(--stroke) bg-(--bg)/95 px-4 py-3 shadow-2xl backdrop-blur-xl"
       role="dialog"
       aria-label="تثبيت أثر على الشاشة الرئيسية"
     >
