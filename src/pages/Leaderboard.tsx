@@ -45,6 +45,7 @@ import { SharedKhatmaCard } from "@/components/leaderboard/SharedKhatmaCard";
 import { isKhatmaCode, normalizeKhatmaCode } from "@/lib/groupKhatma";
 import { getLocalDateKey } from "@/lib/dayBoundaries";
 import { WEEKLY_CHALLENGES, challengeOfWeek, challengeStatus, weekStartOf } from "@/lib/weeklyChallenge";
+import { Expand } from "@/components/ui/Expand";
 
 
 const COOLDOWN_MS = 45_000;
@@ -882,7 +883,7 @@ function LeaderboardAdminCard(props: {
         </Button>
       </div>
 
-      {expanded && (
+      <Expand open={expanded}>
         <div id="lb-admin-panel" className="mt-4 stack-y-4">
           {!hasEndpoint ? (
             <div className="rounded-2xl border border-(--warn)/25 bg-(--warn)/10 px-4 py-3 text-xs text-(--warn) leading-6">
@@ -1097,7 +1098,7 @@ function LeaderboardAdminCard(props: {
             </>
           )}
         </div>
-      )}
+      </Expand>
     </Card>
   );
 }

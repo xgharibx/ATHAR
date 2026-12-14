@@ -4,6 +4,17 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.143 (build 156): every expanding part opens the same way
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- The rest of the parts that popped open now grow and shrink like the others
+  (`Expand`): the leaderboard's details, adding a city in prayer times, the
+  tasbeeh history, the hadith search filters, the offline hadith card,
+  Ruqyah's sections and the companions' biographies.
+- A section that starts open (Ruqyah) is simply there when the page opens;
+  only a tap animates it.
+
 ## 1.2.142 (build 155): sections open and close in place
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

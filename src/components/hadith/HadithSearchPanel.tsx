@@ -24,6 +24,7 @@ import { BOOK, RESULT, countAr } from "@/lib/arabicCount";
 import { arNum } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { GradeChip } from "@/components/hadith/GradeChip";
+import { Expand } from "@/components/ui/Expand";
 
 /** Results shown at a time. */
 const PAGE = 40;
@@ -137,7 +138,7 @@ export function HadithSearchPanel({ books, query: outerQuery }: { books: HadithB
       </div>
       {listening && <p className="mb-3 text-xs text-(--accent) font-arabic" role="status">أصغي… قل كلمات من الحديث</p>}
 
-      {showFilters && (
+      <Expand open={showFilters}>
         <div className="mb-4 stack-y-3 rounded-2xl border border-(--stroke) bg-(--card) p-3.5">
           <div>
             <p className="mb-1.5 text-[11px] font-semibold text-(--muted)">الدرجة</p>
@@ -164,7 +165,7 @@ export function HadithSearchPanel({ books, query: outerQuery }: { books: HadithB
             <button type="button" onClick={() => setFilters({ ...NO_FILTERS, book: filters.book })} className="text-xs font-semibold text-(--accent)">مسح الخيارات</button>
           )}
         </div>
-      )}
+      </Expand>
 
       {/* The first search loads each book's text once; after that it is offline. */}
       {loading && progress && (

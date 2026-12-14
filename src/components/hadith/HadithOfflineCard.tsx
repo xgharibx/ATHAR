@@ -12,6 +12,7 @@ import { HADITH_PACK_SIZES_MB, forgetHadithBook, isHadithBookKept, keepHadithBoo
 import { prewarmFullHadithSearch } from "@/lib/fullHadithSearch";
 import { arNum } from "@/lib/formatNumber";
 import { BOOK, countAr } from "@/lib/arabicCount";
+import { Expand } from "@/components/ui/Expand";
 
 export function HadithOfflineCard({ books }: { books: HadithBookMeta[] }) {
   const native = Capacitor.isNativePlatform();
@@ -71,7 +72,7 @@ export function HadithOfflineCard({ books }: { books: HadithBookMeta[] }) {
           </span>
         </span>
       </button>
-      {open && (
+      <Expand open={open}>
         <div className="mt-3 stack-y-2 border-t border-(--stroke) pt-3">
           {books.map((b) => {
             const pct = busy[b.key];
@@ -105,7 +106,7 @@ export function HadithOfflineCard({ books }: { books: HadithBookMeta[] }) {
             </button>
           )}
         </div>
-      )}
+      </Expand>
     </div>
   );
 }

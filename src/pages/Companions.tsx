@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { Expand } from "@/components/ui/Expand";
 
 const COMPANION_BOOKMARKS_KEY = "noor_companion_bookmarks";
 
@@ -238,9 +239,9 @@ export default function Companions() {
               </button>
 
               {/* Expandable bio / chapters */}
-              <div
+              <Expand
+                open={isOpen}
                 id={`companion-panel-${companion.id}`}
-                hidden={!isOpen}
                 className="relative px-4 pb-4 text-right font-arabic"
                 style={{
                   color: "var(--fg)",
@@ -294,7 +295,7 @@ export default function Companions() {
                       {bookmarks.has(companion.id) ? "محفوظ" : "حفظ"}
                     </button>
                   </div>
-              </div>
+              </Expand>
             </div>
           );
         })}
