@@ -52,6 +52,10 @@ updates:
       # later release once it is signed again.
       - dependency-name: "@tsparticles/*"
         versions: ["4.6.0"]
+      # Vitest 5.1 cannot read the files (Blob) jsdom 31.3 makes, so blob
+      # downloads fail in tests. Take it once Vitest supports it.
+      - dependency-name: jsdom
+        versions: [">=31.3.0"]
 
   - package-ecosystem: github-actions
     directory: /
