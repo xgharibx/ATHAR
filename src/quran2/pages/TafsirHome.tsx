@@ -14,6 +14,7 @@ import { arDigits, plainKey } from "../data/arabic";
 import { ayahText } from "../data/text";
 import { Q2Error, Q2Loading } from "../components/ui";
 import { Niche, Rosette } from "../components/Mishkat";
+import { NumberField } from "@/components/ui/NumberField";
 
 /** Keep a tafsir on the phone, to read it without the internet. */
 function TafsirOffline({ id, name, ayahCounts }: { id: number; name: string; ayahCounts: number[] }) {
@@ -115,10 +116,8 @@ export default function Q2TafsirHome() {
               <option key={i} value={i + 1}>{arDigits(i + 1)}. {x.name}</option>
             ))}
           </Select>
-          <input
+          <NumberField
             className="q2-input"
-            type="number"
-            inputMode="numeric"
             min={1}
             max={maxAyah}
             value={a}

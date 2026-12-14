@@ -24,6 +24,7 @@ import {
 } from "@/lib/qadaa";
 import { QadaaSetup } from "@/components/qadaa/QadaaSetup";
 import { QadaaGuidance } from "@/components/qadaa/QadaaGuidance";
+import { NumberField } from "@/components/ui/NumberField";
 
 const PRAYED_NAME: Record<string, string> = {
   fajr: "Fajr",
@@ -316,9 +317,7 @@ export function QadaaPage() {
           {q.plan.mode === "daily" && (
             <div className="flex items-center gap-3">
               <span className="text-sm">أيام كاملة كل يوم</span>
-              <input
-                type="number"
-                inputMode="numeric"
+              <NumberField
                 min={1}
                 max={100}
                 value={settings.planPerDay ?? 1}
@@ -432,9 +431,7 @@ export function QadaaPage() {
             {q.fastAdvice.fidyaIfDelayed && (
               <div className="flex items-center gap-3 text-xs text-(--muted)">
                 <span>تكلفة وجبة مسكين</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <NumberField
                   min={0}
                   value={settings.mealCost ?? ""}
                   onChange={(e) => setQadaaSettings({ mealCost: Number(e.target.value) || 0 })}

@@ -20,6 +20,7 @@ import { useReadingTracker } from "../reading/useReadingTracker";
 import { QuranPrint } from "../components/QuranPrint";
 import { LOOK_CHOICES, useQuranLook } from "../look";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { NumberField } from "@/components/ui/NumberField";
 
 const RATES = [0.75, 1, 1.25, 1.5];
 const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
@@ -79,10 +80,10 @@ function LoopControls({ count, around, loop, canPlay, onStart, onStop }: {
       <p className="q2-small">للحفظ: يعيد القارئ الآيات التي تختارها بالعدد الذي تختاره، ثم يتوقف.</p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
         <label className="q2-small">من الآية
-          <input className="q2-input" type="number" inputMode="numeric" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />
+          <NumberField className="q2-input" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />
         </label>
         <label className="q2-small">إلى الآية
-          <input className="q2-input" type="number" inputMode="numeric" min={f} max={count} value={t} onChange={(e) => setTo(Number(e.target.value) || f)} />
+          <NumberField className="q2-input" min={f} max={count} value={t} onChange={(e) => setTo(Number(e.target.value) || f)} />
         </label>
       </div>
       <div className="q2-chips" style={{ marginTop: 8, flexWrap: "wrap" }} role="group" aria-label="عدد مرات التكرار">

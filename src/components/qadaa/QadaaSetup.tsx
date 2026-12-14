@@ -23,6 +23,7 @@ import {
   type PrayerKey,
   type Scenario,
 } from "@/lib/qadaa";
+import { NumberField } from "@/components/ui/NumberField";
 
 const SCENARIO_LABELS: Record<Scenario, string> = { min: "الأدنى", likely: "الأرجح", safe: "الأحوط" };
 
@@ -203,14 +204,14 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
               <DateField max={today} value={birth} onChange={(e) => setBirth(e.target.value)} className={inputCls} />
             </Field>
             <Field label="سن البلوغ">
-              <input type="number" inputMode="numeric" min={8} max={20} value={bulughAge} onChange={(e) => setBulughAge(e.target.value)} className={inputCls} />
+              <NumberField min={8} max={20} value={bulughAge} onChange={(e) => setBulughAge(e.target.value)} className={inputCls} />
             </Field>
           </div>
           <Field label="متى بدأت المحافظة على الصلاة؟">
             <DateField max={today} value={started} onChange={(e) => setStarted(e.target.value)} className={inputCls} />
           </Field>
           <Field label="كم صليتَ تقريبًا من هذه الفترة؟ (٪)">
-            <input type="number" inputMode="numeric" min={0} max={100} value={prayedPct} onChange={(e) => setPrayedPct(e.target.value)} className={inputCls} />
+            <NumberField min={0} max={100} value={prayedPct} onChange={(e) => setPrayedPct(e.target.value)} className={inputCls} />
           </Field>
           <Field label="مدى تأكدك من هذه التواريخ">
             <div className="flex flex-wrap gap-2">
@@ -221,9 +222,9 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
           </Field>
           {gender === "female" && (
             <div className="grid grid-cols-3 gap-3">
-              <Field label="أيام الحيض"><input type="number" inputMode="numeric" value={haydDays} onChange={(e) => setHaydDays(e.target.value)} className={inputCls} /></Field>
-              <Field label="الولادات"><input type="number" inputMode="numeric" value={births} onChange={(e) => setBirths(e.target.value)} className={inputCls} /></Field>
-              <Field label="أيام النفاس"><input type="number" inputMode="numeric" value={nifasDays} onChange={(e) => setNifasDays(e.target.value)} className={inputCls} /></Field>
+              <Field label="أيام الحيض"><NumberField value={haydDays} onChange={(e) => setHaydDays(e.target.value)} className={inputCls} /></Field>
+              <Field label="الولادات"><NumberField value={births} onChange={(e) => setBirths(e.target.value)} className={inputCls} /></Field>
+              <Field label="أيام النفاس"><NumberField value={nifasDays} onChange={(e) => setNifasDays(e.target.value)} className={inputCls} /></Field>
             </div>
           )}
           <label className="flex items-center gap-3 text-sm min-h-11 cursor-pointer">
@@ -236,7 +237,7 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
           </label>
           {withFasts && (
             <Field label="كم يومًا صمتَ من كل رمضان في تلك الفترة؟">
-              <input type="number" inputMode="numeric" min={0} max={30} value={fastedPerRamadan} onChange={(e) => setFastedPerRamadan(e.target.value)} className={inputCls} />
+              <NumberField min={0} max={30} value={fastedPerRamadan} onChange={(e) => setFastedPerRamadan(e.target.value)} className={inputCls} />
             </Field>
           )}
 
@@ -283,9 +284,7 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
           <div className="grid grid-cols-2 gap-3">
             {[...FARD_KEYS, ...(includeWitr ? (["witr"] as const) : [])].map((k) => (
               <Field key={k} label={PRAYER_LABELS[k]}>
-                <input
-                  type="number"
-                  inputMode="numeric"
+                <NumberField
                   min={0}
                   value={manual[k] ?? ""}
                   onChange={(e) => setManual((m) => ({ ...m, [k]: e.target.value }))}
@@ -299,7 +298,7 @@ export function QadaaSetup({ onDone }: { onDone?: () => void }) {
             احسب الوتر
           </label>
           <Field label="أيام صيام عليّ (اختياري)">
-            <input type="number" inputMode="numeric" min={0} value={manualFast} onChange={(e) => setManualFast(e.target.value)} className={inputCls} />
+            <NumberField min={0} value={manualFast} onChange={(e) => setManualFast(e.target.value)} className={inputCls} />
           </Field>
           <Button className="w-full" onClick={applyManual}>حفظ وبدء</Button>
         </div>

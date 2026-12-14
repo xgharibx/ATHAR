@@ -14,6 +14,7 @@ on:
       - ".github/workflows/big-text-check.yml"
       - "src/lib/textZoom.ts"
       - "android/app/src/main/java/com/athar/adhkar/AtharActivity.java"
+      - "android/app/src/main/res/values/styles.xml"
 
 permissions:
   contents: read

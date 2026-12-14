@@ -45,6 +45,7 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
         CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prompt", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "actionSheet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickOne", returnType: CAPPluginReturnPromise),
     ]
 
     /// A choice of actions (a track's ⋯): the iPhone's own action sheet, with
@@ -73,6 +74,33 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
                 popover.permittedArrowDirections = []
             }
             (host.presentedViewController ?? host).present(sheet, animated: true)
+        }
+    }
+
+    /// A drop-down list as the iPhone's own: a list in a sheet, the current
+    /// choice ticked, as Settings shows its choices. Resolves { index }, -1
+    /// when closed without a choice.
+    @objc func pickOne(_ call: CAPPluginCall) {
+        let title = call.getString("title") ?? ""
+        let options = (call.getArray("options", String.self) ?? [])
+        let selected = call.getInt("selected") ?? -1
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController else {
+                call.reject("unavailable")
+                return
+            }
+            let list = PickOneList(title: title, options: options, selected: selected) { index in
+                call.resolve(["index": index])
+            }
+            let nav = UINavigationController(rootViewController: list)
+            nav.view.semanticContentAttribute = .forceRightToLeft
+            nav.navigationBar.semanticContentAttribute = .forceRightToLeft
+            if let sheet = nav.sheetPresentationController {
+                sheet.detents = options.count > 8 ? [.medium(), .large()] : [.medium()]
+                sheet.prefersGrabberVisible = true
+            }
+            nav.presentationController?.delegate = list
+            (host.presentedViewController ?? host).present(nav, animated: true)
         }
     }
 
@@ -497,5 +525,70 @@ final class DatePickerSheet: UIViewController {
         onClear = nil
         onDone = nil
         dismiss(animated: true) { handler?(value) }
+    }
+}
+
+/// The list pickOne shows: one row per choice, the current one ticked.
+final class PickOneList: UITableViewController, UIAdaptivePresentationControllerDelegate {
+    private let options: [String]
+    private let selected: Int
+    private var done: ((Int) -> Void)?
+
+    init(title: String, options: [String], selected: Int, done: @escaping (Int) -> Void) {
+        self.options = options
+        self.selected = selected
+        self.done = done
+        super.init(style: .insetGrouped)
+        self.title = title
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.semanticContentAttribute = .forceRightToLeft
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "row")
+        navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
+            self?.finish(-1)
+        })
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if selected >= 0 && selected < options.count {
+            tableView.scrollToRow(at: IndexPath(row: selected, section: 0), at: .middle, animated: false)
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { options.count }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
+        var content = cell.defaultContentConfiguration()
+        content.text = options[indexPath.row]
+        content.textProperties.alignment = .natural
+        cell.contentConfiguration = content
+        cell.semanticContentAttribute = .forceRightToLeft
+        cell.accessoryType = indexPath.row == selected ? .checkmark : .none
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        finish(indexPath.row)
+    }
+
+    /// Swiped down to close.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        report(-1)
+    }
+
+    private func finish(_ index: Int) {
+        report(index)
+        dismiss(animated: true)
+    }
+
+    private func report(_ index: Int) {
+        done?(index)
+        done = nil
     }
 }

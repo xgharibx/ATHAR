@@ -9,7 +9,8 @@ import { arDigits } from "../data/arabic";
 import { parsePageNumber } from "../data/pageNumber";
 
 export function PagePicker({ meta, page, onGo }: { meta: Q2Meta; page: number; onGo: (page: number) => void }) {
-  const [value, setValue] = React.useState(() => arDigits(page));
+  // Western digits, what the keypad types on every phone (Arabic ones typed still count).
+  const [value, setValue] = React.useState(() => String(page));
   const picked = parsePageNumber(value);
   const inputRef = React.useRef<HTMLInputElement>(null);
 

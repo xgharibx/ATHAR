@@ -18,6 +18,7 @@ import { Q2Error, Q2Loading } from "../components/ui";
 import { Niche, Rosette } from "../components/Mishkat";
 import type { TasmeeMode } from "../tasmee/types";
 import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
+import { NumberField } from "@/components/ui/NumberField";
 
 type What = "surah" | "page" | "hifz";
 
@@ -93,10 +94,10 @@ export default function Q2TasmeeHome() {
             </Select>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label className="q2-small">من الآية
-                <input className="q2-input" type="number" inputMode="numeric" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />
+                <NumberField className="q2-input" min={1} max={count} value={f} onChange={(e) => setFrom(Number(e.target.value) || 1)} />
               </label>
               <label className="q2-small">إلى الآية
-                <input className="q2-input" type="number" inputMode="numeric" min={f} max={count} value={t} onChange={(e) => setTo(Number(e.target.value) || f)} />
+                <NumberField className="q2-input" min={f} max={count} value={t} onChange={(e) => setTo(Number(e.target.value) || f)} />
               </label>
             </div>
             <button type="button" className="q2-link" onClick={() => { setFrom(1); setTo(count); }}>السورة كاملة ({arDigits(count)} آية)</button>
@@ -106,7 +107,7 @@ export default function Q2TasmeeHome() {
         {what === "page" ? (
           <div className="q2-card" style={{ padding: 14, marginTop: 10 }}>
             <label className="q2-small">رقم الصفحة (١–٦٠٤)
-              <input className="q2-input" type="number" inputMode="numeric" min={1} max={604} value={p} onChange={(e) => setPage(Math.min(604, Math.max(1, Number(e.target.value) || 1)))} />
+              <NumberField className="q2-input" min={1} max={604} value={p} onChange={(e) => setPage(Math.min(604, Math.max(1, Number(e.target.value) || 1)))} />
             </label>
           </div>
         ) : null}

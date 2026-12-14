@@ -17,6 +17,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import com.getcapacitor.JSArray;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -194,7 +195,10 @@ public class NativeUIPlugin extends Plugin {
                 });
                 list.addView(row);
             }
-            sheet.setContentView(list);
+            // A long list scrolls inside the sheet.
+            ScrollView scroll = new ScrollView(sheet.getContext());
+            scroll.addView(list);
+            sheet.setContentView(scroll);
             sheet.setOnDismissListener((d) -> {
                 if (done[0]) return;
                 done[0] = true;
@@ -203,6 +207,44 @@ public class NativeUIPlugin extends Plugin {
                 call.resolve(out);
             });
             sheet.show();
+        });
+    }
+
+    /**
+     * A drop-down list as the phone's own: a Material 3 dialog with one choice,
+     * right to left, scrolled to the current one. Resolves { index }, -1 when
+     * dismissed.
+     */
+    @PluginMethod
+    public void pickOne(PluginCall call) {
+        String title = call.getString("title", null);
+        JSArray options = call.getArray("options", new JSArray());
+        int selected = call.getInt("selected", -1);
+        String[] labels = new String[options.length()];
+        for (int i = 0; i < labels.length; i++) labels[i] = options.optString(i, "");
+        getActivity().runOnUiThread(() -> {
+            final boolean[] done = { false };
+            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getActivity());
+            if (title != null && !title.isEmpty()) builder.setTitle(title);
+            builder.setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                if (done[0]) return;
+                done[0] = true;
+                JSObject out = new JSObject();
+                out.put("index", which);
+                call.resolve(out);
+                dialog.dismiss();
+            });
+            builder.setNegativeButton("إلغاء", null);
+            AlertDialog dialog = builder.create();
+            dialog.setOnDismissListener((d) -> {
+                if (done[0]) return;
+                done[0] = true;
+                JSObject out = new JSObject();
+                out.put("index", -1);
+                call.resolve(out);
+            });
+            dialog.show();
+            if (dialog.getWindow() != null) dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         });
     }
 

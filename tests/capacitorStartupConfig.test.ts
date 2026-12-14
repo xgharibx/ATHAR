@@ -29,13 +29,20 @@ describe("Android startup background continuity", () => {
   it.each([
     ["AppTheme.NoActionBar", "android:windowBackground"],
     ["AppTheme.NoActionBarLaunch", "windowSplashScreenBackground"],
-    ["AppTheme.NoActionBarLaunch", "android:background"],
   ])("keeps %s %s continuous with the intro", (theme, attribute) => {
     expect(themeColor(theme, attribute)).toBe("#2f4f37");
   });
 
   it("paints only the window green, not every view and dialog (the time picker and the copy/paste bar came out green)", () => {
-    expect(themeColor("AppTheme.NoActionBar", "android:background")).toBeUndefined();
+    // Not in the splash theme either: Android keeps the splash theme's attributes
+    // under the app's theme after start-up, so a background there still painted
+    // the selection menu and its handles green. The app's theme clears it.
+    expect(themeColor("AppTheme.NoActionBarLaunch", "android:background")).toBeUndefined();
+    const styles = readFileSync("android/app/src/main/res/values/styles.xml", "utf8");
+    const app = /<style name="AppTheme\.NoActionBar"[\s\S]*?<\/style>/.exec(styles)?.[0] ?? "";
+    expect(app).toContain('<item name="android:background">@null</item>');
+    // The emulator check photographs the selection menu, so it is seen on a real Android.
+    expect(readFileSync("tools/scripts/big-text-check/check.mjs", "utf8")).toContain("selection.png");
   });
 
   it("leaves what the system draws over the page to the phone: Material 3, its colours, light or dark as it is set", () => {

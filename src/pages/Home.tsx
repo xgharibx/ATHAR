@@ -52,7 +52,7 @@ import { arNum } from "@/lib/formatNumber";
 import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
 import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
-import { writeClipboard } from "@/lib/nativeUI";
+import { hasNativeUI, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 import { SEC } from "@/lib/motion";
 
 // Shared empty value, so the store selectors return the same object each time.
@@ -1118,6 +1118,23 @@ export function HomePage() {
                     <button type="button"
                       className="shrink-0 w-11 h-11 rounded-xl bg-(--card) border border-(--stroke) grid place-items-center transition active:scale-90 mt-0.5"
                       aria-label="خيارات إضافية"
+                      onPointerDown={(e) => {
+                        // In the apps, the phone's own action sheet instead of this menu.
+                        if (!hasNativeUI()) return;
+                        e.preventDefault();
+                        const done = DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length;
+                        const actions: Array<{ label: string; run: () => void }> = [
+                          ...(adaptiveMission.recoveryItem ? [{ label: `استدرك المهمة الأقرب: ${adaptiveMission.recoveryItem.title}`, run: recoverOneTask }] : []),
+                          { label: "راجع التقدم اليومي", run: () => navigate("/insights") },
+                          { label: "خطة الختمة", run: () => navigate("/quran") },
+                        ];
+                        void nativeChoose({
+                          title: `أنجزت ${done} من ${DAILY_CHECKLIST_ITEMS.length} اليوم${smartNow.missedYesterday > 0 ? `، فاتك ${smartNow.missedYesterday} أمس` : ""}`,
+                          actions: actions.map(({ label }) => ({ label })),
+                        }).then((index) => {
+                          if (index !== null && index !== undefined) actions[index]?.run();
+                        });
+                      }}
                     >
                       <MoreVertical size={16} aria-hidden="true" />
                     </button>
