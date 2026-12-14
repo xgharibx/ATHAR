@@ -41,6 +41,9 @@ export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" |
   // It lives beside the routed page, so a new page closes it rather than
   // leaving the old page's counter over the new one.
   const previousPathname = React.useRef(location.pathname);
+  // The count's short pulse: cancelled when the button goes away, so it never fires after.
+  const pulseTimer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(pulseTimer.current), []);
   React.useEffect(() => {
     if (previousPathname.current === location.pathname) return;
     previousPathname.current = location.pathname;
@@ -71,7 +74,8 @@ export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" |
     if (next === before) return;
     countHaptic(prefs, next, before, target);
     setPulse(true);
-    setTimeout(() => setPulse(false), 200);
+    window.clearTimeout(pulseTimer.current);
+    pulseTimer.current = window.setTimeout(() => setPulse(false), 200);
   };
 
   return (

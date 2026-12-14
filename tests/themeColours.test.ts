@@ -11,6 +11,11 @@ describe("success, caution and error follow the theme", () => {
     for (const token of ["--ok:", "--danger:", "--warn:", "--on-ok:", "--on-warn:"]) expect(light).toContain(token);
   });
 
+  it("the Light theme has a gold that reads on a pale page (not the dark themes' pale gold)", () => {
+    const light = /\n  \.light \{\n    --bg: #f7f8ff;[\s\S]*?\n  \}/.exec(css)?.[0] ?? "";
+    expect(light).toContain("--accent: #9a6a12;");
+  });
+
   it("screens use the theme's colours, not fixed greens, ambers, reds and greys", () => {
     const fixed = /(?<![\w-])(?:[a-z-]+:)*(?:bg|text|border|ring|fill|stroke|from|to|via|outline|decoration|shadow)-(?:emerald|green|amber|yellow|orange|red|rose|gray|slate|zinc|neutral|stone)-\d{2,3}(?![\w-])/;
     const found: string[] = [];
