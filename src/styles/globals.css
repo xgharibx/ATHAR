@@ -10387,10 +10387,13 @@ html[data-platform="ios"] .shorts-lib.cover-card {
     opacity var(--dur-open) var(--ease-out);
 }
 @starting-style {
-  .expand[data-open] {
+  .expand[data-open]:not([data-instant]) {
     grid-template-rows: 0fr;
     opacity: 0;
   }
+}
+.expand[data-instant] {
+  transition: none;
 }
 .expand-inner {
   min-height: 0;

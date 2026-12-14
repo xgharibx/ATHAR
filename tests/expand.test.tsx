@@ -27,16 +27,27 @@ describe("sections open and close in place (Expand)", () => {
     act(() => root.unmount());
   });
 
+  it("a section that starts open is simply there; only a tap animates it", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    act(() => root.render(<Expand open id="q"><p>مفتوح</p></Expand>));
+    const box = host.querySelector("#q") as HTMLElement;
+    expect(box.textContent).toBe("مفتوح");
+    expect(box.hasAttribute("data-instant")).toBe(false); // removed once drawn, so later taps animate
+    act(() => root.unmount());
+  });
+
   it("uses the app's spring and its lengths, and pages in the frame fade once", () => {
     const css = fs.readFileSync("src/styles/globals.css", "utf8");
     expect(css).toMatch(/\.expand\[data-open\] \{[^}]*grid-template-rows: 1fr;[^}]*var\(--dur-open\) var\(--ease-spring\)/);
-    expect(css).toMatch(/@starting-style \{\s*\.expand\[data-open\]/);
+    expect(css).toMatch(/@starting-style \{\s*\.expand\[data-open\]:not\(\[data-instant\]\)/);
     expect(css).toContain(".route-page-wrapper .page-enter {\n  animation: none;");
   });
 
   it("the sections that used to pop open use it", () => {
-    for (const f of ["src/pages/SeerahTimeline.tsx", "src/pages/ProphetStories.tsx", "src/pages/KnowledgeSection.tsx", "src/pages/PrayerGuide.tsx", "src/components/qadaa/QadaaGuidance.tsx", "src/components/hadith/TakhrijCard.tsx", "src/components/hadith/SharhSection.tsx", "src/components/layout/AppShell.tsx"]) {
-      expect(fs.readFileSync(f, "utf8"), f).toContain("<Expand open=");
+    for (const f of ["src/pages/SeerahTimeline.tsx", "src/pages/ProphetStories.tsx", "src/pages/KnowledgeSection.tsx", "src/pages/PrayerGuide.tsx", "src/components/qadaa/QadaaGuidance.tsx", "src/components/hadith/TakhrijCard.tsx", "src/components/hadith/SharhSection.tsx", "src/components/layout/AppShell.tsx", "src/pages/Leaderboard.tsx", "src/pages/PrayerTimes.tsx", "src/pages/Sebha.tsx", "src/components/hadith/HadithSearchPanel.tsx", "src/components/hadith/HadithOfflineCard.tsx", "src/pages/Ruqyah.tsx", "src/pages/Companions.tsx"]) {
+      expect(fs.readFileSync(f, "utf8"), f).toMatch(/<Expand\s+open=/);
     }
   });
 });

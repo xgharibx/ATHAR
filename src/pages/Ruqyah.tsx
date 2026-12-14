@@ -14,6 +14,7 @@ import { countHaptic } from "@/lib/haptics";
 import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { useNoorStore } from "@/store/noorStore";
+import { Expand } from "@/components/ui/Expand";
 
 function RuqyahItemCard({ item, idx }: { item: RuqyahItem; idx: number }) {
   const [count, setCount] = React.useState(0);
@@ -166,11 +167,11 @@ function RuqyahSectionCard({ section }: { section: RuqyahSection }) {
         </div>
       </button>
 
-      <div id={`ruqyah-panel-${section.id}`} hidden={!expanded} className="px-4 pb-4 stack-y-3 border-t border-(--stroke) pt-3" role="list">
+      <Expand open={expanded} id={`ruqyah-panel-${section.id}`} className="px-4 pb-4 stack-y-3 border-t border-(--stroke) pt-3" role="list">
         {section.items.map((item, idx) => (
           <RuqyahItemCard key={item.id} item={item} idx={idx} />
         ))}
-      </div>
+      </Expand>
     </Card>
   );
 }

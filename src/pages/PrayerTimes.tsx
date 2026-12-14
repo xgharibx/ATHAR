@@ -32,6 +32,7 @@ import { adjustTimings, hasAdjustments, type PrayerTimeAdjust } from "@/lib/pray
 import { PRAYER_CALC_METHODS } from "@/lib/prayerCalcMethods";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Expand } from "@/components/ui/Expand";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -828,7 +829,7 @@ function CitiesTab() {
         </Button>
       </div>
 
-      {showAdd && (
+      <Expand open={showAdd}>
         <div id="pt-add-city-panel" className="rounded-2xl border border-(--stroke) bg-(--card) p-4 stack-y-3">
           <div className="text-sm font-semibold">إضافة مدينة جديدة</div>
           <div className="grid grid-cols-2 gap-2">
@@ -869,7 +870,7 @@ function CitiesTab() {
             </div>
           </div>
         </div>
-      )}
+      </Expand>
 
       {favoriteCities.length === 0 && !showAdd && (
         <div className="text-sm opacity-50 text-center py-8">أضف مدناً لمقارنة مواقيت الصلاة</div>

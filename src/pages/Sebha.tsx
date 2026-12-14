@@ -51,6 +51,7 @@ import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { NumberField } from "@/components/ui/NumberField";
+import { Expand } from "@/components/ui/Expand";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -1138,7 +1139,7 @@ export function SebhaPage() {
       </Card>
 
       {/* S3 - Sessions history panel */}
-      {showHistory && (
+      <Expand open={showHistory}>
         <Card id="sebha-history-panel" className="p-4">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
@@ -1190,7 +1191,7 @@ export function SebhaPage() {
             </div>
           )}
         </Card>
-      )}
+      </Expand>
 
       {/* Counter card */}
       <Card className="p-5 text-center">
