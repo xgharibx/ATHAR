@@ -4,6 +4,19 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.139 (build 152): Android keeps the app's own menus
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- On Android, drop-down lists, the «⋯» menus, a track's menu, long-press
+  menus and the confirm and question boxes are the app's own sheets again,
+  not Android's Material dialogs (`hasNativeMenus()`: the iPhone only). The
+  Android dialog code is removed.
+- The app's sheets are more solid (90%, was 55%), so the page no longer shows
+  through a list where the phone blurs less.
+- Unchanged: the iPhone's own lists, action sheets and alerts; Android's text
+  selection menu in the phone's colours; the date and time pickers.
+
 ## 1.2.138 (build 151): number boxes that work on Arabic phones, and the phone's own lists and menus
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

@@ -16,7 +16,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
-import { hasNativeUI, nativePickOne, pickNativeDate, pickNativeTime } from "@/lib/nativeUI";
+import { hasNativeMenus, hasNativeUI, nativePickOne, pickNativeDate, pickNativeTime } from "@/lib/nativeUI";
 
 type ChangeLike = { target: { value: string } };
 
@@ -81,7 +81,7 @@ export function Select({ value, onChange, children, className, id, disabled, tit
         aria-label={rest["aria-label"]}
         onClick={() => {
           // In the apps, the phone's own list; the app's sheet in a browser (at once), or if it cannot be shown.
-          if (!hasNativeUI()) return setOpen(true);
+          if (!hasNativeMenus()) return setOpen(true);
           void nativePickOne({ title: heading, options: options.map((o) => o.label), selected: options.findIndex((o) => o.value === String(value ?? "")) }).then((index) => {
             if (index === undefined) setOpen(true);
             else if (index !== null && options[index]) onChange?.({ target: { value: options[index].value } });

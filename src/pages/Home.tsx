@@ -52,7 +52,7 @@ import { arNum } from "@/lib/formatNumber";
 import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
 import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
-import { hasNativeUI, nativeChoose, writeClipboard } from "@/lib/nativeUI";
+import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 import { SEC } from "@/lib/motion";
 
 // Shared empty value, so the store selectors return the same object each time.
@@ -1120,7 +1120,7 @@ export function HomePage() {
                       aria-label="خيارات إضافية"
                       onPointerDown={(e) => {
                         // In the apps, the phone's own action sheet instead of this menu.
-                        if (!hasNativeUI()) return;
+                        if (!hasNativeMenus()) return;
                         e.preventDefault();
                         const done = DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length;
                         const actions: Array<{ label: string; run: () => void }> = [

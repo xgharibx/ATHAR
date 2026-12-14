@@ -10,7 +10,6 @@ import "@/styles/pressMenu.css";
 import { useBackClose } from "@/lib/backStack";
 import { usePresence } from "@/hooks/usePresence";
 import { DUR_QUICK } from "@/lib/motion";
-import { hasNativeUI, nativeChoose, nativePlatform } from "@/lib/nativeUI";
 
 export type PressMenuAction = {
   key: string;
@@ -24,28 +23,6 @@ export function PressMenu(props: { open: boolean; onClose: () => void; label: st
   const firstRef = React.useRef<HTMLButtonElement>(null);
   const { open, onClose } = props;
   useBackClose(open, onClose);
-  // On Android, the phone's own bottom sheet lists the actions. The iPhone keeps
-  // this menu: it is drawn as the iPhone's own, which a web page cannot open.
-  const [nativeFailed, setNativeFailed] = React.useState(false);
-  const useNative = !nativeFailed && nativePlatform() === "android" && hasNativeUI();
-  const latest = React.useRef(props);
-  React.useEffect(() => {
-    latest.current = props;
-  });
-  React.useEffect(() => {
-    if (!open || !useNative) return;
-    let alive = true;
-    const { label, actions } = latest.current;
-    void nativeChoose({ title: label, actions: actions.map((a) => ({ label: a.label, destructive: a.tone === "danger" })) }).then((index) => {
-      if (!alive) return;
-      if (index === undefined) return setNativeFailed(true);
-      latest.current.onClose();
-      if (index !== null) actions[index]?.onClick();
-    });
-    return () => {
-      alive = false;
-    };
-  }, [open, useNative]);
   // Still drawn while it folds away.
   const { mounted, leaving } = usePresence(open, DUR_QUICK);
   React.useEffect(() => {
@@ -54,7 +31,7 @@ export function PressMenu(props: { open: boolean; onClose: () => void; label: st
     firstRef.current?.focus({ preventScroll: true });
     return () => back?.focus?.({ preventScroll: true });
   }, [open]);
-  if (!mounted || useNative) return null;
+  if (!mounted) return null;
   return createPortal(
     <div className="press-menu" dir="rtl" role="presentation" data-leaving={leaving || undefined} onClick={onClose} onContextMenu={(e) => e.preventDefault()}>
       <div className="press-menu-stack" onClick={(e) => e.stopPropagation()}>

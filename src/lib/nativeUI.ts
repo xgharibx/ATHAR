@@ -43,6 +43,14 @@ export function nativePlatform(): "ios" | "android" | "web" {
   return p === "ios" || p === "android" ? p : "web";
 }
 
+/**
+ * The phone's own menus, lists and question boxes: on the iPhone only. On
+ * Android the app keeps its own sheets (Material dialogs are not wanted there).
+ */
+export function hasNativeMenus(): boolean {
+  return hasNativeUI() && nativePlatform() === "ios";
+}
+
 let canvasColor = "";
 /**
  * The colour the app paints behind the page, kept to the theme's colour. It
@@ -106,7 +114,7 @@ export async function pickNativeDate(o: { value?: string; min?: string; max?: st
  * keeps the app's own sheet).
  */
 export async function nativeConfirm(o: { title: string; body?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<boolean | undefined> {
-  if (!hasNativeUI()) return undefined;
+  if (!hasNativeMenus()) return undefined;
   try {
     const { body, ...rest } = o;
     return (await NativeUI.confirm({ ...rest, ...(body ? { message: body } : {}) })).ok;
@@ -117,7 +125,7 @@ export async function nativeConfirm(o: { title: string; body?: string; confirmLa
 
 /** The phone's own alert with a text field: the text, null when cancelled, undefined outside the app. */
 export async function nativeAskText(o: { title: string; initial?: string; placeholder?: string; confirmLabel?: string }): Promise<string | null | undefined> {
-  if (!hasNativeUI()) return undefined;
+  if (!hasNativeMenus()) return undefined;
   try {
     const { initial, ...rest } = o;
     const r = await NativeUI.prompt({ ...rest, ...(initial ? { value: initial } : {}) });
@@ -133,7 +141,7 @@ export async function nativeAskText(o: { title: string; initial?: string; placeh
  * outside the app or when it cannot be shown (the caller keeps its own sheet).
  */
 export async function nativeChoose(o: { title?: string; actions: Array<{ label: string; destructive?: boolean }> }): Promise<number | null | undefined> {
-  if (!hasNativeUI()) return undefined;
+  if (!hasNativeMenus()) return undefined;
   try {
     const { index } = await NativeUI.actionSheet(o);
     return index >= 0 ? index : null;
@@ -148,7 +156,7 @@ export async function nativeChoose(o: { title?: string; actions: Array<{ label: 
  * closed, undefined outside the app or when it cannot be shown.
  */
 export async function nativePickOne(o: { title?: string; options: string[]; selected: number }): Promise<number | null | undefined> {
-  if (!hasNativeUI()) return undefined;
+  if (!hasNativeMenus()) return undefined;
   try {
     const { index } = await NativeUI.pickOne(o);
     return index >= 0 ? index : null;

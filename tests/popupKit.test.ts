@@ -239,10 +239,10 @@ describe("option C: each phone feels like itself", () => {
     expect(read("src/styles/globals.css")).toContain("[data-sheet-expanded] {");
   });
 
-  it("a track's ⋯ is the phone's own action sheet in the apps", () => {
+  it("a track's ⋯ is the iPhone's own action sheet; Android keeps the app's sheet", () => {
     expect(read("src/components/listen/TrackRow.tsx")).toContain("chooseTrackAction(track, navigate).then((shown) => { if (!shown) setActions(true); })");
     expect(read("src/lib/listen/trackActions.ts")).toContain("await nativeChoose({ title:");
-    expect(read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java")).toContain("new BottomSheetDialog(getActivity())");
+    expect(read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java")).not.toContain("BottomSheetDialog");
     const ios = read("ios/App/App/NativeUIPlugin.swift");
     expect(ios).toContain("preferredStyle: .actionSheet");
     expect(ios).toContain("popover.sourceView = host.view");
