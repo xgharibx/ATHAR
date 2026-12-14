@@ -12,6 +12,8 @@ Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
   and gold text could hardly be read on its pale page. It now has a deeper
   gold, as the other light themes do; buttons in it turn dark gold with white
   text (chosen by contrast, as before).
+- The quick tasbeeh button's count pulse is cancelled when the button goes
+  away (it could fire after, which once failed the website's deploy).
 
 ## 1.2.140 (build 153): success, caution and error colours follow the theme
 
