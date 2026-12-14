@@ -4,6 +4,15 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.141 (build 154): a gold that reads on the Light theme
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- The Light theme used the dark themes' pale gold, so selected chips, links
+  and gold text could hardly be read on its pale page. It now has a deeper
+  gold, as the other light themes do; buttons in it turn dark gold with white
+  text (chosen by contrast, as before).
+
 ## 1.2.140 (build 153): success, caution and error colours follow the theme
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
