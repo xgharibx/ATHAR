@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.140 (build 153): success, caution and error colours follow the theme
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- 174 fixed greens, ambers, reds and greys on 20 screens («اسأل أثر»,
+  Reminders, Insights, the leaderboard, translations, the offline banner…)
+  now use the theme's colours: `--ok`, `--warn` (new), `--danger`, `--muted`,
+  `--card`, `--stroke`.
+- Every light theme takes deeper success, caution and error colours (and
+  white text on them), so badges and states read on a pale page. Dark themes
+  look the same as before.
+- The miracles section keeps its own always-dark palette and illustrations.
+- A test stops fixed colours coming back.
+
 ## 1.2.139 (build 152): Android keeps the app's own menus
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
