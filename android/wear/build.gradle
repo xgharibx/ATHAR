@@ -49,8 +49,14 @@ dependencies {
     implementation "androidx.core:core:$androidxCoreVersion"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
     // The next prayer as a tile and a watch-face complication.
-    implementation "androidx.wear.tiles:tiles:1.4.1"
-    implementation "androidx.wear.protolayout:protolayout:1.2.1"
+    // 1.5+: 1.4 could throw a SecurityException on Wear OS 5 watches for apps
+    // targeting API 35 or higher (Google Play's SDK notice on 1.2.146).
+    implementation "androidx.wear.tiles:tiles:1.6.2"
+    implementation "androidx.wear.protolayout:protolayout:1.4.2"
     implementation "androidx.wear.watchface:watchface-complications-data-source:1.2.1"
     implementation "androidx.concurrent:concurrent-futures:1.2.0"
+    // Play Services still asks for activity 1.0.0 and fragment 1.1.0, which
+    // Google Play reports as outdated; the newer ones replace them.
+    implementation "androidx.activity:activity:1.13.0"
+    implementation "androidx.fragment:fragment:1.9.1"
 }
