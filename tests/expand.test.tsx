@@ -47,7 +47,7 @@ describe("sections open and close in place (Expand)", () => {
 
   it("the sections that used to pop open use it", () => {
     for (const f of ["src/pages/SeerahTimeline.tsx", "src/pages/ProphetStories.tsx", "src/pages/KnowledgeSection.tsx", "src/pages/PrayerGuide.tsx", "src/components/qadaa/QadaaGuidance.tsx", "src/components/hadith/TakhrijCard.tsx", "src/components/hadith/SharhSection.tsx", "src/components/layout/AppShell.tsx", "src/pages/Leaderboard.tsx", "src/pages/PrayerTimes.tsx", "src/pages/Sebha.tsx", "src/components/hadith/HadithSearchPanel.tsx", "src/components/hadith/HadithOfflineCard.tsx", "src/pages/Ruqyah.tsx", "src/pages/Companions.tsx"]) {
-      expect(fs.readFileSync(f, "utf8"), f).toContain("<Expand open=");
+      expect(fs.readFileSync(f, "utf8"), f).toMatch(/<Expand\s+open=/);
     }
   });
 });
