@@ -74,11 +74,11 @@ export function TranslationPicker(props: {
 
   return (
     <section
-      className="rounded-2xl border border-emerald-500/30 bg-linear-to-br from-emerald-500/10 via-(--card) to-(--card) p-3.5 stack-y-3"
+      className="rounded-2xl border border-(--ok)/30 bg-linear-to-br from-(--ok)/10 via-(--card) to-(--card) p-3.5 stack-y-3"
       aria-labelledby="tr-picker-heading"
     >
       <div className="flex items-center gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-xl bg-emerald-500/15 text-emerald-300">
+        <span className="grid h-7 w-7 place-items-center rounded-xl bg-(--ok)/15 text-(--ok)">
           <Globe2 size={14} aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -107,19 +107,19 @@ export function TranslationPicker(props: {
               className={[
                 "group relative flex min-w-0 flex-col items-stretch gap-0.5 rounded-xl px-2 py-2 text-[11.5px] font-semibold transition",
                 active
-                  ? "bg-linear-to-br from-emerald-400 to-teal-500 text-emerald-950 shadow-[0_4px_16px_-4px_rgba(16,185,129,0.55)]"
+                  ? "bg-linear-to-br from-(--ok) to-teal-500 text-(--on-ok) shadow-[0_4px_16px_-4px_rgba(16,185,129,0.55)]"
                   : "text-(--muted) hover:bg-(--card-2)",
               ].join(" ")}
             >
               <span className="flex items-center justify-between gap-1">
                 <span dir="rtl" className="text-[12.5px] font-extrabold truncate">{src.ar}</span>
-                {active ? <Check size={11} className="text-emerald-950" aria-hidden="true" /> : null}
+                {active ? <Check size={11} className="text-(--on-ok)" aria-hidden="true" /> : null}
               </span>
               <span
                 dir="ltr"
                 className={[
                   "text-[9.5px] font-semibold truncate text-start",
-                  active ? "text-emerald-950/85" : "opacity-55",
+                  active ? "text-(--ok)/85" : "opacity-55",
                 ].join(" ")}
               >
                 {src.en}
@@ -128,7 +128,7 @@ export function TranslationPicker(props: {
                 <span
                   className={[
                     "mt-0.5 text-[9px] font-normal truncate text-start",
-                    active ? "text-emerald-950/65" : "opacity-50",
+                    active ? "text-(--ok)/65" : "opacity-50",
                   ].join(" ")}
                   title={formatCached(size) ?? ""}
                 >

@@ -375,7 +375,7 @@ function SettingsPanel({ open, onClose }: { open: boolean; onClose: () => void }
             className="w-full rounded-xl border border-(--stroke) bg-(--card) px-3 py-2 text-sm outline-hidden focus:border-accent-50"
           >
             {PRAYER_CALC_METHODS.map((m) => (
-              <option key={m.value} value={m.value} className="bg-gray-900 text-white">{m.label}</option>
+              <option key={m.value} value={m.value} className="bg-(--card) text-white">{m.label}</option>
             ))}
           </Select>
         </div>

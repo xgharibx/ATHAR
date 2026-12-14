@@ -76,7 +76,7 @@ export function AsmaAlHusnaPage() {
         <Card className="p-5 overflow-hidden relative">
           <div className="dhikr-card-stars absolute inset-0 pointer-events-none" />
           <div
-            className="absolute inset-0 bg-linear-to-bl from-amber-400/15 to-yellow-300/10 pointer-events-none opacity-55"
+            className="absolute inset-0 bg-linear-to-bl from-(--warn)/15 to-(--warn)/10 pointer-events-none opacity-55"
             style={{ borderRadius: "inherit" }}
           />
           <div className="relative">

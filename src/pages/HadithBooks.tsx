@@ -233,7 +233,7 @@ function CuratedEntryCard({ entry }: { entry: FlatLibraryEntry }) {
           <div className="flex items-center gap-1 shrink-0">
             <IconButton aria-label="نسخ" onClick={onCopy}>{copied ? <Check size={15} /> : <Copy size={15} />}</IconButton>
             <IconButton aria-label="مفضلة" aria-pressed={favorite} onClick={() => toggleLibraryFavorite(entry.collectionId, entry.id)}>
-              <Heart size={15} aria-hidden="true" className={favorite ? "fill-red-400 text-red-400" : "opacity-70"} />
+              <Heart size={15} aria-hidden="true" className={favorite ? "fill-(--danger) text-(--danger)" : "opacity-70"} />
             </IconButton>
             <IconButton aria-label="مشاركة" onClick={onShare}><Share2 size={15} /></IconButton>
           </div>

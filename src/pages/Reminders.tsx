@@ -344,17 +344,17 @@ function reminderFromForm(state: FormState, base?: CustomReminder): Partial<Cust
 
 function CategoryDot({ category }: { category: CustomReminder["category"] }) {
   const cls = {
-    adhkar: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-    dhikr: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-    quran: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    adhkar: "bg-(--ok)/15 text-(--ok) border-(--ok)/30",
+    dhikr: "bg-(--ok)/15 text-(--ok) border-(--ok)/30",
+    quran: "bg-(--warn)/15 text-(--warn) border-(--warn)/30",
     sunnah: "bg-sky-500/15 text-sky-300 border-sky-500/30",
     salat: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-    fast: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-    fasting: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+    fast: "bg-(--danger)/15 text-(--danger) border-(--danger)/30",
+    fasting: "bg-(--danger)/15 text-(--danger) border-(--danger)/30",
     dua: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-    custom: "bg-slate-500/15 text-slate-300 border-slate-500/30",
-    general: "bg-slate-500/15 text-slate-300 border-slate-500/30",
-  }[category] ?? "bg-slate-500/15 text-slate-300 border-slate-500/30";
+    custom: "bg-(--card) text-(--muted) border-(--stroke)",
+    general: "bg-(--card) text-(--muted) border-(--stroke)",
+  }[category] ?? "bg-(--card) text-(--muted) border-(--stroke)";
   return (
     <span
       className={cn(
@@ -401,7 +401,7 @@ function ReminderRow(props: {
               <span className="truncate text-[13.5px] font-semibold text-(--fg)">{r.title}</span>
               <CategoryDot category={r.category} />
               {!r.enabled ? (
-                <span className="shrink-0 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                <span className="shrink-0 rounded-md border border-(--warn)/40 bg-(--warn)/10 px-1.5 py-0.5 text-[10px] font-semibold text-(--warn)">
                   موقوف
                 </span>
               ) : null}
@@ -441,7 +441,7 @@ function ReminderRow(props: {
             <button
               type="button"
               onClick={() => props.onDelete(r.id)}
-              className="grid h-9 w-9 place-items-center rounded-lg border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition"
+              className="grid h-9 w-9 place-items-center rounded-lg border border-(--danger)/30 bg-(--danger)/10 text-(--danger) hover:bg-(--danger)/20 transition"
               aria-label={`حذف التذكير: ${r.title}`}
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -464,14 +464,14 @@ function ReminderRow(props: {
             <button
               type="button"
               onClick={() => props.onDisable(r)}
-              className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition"
+              className="inline-flex items-center gap-1 rounded-xl bg-(--warn)/10 border border-(--warn)/30 px-2.5 py-1.5 text-[11px] font-semibold text-(--warn) hover:bg-(--warn)/20 transition"
             >
               <Pause className="h-3 w-3" aria-hidden="true" /> إيقاف التذكير
             </button>
             <button
               type="button"
               onClick={() => void props.onSnooze(r)}
-              className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition"
+              className="inline-flex items-center gap-1 rounded-xl bg-(--warn)/10 border border-(--warn)/30 px-2.5 py-1.5 text-[11px] font-semibold text-(--warn) hover:bg-(--warn)/20 transition"
               aria-label={`غفوة ${arNum(String(snoozeMinutes))} دقيقة`}
             >
               <Timer className="h-3 w-3" aria-hidden="true" /> غفوة {arNum(String(snoozeMinutes))} د
@@ -1254,9 +1254,9 @@ export function RemindersPage() {
       )}
 
       {activeCount > 0 && reminderPermission !== "native" ? (
-        <Card className="mt-3 border border-amber-500/30 p-4">
+        <Card className="mt-3 border border-(--warn)/30 p-4">
           <div role="status" aria-live="polite" className="flex items-start gap-3">
-            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-(--warn)" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-(--fg)">
                 {reminderPermission === "granted"
@@ -1280,7 +1280,7 @@ export function RemindersPage() {
                 <button
                   type="button"
                   onClick={() => void handleEnableWebReminderNotifications()}
-                  className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 transition"
+                  className="mt-2 rounded-xl border border-(--warn)/40 bg-(--warn)/10 px-3 py-1.5 text-[11px] font-semibold text-(--warn) hover:bg-(--warn)/20 transition"
                 >
                   {reminderPermission === "denied" ? "تحقق من إذن الإشعارات" : "تفعيل إشعارات التذكيرات"}
                 </button>
@@ -1291,9 +1291,9 @@ export function RemindersPage() {
       ) : null}
 
       {activeCount > 0 && (exactAlarmPermission === "denied" || exactAlarmPermission === "unsupported") ? (
-        <Card className="mt-3 border border-amber-500/30 p-4">
+        <Card className="mt-3 border border-(--warn)/30 p-4">
           <div role="status" aria-live="polite" className="flex items-start gap-3">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-(--warn)" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-(--fg)">
                 {exactAlarmPermission === "denied"
@@ -1310,7 +1310,7 @@ export function RemindersPage() {
                   type="button"
                   aria-label="ضبط دقة أوقات التذكير"
                   onClick={() => void handleEnableExactAlarmPermission()}
-                  className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-200 hover:bg-amber-500/20 transition"
+                  className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-(--warn)/40 bg-(--warn)/10 px-3 py-2 text-[12px] font-semibold text-(--warn) hover:bg-(--warn)/20 transition"
                 >
                   ضبط دقة أوقات التذكير
                 </button>

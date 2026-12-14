@@ -235,7 +235,7 @@ function StreakCard({ streak, best, lastActive }: { streak: number; best: number
   return (
     <Card className="p-4">
       <div className="flex items-center gap-2 mb-2">
-        <Flame size={14} className={streak > 0 ? "text-orange-400" : "text-(--accent)"} />
+        <Flame size={14} className={streak > 0 ? "text-(--warn)" : "text-(--accent)"} />
         <span className="text-sm font-semibold">سلسلة التسبيح</span>
         <span className="text-[10px] opacity-50 mr-auto">
           {best > 0 ? `أفضل: ${best} يوم` : "ابدأ سلسلتك اليوم"}
@@ -1163,7 +1163,7 @@ export function SebhaPage() {
                 </button>
                 <button type="button"
                   onClick={() => { clearSebhaSessions(); toast.success("تم مسح السجل"); }}
-                  className="flex items-center gap-1 text-xs opacity-50 hover:opacity-80 hover:text-red-400 transition"
+                  className="flex items-center gap-1 text-xs opacity-50 hover:opacity-80 hover:text-(--danger) transition"
                 >
                   <Trash2 size={13} />
                   مسح
@@ -1522,7 +1522,7 @@ export function SebhaPage() {
                   <Pencil size={12} />
                 </button>
                 <button type="button" onClick={() => { deleteSebhaCustomItem(item.id); toast.success("تم حذف الذكر"); }}
-                  className="p-1 opacity-50 hover:opacity-90 hover:text-red-400" aria-label="حذف">
+                  className="p-1 opacity-50 hover:opacity-90 hover:text-(--danger)" aria-label="حذف">
                   <Trash2 size={12} />
                 </button>
               </div>

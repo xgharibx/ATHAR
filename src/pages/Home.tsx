@@ -896,7 +896,7 @@ export function HomePage() {
                 {streak > 0 && (
                   <button
                     type="button"
-                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full glass border border-(--stroke) streak-fire cursor-pointer active:scale-95 transition-transform ${streak >= 30 ? "text-orange-400" : streak >= 7 ? "text-yellow-400" : "text-(--accent)"}`}
+                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full glass border border-(--stroke) streak-fire cursor-pointer active:scale-95 transition-transform ${streak >= 30 ? "text-(--warn)" : streak >= 7 ? "text-(--warn)" : "text-(--accent)"}`}
                     onClick={async () => {
                       const emoji = streak >= 30 ? "🔥" : streak >= 7 ? "⚡" : "✨";
                       const text = `${emoji} سلسلة ${streak} يوم متواصل في تطبيق أثر!\n\nالاستمرار في الذكر والعبادة — اترك أثراً طيباً.`;

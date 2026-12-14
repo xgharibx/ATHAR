@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const css = fs.readFileSync("src/styles/globals.css", "utf8");
+
+describe("success, caution and error follow the theme", () => {
+  it("has a caution colour, and every light theme takes deeper success, caution and error", () => {
+    expect(css).toMatch(/--warn: #f5b942;/);
+    const light = /:is\(\.light, \.andalus, \.bustan, \.diwan, \.jura, \.sakina, \.teen, \.waraq\) \{[^}]*\}/.exec(css)?.[0] ?? "";
+    for (const token of ["--ok:", "--danger:", "--warn:", "--on-ok:", "--on-warn:"]) expect(light).toContain(token);
+  });
+
+  it("screens use the theme's colours, not fixed greens, ambers, reds and greys", () => {
+    const fixed = /(?<![\w-])(?:[a-z-]+:)*(?:bg|text|border|ring|fill|stroke|from|to|via|outline|decoration|shadow)-(?:emerald|green|amber|yellow|orange|red|rose|gray|slate|zinc|neutral|stone)-\d{2,3}(?![\w-])/;
+    const found: string[] = [];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) {
+          // The miracles section keeps its own always-dark palette and illustrations.
+          if (!p.endsWith(path.join("src", "ijaz"))) walk(p);
+        } else if (e.name.endsWith(".tsx") && !/CompanionModal|FloatingAthar/.test(e.name) && fixed.test(fs.readFileSync(p, "utf8"))) found.push(p);
+      }
+    };
+    walk(path.join(process.cwd(), "src"));
+    expect(found).toEqual([]);
+  });
+});

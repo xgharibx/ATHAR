@@ -464,7 +464,7 @@ export function LeaderboardPage() {
               : syncState === "error"
                 ? "border-danger-30 bg-danger-10 text-(--danger)"
                 : syncState === "cooldown"
-                  ? "border-yellow-400/30 bg-yellow-400/10 text-yellow-400"
+                  ? "border-(--warn)/30 bg-(--warn)/10 text-(--warn)"
                   : syncState === "syncing"
                     ? "border-accent-30 bg-accent-10 text-(--accent)"
                     : "border-(--stroke) bg-(--card) opacity-70"
@@ -496,7 +496,7 @@ export function LeaderboardPage() {
         )}
 
         {serverHidden && (
-          <div className="mt-3 rounded-2xl border border-yellow-400/25 bg-yellow-400/10 px-4 py-3 text-xs text-yellow-200 leading-6">
+          <div className="mt-3 rounded-2xl border border-(--warn)/25 bg-(--warn)/10 px-4 py-3 text-xs text-(--warn) leading-6">
             هذا الحساب مخفي حاليًا من لوحة المتصدرين من جهة الإدارة. يمكنك التواصل مع المشرف إذا احتجت مراجعة الحالة.
           </div>
         )}
@@ -885,7 +885,7 @@ function LeaderboardAdminCard(props: {
       {expanded && (
         <div id="lb-admin-panel" className="mt-4 stack-y-4">
           {!hasEndpoint ? (
-            <div className="rounded-2xl border border-yellow-400/25 bg-yellow-400/10 px-4 py-3 text-xs text-yellow-200 leading-6">
+            <div className="rounded-2xl border border-(--warn)/25 bg-(--warn)/10 px-4 py-3 text-xs text-(--warn) leading-6">
               لا يمكن استخدام لوحة الإدارة قبل ضبط VITE_LEADERBOARD_ENDPOINT وربطها بدالة Supabase المنشورة.
             </div>
           ) : null}

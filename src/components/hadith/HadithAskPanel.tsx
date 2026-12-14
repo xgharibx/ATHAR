@@ -103,7 +103,7 @@ export function HadithAskPanel({ bookKey, n }: { bookKey: string; n: number }) {
           <p className="mb-1.5 text-xs font-bold text-(--accent)">{asked}</p>
           {stage && !answer ? <p className="text-xs text-(--muted)">{STAGE_LABEL[stage] ?? "لحظات…"}</p> : null}
           {answer ? <ReplyContent text={answer} size="compact" onNavigate={(route) => navigate(route)} /> : null}
-          {error ? <p className="text-xs text-red-500">{error}</p> : null}
+          {error ? <p className="text-xs text-(--danger)">{error}</p> : null}
         </div>
       ) : null}
       <p className="text-[11px] leading-5 text-(--muted)">الجواب يلخّص ما في الشرح وقد يخطئ؛ النص والشرح نفسهما في صفحة الحديث.</p>

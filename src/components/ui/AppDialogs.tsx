@@ -74,7 +74,7 @@ export function AppDialogHost() {
               disabled={request.kind === "text" && !text.trim()}
               className={cn(
                 "flex-1 rounded-2xl py-3 text-sm font-semibold disabled:opacity-50",
-                request.kind === "confirm" && request.danger ? "bg-red-600 text-white" : "bg-(--accent) text-(--on-accent)",
+                request.kind === "confirm" && request.danger ? "bg-(--danger) text-white" : "bg-(--accent) text-(--on-accent)",
               )}
             >
               {request.confirmLabel ?? (request.kind === "confirm" ? "نعم" : "حفظ")}

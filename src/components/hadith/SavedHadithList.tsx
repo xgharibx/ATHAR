@@ -157,7 +157,7 @@ export function SavedHadithList({ removable = false, emptyAction }: { removable?
                   {x.kind === "curated" ? (
                     <>
                       <CuratedIcon id={x.collectionId} size={12} color={x.color} />
-                      <Heart size={11} aria-hidden="true" className="fill-red-400 text-red-400" />
+                      <Heart size={11} aria-hidden="true" className="fill-(--danger) text-(--danger)" />
                       <span>{x.title}</span>
                     </>
                   ) : (

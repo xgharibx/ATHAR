@@ -146,7 +146,7 @@ export function PwaInstallBanner() {
         <button
           type="button"
           onClick={handleInstall}
-          className="shrink-0 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition-transform active:scale-95"
+          className="shrink-0 rounded-xl bg-(--ok) px-3 py-1.5 text-xs font-bold text-white transition-transform active:scale-95"
         >
           تثبيت
         </button>

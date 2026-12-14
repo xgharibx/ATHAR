@@ -805,8 +805,8 @@ export function InsightsPage() {
   }
 
   const streakFireClass =
-    streak >= 30 ? "text-orange-400" :
-    streak >= 7  ? "text-yellow-400" :
+    streak >= 30 ? "text-(--warn)" :
+    streak >= 7  ? "text-(--warn)" :
     streak >= 1  ? "text-(--accent)" : "opacity-40";
 
   const streakLabel =
@@ -1116,8 +1116,8 @@ export function InsightsPage() {
       {/* Hero Streak Card */}
       <Card className="p-5 relative overflow-hidden">
         <div className={`absolute inset-0 opacity-10 pointer-events-none ${
-          streak >= 30 ? "bg-linear-to-br from-orange-500 to-red-500" :
-          streak >= 7  ? "bg-linear-to-br from-yellow-400 to-amber-500" :
+          streak >= 30 ? "bg-linear-to-br from-(--warn) to-(--danger)" :
+          streak >= 7  ? "bg-linear-to-br from-(--warn) to-(--warn)" :
           streak >= 1  ? "bg-linear-to-br from-(--accent) to-blue-400" : ""
         }`} />
 
@@ -1736,8 +1736,8 @@ export function InsightsPage() {
               {prayerConsistency.map((d) => {
                 const c =
                   d.done === 0 ? "bg-(--card)" :
-                  d.done <= 2 ? "bg-yellow-400/40" :
-                  d.done <= 4 ? "bg-orange-400/60" :
+                  d.done <= 2 ? "bg-(--warn)/40" :
+                  d.done <= 4 ? "bg-(--warn)/60" :
                                 "bg-ok-70";
                 return (
                   <div
@@ -1750,8 +1750,8 @@ export function InsightsPage() {
             </div>
             <div className="mt-2 flex items-center gap-2 justify-end text-[10px] opacity-55 flex-wrap">
               <div className="w-3 h-3 rounded-xs bg-(--card)" /><span>٠</span>
-              <div className="w-3 h-3 rounded-xs bg-yellow-400/40" /><span>١-٢</span>
-              <div className="w-3 h-3 rounded-xs bg-orange-400/60" /><span>٣-٤</span>
+              <div className="w-3 h-3 rounded-xs bg-(--warn)/40" /><span>١-٢</span>
+              <div className="w-3 h-3 rounded-xs bg-(--warn)/60" /><span>٣-٤</span>
               <div className="w-3 h-3 rounded-xs bg-ok-70" /><span>٥ كاملة</span>
             </div>
           </>

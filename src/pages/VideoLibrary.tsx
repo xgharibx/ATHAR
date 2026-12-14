@@ -1103,7 +1103,7 @@ function VideoHome({
         <section aria-label="مكتملة">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-emerald-400" />
+              <CheckCircle2 size={14} className="text-(--ok)" />
               مكتملة
             </h2>
             <span className="text-xs opacity-40">{arNum(completedCourses.length)} دورة</span>
@@ -1126,11 +1126,11 @@ function VideoHome({
 
       {/* ── Sync CTA ── */}
       {data.db.source === "seed" && !searchResults && (
-        <div className="rounded-3xl border border-amber-400/20 bg-amber-400/8 p-4">
+        <div className="rounded-3xl border border-(--warn)/20 bg-(--warn)/8 p-4">
           <div className="flex items-start gap-3">
             <div className="text-2xl mt-0.5" aria-hidden="true">🔄</div>
             <div>
-              <div className="font-bold text-sm text-amber-300">اربط القنوات بمحتوى حقيقي</div>
+              <div className="font-bold text-sm text-(--warn)">اربط القنوات بمحتوى حقيقي</div>
               <div className="text-xs opacity-60 mt-1 leading-5">
                 شغّل{" "}
                 <code className="text-[11px] bg-(--card) px-1 rounded-sm">tools/scripts/sync-video-library.mjs</code> بعد

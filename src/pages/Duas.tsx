@@ -84,7 +84,7 @@ export function DuasPage() {
         <Card className="p-5 overflow-hidden relative">
           <div className="dhikr-card-stars absolute inset-0 pointer-events-none" />
           <div
-            className="absolute inset-0 bg-linear-to-bl from-emerald-500/15 to-green-400/10 pointer-events-none opacity-55"
+            className="absolute inset-0 bg-linear-to-bl from-(--ok)/15 to-(--ok)/10 pointer-events-none opacity-55"
             style={{ borderRadius: "inherit" }}
           />
           <div className="relative">

@@ -181,10 +181,10 @@ function CompanionStatusChip({ state, onRefresh }: {
       <button
         type="button"
         onClick={onRefresh}
-        className="flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-300 hover:opacity-100 transition"
+        className="flex items-center gap-1.5 rounded-full border border-(--ok)/40 bg-(--ok)/10 px-2.5 py-1 text-[10.5px] font-semibold text-(--ok) hover:opacity-100 transition"
         title={`مفعَّل، ${arNum(state.latencyMs)} مللي ثانية`}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <span className="w-1.5 h-1.5 rounded-full bg-(--ok)" />
         <span>الذكاء مفعَّل</span>
       </button>
     );
@@ -194,10 +194,10 @@ function CompanionStatusChip({ state, onRefresh }: {
     <button
       type="button"
       onClick={onRefresh}
-      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[10.5px] font-semibold text-amber-500 hover:opacity-100 transition"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-(--warn)/40 bg-(--warn)/10 px-2.5 py-1 text-[10.5px] font-semibold text-(--warn) hover:opacity-100 transition"
       title={state.reason}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+      <span className="w-1.5 h-1.5 rounded-full bg-(--warn)" />
       <span>متوقف مؤقتًا</span>
     </button>
   );
@@ -797,7 +797,7 @@ export function CompanionPage() {
                     if (!(await askConfirm({ title: "مسح كل المحادثات؟", body: "لا يمكن التراجع عن هذا.", confirmLabel: "مسح", danger: true }))) return;
                     void clearAllConversations().then(() => { startNewChat(); void refreshHistory(); });
                   }}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-(--stroke) px-3 py-2 text-xs font-semibold text-(--muted) hover:bg-red-500/10 hover:text-red-500 transition"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-(--stroke) px-3 py-2 text-xs font-semibold text-(--muted) hover:bg-(--danger)/10 hover:text-(--danger) transition"
                   aria-label="مسح كل المحادثات"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> مسح كل المحادثات
@@ -845,7 +845,7 @@ export function CompanionPage() {
               className="flex items-center justify-between gap-2 border-t border-(--stroke) bg-(--card)/60 px-4 py-2.5 text-[10.5px] text-(--muted) backdrop-blur-sm"
             >
               <span className="flex items-center gap-1.5">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-(--ok)" aria-hidden="true" />
                 <span className="font-semibold text-(--fg)">حالة الرفيق</span>
               </span>
               <span className="flex items-center gap-3 tabular-nums">
@@ -858,7 +858,7 @@ export function CompanionPage() {
                 <span className="opacity-30">·</span>
                 <span>
                   <span className="opacity-60">المثبَّتة:</span>{" "}
-                  <span data-testid="athar-status-pinned-count" className="font-semibold text-amber-300">
+                  <span data-testid="athar-status-pinned-count" className="font-semibold text-(--warn)">
                     {arNum(history.filter((c) => c.pinned).length)}
                   </span>
                 </span>
@@ -878,7 +878,7 @@ export function CompanionPage() {
             <div className="flex items-center justify-between gap-2 border-b border-(--stroke) p-4">
               <div>
                 <h2 className="flex items-center gap-1.5 text-sm font-bold">
-                  <Pin className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  <Pin className="h-4 w-4 text-(--warn)" aria-hidden="true" />
                   الإجابات المثبَّتة
                 </h2>
                 <p className="text-[11px] text-(--muted-2)">
@@ -895,8 +895,8 @@ export function CompanionPage() {
             <div className="flex-1 overflow-y-auto px-3 py-3 stack-y-2">
               {pins.length === 0 ? (
                 <div className="px-4 py-10 text-center">
-                  <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-500/15 border border-amber-300/30 mb-3">
-                    <Pin className="h-6 w-6 text-amber-300" aria-hidden="true" />
+                  <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-(--warn)/15 border border-(--warn)/30 mb-3">
+                    <Pin className="h-6 w-6 text-(--warn)" aria-hidden="true" />
                   </div>
                   <p className="text-sm font-semibold">لا توجد إجابات مثبَّتة</p>
                   <p className="mt-1 text-xs text-(--muted-2)">اضغط «حفظ» تحت أي رد من «أثر» لتثبيته هنا ومراجعته لاحقًا.</p>
@@ -1055,7 +1055,7 @@ export function CompanionPage() {
             bubble that stands here while it is prepared. */}
         {streamingText !== null ? <ThinkingIndicator stages={stages} onStop={stop} /> : null}
         {failure && !isBusy ? (
-          <div role="alert" className="flex items-start gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5">
+          <div role="alert" className="flex items-start gap-3 rounded-2xl border border-(--warn)/35 bg-(--warn)/10 p-3.5">
             <span aria-hidden="true" className="mt-0.5 text-base">⚠️</span>
             <div className="min-w-0 flex-1">
               <p className="text-[13px] leading-6 text-(--fg)">{failure.error.message}</p>
@@ -1073,7 +1073,7 @@ export function CompanionPage() {
           </div>
         ) : null}
         {verification?.flagged && streamingText === null && writingIndex === null ? (
-          <div role="status" className="ai-after flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+          <div role="status" className="ai-after flex items-start gap-2 rounded-2xl border border-(--warn)/30 bg-(--warn)/10 p-3 text-xs text-(--warn)">
             <span aria-hidden="true" className="mt-0.5">ⓘ</span>
             <ul className="list-inside list-disc">{verification.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
           </div>
@@ -1308,7 +1308,7 @@ export function CompanionSettingsBody(props: Parameters<typeof CompanionSettings
               <div className="mt-2 flex items-center gap-2">
                 <button type="button"
                   onClick={() => { props.onClearMemory(); setConfirmClear(false); }}
-                  className="rounded-xl bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-500 transition hover:bg-red-500/25">
+                  className="rounded-xl bg-(--danger)/15 px-3 py-1.5 text-xs font-bold text-(--danger) transition hover:bg-(--danger)/25">
                   نعم، امسحها
                 </button>
                 <button type="button" onClick={() => setConfirmClear(false)} className="rounded-xl px-3 py-1.5 text-xs text-(--muted)">
@@ -1317,7 +1317,7 @@ export function CompanionSettingsBody(props: Parameters<typeof CompanionSettings
               </div>
             ) : (
               <button type="button" onClick={() => setConfirmClear(true)}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-(--stroke) px-3 py-1.5 text-xs text-(--muted) transition hover:text-red-500">
+                className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-(--stroke) px-3 py-1.5 text-xs text-(--muted) transition hover:text-(--danger)">
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> مسح الذاكرة
               </button>
             )}
@@ -1679,7 +1679,7 @@ function ReminderChip({
   const when = reminder.atTimeOfDay ?? "—";
   const inactive = reminder.enabled === false;
   return (
-    <div className={`my-1.5 flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-[12.5px] ${inactive ? "border-amber-400/40 bg-amber-500/10 text-amber-50" : "border-emerald-400/35 bg-emerald-500/10 text-emerald-50"}`}>
+    <div className={`my-1.5 flex items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-[12.5px] ${inactive ? "border-(--warn)/40 bg-(--warn)/10 text-(--warn)" : "border-(--ok)/35 bg-(--ok)/10 text-(--ok)"}`}>
       <button
         type="button"
         onClick={onOpen}
@@ -1690,12 +1690,12 @@ function ReminderChip({
         <span className="min-w-0 whitespace-normal wrap-break-word font-semibold">{inactive
           ? `حُفظ التذكير، لكنه غير مفعّل: ${reminder.title} — افتح التذكيرات لتفعيله`
           : `أُضيفت التذكير: ${reminder.title} — ${when}`}</span>
-        <span className={`ms-1 shrink-0 text-[10px] ${inactive ? "text-amber-200/70" : "text-emerald-200/70"}`}>↗</span>
+        <span className={`ms-1 shrink-0 text-[10px] ${inactive ? "text-(--warn)/70" : "text-(--ok)/70"}`}>↗</span>
       </button>
       <button
         type="button"
         onClick={onCancel}
-        className="shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-emerald-200/80 hover:bg-red-500/20 hover:text-red-200"
+        className="shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-(--ok)/80 hover:bg-(--danger)/20 hover:text-(--danger)"
         aria-label={`إلغاء ${reminder.title}`}
       >
         إلغاء
@@ -1712,7 +1712,7 @@ function ReminderFooterLink() {
         e.preventDefault();
         navigateRoute("/reminders");
       }}
-      className="ms-2 inline-flex items-center gap-1 text-[10.5px] text-emerald-200/70 underline-offset-2 hover:underline"
+      className="ms-2 inline-flex items-center gap-1 text-[10.5px] text-(--ok)/70 underline-offset-2 hover:underline"
       aria-label="افتح صفحة التذكيرات"
     >
       افتح صفحة التذكيرات ↗
@@ -1843,10 +1843,10 @@ function HistoryGroups(props: {
       {pinned.length > 0 ? (
         <section>
           <header className="sticky top-0 z-1 -mx-2 mb-2 bg-linear-to-b from-(--bg) via-(--bg)/95 to-transparent px-3 py-1.5 backdrop-blur-md">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
-              <Star className="h-3 w-3 fill-amber-300 text-amber-300" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-(--warn)/90">
+              <Star className="h-3 w-3 fill-(--warn) text-(--warn)" aria-hidden="true" />
               <span>المثبَّتة</span>
-              <span className="text-amber-300/50">·</span>
+              <span className="text-(--warn)/50">·</span>
               <span>{arNum(pinned.length)}</span>
             </div>
           </header>
@@ -1931,14 +1931,14 @@ function HistoryItem(props: {
   const containerCls = [
     "group relative overflow-hidden rounded-2xl border transition-all duration-(--dur-quick)",
     variant === "pinned"
-      ? "border-amber-300/35 shadow-[0_4px_24px_-8px_rgba(251,191,36,0.4)]"
+      ? "border-(--warn)/35 shadow-[0_4px_24px_-8px_rgba(251,191,36,0.4)]"
       : props.isCurrent
         ? "border-accent-35 shadow-[0_4px_20px_-8px_var(--accent)]"
         : "border-(--stroke)/70 shadow-xs",
   ].join(" ");
 
   const containerBg = variant === "pinned"
-    ? "bg-linear-to-br from-amber-500/[0.14] via-(--card)/40 to-emerald-500/8 backdrop-blur-xl"
+    ? "bg-linear-to-br from-(--warn)/[0.14] via-(--card)/40 to-(--ok)/8 backdrop-blur-xl"
     : props.isCurrent
       ? "bg-linear-to-br from-accent-15 via-(--card)/40 to-(--card)/40 backdrop-blur-xl"
       : "bg-(--card)/28 backdrop-blur-xl hover:bg-(--card)/45 hover:border-accent-35/50";
@@ -1946,14 +1946,14 @@ function HistoryItem(props: {
   const iconCls = [
     "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border shadow-inner",
     variant === "pinned"
-      ? "bg-linear-to-br from-amber-400/20 to-amber-500/10 border-amber-300/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
+      ? "bg-linear-to-br from-(--warn)/20 to-(--warn)/10 border-(--warn)/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
       : props.isCurrent
         ? "bg-linear-to-br from-(--accent)/20 to-(--accent)/5 border-accent-35 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]"
         : "bg-linear-to-br from-accent-15 to-(--card-2) border-accent-35/40",
   ].join(" ");
 
   const iconEl = variant === "pinned"
-    ? <Star className="h-4 w-4 fill-amber-300 text-amber-300" aria-hidden="true" />
+    ? <Star className="h-4 w-4 fill-(--warn) text-(--warn)" aria-hidden="true" />
     : <MessageSquareQuote className="h-4 w-4 text-(--accent)" aria-hidden="true" />;
 
   return (
@@ -1964,7 +1964,7 @@ function HistoryItem(props: {
         className={[
           "pointer-events-none absolute -inset-s-2 -top-2 h-12 w-12 rounded-full opacity-60 blur-md transition-opacity group-hover:opacity-90",
           variant === "pinned"
-            ? "bg-linear-to-br from-amber-300/40 to-transparent"
+            ? "bg-linear-to-br from-(--warn)/40 to-transparent"
             : props.isCurrent
               ? "bg-linear-to-br from-(--accent)/40 to-transparent"
               : "bg-linear-to-br from-(--accent)/15 to-transparent",
@@ -1976,7 +1976,7 @@ function HistoryItem(props: {
         className={[
           "pointer-events-none absolute inset-y-0 inset-e-0 w-[3px]",
           variant === "pinned"
-            ? "bg-linear-to-b from-amber-300/80 via-amber-300/30 to-transparent"
+            ? "bg-linear-to-b from-(--warn)/80 via-(--warn)/30 to-transparent"
             : props.isCurrent
               ? "bg-linear-to-b from-(--accent)/80 via-(--accent)/30 to-transparent"
               : "bg-linear-to-b from-(--accent)/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition",
@@ -2003,7 +2003,7 @@ function HistoryItem(props: {
               <div className="flex items-center gap-1.5">
                 <span className={[
                   "truncate text-[14px] font-extrabold leading-tight tracking-tight",
-                  variant === "pinned" ? "text-amber-50" : "text-(--fg)",
+                  variant === "pinned" ? "text-(--warn)" : "text-(--fg)",
                 ].join(" ")}>{props.conv.title}</span>
                 {props.isCurrent ? (
                   <span className="shrink-0 rounded-full bg-(--accent) px-1.5 py-0.5 text-[9px] font-extrabold text-black shadow-xs">
@@ -2014,12 +2014,12 @@ function HistoryItem(props: {
               {preview ? (
                 <div className={[
                   "mt-1.5 line-clamp-2 text-[11.5px] leading-5",
-                  variant === "pinned" ? "text-amber-100/75" : "text-(--muted)",
+                  variant === "pinned" ? "text-(--warn)/75" : "text-(--muted)",
                 ].join(" ")}>{preview}</div>
               ) : null}
               <div className={[
                 "mt-2 flex items-center gap-1.5 text-[10px] font-medium",
-                variant === "pinned" ? "text-amber-200/70" : "text-(--muted-2)",
+                variant === "pinned" ? "text-(--warn)/70" : "text-(--muted-2)",
               ].join(" ")}>
                 <span>{relativeTime(props.conv.updatedAt)}</span>
                 <span className="opacity-40">·</span>
@@ -2036,11 +2036,11 @@ function HistoryItem(props: {
             className={[
               "flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition",
               variant === "pinned"
-                ? "text-amber-200 hover:text-amber-100"
-                : "text-(--muted) hover:text-amber-300 hover:bg-amber-500/10",
+                ? "text-(--warn) hover:text-(--warn)"
+                : "text-(--muted) hover:text-(--warn) hover:bg-(--warn)/10",
             ].join(" ")}
             aria-label={variant === "pinned" ? "إلغاء التثبيت" : "تثبيت"}>
-            <Star className={["h-3 w-3", variant === "pinned" ? "fill-amber-300 text-amber-300" : ""].join(" ")} aria-hidden="true" />
+            <Star className={["h-3 w-3", variant === "pinned" ? "fill-(--warn) text-(--warn)" : ""].join(" ")} aria-hidden="true" />
             {variant === "pinned" ? "مثبتة" : "تثبيت"}
           </button>
           <button type="button"
@@ -2081,7 +2081,7 @@ function PinnedReplyCard({ pin, onDelete }: { pin: PinnedReply; onDelete: () => 
     } catch { /* user cancelled */ }
   };
   return (
-    <div className="rounded-2xl border border-amber-300/30 bg-linear-to-br from-amber-500/10 via-(--card)/40 to-(--card)/40 backdrop-blur-xl p-3">
+    <div className="rounded-2xl border border-(--warn)/30 bg-linear-to-br from-(--warn)/10 via-(--card)/40 to-(--card)/40 backdrop-blur-xl p-3">
       <div className="max-h-72 overflow-hidden text-[13px] leading-6 text-(--fg) [mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
         <ReplyContent text={pin.text} size="compact" onNavigate={navigateRoute} />
       </div>
