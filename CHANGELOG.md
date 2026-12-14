@@ -4,6 +4,19 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.138 (build 151): the text selection menu in the phone's own colours (Android)
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Selecting text on Android showed a large green block behind the phone's
+  selection menu and green squares behind its handles. The cause: the splash
+  theme set a background for every view, and Android keeps the splash theme's
+  attributes under the app's theme after start-up. 1.2.134 changed the app's
+  theme but this one leaked through. It is gone from the splash theme and
+  cleared in the app's theme. The older test that required that green for
+  start-up continuity now requires the opposite.
+- The Android emulator check now photographs the selection menu.
+
 ## 1.2.137 (build 150): saved data that can't be read never stops the app
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».

@@ -22,6 +22,11 @@
         <!-- Match the forest intro while the WebView bootstraps. The window's background
              only: android:background here would paint every view and dialog green. -->
         <item name="android:windowBackground">@color/colorBackground</item>
+        <!-- No theme-wide background. The splash theme is applied first and
+             Android keeps its attributes under this one, so an android:background
+             there painted the selection menu and its handles green. Cleared here
+             as well, in case one is ever added back. -->
+        <item name="android:background">@null</item>
         <!-- The status bar where Android still paints it (14 and older; 15 and later
              draw the page under it): the dark ink it always was, not Material 3's
              primary colour, which it would otherwise inherit. -->
@@ -30,7 +35,6 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@color/colorSplashBg</item>
         <item name="windowSplashScreenBackground">@color/colorSplashBg</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <!-- 11C: Required for Android 12+ — transitions from splash to app theme properly -->

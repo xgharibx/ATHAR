@@ -106,7 +106,28 @@ async function evaluate(expression) {
 /** Navigating reloads the page and drops the socket: reconnect after. */
 async function go(url) {
   try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
-  try { socket.close(); } catch { /* already closed */ }
+  // The phone's own text selection over the page: its menu and handles must
+// show the phone's colours, never a block of the app's green behind them.
+try {
+  const box = await evaluate(`(() => {
+    const field = document.createElement("input");
+    field.id = "selection-check";
+    field.value = "سبحان الله وبحمده";
+    field.style.cssText = "position:fixed;top:45%;left:10%;width:80%;height:56px;z-index:99999;font-size:22px;background:#fff;color:#000;border:1px solid #888";
+    document.body.appendChild(field);
+    const r = field.getBoundingClientRect();
+    return { x: (r.left + r.width / 2) * devicePixelRatio, y: (r.top + r.height / 2) * devicePixelRatio };
+  })()`);
+  front();
+  // A long press on a word selects it and opens the selection menu.
+  adb("shell", "input", "swipe", String(Math.round(box.x)), String(Math.round(box.y)), String(Math.round(box.x)), String(Math.round(box.y)), "1200");
+  execFileSync("sleep", ["3"]);
+  writeFileSync(`${out}/selection.png`, adb("exec-out", "screencap", "-p"));
+  console.log("selection menu photographed");
+} catch (error) {
+  console.log(`  (no selection picture: ${String(error).slice(0, 120)})`);
+}
+try { socket.close(); } catch { /* already closed */ }
   await sleep(4500);
   front();
   await within(150_000, connect(), "reconnecting");
