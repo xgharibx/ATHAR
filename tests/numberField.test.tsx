@@ -72,13 +72,14 @@ describe("typed numbers on a phone set to Arabic", () => {
     expect(fs.readFileSync("src/components/ui/Input.tsx", "utf8")).toContain('if (props.type === "number")');
   });
 
-  it("drop-down lists and menus use the phone's own in the apps", () => {
+  it("drop-down lists and menus use the iPhone's own; Android keeps the app's sheets", () => {
     const read = (f: string) => fs.readFileSync(f, "utf8");
     expect(read("src/components/ui/Pickers.tsx")).toContain("nativePickOne(");
     expect(read("src/pages/HadithReader.tsx")).toContain("nativeChoose(");
     expect(read("src/pages/Home.tsx")).toContain("nativeChoose(");
-    expect(read("src/components/ui/PressMenu.tsx")).toMatch(/nativePlatform\(\) === "android"/);
-    expect(read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java")).toContain("setSingleChoiceItems(");
+    expect(read("src/components/ui/PressMenu.tsx")).not.toContain("nativeChoose");
+    expect(read("src/components/ui/Pickers.tsx")).toContain("if (!hasNativeMenus()) return setOpen(true);");
+    expect(read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java")).not.toContain("setSingleChoiceItems(");
     expect(read("ios/App/App/NativeUIPlugin.swift")).toContain('CAPPluginMethod(name: "pickOne"');
   });
 });

@@ -8,7 +8,7 @@
  *   if (await askConfirm({ title: "حذف القائمة؟", confirmLabel: "حذف", danger: true })) …
  *   const name = await askText({ title: "اسم القائمة", initial: playlist.name });
  */
-import { hasNativeUI, nativeAskText, nativeConfirm } from "@/lib/nativeUI";
+import { hasNativeMenus, nativeAskText, nativeConfirm } from "@/lib/nativeUI";
 
 export type ConfirmRequest = {
   kind: "confirm";
@@ -41,7 +41,7 @@ export function registerDialogHost(fn: (request: DialogRequest) => void): () => 
 
 export function askConfirm(o: Omit<ConfirmRequest, "kind" | "resolve">): Promise<boolean> {
   // In the app: the phone's own alert (the sheet only if it cannot be shown).
-  if (hasNativeUI()) return nativeConfirm(o).then((answer) => answer ?? sheetConfirm(o));
+  if (hasNativeMenus()) return nativeConfirm(o).then((answer) => answer ?? sheetConfirm(o));
   return sheetConfirm(o);
 }
 
@@ -57,7 +57,7 @@ function sheetConfirm(o: Omit<ConfirmRequest, "kind" | "resolve">): Promise<bool
 }
 
 export function askText(o: Omit<TextRequest, "kind" | "resolve">): Promise<string | null> {
-  if (hasNativeUI()) return nativeAskText(o).then((answer) => (answer === undefined ? sheetText(o) : answer));
+  if (hasNativeMenus()) return nativeAskText(o).then((answer) => (answer === undefined ? sheetText(o) : answer));
   return sheetText(o);
 }
 

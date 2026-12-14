@@ -18,11 +18,12 @@ const plugin = {
   pickOne: vi.fn(async () => ({ index: 2 })),
 };
 let native = true;
+let platform: "ios" | "android" = "ios";
 vi.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: () => native,
     isPluginAvailable: () => native,
-    getPlatform: () => (native ? "ios" : "web"),
+    getPlatform: () => (native ? platform : "web"),
   },
   registerPlugin: () => plugin,
 }));
@@ -30,6 +31,7 @@ vi.mock("@capacitor/core", () => ({
 describe("native controls", () => {
   beforeEach(() => {
     native = true;
+    platform = "ios";
     Object.values(plugin).forEach((f) => f.mockClear());
   });
 
@@ -82,6 +84,19 @@ describe("native controls", () => {
     expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeUndefined();
     native = false;
     expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeUndefined();
+  });
+
+  it("on Android, menus, lists and questions stay the app's own sheets", async () => {
+    platform = "android";
+    const { hasNativeMenus, nativeChoose, nativeConfirm, nativeAskText, nativePickOne } = await import("@/lib/nativeUI");
+    expect(hasNativeMenus()).toBe(false);
+    expect(await nativePickOne({ options: ["أ"], selected: 0 })).toBeUndefined();
+    expect(await nativeChoose({ actions: [{ label: "أ" }] })).toBeUndefined();
+    expect(await nativeConfirm({ title: "حذف؟" })).toBeUndefined();
+    expect(await nativeAskText({ title: "الاسم" })).toBeUndefined();
+    expect(plugin.pickOne).not.toHaveBeenCalled();
+    expect(plugin.actionSheet).not.toHaveBeenCalled();
+    expect(plugin.confirm).not.toHaveBeenCalled();
   });
 
   it("keeps the web pickers in a browser", async () => {

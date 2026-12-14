@@ -35,12 +35,10 @@ describe("Android pickers", () => {
 });
 
 describe("the phone's own questions", () => {
-  it("are Material 3 alerts on Android and UIAlertController on the iPhone, read right to left", () => {
+  it("are UIAlertController on the iPhone; Android keeps the app's own sheet (no Material dialogs)", () => {
     const android = read("android/app/src/main/java/com/athar/adhkar/NativeUIPlugin.java");
-    expect(android).toContain("new MaterialAlertDialogBuilder(getActivity())");
-    expect(android).toContain("setLayoutDirection(View.LAYOUT_DIRECTION_RTL)");
-    expect(android).toMatch(/public void confirm\(PluginCall call\)/);
-    expect(android).toMatch(/public void prompt\(PluginCall call\)/);
+    expect(android).not.toMatch(/MaterialAlertDialogBuilder|BottomSheetDialog|public void (confirm|prompt|actionSheet|pickOne)\(/);
+    expect(read("src/lib/nativeUI.ts")).toMatch(/export function hasNativeMenus\(\): boolean \{\s*return hasNativeUI\(\) && nativePlatform\(\) === "ios";/);
     const ios = read("ios/App/App/NativeUIPlugin.swift");
     expect(ios).toContain('CAPPluginMethod(name: "confirm"');
     expect(ios).toContain('CAPPluginMethod(name: "prompt"');

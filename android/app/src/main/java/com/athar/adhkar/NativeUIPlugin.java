@@ -10,22 +10,10 @@ import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import androidx.appcompat.app.AlertDialog;
 import android.webkit.WebView;
 import androidx.fragment.app.FragmentActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import com.getcapacitor.JSArray;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.datepicker.CalendarConstraints;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.datepicker.CompositeDateValidator;
 import com.google.android.material.datepicker.DateValidatorPointBackward;
 import com.google.android.material.datepicker.DateValidatorPointForward;
@@ -56,12 +44,6 @@ import org.json.JSONObject;
  *                                      shows its own "copied" message, so the app skips its toast)
  *   pickDate({ value?, min?, max? })   the Material 3 calendar → { value: "yyyy-MM-dd" }
  *   pickTime({ value? })               the Material 3 clock    → { value: "HH:mm" }
- *   confirm({ title, message?, confirmLabel?, cancelLabel?, danger? })
- *                                      the Material 3 alert → { ok }
- *   prompt({ title, value?, placeholder?, confirmLabel? })
- *                                      the Material 3 alert with a text field → { value } or { cancelled }
- *   actionSheet({ title?, actions: [{ label, destructive? }] })
- *                                      the Material 3 bottom sheet of choices → { index } (-1: none)
  *   setPullToRefresh({ enabled })      the system refresh spinner; fires "pullToRefresh"
  *   endPullToRefresh()
  *   setCanvasColor({ color })          the colour behind the page ("#rrggbb")
@@ -77,197 +59,8 @@ public class NativeUIPlugin extends Plugin {
 
     private SwipeRefreshLayout refreshLayout;
 
-    // ── Questions ──────────────────────────────────────────────────────
-    //
-    // The phone's own alert (Material 3, the phone's colours, light or dark as
-    // the phone is), read right to left. The page asks through askConfirm and
-    // askText (src/lib/appDialogs.ts); a browser keeps the app's own sheet.
-
-    @PluginMethod
-    public void confirm(PluginCall call) {
-        String title = call.getString("title", "");
-        String message = call.getString("message", null);
-        String ok = call.getString("confirmLabel", "تم");
-        String cancel = call.getString("cancelLabel", "إلغاء");
-        boolean danger = Boolean.TRUE.equals(call.getBoolean("danger", false));
-        getActivity().runOnUiThread(() -> {
-            final boolean[] done = { false };
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getActivity()).setTitle(title);
-            if (message != null && !message.isEmpty()) builder.setMessage(message);
-            builder.setPositiveButton(ok, (d, w) -> answer(call, done, true));
-            builder.setNegativeButton(cancel, (d, w) -> answer(call, done, false));
-            builder.setOnDismissListener((d) -> answer(call, done, false));
-            AlertDialog dialog = builder.show();
-            rightToLeft(dialog);
-            if (danger) {
-                int error = MaterialColors.getColor(dialog.getContext(), androidx.appcompat.R.attr.colorError, 0xFFB3261E);
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(error);
-            }
-        });
-    }
-
-    @PluginMethod
-    public void prompt(PluginCall call) {
-        String title = call.getString("title", "");
-        String value = call.getString("value", "");
-        String placeholder = call.getString("placeholder", null);
-        String ok = call.getString("confirmLabel", "تم");
-        getActivity().runOnUiThread(() -> {
-            final boolean[] done = { false };
-            TextInputLayout field = new TextInputLayout(getActivity());
-            TextInputEditText input = new TextInputEditText(field.getContext());
-            input.setText(value);
-            input.setSingleLine(true);
-            input.setTextDirection(View.TEXT_DIRECTION_RTL);
-            if (placeholder != null) field.setHint(placeholder);
-            field.addView(input);
-            FrameLayout frame = new FrameLayout(getActivity());
-            int pad = Math.round(24 * getActivity().getResources().getDisplayMetrics().density);
-            frame.setPadding(pad, pad / 3, pad, 0);
-            frame.addView(field);
-            AlertDialog dialog = new MaterialAlertDialogBuilder(getActivity())
-                .setTitle(title)
-                .setView(frame)
-                .setPositiveButton(ok, (d, w) -> {
-                    if (done[0]) return;
-                    done[0] = true;
-                    JSObject out = new JSObject();
-                    out.put("value", input.getText() == null ? "" : input.getText().toString());
-                    call.resolve(out);
-                })
-                .setNegativeButton("إلغاء", (d, w) -> cancelled(call, done))
-                .setOnDismissListener((d) -> cancelled(call, done))
-                .show();
-            rightToLeft(dialog);
-            input.requestFocus();
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-            }
-        });
-    }
-
-    /**
-     * A choice of actions (a track's ⋯): the phone's own Material 3 bottom sheet,
-     * one row per action, read right to left; a destructive one in the error colour.
-     */
-    @PluginMethod
-    public void actionSheet(PluginCall call) {
-        String title = call.getString("title", null);
-        JSArray actions = call.getArray("actions", new JSArray());
-        getActivity().runOnUiThread(() -> {
-            final boolean[] done = { false };
-            BottomSheetDialog sheet = new BottomSheetDialog(getActivity());
-            LinearLayout list = new LinearLayout(sheet.getContext());
-            list.setOrientation(LinearLayout.VERTICAL);
-            list.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            float dp = getActivity().getResources().getDisplayMetrics().density;
-            list.setPadding(0, Math.round(8 * dp), 0, Math.round(24 * dp));
-            if (title != null && !title.isEmpty()) {
-                TextView head = new TextView(sheet.getContext());
-                head.setText(title);
-                head.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
-                head.setGravity(Gravity.CENTER);
-                head.setPadding(Math.round(24 * dp), Math.round(12 * dp), Math.round(24 * dp), Math.round(12 * dp));
-                list.addView(head);
-            }
-            TypedValue ripple = new TypedValue();
-            sheet.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
-            int error = MaterialColors.getColor(sheet.getContext(), androidx.appcompat.R.attr.colorError, 0xFFB3261E);
-            for (int i = 0; i < actions.length(); i++) {
-                JSONObject action = actions.optJSONObject(i);
-                if (action == null) continue;
-                final int index = i;
-                TextView row = new TextView(sheet.getContext());
-                row.setText(action.optString("label", ""));
-                row.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-                if (action.optBoolean("destructive", false)) row.setTextColor(error);
-                row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-                row.setMinHeight(Math.round(56 * dp));
-                row.setPadding(Math.round(24 * dp), 0, Math.round(24 * dp), 0);
-                row.setBackgroundResource(ripple.resourceId);
-                row.setOnClickListener((v) -> {
-                    if (done[0]) return;
-                    done[0] = true;
-                    JSObject out = new JSObject();
-                    out.put("index", index);
-                    call.resolve(out);
-                    sheet.dismiss();
-                });
-                list.addView(row);
-            }
-            // A long list scrolls inside the sheet.
-            ScrollView scroll = new ScrollView(sheet.getContext());
-            scroll.addView(list);
-            sheet.setContentView(scroll);
-            sheet.setOnDismissListener((d) -> {
-                if (done[0]) return;
-                done[0] = true;
-                JSObject out = new JSObject();
-                out.put("index", -1);
-                call.resolve(out);
-            });
-            sheet.show();
-        });
-    }
-
-    /**
-     * A drop-down list as the phone's own: a Material 3 dialog with one choice,
-     * right to left, scrolled to the current one. Resolves { index }, -1 when
-     * dismissed.
-     */
-    @PluginMethod
-    public void pickOne(PluginCall call) {
-        String title = call.getString("title", null);
-        JSArray options = call.getArray("options", new JSArray());
-        int selected = call.getInt("selected", -1);
-        String[] labels = new String[options.length()];
-        for (int i = 0; i < labels.length; i++) labels[i] = options.optString(i, "");
-        getActivity().runOnUiThread(() -> {
-            final boolean[] done = { false };
-            MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getActivity());
-            if (title != null && !title.isEmpty()) builder.setTitle(title);
-            builder.setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                if (done[0]) return;
-                done[0] = true;
-                JSObject out = new JSObject();
-                out.put("index", which);
-                call.resolve(out);
-                dialog.dismiss();
-            });
-            builder.setNegativeButton("إلغاء", null);
-            AlertDialog dialog = builder.create();
-            dialog.setOnDismissListener((d) -> {
-                if (done[0]) return;
-                done[0] = true;
-                JSObject out = new JSObject();
-                out.put("index", -1);
-                call.resolve(out);
-            });
-            dialog.show();
-            if (dialog.getWindow() != null) dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        });
-    }
-
-    private static void answer(PluginCall call, boolean[] done, boolean ok) {
-        if (done[0]) return;
-        done[0] = true;
-        JSObject out = new JSObject();
-        out.put("ok", ok);
-        call.resolve(out);
-    }
-
-    private static void cancelled(PluginCall call, boolean[] done) {
-        if (done[0]) return;
-        done[0] = true;
-        JSObject out = new JSObject();
-        out.put("cancelled", true);
-        call.resolve(out);
-    }
-
-    /** The app is Arabic whatever the phone's language: title, text and buttons from the right. */
-    private static void rightToLeft(AlertDialog dialog) {
-        if (dialog.getWindow() != null) dialog.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-    }
+    // Menus, lists and question boxes stay the app's own sheets on Android (the
+    // iPhone uses its own: NativeUIPlugin.swift), so there are none here.
 
     @PluginMethod
     public void setBackSwipe(PluginCall call) {

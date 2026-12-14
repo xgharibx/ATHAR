@@ -103,7 +103,7 @@ export function Modal(props: {
               if (restoreTarget?.isConnected) restoreTarget.focus({ preventScroll: true });
             }}
             className={[
-              "absolute inset-x-0 bottom-0 flex w-full max-w-none flex-col overflow-hidden rounded-t-3xl border border-(--stroke) isolate bg-[color-mix(in_srgb,var(--bg)_55%,transparent)] backdrop-blur-[10px] shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.45)]",
+              "absolute inset-x-0 bottom-0 flex w-full max-w-none flex-col overflow-hidden rounded-t-3xl border border-(--stroke) isolate bg-[color-mix(in_srgb,var(--bg)_90%,transparent)] backdrop-blur-[16px] shadow-[0_-12px_40px_-12px_rgba(0,0,0,0.45)]",
               "max-h-[88vh] animate-athar-modal-sheet",
               "sm:relative sm:inset-auto sm:mx-auto sm:my-auto sm:max-h-[85vh] sm:w-full sm:max-w-xl sm:rounded-3xl sm:shadow-[0_24px_70px_-12px_rgba(0,0,0,0.45)]",
               props.className ?? "",

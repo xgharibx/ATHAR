@@ -66,7 +66,7 @@ import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
 import { PremiumShareComposer } from "@/components/share/PremiumShareComposer";
 import type { PosterContent } from "@/lib/premiumPoster";
-import { hasNativeUI, nativeChoose, writeClipboard } from "@/lib/nativeUI";
+import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 
 
 /* ------------------------------------------------------------------ */
@@ -330,7 +330,7 @@ export function HadithReaderPage() {
   ] as const;
   // In the apps, the phone's own action sheet; the app's sheet in a browser.
   const openMore = () => {
-    if (!hasNativeUI()) return setMoreOpen(true);
+    if (!hasNativeMenus()) return setMoreOpen(true);
     void nativeChoose({ title: hadith ? hadithRef(meta?.title ?? "", hadith) : "المزيد", actions: moreActions.map(([, label]) => ({ label })) }).then((index) => {
       if (index === undefined) setMoreOpen(true);
       else if (index !== null) moreActions[index]?.[2]();
