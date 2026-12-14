@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { Expand } from "@/components/ui/Expand";
 
 /**
  * The rulings behind the numbers, in plain words, so the person is not asked to
@@ -64,7 +65,7 @@ export function QadaaGuidance() {
                 <span>{it.q}</span>
                 <ChevronDown size={16} className={isOpen ? "rotate-180 transition" : "transition"} />
               </button>
-              {isOpen && <p className="px-4 pb-4 text-sm leading-7 text-(--muted)">{it.a}</p>}
+              <Expand open={isOpen}><p className="px-4 pb-4 text-sm leading-7 text-(--muted)">{it.a}</p></Expand>
             </div>
           );
         })}

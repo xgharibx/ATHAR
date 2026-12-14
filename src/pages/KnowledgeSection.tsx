@@ -9,6 +9,7 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
 import { entryBadge } from "@/lib/knowledgeEntry";
 import { normalizeArabicSearch } from "@/lib/arabic";
+import { Expand } from "@/components/ui/Expand";
 
 
 /** Shared shape for every knowledge-library entry (mirrors ProphetStory). */
@@ -116,11 +117,7 @@ function EntryCard({
         </div>
       </button>
 
-      <div
-        id={`entry-panel-${entry.id}`}
-        aria-hidden={!open}
-        className={open ? "px-4 pb-4 stack-y-4" : "hidden"}
-      >
+      <Expand open={open} id={`entry-panel-${entry.id}`} className="px-4 pb-4 stack-y-4">
         <div className="h-px" style={{ background: "var(--stroke)" }} />
         {entry.chapters && entry.chapters.length > 0 ? (
           <div className="stack-y-2">
@@ -245,7 +242,7 @@ function EntryCard({
             {bookmarked ? "محفوظة" : "حفظ"}
           </button>
         </div>
-      </div>
+      </Expand>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { Expand } from "@/components/ui/Expand";
 
 const STORY_BOOKMARKS_KEY = "noor_story_bookmarks";
 
@@ -94,11 +95,7 @@ function StoryCard({
         </div>
       </button>
 
-      <div
-        id={`story-panel-${story.id}`}
-        aria-hidden={!open}
-        className={open ? "px-4 pb-4 stack-y-4" : "hidden"}
-      >
+      <Expand open={open} id={`story-panel-${story.id}`} className="px-4 pb-4 stack-y-4">
           <div className="h-px" style={{ background: "var(--stroke)" }} />
           {story.chapters && story.chapters.length > 0 ? (
             <div className="stack-y-2">
@@ -234,7 +231,7 @@ function StoryCard({
               {bookmarked ? "محفوظة" : "حفظ"}
             </button>
           </div>
-        </div>
+        </Expand>
     </div>
   );
 }

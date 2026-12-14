@@ -22,6 +22,7 @@ import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
 import { SEC } from "@/lib/motion";
+import { Expand } from "@/components/ui/Expand";
 
 /** «حديقة الليل»: the living night garden, loaded only when that theme is on. */
 const LiveGardenBackdrop = React.lazy(() =>
@@ -738,14 +739,14 @@ function ClassicAppShell() {
                 className={cn("opacity-50 transition-transform duration-(--dur-quick)", footerExpanded ? "-rotate-90" : "rotate-90")}
               />
             </button>
-            {footerExpanded && (
+            <Expand open={footerExpanded}>
               <div id="footer-content">
                 <div className="mx-5 h-px bg-(--card)" />
                 <div className="px-5 pb-5 pt-3 arabic-text text-center text-[13px] md:text-sm leading-7 md:leading-8 tracking-tight opacity-85 whitespace-pre-line">
                   {APP_FOOTER_TEXT}
                 </div>
               </div>
-            )}
+            </Expand>
           </div>
         </footer>
 

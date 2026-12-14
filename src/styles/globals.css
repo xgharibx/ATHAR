@@ -10365,3 +10365,49 @@ html[data-platform="ios"] .shorts-lib.cover-card {
   --warn: #9a5b00;
   --on-warn: #ffffff;
 }
+
+/*
+ * Expand (src/components/ui/Expand.tsx): a section grows to its content's
+ * height and shrinks back with the app's spring. @starting-style gives the
+ * opening its "from"; where it is missing the section simply opens at once.
+ */
+.expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-close) var(--ease-spring),
+    opacity var(--dur-quick) var(--ease-out);
+}
+.expand[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--dur-open) var(--ease-spring),
+    opacity var(--dur-open) var(--ease-out);
+}
+@starting-style {
+  .expand[data-open] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+.expand-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.reduce-motion .expand {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .expand {
+    transition: none;
+  }
+}
+
+/* A page inside the app's frame already fades in with it (AppShell's
+   route-page-wrapper); a second fade of its own came in later and softer
+   than the rest, so only pages outside the frame keep theirs. */
+.route-page-wrapper .page-enter {
+  animation: none;
+}
