@@ -95,14 +95,14 @@ jobs:
           done
       - name: Save screenshots as downloadable artifact
         if: ${{ inputs.recapture == true }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: athar-watch-screenshots
           path: ${{ runner.temp }}/watch-shots/*.jpg
           if-no-files-found: error
       - name: Reuse screenshots from successful simulator capture
         if: ${{ inputs.recapture != true }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: athar-watch-screenshots
           run-id: 48370754777
