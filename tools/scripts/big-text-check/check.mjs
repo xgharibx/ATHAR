@@ -106,44 +106,7 @@ async function evaluate(expression) {
 /** Navigating reloads the page and drops the socket: reconnect after. */
 async function go(url) {
   try { await evaluate(`location.href = ${JSON.stringify(url)}`); } catch { /* the page went away mid-call */ }
-  // The phone's own text selection over the page: its menu and handles must
-// show the phone's colours, never a block of the app's green behind them.
-try {
-  const box = await evaluate(`(() => {
-    const field = document.createElement("input");
-    field.id = "selection-check";
-    field.value = "سبحان الله وبحمده";
-    field.style.cssText = "position:fixed;top:30%;left:10%;width:80%;height:56px;z-index:99999;font-size:22px;background:#fff;color:#000;border:1px solid #888";
-    document.body.appendChild(field);
-    const r = field.getBoundingClientRect();
-    return { x: (r.left + r.width / 2) * devicePixelRatio, y: (r.top + r.height / 2) * devicePixelRatio };
-  })()`);
-  front();
-  const [x, y] = [String(Math.round(box.x)), String(Math.round(box.y))];
-  // A tap to focus the box, then a long press on a word: it is selected and the selection menu opens.
-  adb("shell", "input", "tap", x, y);
-  execFileSync("sleep", ["2"]);
-  adb("shell", "input", "swipe", x, y, x, y, "1800");
-  execFileSync("sleep", ["3"]);
-  writeFileSync(`${out}/selection.png`, adb("exec-out", "screencap", "-p"));
-  console.log("selection menu photographed");
-} catch (error) {
-  console.log(`  (no selection picture: ${String(error).slice(0, 120)})`);
-}
-// A drop-down list opens as the phone's own list (a Material dialog with one choice).
-try {
-  adb("shell", "input", "keyevent", "KEYCODE_BACK");
-  await go(`${ORIGIN}/quran/tafsir`);
-  await evaluate(`new Promise((done) => setTimeout(done, 2500))`);
-  await evaluate(`(() => { const b = document.querySelector('[aria-label="السورة"]'); b?.scrollIntoView({ block: "center" }); b?.click(); return !!b; })()`);
-  execFileSync("sleep", ["3"]);
-  writeFileSync(`${out}/list.png`, adb("exec-out", "screencap", "-p"));
-  console.log("drop-down list photographed");
-  adb("shell", "input", "keyevent", "KEYCODE_BACK");
-} catch (error) {
-  console.log(`  (no list picture: ${String(error).slice(0, 120)})`);
-}
-try { socket.close(); } catch { /* already closed */ }
+  try { socket.close(); } catch { /* already closed */ }
   await sleep(4500);
   front();
   await within(150_000, connect(), "reconnecting");
@@ -215,6 +178,43 @@ for (const [want, route] of SCREENS) {
   report.screens.push({ design: want, route, ...found });
   // Written after every screen, so a run cut short still leaves its report.
   writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
+}
+// The phone's own text selection over the page: its menu and handles must
+// show the phone's colours, never a block of the app's green behind them.
+try {
+  const box = await evaluate(`(() => {
+    const field = document.createElement("input");
+    field.id = "selection-check";
+    field.value = "سبحان الله وبحمده";
+    field.style.cssText = "position:fixed;top:30%;left:10%;width:80%;height:56px;z-index:99999;font-size:22px;background:#fff;color:#000;border:1px solid #888";
+    document.body.appendChild(field);
+    const r = field.getBoundingClientRect();
+    return { x: (r.left + r.width / 2) * devicePixelRatio, y: (r.top + r.height / 2) * devicePixelRatio };
+  })()`);
+  front();
+  const [x, y] = [String(Math.round(box.x)), String(Math.round(box.y))];
+  // A tap to focus the box, then a long press on a word: it is selected and the selection menu opens.
+  adb("shell", "input", "tap", x, y);
+  execFileSync("sleep", ["2"]);
+  adb("shell", "input", "swipe", x, y, x, y, "1800");
+  execFileSync("sleep", ["3"]);
+  writeFileSync(`${out}/selection.png`, adb("exec-out", "screencap", "-p"));
+  console.log("selection menu photographed");
+} catch (error) {
+  console.log(`  (no selection picture: ${String(error).slice(0, 120)})`);
+}
+// A drop-down list opens as the phone's own list (a Material dialog with one choice).
+try {
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  await go(`${ORIGIN}/quran/tafsir`);
+  await evaluate(`new Promise((done) => setTimeout(done, 2500))`);
+  await evaluate(`(() => { const b = document.querySelector('[aria-label="السورة"]'); b?.scrollIntoView({ block: "center" }); b?.click(); return !!b; })()`);
+  execFileSync("sleep", ["3"]);
+  writeFileSync(`${out}/list.png`, adb("exec-out", "screencap", "-p"));
+  console.log("drop-down list photographed");
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+} catch (error) {
+  console.log(`  (no list picture: ${String(error).slice(0, 120)})`);
 }
 try { socket.close(); } catch { /* already closed */ }
 // A screen left unchecked fails the run, so it is seen.
