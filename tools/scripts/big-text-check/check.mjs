@@ -113,14 +113,17 @@ try {
     const field = document.createElement("input");
     field.id = "selection-check";
     field.value = "سبحان الله وبحمده";
-    field.style.cssText = "position:fixed;top:45%;left:10%;width:80%;height:56px;z-index:99999;font-size:22px;background:#fff;color:#000;border:1px solid #888";
+    field.style.cssText = "position:fixed;top:30%;left:10%;width:80%;height:56px;z-index:99999;font-size:22px;background:#fff;color:#000;border:1px solid #888";
     document.body.appendChild(field);
     const r = field.getBoundingClientRect();
     return { x: (r.left + r.width / 2) * devicePixelRatio, y: (r.top + r.height / 2) * devicePixelRatio };
   })()`);
   front();
-  // A long press on a word selects it and opens the selection menu.
-  adb("shell", "input", "swipe", String(Math.round(box.x)), String(Math.round(box.y)), String(Math.round(box.x)), String(Math.round(box.y)), "1200");
+  const [x, y] = [String(Math.round(box.x)), String(Math.round(box.y))];
+  // A tap to focus the box, then a long press on a word: it is selected and the selection menu opens.
+  adb("shell", "input", "tap", x, y);
+  execFileSync("sleep", ["2"]);
+  adb("shell", "input", "swipe", x, y, x, y, "1800");
   execFileSync("sleep", ["3"]);
   writeFileSync(`${out}/selection.png`, adb("exec-out", "screencap", "-p"));
   console.log("selection menu photographed");
