@@ -4,6 +4,18 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.147 (build 160): the watch tile is safe on Wear OS 5
+
+Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
+
+- Wear OS: the tile library moves from 1.4.1 to 1.6.2 (and its layout
+  library from 1.2.1 to 1.4.2). Google Play flagged 1.4.1: with the watch app
+  targeting a newer Android, the next-prayer tile could fail with a
+  SecurityException on Wear OS 5 watches.
+- Wear OS: newer activity (1.13.0) and fragment (1.9.1) replace the old ones
+  Play Services pulled in, which Google Play listed as outdated.
+- The phone app and the phone-watch link are unchanged.
+
 ## 1.2.146 (build 159): the website offers the app on phones
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
