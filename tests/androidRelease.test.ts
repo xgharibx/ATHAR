@@ -33,6 +33,12 @@ describe("Android release workflow", () => {
     expect(script).toContain("await release(token, status, true);");
   });
 
+  it("saves the same edit for manual submission only on Play's explicit request", () => {
+    expect(script).toContain("error.status !== 400 || !/changesNotSentForReview");
+    expect(script).toContain("${commitUrl}?changesNotSentForReview=true");
+    expect(script).toContain("Submit changes for review in Play Console.");
+  });
+
   it("reaches Google Play without a key file: GitHub's sign-in token, exchanged for the service account", () => {
     // Where the Google Cloud organisation forbids service-account keys (Secure by Default), this is the only way.
     expect(wf).toMatch(/permissions:\n\s+contents: read\n(\s+#.*\n)*\s+id-token: write/);

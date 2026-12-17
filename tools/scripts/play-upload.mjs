@@ -249,7 +249,17 @@ async function release(token, releaseStatus, reuse = false) {
         }],
       }),
     });
-    await call(token, `${API}/edits/${edit.id}:commit`, { method: "POST" });
+    const commitUrl = `${API}/edits/${edit.id}:commit`;
+    try {
+      await call(token, commitUrl, { method: "POST" });
+    } catch (error) {
+      // After a rejection, Play can require manual review submission in Console.
+      // Commit the same edit only when Play specifically requests this flag.
+      if (error.status !== 400 || !/changesNotSentForReview(?: to |=)true/i.test(error.detail)) throw error;
+      await call(token, `${commitUrl}?changesNotSentForReview=true`, { method: "POST" });
+      console.warn(`::warning::Saved ${version} (${uploaded.versionCode}) on ${onTrack}. Submit changes for review in Play Console.`);
+      return;
+    }
     console.log(`Released ${version} on the ${onTrack} track as ${releaseStatus}${notes ? ", with its notes" : ""}.`);
   } catch (error) {
     await call(token, `${API}/edits/${edit.id}`, { method: "DELETE" }).catch(() => undefined);
