@@ -4,6 +4,11 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.147 (build 160)
+
+- Removed the Android Auto declaration from the phone app. Recitation playback,
+  media controls, browsing and voice search keep their existing implementation.
+
 ## 1.2.146 (build 159): the website offers the app on phones
 
 Store notes: «استقبل الأشهر الحُرم مع أثر 🌙».
