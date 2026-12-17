@@ -28,7 +28,7 @@
 - **Tracking**: wird, muhasaba, insights, missed prayers (qadaa) and the leaderboard
 - **"Ask Athar"**, an optional assistant for Islamic questions
 - **Three designs**: classic, the new classic and «أفق»
-- **Native on both platforms**: Home Screen and Lock Screen widgets (prayer, adhkar, wird, tasbeeh, Qibla, memorisation, and the «السماع» player with play, pause and skip), Control Center controls, Siri and app shortcuts, Face ID / fingerprint lock, Wear OS tile, Android Auto
+- **Native on both platforms**: Home Screen and Lock Screen widgets (prayer, adhkar, wird, tasbeeh, Qibla, memorisation, and the «السماع» player with play, pause and skip), Control Center controls, Siri and app shortcuts, Face ID / fingerprint lock, Wear OS tile
 - **Offline-first**: core content works without a connection
 
 ## Technology

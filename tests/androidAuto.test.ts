@@ -7,7 +7,7 @@ import { QURAN_RADIO_STATIONS } from "@/lib/radioPlayer";
 
 const catalog = JSON.parse(fs.readFileSync("android/app/src/main/assets/car_catalog.json", "utf8"));
 
-describe("Android Auto: Athar's Quran in the car", () => {
+describe("Android media library and Android Auto opt-out", () => {
   it("shows exactly the app's reciters, radio stations and surahs", () => {
     expect(catalog).toEqual(buildCatalog());
     expect(catalog.reciters.map((r: { id: string }) => r.id)).toEqual(QURAN_RECITERS.map((r) => r.id));
@@ -17,15 +17,20 @@ describe("Android Auto: Athar's Quran in the car", () => {
     expect(catalog.surahs[1].ayahs).toBe(286);
   });
 
-
-  it("is a media library the car can browse", () => {
+  it("keeps phone media playback and browsing available", () => {
     expect(fs.readFileSync("android/app/src/main/java/com/athar/adhkar/RecitationService.java", "utf8"))
       .toContain("public class RecitationService extends MediaLibraryService");
     const manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
     expect(manifest).toContain('<action android:name="androidx.media3.session.MediaLibraryService" />');
     expect(manifest).toContain('<action android:name="android.media.browse.MediaBrowserService" />');
-    expect(manifest).toContain('android:name="com.google.android.gms.car.application"');
-    expect(fs.readFileSync("android/app/src/main/res/xml/automotive_app_desc.xml", "utf8")).toContain('<uses name="media" />');
+    expect(manifest).toContain('<action android:name="androidx.media3.session.MediaSessionService" />');
+  });
+
+  it("does not opt the phone app into Android Auto", () => {
+    const manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
+    expect(manifest).not.toContain("com.google.android.gms.car.application");
+    expect(manifest).not.toContain("@xml/automotive_app_desc");
+    expect(fs.existsSync("android/app/src/main/res/xml/automotive_app_desc.xml")).toBe(false);
   });
 
   it("answers voice search: «play Surat Al-Kahf on Athar»", () => {

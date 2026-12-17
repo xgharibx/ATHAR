@@ -16,6 +16,13 @@ describe("Android release workflow", () => {
     for (const uses of wf.match(/uses: \S+/g) ?? []) expect(uses).toMatch(/@[0-9a-f]{40}$/);
   });
 
+  it("checks the packaged manifest before upload and allows a phone-only release", () => {
+    expect(wf).toContain("base/manifest/AndroidManifest.xml");
+    expect(wf).toContain("com.google.android.gms.car.application");
+    expect(wf.indexOf("base/manifest/AndroidManifest.xml")).toBeLessThan(wf.indexOf("Upload to Google Play"));
+    expect(wf).toContain("inputs.publish_wear && inputs.track != 'alpha'");
+  });
+
   it("uploads to the chosen Play track with this version's notes, a draft when Play only takes drafts", () => {
     expect(wf).toContain("node tools/scripts/play-upload.mjs");
     expect(script).toContain('const PACKAGE = "com.athar.adhkar";');

@@ -36,6 +36,10 @@ on:
         type: choice
         options: [completed, draft]
         default: completed
+      publish_wear:
+        description: "Also upload the Wear OS bundle to Google Play"
+        type: boolean
+        default: true
       appgallery:
         description: "HUAWEI AppGallery: auto = submit for review with a production release, skip otherwise"
         type: choice
@@ -134,6 +138,16 @@ jobs:
               || { echo "::error::The bundle is not signed: $aab"; exit 1; }
           done
 
+      - name: Check the final phone manifest before upload
+        run: |
+          unzip -p android/app/build/outputs/bundle/release/app-release.aab base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/phone-manifest.pb"
+          # Bundle manifests store names as UTF-8 strings in the protobuf.
+          grep -aFq "com.athar.adhkar" "$RUNNER_TEMP/phone-manifest.pb"
+          if grep -aFq "com.google.android.gms.car.application" "$RUNNER_TEMP/phone-manifest.pb"; then
+            echo "::error::Android Auto appeared in the merged phone manifest."
+            exit 1
+          fi
+
       - name: Attach the signed bundle to the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -162,7 +176,7 @@ jobs:
       # missing). It never holds up the phone's release: until Wear OS is added
       # under Play Console › Advanced settings › Form factors, this step only warns.
       - name: Upload the watch app to Google Play
-        if: ${{ env.HAS_PLAY == 'true' && inputs.track != 'alpha' }}
+        if: ${{ env.HAS_PLAY == 'true' && inputs.publish_wear && inputs.track != 'alpha' }}
         continue-on-error: true
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
