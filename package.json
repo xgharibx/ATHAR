@@ -84,7 +84,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
     "dexie": "^4.4.2",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.3",
     "fuse.js": "^7.0.0",
     "geomagnetism": "0.2.0",
     "gsap": "^3.12.5",
