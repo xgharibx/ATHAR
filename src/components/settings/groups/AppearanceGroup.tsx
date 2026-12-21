@@ -78,7 +78,7 @@ export function AppearanceGroup() {
               id="ufuq-palette"
               icon={<Palette size={17} />}
               title="النهار والليل"
-              hint={prefs.ufuqPalette === "time" ? "يحلّ الليل بعد المغرب ويعود النهار بعد الفجر" : undefined}
+              hint={prefs.ufuqPalette === "time" ? "يحلّ الليل بعد المغرب ويعود النهار بعد الشروق" : undefined}
             >
               <Segmented
                 label="النهار والليل"

@@ -41,6 +41,8 @@ export type PrayerWidgetPayload = {
     time: string; // HH:MM (24h)
     passed: boolean;
   }>;
+  /** HH:MM (24h): the garden of «أفق» follows it (skyTimes.ts). */
+  sunrise: string | null;
   /** Whether today is Ramadan */
   isRamadan: boolean;
   /** Suhoor & Iftar times (during Ramadan only) */
@@ -143,6 +145,7 @@ export function buildWidgetPayload(
     ...clockContext,
     nextPrayer: nextPrayer ? { name: nextPrayer.name, nameAr: nextPrayer.nameAr, time: nextPrayer.time } : null,
     prayers,
+    sunrise: (timings["Sunrise"] ?? "").split(" ")[0] || null,
     isRamadan: ramadan,
     suhoor,
     iftar,
