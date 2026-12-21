@@ -3,6 +3,7 @@
  * The garden keeps the prayer times: which light it stands in at each minute,
  * how one light becomes the next, and the small lives that come with it.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gardenHour, hourKey, plainHour, TURN, type HourBlend } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight } from "@/components/ufuq/garden/gardenLight";
@@ -125,6 +126,22 @@ describe("the clock of the sky", () => {
     expect(readSkyTimes()?.sunrise).toBe(CAIRO.fajr + 80);
     localStorage.setItem(KEY, "{oops");
     expect(readSkyTimes()).toBeNull();
+  });
+
+  it("paints the first frame by the same times, before the app is loaded", () => {
+    const script = /<script id="design-bootstrap">([\s\S]*?)<\/script>/.exec(readFileSync("index.html", "utf8"))![1];
+    const root = document.documentElement;
+    localStorage.setItem("athar_design_v1", JSON.stringify({ design: "ufuq", palette: "time", look: "live" }));
+    localStorage.setItem(KEY, JSON.stringify(buildWidgetPayload(timings, "2026-12-22")));
+    vi.useFakeTimers();
+    for (const [h, m] of [[0, 30], [5, 30], [6, 40], [6, 50], [12, 0], [16, 55], [17, 5], [23, 0]]) {
+      const now = new Date(2026, 11, 22, h, m);
+      vi.setSystemTime(now);
+      root.removeAttribute("data-ufuq-palette");
+      new Function(script)();
+      expect(root.getAttribute("data-ufuq-palette")).toBe(isDarkOutside(now) ? "night" : "day");
+    }
+    vi.useRealTimers();
   });
 
   it("is dark from Maghrib until the sun rises", () => {

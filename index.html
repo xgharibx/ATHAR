@@ -404,10 +404,23 @@
         var raw = localStorage.getItem("athar_design_v1");
         var hint = raw ? JSON.parse(raw) : null;
         if (hint && hint.design && hint.design !== "ufuq") return;
-        var hour = new Date().getHours();
         var palette = (hint && hint.palette) || "night";
+        // Dark from Maghrib until sunrise, by today's times where they are known (src/lib/skyTimes.ts).
+        var outside = false;
+        if (palette === "time") {
+          var now = new Date();
+          var minute = now.getHours() * 60 + now.getMinutes();
+          var at = function(v, usual){ var m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? m[1] * 60 + Number(m[2]) : usual; };
+          var sunrise = 385, maghrib = 1090;
+          try {
+            var times = JSON.parse(localStorage.getItem("noor_widget_prayer_v2") || "{}");
+            sunrise = at(times.sunrise, sunrise);
+            (times.prayers || []).forEach(function(p){ if (p.name === "Maghrib") maghrib = at(p.time, maghrib); });
+          } catch (e) {}
+          outside = minute >= maghrib || minute < sunrise;
+        }
         var dark = palette === "night"
-          || (palette === "time" && (hour >= 18 || hour < 5))
+          || outside
           || (palette === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         var garden = !hint || hint.look !== "plain";
         var root = document.documentElement;
