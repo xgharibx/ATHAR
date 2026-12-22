@@ -50,8 +50,11 @@ import { normalizeArabic, startVoiceTasbeeh, VOICE_TASBEEH_PHRASES, voiceTasbeeh
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { RollingNumber } from "@/components/ui/RollingNumber";
+import { Misbaha } from "@/components/sebha/Misbaha";
 import { NumberField } from "@/components/ui/NumberField";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -239,18 +242,18 @@ function StreakCard({ streak, best, lastActive }: { streak: number; best: number
         <Flame size={14} className={streak > 0 ? "text-(--warn)" : "text-(--accent)"} />
         <span className="text-sm font-semibold">سلسلة التسبيح</span>
         <span className="text-[10px] opacity-50 mr-auto">
-          {best > 0 ? `أفضل: ${best} يوم` : "ابدأ سلسلتك اليوم"}
+          {best > 0 ? <Num>{`أفضل: ${best} يوم`}</Num> : "ابدأ سلسلتك اليوم"}
         </span>
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-black tabular-nums">{streak}</span>
+        <span className="text-3xl font-black tabular-nums"><Num>{streak}</Num></span>
         <span className="text-xs opacity-60">يوم متواصل</span>
-        {streak >= 7 && <span className="text-xs">⚡</span>}
-        {streak >= 30 && <span className="text-xs">🔥</span>}
+        {streak >= 7 && <span className="text-xs"><SkyIcon flat>⚡</SkyIcon></span>}
+        {streak >= 30 && <span className="text-xs"><SkyIcon flat>🔥</SkyIcon></span>}
       </div>
       {broken && (
         <div className="mt-2 text-[11px] opacity-70 leading-5">
-          ⚠️ انقطعت سلسلتك — اعمل ١ تسبيحة للحفاظ على سلسلتك
+          <SkyText>{"⚠️ انقطعت سلسلتك — اعمل ١ تسبيحة للحفاظ على سلسلتك"}</SkyText>
         </div>
       )}
       {!active && streak === 0 && (
@@ -300,7 +303,7 @@ function DailyGoalCard({
             />
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-[11px] opacity-60 tabular-nums">{pctDone}%</span>
+            <span className="text-[11px] opacity-60 tabular-nums"><Num>{[pctDone, "%"]}</Num></span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -338,7 +341,7 @@ function DailyGoalCard({
           )}
           {completed && (
             <div className="mt-2 text-[11px] font-semibold" style={{ color: "var(--ok)" }}>
-              🎉 أتممت هدف اليوم
+              <SkyText>{"🎉 أتممت هدف اليوم"}</SkyText>
             </div>
           )}
         </>
@@ -379,6 +382,7 @@ function CircularRing({
   children,
   onClick,
   accent,
+  beads,
 }: {
   percent: number;
   completed: boolean;
@@ -386,16 +390,18 @@ function CircularRing({
   onClick: () => void;
   showHint?: boolean;
   accent?: string;
+  /** The count, for the string of beads round the number (the classic design); without it, a plain ring. */
+  beads?: number;
 }) {
   const offset = RING_C * (1 - Math.min(percent, 100) / 100);
   const press = usePressCounter(onClick);
 
   return (
     <div
-      className="relative mx-auto mt-6 flex items-center justify-center"
+      className={cn("relative mx-auto flex items-center justify-center", beads === undefined ? "mt-6" : "mt-14 mb-11")}
       style={{ width: 224, height: 224, maxWidth: "74vw", maxHeight: "74vw" }}
     >
-      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 224 224" aria-hidden="true" style={{ pointerEvents: "none" }}>
+      {beads !== undefined ? <Misbaha count={beads} /> : <svg className="absolute inset-0 w-full h-full" viewBox="0 0 224 224" aria-hidden="true" style={{ pointerEvents: "none" }}>
         <circle cx="112" cy="112" r={RING_R} fill="none" stroke="var(--stroke)" strokeWidth="6" />
         <circle
           cx="112"
@@ -410,15 +416,16 @@ function CircularRing({
           transform="rotate(-90 112 112)"
           style={{ transition: "stroke-dashoffset 0.3s ease, stroke 0.3s ease" }}
         />
-      </svg>
+      </svg>}
       <button type="button"
         onPointerDown={press.onPointerDown}
         onClick={press.onClick}
         // A press on the ring is always a count, never the start of a scroll.
         style={{ touchAction: "none", WebkitTouchCallout: "none" }}
+        data-sky-quiet={beads === undefined ? undefined : ""}
         className={cn(
           "absolute inset-0 rounded-full border transition active:scale-[.98] select-none flex items-center justify-center",
-          completed
+          beads !== undefined ? "border-transparent" : completed
             ? "bg-transparent border-ok-30"
             : "bg-transparent border-accent-25 hover:bg-accent-8"
         )}
@@ -730,6 +737,8 @@ export function SebhaPage() {
   // «أفق» with its garden: each dhikr is planted in a window above the counter,
   // and the header is kept short so both are on screen together.
   const garden = prefs.designMode === "ufuq" && prefs.ufuqLook !== "plain";
+  // The classic design counts on a string of glass beads, on the open sky (Misbaha.tsx).
+  const beads = prefs.designMode !== "ufuq";
   const sebhaSessions = useNoorStore((s) => s.sebhaSessions);
   const addSebhaSession = useNoorStore((s) => s.addSebhaSession);
   const clearSebhaSessions = useNoorStore((s) => s.clearSebhaSessions);
@@ -1080,7 +1089,7 @@ export function SebhaPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Sparkles size={15} aria-hidden="true" className="text-(--accent)" />
                   <span className="text-xs font-semibold opacity-60">سبحة ذكية</span>
-                  {<Badge>{totalDone}/{totalTarget}</Badge>}
+                  {<Badge><Num>{[totalDone, "/", totalTarget]}</Num></Badge>}
                 </div>
               )}
               <h1 className={cn("text-xl md:text-2xl font-bold leading-tight", !garden && "mt-2")}>السبحة اليومية</h1>
@@ -1093,7 +1102,7 @@ export function SebhaPage() {
               <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] opacity-60">
                 <Target size={11} aria-hidden="true" className="text-(--accent) shrink-0" />
                 <span>تحدي اليوم في الترتيب:</span>
-                <span className="font-semibold text-(--accent)">{dailyChallenge.label} × {dailyChallenge.target}</span>
+                <span className="font-semibold text-(--accent)">{dailyChallenge.label} × <Num>{dailyChallenge.target}</Num></span>
               </div>
             </div>
           </div>
@@ -1209,7 +1218,7 @@ export function SebhaPage() {
       </Expand>
 
       {/* Counter card */}
-      <Card className="p-5 text-center">
+      <Card data-open-sky={beads ? "" : undefined} className="p-5 text-center">
         {/*
           Unified mode row. The user picks between a fixed number
           (1000 / 100 / 33) and the unbounded "وضع حر" free-count mode.
@@ -1305,9 +1314,9 @@ export function SebhaPage() {
               <RotateCw size={17} aria-hidden="true" />
             </IconButton>
           )}
-          <CircularRing percent={percent} completed={completed} onClick={increment} accent={selected === "custom" ? undefined : current.accent}>
+          <CircularRing percent={percent} completed={completed} onClick={increment} accent={selected === "custom" ? undefined : current.accent} beads={beads ? count : undefined}>
             <div className="text-center">
-              {prefs.tasbeehMascotEnabled !== false && (
+              {!beads && prefs.tasbeehMascotEnabled !== false && (
                 <div className="relative w-11 h-11 mx-auto mb-1">
                   <DhikrMascot mascot={mascotForPhrase(current.short)} accent={current.accent} />
                 </div>
@@ -1317,7 +1326,7 @@ export function SebhaPage() {
               {tallyMode ? (
                 <div className="mt-2 text-xs opacity-60">وضع حر — بلا هدف</div>
               ) : (
-                <div className="mt-2 text-xs opacity-60">من {effectiveTarget}</div>
+                <div className="mt-2 text-xs opacity-60">من <Num>{effectiveTarget}</Num></div>
               )}
             </div>
           </CircularRing>
@@ -1330,7 +1339,7 @@ export function SebhaPage() {
           ) : completed ? (
             <><CheckCircle2 size={17} aria-hidden="true" className="text-(--ok)" />تم الهدف</>
           ) : (
-            <><Target size={17} aria-hidden="true" className="text-(--accent)" />{remaining} متبقي</>
+            <><Target size={17} aria-hidden="true" className="text-(--accent)" /><span><Num>{remaining ?? 0}</Num> متبقي</span></>
           )}
         </div>
 
@@ -1442,7 +1451,7 @@ export function SebhaPage() {
                   <div className="arabic-text text-base font-bold leading-7">{item.label}</div>
                   <div className="mt-1 text-xs opacity-55 leading-5">{item.hint}</div>
                 </div>
-                <Badge>{Math.min(itemCount, target)}/{target}</Badge>
+                <Badge><Num>{[Math.min(itemCount, target), "/", target]}</Num></Badge>
               </div>
               <div
                 className="mt-3 h-1.5 rounded-full bg-(--card) overflow-hidden"
@@ -1484,7 +1493,7 @@ export function SebhaPage() {
                   <div className="mt-1 text-xs opacity-55">ذكر مخصص، هدف {sebhaCustom.target}</div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <Badge>{Math.min(Number(quickTasbeeh[customCounterKey(sebhaCustom.phrase)] ?? 0), sebhaCustom.target)}/{sebhaCustom.target}</Badge>
+                  <Badge><Num>{[Math.min(Number(quickTasbeeh[customCounterKey(sebhaCustom.phrase)] ?? 0), sebhaCustom.target), "/", sebhaCustom.target]}</Num></Badge>
                   <span aria-hidden="true" className="block h-[21px] w-[21px] shrink-0" />
                 </div>
               </div>
@@ -1783,7 +1792,7 @@ function AsmaHusnaCounter({
               aria-label={`${n.arabic} — ${n.meaning ?? ""} (${count} من ${target})`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold opacity-60 tabular-nums">{toArabicNumeral(n.id)}</span>
-                <Badge>{count}/{target}</Badge>
+                <Badge><Num>{[count, "/", target]}</Num></Badge>
               </div>
               <div className="arabic-text text-base font-bold leading-7 mt-1 truncate" title={n.meaning}>{n.arabic}</div>
               <div className="text-[10px] opacity-55 truncate" title={n.meaning}>{n.meaning}</div>

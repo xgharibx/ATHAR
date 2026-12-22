@@ -30,6 +30,7 @@ import { stripDiacritics } from "@/lib/arabic";
 import { cn, contrastText } from "@/lib/utils";
 import { useNoorStore } from "@/store/noorStore";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -907,7 +908,7 @@ function VideoHome({
           )}
           {searchResults.videos.length === 0 && searchResults.courses.length === 0 && (
             <div className="glass rounded-3xl p-7 text-center" role="status">
-              <div className="text-3xl mb-2" aria-hidden="true">🔍</div>
+              <div className="text-3xl mb-2" aria-hidden="true"><SkyIcon>🔍</SkyIcon></div>
               <div className="font-semibold">لا نتائج لـ "{q}"</div>
               <div className="text-xs opacity-50 mt-1">جرّب كلمة مختلفة أو تفقد الإملاء</div>
             </div>
@@ -1128,7 +1129,7 @@ function VideoHome({
       {data.db.source === "seed" && !searchResults && (
         <div className="rounded-3xl border border-(--warn)/20 bg-(--warn)/8 p-4">
           <div className="flex items-start gap-3">
-            <div className="text-2xl mt-0.5" aria-hidden="true">🔄</div>
+            <div className="text-2xl mt-0.5" aria-hidden="true"><SkyIcon>🔄</SkyIcon></div>
             <div>
               <div className="font-bold text-sm text-(--warn)">اربط القنوات بمحتوى حقيقي</div>
               <div className="text-xs opacity-60 mt-1 leading-5">
@@ -1383,7 +1384,7 @@ function SheikhScreen({
         </div>
         {visibleVideos.length === 0 ? (
           <div className="glass rounded-3xl p-7 text-center">
-            <div className="text-3xl mb-2" aria-hidden="true">📚</div>
+            <div className="text-3xl mb-2" aria-hidden="true"><SkyIcon>📚</SkyIcon></div>
             <div className="font-semibold text-sm">لا توجد فيديوهات بعد</div>
             <div className="text-xs opacity-50 mt-1 leading-5">شغّل أداة المزامنة لتحميل محتوى هذه القناة</div>
           </div>
@@ -1587,7 +1588,7 @@ function CourseScreen({
         </div>
         {courseVideos.length === 0 ? (
           <div className="glass rounded-3xl p-7 text-center">
-            <div className="text-3xl mb-2" aria-hidden="true">🎓</div>
+            <div className="text-3xl mb-2" aria-hidden="true"><SkyIcon>🎓</SkyIcon></div>
             <div className="font-semibold text-sm">لا توجد دروس بعد</div>
             <div className="text-xs opacity-50 mt-1">شغّل أداة المزامنة لتحميل دروس هذه الدورة</div>
           </div>
@@ -1700,7 +1701,7 @@ function WatchScreen({
           <span>المكتبة</span>
         </button>
         <div className="glass rounded-3xl p-7 text-center">
-          <div className="text-3xl mb-2" aria-hidden="true">🎥</div>
+          <div className="text-3xl mb-2" aria-hidden="true"><SkyIcon>🎥</SkyIcon></div>
           <div className="font-semibold">الفيديو غير موجود</div>
           <div className="text-xs opacity-50 mt-1">ربما تم حذفه من قاعدة البيانات</div>
         </div>
@@ -2129,7 +2130,7 @@ export function VideoLibraryPage() {
   if (error || !data) {
     return (
       <div className="page-enter glass rounded-3xl border border-(--stroke) p-7 text-center" dir="rtl">
-        <div className="text-3xl mb-3">⚠️</div>
+        <div className="text-3xl mb-3"><SkyIcon>⚠️</SkyIcon></div>
         <div className="font-bold">تعذر تحميل مكتبة الفيديو</div>
         <div className="text-sm opacity-55 mt-2">تأكد من وجود ملف البيانات ثم أعد المحاولة.</div>
       </div>

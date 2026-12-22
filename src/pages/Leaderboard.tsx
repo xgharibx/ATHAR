@@ -46,6 +46,7 @@ import { isKhatmaCode, normalizeKhatmaCode } from "@/lib/groupKhatma";
 import { getLocalDateKey } from "@/lib/dayBoundaries";
 import { WEEKLY_CHALLENGES, challengeOfWeek, challengeStatus, weekStartOf } from "@/lib/weeklyChallenge";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 
 const COOLDOWN_MS = 45_000;
@@ -533,7 +534,7 @@ export function LeaderboardPage() {
                 )}>
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-(--card) border border-(--stroke) flex items-center justify-center text-xs tabular-nums">
-                      {idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : arNum((idx + 1))}
+                      {idx < 3 ? <SkyIcon>{["🥇", "🥈", "🥉"][idx]!}</SkyIcon> : arNum((idx + 1))}
                     </div>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold truncate">{r.name}</div>
@@ -1235,7 +1236,7 @@ function LocalFriendsCard(props: {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-7 h-7 shrink-0 rounded-full bg-(--card) border border-(--stroke) flex items-center justify-center text-xs">
-                    {ready ? (idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : arNum(idx + 1)) : "·"}
+                    {ready ? (idx < 3 ? <SkyIcon>{["🥇", "🥈", "🥉"][idx]!}</SkyIcon> : arNum(idx + 1)) : "·"}
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">{f.name}{f.me ? " (أنت)" : ""}</div>
@@ -1367,7 +1368,7 @@ function WeeklyChallengeCard() {
               borderColor: status.completed ? "rgba(52,211,153,0.3)" : "var(--stroke)"
             }}
           >
-            {info.emoji}
+            <SkyIcon>{info.emoji}</SkyIcon>
           </div>
           <div className="min-w-0">
             <div className="text-sm font-semibold">{info.title}</div>

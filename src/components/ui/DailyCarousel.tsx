@@ -16,6 +16,8 @@ import { arNum } from "@/lib/formatNumber";
 import { shareText } from "@/lib/shareTargets";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import "@/styles/dailyCarousel.css";
+import { Num } from "@/components/ui/Num";
+import { ink } from "@/lib/ink";
 
 
 function dateIndex(dateKey: string, length: number, offset = 0): number {
@@ -458,7 +460,7 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
           {(activeIdx === 1 ? hadithOverride !== null : shuffleIdx[activeIdx] !== null) && (
             <span
               className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full"
-              style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "var(--accent)" }}
+              style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: ink("var(--accent)") }}
             >
               عشوائي
             </span>
@@ -714,7 +716,7 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
                   <Shuffle size={14} aria-hidden="true" style={spinSlide === 2 && !prefersReducedMotion ? { animation: "spin-once 0.4s ease" } : undefined} />
                 </button>
               </div>
-              <span className="text-xs opacity-55 arabic-text">{wisdom?.source}</span>
+              <span className="text-xs opacity-55 arabic-text"><Num>{wisdom?.source ?? ""}</Num></span>
             </div>
           </div>
 
@@ -744,7 +746,7 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
                       className="text-[10px] px-2 py-0.5 rounded-full font-medium"
                       style={{ background: "color-mix(in srgb, var(--accent) 15%, transparent)", color: "var(--accent)" }}
                     >
-                      صف {vocabWord.id}، تردد {arNum(vocabWord.frequency)}×
+                      صف <Num>{vocabWord.id}</Num>، تردد {arNum(vocabWord.frequency)}×
                     </span>
                     <span className="text-[10px] opacity-40">اضغط للتعلم ❬</span>
                   </div>

@@ -51,6 +51,7 @@ import {
 import type { AtharContext } from "@/components/companion/FloatingAthar";
 import { useBackClose } from "@/lib/backStack";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 
 function dispatchNavigate(route: string) {
@@ -597,7 +598,7 @@ export function CompanionModal(props: {
         {props.context?.title ? (
           <div className="relative border-b border-accent-10 bg-emerald-500/5 px-4 py-2">
             <div className="flex items-center gap-2 text-[11px]">
-              <span aria-hidden="true">{props.context.icon ?? "📍"}</span>
+              <span aria-hidden="true"><SkyIcon flat>{props.context.icon ?? "📍"}</SkyIcon></span>
               <span className="font-semibold text-emerald-100">{props.context.title}</span>
               {props.context.subtitle ? <span className="text-emerald-200/60">— {props.context.subtitle}</span> : null}
             </div>

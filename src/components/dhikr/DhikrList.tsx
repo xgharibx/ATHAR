@@ -38,6 +38,9 @@ import { Modal } from "@/components/ui/Modal";
 import { SortableList } from "@/components/ui/SortableList";
 import { arNum } from "@/lib/formatNumber";
 import { NumberField } from "@/components/ui/NumberField";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
+import { ink } from "@/lib/ink";
 
 /**
  * Toolbar controls hidden for now at the owner's request.
@@ -596,6 +599,7 @@ export function DhikrList(props: Readonly<{
         headerRef={headerCardRef}
         title={props.title}
         icon={identity.icon}
+        art={identity.art}
         accent={identity.accent}
         percent={stats.percent}
         onBackToTop={backToTop}
@@ -614,18 +618,18 @@ export function DhikrList(props: Readonly<{
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">{identity.icon}</span>
+                <span className="text-lg"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
                 <div className="text-xs opacity-60">القسم</div>
               </div>
-              <h1 className="text-xl md:text-2xl font-semibold" style={{ color: identity.accent }}>{props.title}</h1>
+              <h1 className="text-xl md:text-2xl font-semibold" style={{ color: ink(identity.accent) }}>{props.title}</h1>
               <div className="text-sm opacity-70 mt-2 tabular-nums">
                 {hasItems
-                  ? `التقدّم: ${stats.done}/${stats.total}، ${stats.percent}%، ~${Math.max(1, Math.round(props.items.length / 2))} دق`
-                  : "0 ذكر"}
+                  ? <Num>{`التقدّم: ${stats.done}/${stats.total}، ${stats.percent}%، ~${Math.max(1, Math.round(props.items.length / 2))} دق`}</Num>
+                  : <Num>0 ذكر</Num>}
               </div>
               {weeklyStats.weeklyCount > 0 && (
                 <div className="flex items-center gap-2 mt-2">
-                  <span className="text-[11px] opacity-60">أتممتها {weeklyStats.weeklyCount} مرات هذا الأسبوع</span>
+                  <span className="text-[11px] opacity-60">أتممتها <Num>{weeklyStats.weeklyCount}</Num> مرات هذا الأسبوع</span>
                   <div className="flex items-end gap-[2px]">
                     {weeklyStats.bars.map((v, i) => (
                       <div
@@ -830,7 +834,7 @@ export function DhikrList(props: Readonly<{
           {isDailySectionLocked && midnightLabel && (
             <div className="mt-3 flex items-center gap-1.5 text-[11px] opacity-55">
               <Lock size={11} aria-hidden="true" />
-              <span>يتجدد مع الفجر، متبقّي {midnightLabel}</span>
+              <span>يتجدد مع الفجر، متبقّي <Num>{midnightLabel}</Num></span>
             </div>
           )}
         </div>
@@ -841,7 +845,7 @@ export function DhikrList(props: Readonly<{
         {stats.percent >= 100 && (
           <div className="mb-3 stack-y-2">
             <div className="rounded-3xl border border-ok-30 bg-ok-10 px-5 py-4 flex items-center gap-3">
-              <span className="text-2xl">✅</span>
+              <span className="text-2xl"><SkyIcon>✅</SkyIcon></span>
               <div>
                 <div className="text-sm font-semibold" style={{ color: "var(--ok)" }}>اكتمل القسم</div>
                 <div className="text-xs opacity-65 mt-0.5">
@@ -861,10 +865,10 @@ export function DhikrList(props: Readonly<{
                       onClick={() => navigate(`/c/${s.id}`)}
                       className="flex-none flex items-center gap-2 px-3 py-2 rounded-2xl glass border border-(--stroke) text-right press-effect min-h-[44px] min-w-max"
                     >
-                      <span className="text-lg leading-none">{sid.icon}</span>
+                      <span className="text-lg leading-none"><SkyIcon art={sid.art}>{sid.icon}</SkyIcon></span>
                       <div>
                         <div className="text-xs font-medium">{s.title}</div>
-                        {p > 0 && <div className="text-[10px] opacity-50 tabular-nums">{p}%</div>}
+                        {p > 0 && <div className="text-[10px] opacity-50 tabular-nums"><Num>{[p, "%"]}</Num></div>}
                       </div>
                     </button>
                   ))}
@@ -1010,7 +1014,7 @@ export function DhikrList(props: Readonly<{
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl" aria-hidden="true">{editingItemIdx !== null ? "✏️" : "✨"}</span>
+                    <span className="text-xl" aria-hidden="true"><SkyIcon art="pen">{editingItemIdx !== null ? "✏️" : "✨"}</SkyIcon></span>
                     <div>
                       <div className="font-semibold text-sm">{editingItemIdx !== null ? "تعديل ذكر" : "إضافة ذكر جديد"}</div>
                       <div className="text-xs opacity-50 truncate max-w-[160px]">{props.title}</div>
@@ -1063,7 +1067,7 @@ export function DhikrList(props: Readonly<{
                   className="form-field-readable w-full rounded-2xl border border-(--stroke) bg-(--card) px-4 py-3 text-sm leading-7 outline-hidden focus:border-(--accent) resize-none transition"
                 />
                 <div className="flex justify-end mt-0.5 mb-3">
-                  <span className="text-[10px] opacity-35 tabular-nums">{customText.length} حرف</span>
+                  <span className="text-[10px] opacity-35 tabular-nums"><Num>{customText.length}</Num> حرف</span>
                 </div>
 
                 {/* Benefit/source */}

@@ -33,6 +33,7 @@ import {
   type KhatmaPart,
   type SharedKhatma,
 } from "@/lib/groupKhatma";
+import { SkyText } from "@/components/icons/SkyIcon";
 
 const POLL_MS = 20_000;
 const COLORS = ["#fbbf24", "#34d399", "#f472b6", "#60a5fa", "#a78bfa", "#fb923c", "#2dd4bf", "#f87171"];
@@ -282,7 +283,7 @@ function KhatmaView({ keys }: { keys: SharedKhatmaKeys }) {
 
       {khatma.completedAt && (
         <div className="rounded-2xl p-3 text-center text-sm" style={{ background: "color-mix(in srgb, var(--ok) 12%, transparent)", color: "var(--ok)" }}>
-          🎉 تمّت الختمة، تقبّل الله منكم
+          <SkyText>{"🎉 تمّت الختمة، تقبّل الله منكم"}</SkyText>
           {khatma.you.isOwner && (
             <div className="mt-2">
               <Button disabled={busy} onClick={() => void ownerAction("newRound")}>ابدأ جولة جديدة</Button>

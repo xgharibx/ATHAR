@@ -23,6 +23,8 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { AdhkarLoadStatus } from "@/components/home/AdhkarLoadStatus";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 // Shared empty value, so the store selector returns the same array each time.
 const NO_DUA_FAVORITES: string[] = [];
@@ -401,8 +403,8 @@ export function FavoritesPage() {
                 <div key={group.sectionId}>
                   {/* Section header */}
                   <div className="flex items-center gap-2 mb-2 px-1">
-                    <span className="text-base">{identity.icon}</span>
-                    <span className="text-xs font-semibold opacity-65" style={{ color: identity.accent }}>{group.sectionTitle}</span>
+                    <span className="text-base"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
+                    <span className="text-xs font-semibold opacity-65" style={{ color: ink(identity.accent) }}>{group.sectionTitle}</span>
                     <span className="text-[11px] opacity-40 mr-auto">{arNum(group.items.length)}</span>
                   </div>
                   <div className="stack-y-2" role="list">
@@ -672,7 +674,7 @@ export function FavoritesPage() {
                     className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0"
                     style={{ background: "color-mix(in srgb, var(--accent) 15%, transparent)" }}
                   >
-                    {companion.icon}
+                    <SkyIcon>{companion.icon}</SkyIcon>
                   </div>
                   <div className="flex-1 text-right min-w-0">
                     <div className="font-bold arabic-text text-sm">{companion.name}</div>

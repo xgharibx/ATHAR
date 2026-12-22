@@ -228,8 +228,8 @@ export function AppearanceGroup() {
         <ToggleRow
           id="effects"
           icon={<Sparkles size={17} />}
-          title="خلفية النجوم ثلاثية الأبعاد"
-          hint="أجمل، لكنها تستهلك البطارية أكثر"
+          title="السماء المتحركة"
+          hint="النجوم تدور ببطء خلف الصفحات. أوقفها فتثبت، وتوفّر البطارية"
           checked={prefs.enable3D}
           onChange={(on) => setPrefs({ enable3D: on })}
         />

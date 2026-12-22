@@ -21,8 +21,8 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
 }));
 vi.mock("@/store/noorStore", () => ({
-  useNoorStore: (selector: (state: { setOnboardingDone: typeof mocks.setOnboardingDone; setReminders: typeof mocks.setReminders }) => unknown) =>
-    selector({ setOnboardingDone: mocks.setOnboardingDone, setReminders: mocks.setReminders }),
+  useNoorStore: (selector: (state: { prefs: object; setOnboardingDone: typeof mocks.setOnboardingDone; setReminders: typeof mocks.setReminders }) => unknown) =>
+    selector({ prefs: {}, setOnboardingDone: mocks.setOnboardingDone, setReminders: mocks.setReminders }),
 }));
 vi.mock("@/lib/reminders", () => ({ isNativePlatform: vi.fn(), requestNotificationPermission: mocks.requestNotificationPermission }));
 vi.mock("@/hooks/usePrayerTimes", () => ({ requestPrayerLocation: mocks.requestPrayerLocation }));

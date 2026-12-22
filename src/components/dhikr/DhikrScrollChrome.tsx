@@ -1,6 +1,10 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp } from "lucide-react";
+import type { SkyWindow } from "@/components/icons/skyWindows";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
+import { ink } from "@/lib/ink";
 
 /**
  * What changes while an adhkar list scrolls: the floating progress pill, the
@@ -16,6 +20,8 @@ export const DhikrScrollChrome = React.memo(function DhikrScrollChrome(props: {
   headerRef: React.RefObject<HTMLElement | null>;
   title: string;
   icon: string;
+  /** The classic's own drawing. */
+  art?: SkyWindow;
   accent: string;
   percent: number;
   onBackToTop: () => void;
@@ -82,12 +88,12 @@ export const DhikrScrollChrome = React.memo(function DhikrScrollChrome(props: {
           aria-hidden={pillShown ? undefined : "true"}
           data-testid="dhikr-progress-pill"
         >
-          <span className="text-lg leading-none shrink-0" aria-hidden="true">{props.icon}</span>
+          <span className="text-lg leading-none shrink-0" aria-hidden="true"><SkyIcon art={props.art}>{props.icon}</SkyIcon></span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[13px] font-semibold truncate" style={{ color: props.accent }}>{props.title}</div>
-              <div className="text-[12px] font-bold tabular-nums shrink-0" style={{ color: props.accent }}>
-                {props.percent}%
+              <div className="text-[13px] font-semibold truncate" style={{ color: ink(props.accent) }}>{props.title}</div>
+              <div className="text-[12px] font-bold tabular-nums shrink-0" style={{ color: ink(props.accent) }}>
+                <Num>{[props.percent, "%"]}</Num>
               </div>
             </div>
             <div className="mt-1.5 dhikr-progress-track">

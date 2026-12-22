@@ -2,10 +2,10 @@ import * as React from "react";
 import { Outlet, useLocation, useNavigate, NavLink } from "react-router-dom";
 import { ArrowRight, Home, Search, BookOpen, Sparkles, Clock, Zap, Languages } from "lucide-react";
 import { useIjazPrefs } from "@/ijaz/lib/ijazPrefs";
-import { InstantStars } from "@/components/background/InstantStars";
+import { PageStars } from "@/components/background/PageStars";
 import { useNoorStore } from "@/store/noorStore";
 
-const NoorStarfield = React.lazy(() => import('@/components/background/NoorStarfield'));
+const inFrontOfStars = () => [document.querySelector(".ijaz-shell")];
 
 /* ----------------------------------------------------------------
    IjazShell — thin wrapper that mounts the الإعجاز العلمي section
@@ -30,8 +30,8 @@ export function IjazShell() {
     typeof window !== 'undefined' && window.innerWidth < 768
   );
   const [starfieldReady, setStarfieldReady] = React.useState(false);
-  const [starsPainted, setStarsPainted] = React.useState(false);
   const reduceMotion = useNoorStore(s => s.prefs.reduceMotion);
+  const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
   const showEnglish = useIjazPrefs((s) => s.showEnglish);
   const setShowEnglish = useIjazPrefs((s) => s.setShowEnglish);
 
@@ -62,20 +62,13 @@ export function IjazShell() {
   };
 
   return (
-    <div className="ijaz-shell dark" dir="rtl">
+    <div className="ijaz-shell dark" dir="rtl" data-living-stars={ufuq ? undefined : ""}>
       {/* ── Fixed star canvas — behind ALL ijaz content ── */}
       <div
         aria-hidden="true"
         style={{ position: 'fixed', inset: 0, zIndex: -1, background: '#080b12', pointerEvents: 'none' }}
       >
-        {!reduceMotion && <InstantStars hidden={starsPainted} />}
-        {starfieldReady && !reduceMotion && (
-          <React.Suspense fallback={null}>
-            <div style={{ position: "absolute", inset: 0, opacity: starsPainted ? 1 : 0, transition: "opacity 350ms ease-out" }}>
-              <NoorStarfield mobile={isMobile} onReady={setStarsPainted} />
-            </div>
-          </React.Suspense>
-        )}
+        <PageStars ready={starfieldReady} mobile={isMobile} roots={inFrontOfStars} />
       </div>
 
       {/* ── Top bar ── */}

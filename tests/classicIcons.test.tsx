@@ -1,0 +1,91 @@
+/** @vitest-environment jsdom */
+/**
+ * The classic design speaks one language: its own drawings in place of emoji, and
+ * every number written as ١٢٣. «أفق» shows exactly what it is given.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ prefs: { designMode: "classic" } }));
+vi.mock("@/store/noorStore", () => ({ useNoorStore: (pick: (s: typeof state) => unknown) => pick(state) }));
+import { drawnFor, SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { SKY_WINDOWS, skyWindowSvg } from "@/components/icons/skyWindows";
+import { classicDigits, Num } from "@/components/ui/Num";
+import { RollingNumber } from "@/components/ui/RollingNumber";
+import { getSectionIdentity } from "@/lib/sectionIdentity";
+
+const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+beforeEach(() => { state.prefs.designMode = "classic"; });
+
+describe("the classic's own icons", () => {
+  it("each drawing is whole, and uses nothing from outside", () => {
+    expect(SKY_WINDOWS.length).toBeGreaterThan(25);
+    for (const name of SKY_WINDOWS) {
+      const doc = new DOMParser().parseFromString(skyWindowSvg(name), "image/svg+xml");
+      expect(doc.querySelector("parsererror"), name).toBeNull();
+      expect(skyWindowSvg(name), name).not.toMatch(/href|https?:\/\/(?!www\.w3\.org\/2000\/svg)|undefined|NaN/);
+      // Whatever it paints with, it carries.
+      for (const [, id] of skyWindowSvg(name).matchAll(/url\(#(\w+)\)/g)) expect(doc.getElementById(id!), `${name} #${id}`).not.toBeNull();
+    }
+  });
+
+  it("every section of adhkar has one, and the great ones have their own", () => {
+    const art = (id: string) => getSectionIdentity(id).art;
+    expect([art("morning"), art("evening"), art("sleep"), art("hajj"), art("istighfar_100")]).toEqual(["dawn", "dusk", "night", "kaaba", "rain"]);
+    const db = JSON.parse(readFileSync("public/data/adhkar.json", "utf8")) as { sections?: Array<{ id: string }> };
+    for (const s of db.sections ?? []) expect(SKY_WINDOWS, s.id).toContain(art(s.id));
+  });
+
+  it("stand in for the emoji the classic's lists carry", () => {
+    const emoji = /\p{Extended_Pictographic}\uFE0F?/gu;
+    for (const file of ["src/data/duas.ts", "src/data/companions.ts", "src/data/seerahTimeline.ts", "src/pages/Library.tsx", "src/data/reminderTemplates.ts"]) {
+      for (const line of readFileSync(file, "utf8").split("\n")) if (/\b(icon|defaultIcon):/.test(line)) for (const [e] of line.matchAll(emoji)) expect(drawnFor(e), `${file} ${e}`).not.toBeNull();
+    }
+  });
+
+  it("are never seen in «أفق», which keeps its emoji to the letter", () => {
+    expect(html(h(SkyIcon, null, "📿"))).toContain("<img");
+    expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toMatch(/^أسبوع متواصل <svg/);
+    state.prefs.designMode = "ufuq";
+    expect(html(h(SkyIcon, { art: "beads", size: 38, children: "📿" }))).toBe("📿");
+    expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toBe("أسبوع متواصل ✨");
+  });
+
+  it("are never written inside a text, where their name would be printed: it happened once, in a shared picture", () => {
+    for (const file of files("src").filter((f) => f.endsWith(".tsx"))) {
+      const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const line of code.split("\n")) expect(line, file).not.toMatch(/`[^`]*<(SkyIcon|SkyText|Num)[ >][^`]*`/);
+    }
+  });
+});
+
+describe("one form of digits on a screen", () => {
+  it("writes ١٢٣ in the classic, with its own percent sign, and leaves the words alone", () => {
+    expect(classicDigits("التقدّم: 3/33، 40%")).toBe("التقدّم: ٣/٣٣، ٤٠٪");
+    expect(html(h(Num, null, [3, "/", 33]))).toBe("٣/٣٣");
+    expect(html(h(RollingNumber, { value: 7 }))).toContain("<span>٧</span>");
+  });
+  it("gives «أفق» the very pieces it was given", () => {
+    state.prefs.designMode = "ufuq";
+    expect(html(h(Num, null, [3, "/", 33]))).toBe("3/33");
+    expect(html(h(RollingNumber, { value: 7 }))).toContain("<span>7</span>");
+  });
+});
+
+describe("words large and dark enough to read", () => {
+  const style = readFileSync("src/styles/livingSky.css", "utf8");
+  it("no size under 11 px is left out of the rule that lifts it", () => {
+    const rule = /:is\((\[class~="text-\[8px\]"\][^)]*)\)/.exec(style)![1]!;
+    for (const file of files("src/pages").concat(files("src/components")).filter((f) => f.endsWith(".tsx") && !f.includes("ufuq"))) {
+      for (const [size, n] of readFileSync(file, "utf8").matchAll(/(?<![:\w-])text-\[(\d+(?:\.\d+)?)px\]/g)) if (Number(n) < 11) expect(rule, `${file} ${size}`).toContain(`"${size}"`);
+    }
+  });
+  it("the prayer ring keeps its warning colours: moonlight never covers them", () => {
+    expect(style).toMatch(/\.sky-ring:not\(\[data-phase\]\) \{/);
+    expect(readFileSync("src/components/layout/PrayerCountdown.tsx", "utf8")).toMatch(/type === "forbidden" \? "wait" : .* && isUrgent \? "soon" : undefined/);
+  });
+});

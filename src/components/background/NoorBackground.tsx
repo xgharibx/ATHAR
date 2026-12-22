@@ -1,9 +1,12 @@
 import * as React from "react";
 import { useNoorStore } from "@/store/noorStore";
 import { afterStartupReady } from "@/lib/startup";
-import { InstantStars } from "./InstantStars";
+import { isDarkOutside } from "@/lib/skyTimes";
+import { useTodayKey } from "@/hooks/useTodayKey";
+import { useSkyPalette } from "./useSkyPalette";
+import "@/styles/livingSky.css";
 
-const NoorStarfield = React.lazy(() => import("@/components/background/NoorStarfield"));
+const LivingSky = React.lazy(() => import("@/components/background/LivingSky"));
 
 function useIsMobile() {
   const [mobile, setMobile] = React.useState(() => typeof window !== "undefined" && window.innerWidth < 768);
@@ -16,53 +19,76 @@ function useIsMobile() {
   return mobile;
 }
 
-export function NoorBackground() {
+function useStillWanted(): boolean {
+  const reduceMotion = useNoorStore((s) => s.prefs.reduceMotion);
   const enable3D = useNoorStore((s) => s.prefs.enable3D);
+  const clearReading = useNoorStore((s) => s.prefs.clearReading);
+  const [asked, setAsked] = React.useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
+  React.useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const on = () => setAsked(mq.matches);
+    mq?.addEventListener?.("change", on);
+    return () => mq?.removeEventListener?.("change", on);
+  }, []);
+  return reduceMotion || clearReading || asked || !enable3D;
+}
+
+const inFront = () => [
+  document.querySelector("[data-app-topbar]"),
+  document.querySelector("main"),
+  document.querySelector(".app-footer"),
+  document.querySelector("aside"),
+];
+
+/** After Maghrib a light theme shows a pale Moon, not a sun. */
+function useDarkOutside(needed: boolean): boolean {
+  const [dark, setDark] = React.useState(() => isDarkOutside());
+  React.useEffect(() => {
+    if (!needed) return;
+    const look = () => setDark(isDarkOutside());
+    look();
+    const timer = window.setInterval(look, 60_000);
+    return () => window.clearInterval(timer);
+  }, [needed]);
+  return dark;
+}
+
+/** `home`: shooting stars pass only there, never over a page someone is reading. */
+export function NoorBackground({ home = false }: { home?: boolean }) {
   const reduceMotion = useNoorStore((s) => s.prefs.reduceMotion);
   const theme = useNoorStore((s) => s.prefs.theme);
   const transparent = useNoorStore((s) => s.prefs.transparentMode);
   const bgVibrancyBoost = useNoorStore((s) => s.prefs.bgVibrancyBoost ?? true);
-  const [webglOk, setWebglOk] = React.useState(true);
   const isMobile = useIsMobile();
-  // T5: Defer 3D starfield until browser is idle to avoid blocking LCP
-  const [starfieldDeferred, setStarfieldDeferred] = React.useState(false);
-  const [starsPainted, setStarsPainted] = React.useState(false);
-  React.useLayoutEffect(() => { setStarsPainted(false); }, [enable3D, reduceMotion]);
+  const palette = useSkyPalette();
+  const still = useStillWanted();
+  const dark = useDarkOutside(palette.kind === "day");
+  // Today's tasbeeh, from the day's own log: these are the gold stars that stay (dayStars.ts).
+  const today = useTodayKey();
+  const dayTotal = useNoorStore((s) => Object.values(s.tasbeehDailyLog?.[today] ?? {}).reduce((sum, v) => sum + (Number(v) || 0), 0));
+  // The stars wait for the page, and the moving sky for a quiet moment after it.
+  const [ready, setReady] = React.useState(false);
+  const [settled, setSettled] = React.useState(false);
 
-  // Keep GPU probing and starfield work behind usable initial content, then idle.
+  React.useEffect(() => afterStartupReady(() => setReady(true)), []);
+
   React.useEffect(() => {
-    if (!enable3D || reduceMotion) return;
     const w = globalThis as typeof globalThis & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     let active = true;
     let cancelScheduled: (() => void) | undefined;
-    const prepareStarfield = () => {
-      if (!active) return;
-      try {
-        const canvas = document.createElement("canvas");
-        const gl2 = canvas.getContext("webgl2");
-        const gl1 = gl2 ? null : canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-        setWebglOk(!!(gl2 || gl1));
-        // The probe only asks whether WebGL works; give its GPU context back at once.
-        try {
-          (gl2 || gl1 as WebGLRenderingContext | null)?.getExtension?.("WEBGL_lose_context")?.loseContext?.();
-        } catch {
-          // Nothing to give back.
-        }
-      } catch {
-        setWebglOk(false);
-      }
-      setStarfieldDeferred(true);
+    const settle = () => {
+      if (active) setSettled(true);
     };
     const cancelWaiting = afterStartupReady(() => {
       if (typeof w.requestIdleCallback === "function") {
         // The moving stars fade in over the still ones within a second and a half.
-        const id = w.requestIdleCallback(prepareStarfield, { timeout: 1500 });
+        const id = w.requestIdleCallback(settle, { timeout: 1500 });
         cancelScheduled = () => w.cancelIdleCallback?.(id);
       } else {
-        const id = setTimeout(prepareStarfield, 1500);
+        const id = setTimeout(settle, 1500);
         cancelScheduled = () => clearTimeout(id);
       }
     });
@@ -71,7 +97,31 @@ export function NoorBackground() {
       cancelWaiting();
       cancelScheduled?.();
     };
-  }, [enable3D, reduceMotion]);
+  }, []);
+
+  // The page in front follows the sky: clear cards, no blurred glass, and a top
+  // bar in the sky's own colour once the page scrolls under it (livingSky.css).
+  React.useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.sky = palette.kind;
+    root.style.setProperty("--sky-bar", palette.bar);
+    root.style.setProperty("--sky-moon", palette.moon.map(Math.round).join(" "));
+    return () => {
+      delete root.dataset.sky;
+      for (const name of ["--sky-bar", "--sky-moon"]) root.style.removeProperty(name);
+    };
+  }, [palette]);
+
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const mark = () => root.toggleAttribute("data-sky-scrolled", window.scrollY > 12);
+    mark();
+    window.addEventListener("scroll", mark, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", mark);
+      root.removeAttribute("data-sky-scrolled");
+    };
+  }, []);
 
   const petals = React.useMemo(() => {
     if (reduceMotion) return [];
@@ -88,78 +138,31 @@ export function NoorBackground() {
 
   return (
     <div className="athar-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
-      {/* Always-on gradient layer */}
-      <div className="absolute inset-0">
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(900px 600px at 18% 10%, var(--bg-glow, var(--accent)), transparent 62%), radial-gradient(900px 650px at 82% 28%, var(--bg-glow-2, var(--accent-2)), transparent 60%), radial-gradient(900px 700px at 50% 120%, var(--bg-glow, var(--accent)), transparent 62%)",
-            opacity: bgVibrancyBoost ? (transparent ? 0.35 : 0.22) : (transparent ? 0.22 : 0.14)
-          }}
-        />
-
-        {/* Live blobs — reduced on mobile for performance */}
+      {palette.base ? (
+        /* The owner's ramp, with the Moon now as its reason: the theme's colour
+           at the top, very dark, then black at the foot of the screen. */
+        <div className="sky-base absolute inset-0" style={{ background: palette.base }} />
+      ) : (
+        /* A theme with a page of its own (a rug, tiles, leather, paper) keeps
+           it: only its glow, and the same ramp toward --bg-deep. */
         <div className="absolute inset-0">
           <div
-            className="athar-bg-blob"
+            className="absolute inset-0"
             style={{
-              width: isMobile ? 320 : 520,
-              height: isMobile ? 320 : 520,
-              left: "-10%",
-              top: "-12%",
-              background: "var(--bg-glow, var(--accent))",
-              animation: reduceMotion ? undefined : "atharFloatA 14s ease-in-out infinite",
-              contain: "layout style",
+              background:
+                "radial-gradient(900px 600px at 18% 10%, var(--bg-glow, var(--accent)), transparent 62%), radial-gradient(900px 650px at 82% 28%, var(--bg-glow-2, var(--accent-2)), transparent 60%), radial-gradient(900px 700px at 50% 120%, var(--bg-glow, var(--accent)), transparent 62%)",
+              opacity: bgVibrancyBoost ? (transparent ? 0.35 : 0.22) : (transparent ? 0.22 : 0.14)
             }}
           />
           <div
-            className="athar-bg-blob"
+            className="absolute inset-0"
             style={{
-              width: isMobile ? 380 : 620,
-              height: isMobile ? 380 : 620,
-              right: "-18%",
-              top: "8%",
-              background: "var(--bg-glow-2, var(--accent-2))",
-              animation: reduceMotion ? undefined : "atharFloatB 18s ease-in-out infinite",
-              contain: "layout style",
+              background:
+                "linear-gradient(180deg, color-mix(in srgb, var(--bg-deep, var(--bg)) 0%, transparent) 0%, color-mix(in srgb, var(--bg-deep, var(--bg)) 22%, transparent) 24%, color-mix(in srgb, var(--bg-deep, var(--bg)) 62%, transparent) 52%, color-mix(in srgb, var(--bg-deep, var(--bg)) 90%, transparent) 78%, color-mix(in srgb, var(--bg-deep, var(--bg)) 100%, transparent) 100%)"
             }}
           />
-          {!isMobile && (
-            <div
-              className="athar-bg-blob"
-              style={{
-                width: 680,
-                height: 680,
-                left: "15%",
-                bottom: "-28%",
-                background: "var(--bg-glow, var(--accent))",
-                animation: reduceMotion ? undefined : "atharFloatA 22s ease-in-out infinite",
-                contain: "layout style",
-              }}
-            />
-          )}
         </div>
-
-        {/* Fades toward --bg-deep, which every dark theme sets to true black
-            while light themes leave it unset (it then defaults to their own
-            --bg, so they keep a light bottom — a hardcoded near-black fade
-            here used to wash فاتح/بستان/ورق/طين/جرة/الأندلس/سكينة dark).
-
-            The curve is deliberately steep: the owner's reference is غابة
-            reading "green → very dark → black" down the screen. A gentler
-            ramp left the middle still clearly green and only the last few
-            pixels dark, which is what made it feel washed out compared to
-            how it used to look. Full opacity at the bottom, so it lands on
-            real black rather than 98% of a tinted near-black. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--bg-deep, var(--bg)) 0%, transparent) 0%, color-mix(in srgb, var(--bg-deep, var(--bg)) 22%, transparent) 24%, color-mix(in srgb, var(--bg-deep, var(--bg)) 62%, transparent) 52%, color-mix(in srgb, var(--bg-deep, var(--bg)) 90%, transparent) 78%, color-mix(in srgb, var(--bg-deep, var(--bg)) 100%, transparent) 100%)"
-          }}
-        />
-      </div>
+      )}
 
       {/* Roses petals overlay */}
       {petals.length ? (
@@ -184,24 +187,11 @@ export function NoorBackground() {
         </div>
       ) : null}
 
-      {/* The stars drift gently as the page scrolls (athar-stars-drift): a
-          scroll-linked transform the compositor runs, so they move while the
-          3D field holds still for a smooth scroll. */}
-      <div className="athar-stars-drift">
-        {/* Stars are visible on the first render, without moving GPU work onto startup. */}
-        {enable3D && !reduceMotion ? (
-          <InstantStars hidden={starsPainted} color={theme === "faham" ? "#dfe6f5" : undefined} />
-        ) : null}
-
-        {/* Keep the original 3D scene; blend it in only after its first real frame. */}
-        {enable3D && !reduceMotion && webglOk && starfieldDeferred ? (
-          <React.Suspense fallback={null}>
-            <div className="absolute inset-0" style={{ opacity: starsPainted ? 1 : 0, transition: "opacity 350ms ease-out" }}>
-              <NoorStarfield mobile={isMobile} color={theme === "faham" ? "#dfe6f5" : undefined} onReady={setStarsPainted} />
-            </div>
-          </React.Suspense>
-        ) : null}
-      </div>
+      {ready && palette.kind !== "paper" ? (
+        <React.Suspense fallback={null}>
+          <LivingSky palette={palette} ready={settled} moving={!still} meteors={home} dark={palette.kind !== "day" || dark} dayTotal={dayTotal} roots={inFront} />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 }

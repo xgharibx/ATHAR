@@ -3987,6 +3987,9 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
 
   /* Allow the inner flex row to scroll when items don't fit */
   .floating-nav > div {
+    /* A bar that scrolls sideways also cuts off what stands above it: leave room for the badge. */
+    padding-top: 9px;
+    margin-top: -9px;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;

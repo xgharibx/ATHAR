@@ -11,7 +11,7 @@
  * same in every light (the shapes of the clouds, the Milky Way, the Moon) is
  * handed from one to the next.
  */
-import { moonIllumination, moonPhase, seededRandom } from "@/components/ufuq/garden/gardenMath";
+import { eveningFigures, moonIllumination, moonPhase, seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
 import { clamp, css, fbm, lerp, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
@@ -24,11 +24,6 @@ type Cloud = { image: AnyCanvas | null; w: number; h: number; x: number; y: numb
 /** الثريا, and الجبّار with its belt, sword, amber shoulder and blue foot, as they stand toward the south. */
 const PLEIADES: Array<[number, number, number]> = [[0, 0, 0.95], [-7, 3, 0.72], [-4, -6, 0.74], [5, -5, 0.7], [9, 1, 0.66], [-11, -3, 0.55], [3, 5, 0.56]];
 const ORION: Array<[number, number, number, (0 | 1 | 2)?]> = [[-20, -34, 1.25, 2], [16, -30, 0.98], [-6, 0, 0.86], [0, -2, 0.9], [6, -4, 0.86], [-14, 32, 0.84], [22, 28, 1.3], [1, 8, 0.5], [2, 13, 0.58]];
-
-/** Which of them are up in the evening, by month (0 = January). */
-export function eveningFigures(month: number): { pleiades: boolean; orion: boolean } {
-  return { pleiades: month >= 9 || month <= 3, orion: month === 11 || month <= 3 };
-}
 
 /** What one sky leaves to the next. */
 type Kept = { clouds: Map<string, Float32Array>; milkyWay: { key: string; image: AnyCanvas } | null; moon: { key: string; image: AnyCanvas | null } | null };

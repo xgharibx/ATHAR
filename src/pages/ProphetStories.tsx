@@ -9,6 +9,8 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 const STORY_BOOKMARKS_KEY = "noor_story_bookmarks";
 
@@ -81,10 +83,10 @@ function StoryCard({
             <div className="text-xs opacity-50 mt-0.5">{westernToArabicDigits(story.period)}</div>
           )}
           {story.chapters && story.chapters.length > 0 && (
-            <div className="text-[10px] font-semibold mt-1" style={{ color: "var(--accent)" }}>📚 {arNum(story.chapters.length)} فصول</div>
+            <div className="text-[10px] font-semibold mt-1" style={{ color: "var(--accent)" }}><SkyText>{"📚 "}</SkyText>{arNum(story.chapters.length)} فصول</div>
           )}
           {!story.chapters && story.fullStory && (
-            <div className="text-[10px] font-semibold mt-1" style={{ color: "var(--accent)" }}>📖 قصة كاملة</div>
+            <div className="text-[10px] font-semibold mt-1" style={{ color: "var(--accent)" }}><SkyText>{"📖 قصة كاملة"}</SkyText></div>
           )}
         </div>
         <div
@@ -169,7 +171,7 @@ function StoryCard({
           )}
           {story.sources && story.sources.length > 0 && (
             <div>
-              <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}>📚 المصادر:</p>
+              <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}><SkyText>{"📚 المصادر:"}</SkyText></p>
               <div className="flex flex-wrap gap-1.5">
                 {story.sources.map((src) => (
                   <span
@@ -291,10 +293,10 @@ export function ProphetStoriesPage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">📜</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>📜</SkyIcon></span>
                   <div className="text-xs opacity-60">قصص الأنبياء</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#f59e0b" }}>قصص الأنبياء</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#f59e0b") }}>قصص الأنبياء</h1>
                 <div className="text-sm opacity-70 mt-1">{arNum(filtered.length)} من {arNum(PROPHET_STORIES.length)} نبيًا</div>
               </div>
               <button
@@ -347,7 +349,7 @@ export function ProphetStoriesPage() {
             {showBookmarksOnly ? (
             <>
               <span>لا توجد قصص محفوظة</span>
-              <span className="text-xs opacity-70">انقر 🔖 على أي قصة لتحفظها</span>
+              <span className="text-xs opacity-70"><SkyText>انقر 🔖 على أي قصة لتحفظها</SkyText></span>
             </>
           ) : query ? (
             <>

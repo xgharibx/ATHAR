@@ -12,11 +12,11 @@ import {
   moonIllumination,
   moonPhase,
   seededRandom,
+  eveningFigures,
 } from "@/components/ufuq/garden/gardenMath";
 import { GardenEngine } from "@/components/ufuq/garden/GardenEngine";
 import { plainHour } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight } from "@/components/ufuq/garden/gardenLight";
-import { eveningFigures } from "@/components/ufuq/garden/gardenSky";
 import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
 import { MODEL_STAGES, modelFlowerHead } from "@/components/ufuq/garden/flowerModel";
 import { gardenPlants } from "@/components/ufuq/garden/gardenPlan";

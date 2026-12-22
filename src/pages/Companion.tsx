@@ -95,20 +95,25 @@ import { CompanionAiConsentDialog } from "@/components/companion/CompanionAiCons
 import { writeClipboard } from "@/lib/nativeUI";
 import { SidePanel } from "@/components/ui/SidePanel";
 import { Modal } from "@/components/ui/Modal";
+import { PageStars } from "@/components/background/PageStars";
+import { useSkyPalette } from "@/components/background/useSkyPalette";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
-const NoorStarfield = React.lazy(() => import("@/components/background/NoorStarfield"));
 
-/** Same moving-stars "athar theme" as the app's global background, embedded
- *  inside a slide-over panel — the same warm accent glow + starfield canvas
- *  NoorBackground paints app-wide, not a flat tinted panel. Respects the
- *  same 3D/reduced-motion prefs as NoorBackground — skips the WebGL canvas
- *  entirely rather than fighting a user's accessibility choice, but the
- *  gradient glow still shows either way so the panel never looks flat. */
+/** The app's moving stars inside a slide-over panel, over the same warm accent
+ *  glow, not a flat tinted panel. With motion or the moving sky turned off the
+ *  stars are left out, and the glow still keeps the panel from looking flat. */
 function StarrySlideOverBg() {
   const enable3D = useNoorStore((s) => s.prefs.enable3D);
   const reduceMotion = useNoorStore((s) => s.prefs.reduceMotion);
+  const ref = React.useRef<HTMLDivElement>(null);
+  // On a light page a star looks like dirt. («أفق» keeps the panel it had.)
+  const { kind } = useSkyPalette();
+  const pale = useNoorStore((s) => s.prefs.designMode !== "ufuq") && (kind === "day" || kind === "paper");
+  const inFront = React.useCallback(() => [ref.current?.parentElement], []);
   return (
-    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+    <div ref={ref} className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
       <div
         className="absolute inset-0"
         style={{
@@ -117,11 +122,7 @@ function StarrySlideOverBg() {
             "radial-gradient(120% 60% at 95% 100%, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 62%)",
         }}
       />
-      {enable3D && !reduceMotion ? (
-        <React.Suspense fallback={null}>
-          <NoorStarfield mobile />
-        </React.Suspense>
-      ) : null}
+      {enable3D && !reduceMotion && !pale ? <PageStars ready mobile seed={false} roots={inFront} /> : null}
     </div>
   );
 }
@@ -939,11 +940,11 @@ export function CompanionPage() {
               <Sparkles className="h-6 w-6 text-(--accent)" aria-hidden="true" />
             </div>
             <h2 className="mt-2 text-base font-bold text-(--fg)">
-              {greeting}
+              <SkyText>{greeting}</SkyText>
             </h2>
             <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-(--muted)">
               أنا <span className="font-semibold text-(--accent)">أثر</span>، رفيقك في الطريق إلى الله.
-              {ctx.streakDays > 1 ? ` سلسلتك ${arNum(ctx.streakDays)} يوم 🔥 — ` : " "}
+              {ctx.streakDays > 1 ? <SkyText>{` سلسلتك ${arNum(ctx.streakDays)} يوم 🔥 — `}</SkyText> : " "}
               بمَ أُعينك اليوم؟
             </p>
             {profile.onboarded ? (
@@ -956,11 +957,11 @@ export function CompanionPage() {
           {/* Awareness strip: Friday countdown + prayer countdown + Hijri date */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-full border border-(--stroke) bg-(--card) px-2.5 py-0.5 text-[10.5px] text-(--muted)">
-              🕌 {fridayCountdown}
+              <SkyText>{"🕌 "}</SkyText><SkyText>{fridayCountdown ?? ""}</SkyText>
             </span>
             {prayerCountdown ? (
               <span className="rounded-full border border-(--stroke) bg-(--card) px-2.5 py-0.5 text-[10.5px] text-(--muted)">
-                ⏰ {prayerCountdown}
+                <SkyText>{"⏰ "}</SkyText>{prayerCountdown}
               </span>
             ) : null}
             {ctx.hijriDate ? (
@@ -973,7 +974,7 @@ export function CompanionPage() {
           {primary ? (
             <button type="button" onClick={primary.onClick}
               className="flex w-full items-center gap-2.5 rounded-xl border border-(--stroke) bg-(--card) p-2.5 text-start transition hover:border-accent-35 active:scale-[0.99]">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-15 text-base" aria-hidden="true">{primary.icon}</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-15 text-base" aria-hidden="true"><SkyIcon>{primary.icon}</SkyIcon></span>
               <div className="min-w-0 flex-1">
                 <div className="text-[10px] text-(--muted-2)">خطوتك التالية الآن</div>
                 <div className="truncate text-[12.5px] font-semibold text-(--fg)">{primary.label}</div>
@@ -989,7 +990,7 @@ export function CompanionPage() {
             <div className="rounded-xl border border-(--stroke) bg-(--card) px-2.5 py-2">
               <div className="mb-1 flex items-center justify-between text-[10px] text-(--muted-2)">
                 <span>أسبوعك (الأقدم → الأحدث)</span>
-                <span>{ctx.streakDays} يوم متواصل</span>
+                <span><Num>{ctx.streakDays}</Num> يوم متواصل</span>
               </div>
               <div className="flex items-end gap-1">
                 {ctx.adherenceWeek.map((d) => {
@@ -1022,7 +1023,7 @@ export function CompanionPage() {
                 <button type="button"
                   onClick={() => void send(buildWeeklyReflectionPrompt())}
                   className="rounded-full border border-accent-35 bg-accent-15 px-2.5 py-1 text-[11.5px] font-semibold text-(--accent) transition hover:bg-accent-15/80">
-                  ✨ {FRIDAY}
+                  <SkyText>{"✨ "}</SkyText>{FRIDAY}
                 </button>
               ) : null}
               {QUICK_PROMPTS.map((q) => (
@@ -1038,7 +1039,7 @@ export function CompanionPage() {
                 <button type="button" key={mood}
                   onClick={() => void send(label)}
                   className="rounded-lg border border-(--stroke) bg-(--card) px-2 py-1.5 text-start text-(--muted-2) hover:bg-(--card-2) transition">
-                  {mood === "مضطرب" ? "😟" : mood === "مُفتَر" ? "🍂" : mood === "شاكر" ? "🤲" : mood === "تائب" ? "💧" : "🌙"} {label}
+                  <SkyIcon flat>{mood === "مضطرب" ? "😟" : mood === "مُفتَر" ? "🍂" : mood === "شاكر" ? "🤲" : mood === "تائب" ? "💧" : "🌙"}</SkyIcon> {label}
                 </button>
               ))}
             </div>
@@ -1056,7 +1057,7 @@ export function CompanionPage() {
         {streamingText !== null ? <ThinkingIndicator stages={stages} onStop={stop} /> : null}
         {failure && !isBusy ? (
           <div role="alert" className="flex items-start gap-3 rounded-2xl border border-(--warn)/35 bg-(--warn)/10 p-3.5">
-            <span aria-hidden="true" className="mt-0.5 text-base">⚠️</span>
+            <span aria-hidden="true" className="mt-0.5 text-base"><SkyIcon>⚠️</SkyIcon></span>
             <div className="min-w-0 flex-1">
               <p className="text-[13px] leading-6 text-(--fg)">{failure.error.message}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">

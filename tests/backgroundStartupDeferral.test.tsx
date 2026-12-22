@@ -1,16 +1,15 @@
 /** @vitest-environment jsdom */
-import * as React from "react";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markStartupReady } from "@/lib/startup";
 
-const state = vi.hoisted(() => ({ prefs: { enable3D: true, reduceMotion: false, theme: "forest", transparentMode: false } }));
-const scene = vi.hoisted(() => ({ onReady: undefined as ((ready: boolean) => void) | undefined }));
+const state = vi.hoisted(() => ({ prefs: { enable3D: true, reduceMotion: false, clearReading: false, theme: "forest", transparentMode: false } }));
+const sky = vi.hoisted(() => ({ props: undefined as { ready: boolean; moving: boolean; meteors: boolean } | undefined }));
 vi.mock("@/store/noorStore", () => ({ useNoorStore: (selector: (value: typeof state) => unknown) => selector(state) }));
-vi.mock("@/components/background/NoorStarfield", () => ({ default: (props: { onReady?: (ready: boolean) => void }) => {
-  scene.onReady = props.onReady;
-  return createElement("div", { "data-webgl-stars": true });
+vi.mock("@/components/background/LivingSky", () => ({ default: (props: { ready: boolean; moving: boolean; meteors: boolean }) => {
+  sky.props = props;
+  return createElement("div", { "data-living-sky": "" });
 } }));
 import { NoorBackground } from "@/components/background/NoorBackground";
 
@@ -19,6 +18,8 @@ let idleCallbacks: Array<() => void>;
 let requestIdle: ReturnType<typeof vi.fn>;
 let cancelIdle: ReturnType<typeof vi.fn>;
 let getContext: ReturnType<typeof vi.spyOn>;
+const shown = () => document.querySelector("[data-living-sky]");
+const render = (home = false) => act(async () => root!.render(createElement(NoorBackground, { home })));
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -30,9 +31,9 @@ beforeEach(() => {
   vi.stubGlobal("requestIdleCallback", requestIdle);
   vi.stubGlobal("cancelIdleCallback", cancelIdle);
   getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-  state.prefs.enable3D = true;
-  state.prefs.reduceMotion = false;
-  scene.onReady = undefined;
+  Object.assign(state.prefs, { enable3D: true, reduceMotion: false, clearReading: false, theme: "forest" });
+  document.documentElement.className = "forest";
+  sky.props = undefined;
   root = createRoot(document.getElementById("test-root")!);
 });
 afterEach(() => {
@@ -42,72 +43,77 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
+  document.documentElement.className = "";
 });
 
 describe("optional background startup work", () => {
-  it("keeps instant stars until the GPU scene paints, and restores them after context loss", async () => {
-    getContext.mockReturnValue({} as WebGLRenderingContext);
-    await act(async () => root!.render(createElement(NoorBackground)));
-    expect((document.querySelector('[data-instant-stars]') as HTMLElement).style.opacity).toBe("0.8");
-    await act(async () => { markStartupReady(); idleCallbacks[0](); });
-    expect(scene.onReady).toBeTypeOf("function");
-    expect((document.querySelector('[data-instant-stars]') as HTMLElement).style.opacity).toBe("0.8");
-    act(() => scene.onReady!(true));
-    expect((document.querySelector('[data-instant-stars]') as HTMLElement).style.opacity).toBe("0");
-    act(() => scene.onReady!(false));
-    expect((document.querySelector('[data-instant-stars]') as HTMLElement).style.opacity).toBe("0.8");
-  });
-  it("waits for usable app content before scheduling idle WebGL work", () => {
-    act(() => root!.render(createElement(NoorBackground)));
-    expect(document.querySelector('[data-instant-stars]')).not.toBeNull();
-    expect(getContext).not.toHaveBeenCalled();
+  it("shows the still sky once the page is usable, and moves it only in a quiet moment after", async () => {
+    await render();
+    expect(shown()).toBeNull();
     expect(requestIdle).not.toHaveBeenCalled();
-    act(() => markStartupReady());
+    await act(async () => markStartupReady());
+    await vi.waitFor(() => expect(shown()).not.toBeNull());
+    expect(sky.props!.ready).toBe(false);
     expect(requestIdle).toHaveBeenCalledOnce();
+    await act(async () => idleCallbacks[0]!());
+    expect(sky.props).toMatchObject({ ready: true, moving: true });
+    // Nothing of the graphics chip is touched by the background itself.
     expect(getContext).not.toHaveBeenCalled();
-    act(() => idleCallbacks[0]());
-    expect(getContext).toHaveBeenCalled();
   });
 
-  it("does not schedule a background that unmounted before readiness", () => {
-    act(() => root!.render(createElement(NoorBackground)));
+  it("does not schedule a background that unmounted before readiness", async () => {
+    await render();
     act(() => root!.unmount());
     root = undefined;
     markStartupReady();
     expect(requestIdle).not.toHaveBeenCalled();
-    expect(getContext).not.toHaveBeenCalled();
   });
 
-  it("cancels scheduled work on unmount after readiness", () => {
+  it("cancels scheduled work on unmount after readiness", async () => {
     markStartupReady();
-    act(() => root!.render(createElement(NoorBackground)));
+    await render();
     expect(requestIdle).toHaveBeenCalledOnce();
     act(() => root!.unmount());
     root = undefined;
     expect(cancelIdle).toHaveBeenCalledWith(1);
-    act(() => idleCallbacks[0]());
-    expect(getContext).not.toHaveBeenCalled();
+    sky.props = undefined;
+    act(() => idleCallbacks[0]!());
+    expect(sky.props).toBeUndefined();
   });
 
-  it.each([{ reduceMotion: true, enable3D: true }, { reduceMotion: false, enable3D: false }])("respects background preferences %j after readiness", (prefs) => {
+  it.each([{ reduceMotion: true }, { enable3D: false }, { clearReading: true }])("leaves the sky standing still for %j", async (prefs) => {
     Object.assign(state.prefs, prefs);
     markStartupReady();
-    act(() => root!.render(createElement(NoorBackground)));
-    expect(requestIdle).not.toHaveBeenCalled();
+    await render();
+    await vi.waitFor(() => expect(shown()).not.toBeNull());
+    await act(async () => idleCallbacks[0]!());
+    expect(sky.props).toMatchObject({ ready: true, moving: false });
     expect(getContext).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-instant-stars]')).toBeNull();
   });
 
-  it("starts its existing timeout fallback only after readiness when idle callbacks are unavailable", () => {
+  it("starts its timeout fallback only after readiness when idle callbacks are unavailable", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("requestIdleCallback", undefined);
-    act(() => root!.render(createElement(NoorBackground)));
+    await render();
     act(() => vi.advanceTimersByTime(2000));
-    expect(getContext).not.toHaveBeenCalled();
-    act(() => markStartupReady());
-    act(() => vi.advanceTimersByTime(1499));
-    expect(getContext).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(1));
-    expect(getContext).toHaveBeenCalled();
+    expect(sky.props).toBeUndefined();
+    await act(async () => markStartupReady());
+    await act(async () => { await vi.advanceTimersByTimeAsync(1499); });
+    expect(sky.props!.ready).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(sky.props!.ready).toBe(true);
+  });
+
+  it("tells the page which sky is behind it, only while it is there, and draws none over paper", async () => {
+    markStartupReady();
+    await render(true);
+    expect(document.documentElement.dataset.sky).toBe("night");
+    expect(sky.props!.meteors).toBe(true);
+    await act(async () => { document.documentElement.className = "light waraq"; });
+    expect(document.documentElement.dataset.sky).toBe("paper");
+    expect(shown()).toBeNull();
+    act(() => root!.unmount());
+    root = undefined;
+    expect(document.documentElement.dataset.sky).toBeUndefined();
   });
 });

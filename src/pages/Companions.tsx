@@ -10,6 +10,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 const COMPANION_BOOKMARKS_KEY = "noor_companion_bookmarks";
 
@@ -202,7 +203,7 @@ export default function Companions() {
                   className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"
                   style={{ background: "color-mix(in srgb, var(--accent) 15%, transparent)" }}
                 >
-                  {companion.icon}
+                  <SkyIcon>{companion.icon}</SkyIcon>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold font-arabic text-sm leading-6" style={{ color: "var(--fg)" }}>
