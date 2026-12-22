@@ -143,6 +143,8 @@ export default defineConfig(({ mode }) => {
         injectionPoint: "self.__WB_MANIFEST",
         globPatterns: [
           "**/*.{js,css,html,ico,png,svg,woff2}",
+          // What the classic sky is drawn from on a phone (500 KB).
+          "assets/{air,phone}-*.webp",
           "data/adhkar.json",
           "data/quran-en-sahih.json",
           "data/hadith/index.json",

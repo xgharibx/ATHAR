@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  CALM_EDGE, DUST, dustCount, gatherBoxes, lift, MOST_AIR, moonRoom, nearestBoxes, openness, parseColor, QUIET_EDGE, QUIET_PAD, skyKind, skyPalette, skyShape, SPEEDS, starAt, starMap, STRIDE, type QuietBox,
+  CALM_EDGE, DUST, dustCount, gatherBoxes, lift, loneTexels, MOST_AIR, moonRoom, nearestBoxes, openness, parseColor, QUIET_EDGE, QUIET_PAD, skyKind, skyPalette, skyShape, SPEEDS, starAt, starMap, STRIDE, type QuietBox,
 } from "@/components/background/sky/skyMath";
 import { starTint } from "@/components/background/sky/skyStill";
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
@@ -183,9 +183,43 @@ describe("the quiet places", () => {
 
 describe("the Milky Way and the air", () => {
   const shaders = readFileSync("src/components/background/sky/skyShaders.ts", "utf8");
-  it("the noise joins up with itself on every chip: a rounding of 7 / 7 once left a crease across the sky", () => {
-    expect(shaders).toContain("return floor(mod(i + 0.5, per));");
-    expect(shaders.replace(/vec2 turned\([^\n]*\n/, "")).not.toMatch(/mod\(i( \+ (1\.0|o))?, per\)/);
+  it("its noise comes ready and no phone works it out: an Adreno 610 filled the clouds with squares", () => {
+    // No chance made up in a shader, and no loop over it.
+    expect(shaders).not.toMatch(/float hash|0\.1031|43758|for \(int/);
+    expect(shaders).toContain("export const JOIN_FRAGMENT");
+  });
+  it("the pictures are small, and of the size the shader reads them at", () => {
+    const from = readFileSync("src/components/background/sky/skyPictures.ts", "utf8");
+    for (const [name, w, h, most] of [["air", 512, 512, 300], ["phone", 1024, 1024, 320], ["wide", 2048, 1024, 420]] as const) {
+      const file = readFileSync(`src/assets/sky/${name}.webp`);
+      expect(file.length).toBeLessThan(most * 1024);
+      expect(from).toMatch(new RegExp(`url: ${name}, w: ${w}, h: ${h}\\b`));
+      // Four in one: the first on top, three of half its size below. Lossless and lossy WebP keep their size in different places.
+      const [exact, close] = [file.indexOf("VP8L"), file.indexOf("VP8 ")];
+      const bits = exact > 0 ? file.readUInt32LE(exact + 9) : 0;
+      const size = exact > 0 ? [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1] : [file.readUInt16LE(close + 14) & 0x3fff, file.readUInt16LE(close + 16) & 0x3fff];
+      expect(size).toEqual([w, h * 2]);
+      // The clouds stretch theirs far: nothing may be lost from it.
+      expect(exact > 0).toBe(name === "air");
+      // Numbers, not colours: no profile to put them right by.
+      expect(file.includes("ICCP")).toBe(false);
+    }
+  });
+  it("one Milky Way serves every phone: its middle is where the stars are thickest, on all of them", () => {
+    for (const [w, h] of [[320, 568], [360, 640], [360, 804], [390, 844], [430, 932]] as const) {
+      const { arch, near, far, breadth } = skyShape(w, h);
+      expect(Math.abs((arch - near) / (far - near) - 0.4429)).toBeLessThan(0.016);
+      expect(Math.abs(breadth / (far - near) / 0.1956 - 1)).toBeLessThan(0.3);
+    }
+  });
+  it("counts the wrong points of a smooth picture, and none in a right one", () => {
+    const smooth = Uint8Array.from({ length: 32 * 32 * 4 }, (_, i) => 128 + 90 * Math.sin((i >> 2) % 32 / 5) * Math.cos((i >> 7) / 6));
+    expect(loneTexels(smooth, 32, 32)).toBe(0);
+    for (const [x, y] of [[5, 5], [20, 9], [11, 27]] as const) smooth[(y * 32 + x) * 4 + 1] = smooth[(y * 32 + x) * 4 + 1]! > 128 ? 0 : 255;
+    expect(loneTexels(smooth, 32, 32)).toBe(3);
+  });
+  it("asks no chip for the power of a number below zero, which has no answer there", () => {
+    for (const [, base] of shaders.matchAll(/\bpow\(([^,]+),/g)) expect(base).toMatch(/^(max\(0\.0|powder|uv\.x)/);
   });
   it("a star is where the Milky Way's own light is, so the two turn as one", () => {
     // The shader looks a star up by its own way round the pole; the band is drawn turned by the same speed.

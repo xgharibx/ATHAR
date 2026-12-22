@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gl = vi.hoisted(() => ({ made: [] as Array<{ canvas: HTMLCanvasElement; draw: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>, works: true, breaks: false }));
+const gl = vi.hoisted(() => ({ made: [] as Array<{ canvas: HTMLCanvasElement; draw: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>, works: true, breaks: false, waiting: false }));
 vi.mock("@/components/background/sky/skyGl", () => ({ SkyGl: { on: (canvas: HTMLCanvasElement) => {
   if (!gl.works) return null;
-  const made = { canvas, draw: vi.fn(), destroy: vi.fn(), resize: vi.fn(), forget: vi.fn(), prepare: vi.fn(() => { if (gl.breaks) throw new Error("shader"); return true; }) };
+  const made = { canvas, draw: vi.fn(), destroy: vi.fn(), resize: vi.fn(), forget: vi.fn(), get waiting() { return gl.waiting; }, prepare: vi.fn(() => { if (gl.breaks) throw new Error("shader"); return !gl.waiting; }) };
   gl.made.push(made);
   return made;
 } } }));
@@ -43,6 +43,7 @@ beforeEach(() => {
   gl.made = [];
   gl.works = true;
   gl.breaks = false;
+  gl.waiting = false;
   document.body.innerHTML = '<div id="host"></div><main><p>ذكر</p></main>';
   host = document.querySelector<HTMLDivElement>("#host")!;
   Object.defineProperties(host, { clientWidth: { value: 390 }, clientHeight: { value: 844 } });
@@ -119,6 +120,27 @@ describe("the sky's engine", () => {
     expect(gl.made[0]!.destroy).toHaveBeenCalledOnce();
     engine.setMoving(true, true);
     expect(gl.made).toHaveLength(1);
+  });
+
+  it("keeps the still sky while its pictures are on their way, and hardly asks for them", () => {
+    gl.waiting = true;
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    for (let i = 0; i < 12; i++) tick();
+    expect(live()).toBeUndefined();
+    expect(gl.made[0]!.prepare.mock.calls.length).toBeLessThan(30);
+    gl.waiting = false;
+    for (let i = 0; i < 6; i++) tick();
+    expect(live()!.style.opacity).toBe("1");
+  });
+
+  it("starts anew between a day sky and a night one: they are drawn from different pictures", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true, palette: skyPalette(["light"], [247, 249, 255], [180, 140, 60]), dark: false }));
+    for (let i = 0; i < 6; i++) tick();
+    engine.setOptions({ palette, meteors: false, dark: true });
+    for (let i = 0; i < 6; i++) tick();
+    expect(gl.made).toHaveLength(2);
+    expect(gl.made[0]!.destroy).toHaveBeenCalledOnce();
+    expect(live()!.style.opacity).toBe("1");
   });
 
   it("paints its first picture even when a sheet is already open over the page", () => {
