@@ -263,7 +263,8 @@ export class SkyEngine {
       if (this.dead || this.live !== canvas) return;
       try {
         if (!gl.prepare()) {
-          idle(step);
+          if (gl.waiting) window.setTimeout(step, 40);
+          else idle(step);
           return;
         }
       } catch {
@@ -316,8 +317,9 @@ export class SkyEngine {
       this.paintPictures();
       this.gl?.forget();
       this.placeOrb(1);
-      if (next.palette.kind === "paper") this.stopLive();
-      else if (this.options.ready) this.startLive();
+      // A day has no Milky Way, so its picture was never read.
+      if (next.palette.kind === "paper" || (before.palette.kind === "day") !== (next.palette.kind === "day")) this.stopLive();
+      if (this.options.ready) this.startLive();
     }
     this.ask();
   }

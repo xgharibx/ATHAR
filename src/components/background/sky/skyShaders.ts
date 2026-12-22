@@ -1,15 +1,17 @@
 /**
- * The programs the graphics chip runs to make the classic sky. Nothing here is a
- * picture: the Milky Way, the clouds and the mist are worked out from noise, so
- * they never repeat in front of anyone and never stop changing.
+ * The programs the graphics chip runs to make the classic sky. The clouds and the
+ * mist are worked out from a small picture of noise, so they never repeat in front
+ * of anyone and never stop changing. The noise itself comes ready (skyPictures.ts),
+ * and nothing here makes up chance of its own: not every chip gets that right.
  *
- * Order of work: the noise and the Milky Way once, at the start; then for each
- * picture the air (clouds and mist, small), the sky behind, the stars, the Moon,
- * and the air in front of them.
+ * Order of work: the noise and the Milky Way are put together once, at the start;
+ * then for each picture the air (clouds and mist, small), the sky behind, the
+ * stars, the Moon, and the air in front of them.
  */
 import { CALM_EDGE, QUIET_EDGE } from "./skyMath";
 
 const PRECISION = `precision highp float;
+precision highp sampler2D;
 `;
 
 /** A whole sheet; `at` runs from 0 to 1, up. */
@@ -21,88 +23,17 @@ void main() {
   gl_Position = vec4(a, 0.0, 1.0);
 }`;
 
-/** Noise that joins up with itself after `per` cells. */
-const NOISE = `
-float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-vec2 slope(vec2 p) { float a = 6.2831853 * hash(p); return vec2(cos(a), sin(a)); }
-// Whole cells only: a chip may work out 7 / 7 as a hair under 1, and then the ends do not join.
-vec2 turned(vec2 i, vec2 per) { return floor(mod(i + 0.5, per)); }
-float wave(vec2 p, vec2 per) {
-  vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec2 a = turned(i, per), b = turned(i + 1.0, per);
-  return mix(mix(dot(slope(a), f), dot(slope(vec2(b.x, a.y)), f - vec2(1.0, 0.0)), u.x),
-             mix(dot(slope(vec2(a.x, b.y)), f - vec2(0.0, 1.0)), dot(slope(b), f - 1.0), u.x), u.y);
-}
-float waves(vec2 p, vec2 per) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { s += a * wave(p, per); p *= 2.0; per *= 2.0; a *= 0.52; }
-  return s;
-}`;
-
-/** Red: heaped cloud. Green: smooth mist. Blue: the fine crumble of a cloud's edge. Alpha: where the weather is. */
-export const NOISE_SIZE = 512;
-export const NOISE_FRAGMENT = `${PRECISION}
-varying vec2 at;
-${NOISE}
-float cells(vec2 p, float per) {
-  vec2 i = floor(p), f = fract(p);
-  float d = 1.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 o = vec2(float(x), float(y)), c = turned(i + o, vec2(per)) + per * 7.0;
-    vec2 q = o + vec2(hash(c), hash(c + 57.0)) - f;
-    d = min(d, dot(q, q));
-  }
-  return 1.0 - sqrt(d);
-}
-float heaps(vec2 p, float k) { return cells(p * k, k) * 0.6 + cells(p * k * 2.0, k * 2.0) * 0.27 + cells(p * k * 4.0, k * 4.0) * 0.13; }
-void main() {
-  float rolling = waves(at * 4.0, vec2(4.0)) + 0.5, heap = heaps(at, 5.0);
-  // Mostly rolling, and only a little heaped: too much of the second and its round cells show.
-  float cloud = clamp(rolling * 0.92 + (heap - 0.6) * 0.42 + 0.04, 0.0, 1.0);
-  float mist = clamp(waves(at * 3.0 + 0.5, vec2(3.0)) * 1.15 + 0.5, 0.0, 1.0);
-  float weather = clamp(wave(at * 2.0, vec2(2.0)) * 0.9 + wave(at * 4.0 + 0.3, vec2(4.0)) * 0.4 + 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(cloud, mist, heaps(at, 12.0), weather);
-}`;
-
 /**
- * The Milky Way, unrolled: across is the way round the pole, up is away from it.
- * Red: the light of stars too many to see apart. Green: dust that hides them.
- * Blue: clouds where stars are born. Alpha: how warm the light is.
+ * Puts one of the sky's pictures (skyPictures.ts) together: the first of its four at full
+ * size on top, the others at half its size below, each inside an edge of two points.
  */
-export const bandSize = (w: number): [number, number] => (w < 700 ? [1024, 1024] : [2048, 1024]);
-export const BAND_FRAGMENT = `${PRECISION}
+export const JOIN_FRAGMENT = `${PRECISION}
 varying vec2 at;
-uniform vec3 size;
-uniform vec2 arch;
-${NOISE}
+uniform sampler2D im;
+uniform vec2 size;
+float part(vec2 corner) { return texture2D(im, corner + (at * (size * vec2(0.5, 0.25) - 4.0) + 2.0) / size).r; }
 void main() {
-  // Cells of about 250 pixels, a whole number of them round the slice.
-  vec2 c = vec2(at.x * size.z, at.y * size.y / size.x * size.z), per = vec2(size.z, 64.0);
-  vec2 warp = vec2(waves(c + 3.7, per), waves(c + vec2(0.0, 21.3), per));
-  float bend = waves(vec2(c.x, 40.5), per) * 0.5;
-  float y = (at.y * size.y - arch.x) / arch.y - bend;
-  float swell = 1.0 + 0.7 * waves(c + vec2(0.0, 33.0), per);
-  float body = exp(-y * y / (0.6 * swell)), skirt = exp(-abs(y) * 0.95);
-  // Star clouds: broad heaps of light, mottled ever more finely, down to a powder of stars.
-  float heap = waves(c * 2.0 + warp * 0.5, per * 2.0), mottle = waves(c * 7.0 + warp, per * 7.0);
-  float bright = 0.6 + 0.4 * cos(6.2831853 * (at.x - 0.36));
-  float glow = body * (0.3 + 1.15 * smoothstep(-0.34, 0.42, heap)) * (0.5 + 0.6 * bright) + skirt * 0.13 * (0.8 + heap);
-  glow *= 0.86 + 0.9 * mottle;
-  // The great rift: heaps of dust drawn out along the middle, with soft torn edges.
-  float ry = y + waves(c + vec2(0.0, 50.0), per) * 1.1;
-  float dark = waves(c * vec2(2.0, 3.0) + warp * 0.8 + vec2(0.0, 9.0), per * vec2(2.0, 3.0)) * 0.95 + waves(c * vec2(5.0, 7.0) + warp * 1.6 + vec2(0.0, 71.0), per * vec2(5.0, 7.0)) * 0.5;
-  float dust = smoothstep(-0.06, 0.46, dark + 0.44 * exp(-ry * ry * 5.0) - 0.2) * smoothstep(0.04, 0.5, body);
-  glow *= exp(-2.3 * dust);
-  float powder = hash(floor(at * size.xy / 1.15) + 5.0);
-  glow *= 0.92 + 0.8 * pow(powder, 6.0);
-  // The brightest heaps never go flat: light piles up more and more slowly.
-  glow = 1.0 - exp(-1.05 * glow);
-  float born = smoothstep(0.1, 0.36, waves(c * 4.0 + warp * 0.8 + vec2(0.0, 90.0), per * 4.0)) * body * (0.7 + 1.2 * mottle) * (1.0 - 0.7 * dust);
-  gl_FragColor = vec4(clamp(glow, 0.0, 1.0), dust, clamp(born, 0.0, 1.0), clamp(body * bright + 0.4 * heap, 0.0, 1.0));
+  gl_FragColor = vec4(texture2D(im, at * vec2(1.0, 0.5)).r, part(vec2(0.0, 0.5)), part(vec2(0.5)), part(vec2(0.0, 0.75)));
 }`;
 
 /**
@@ -110,6 +41,9 @@ void main() {
  * they are large overhead and thin low down, and near ones pass faster than far ones.
  * Red: how thick a cloud is. Green: how much of the Moon's light reaches it.
  * Blue: the mist. Alpha: the thin ice high above.
+ *
+ * Of the noise, red: heaped cloud. Green: smooth mist. Blue: the fine crumble of a
+ * cloud's edge. Alpha: where the weather is.
  */
 export const AIR_FRAGMENT = `${PRECISION}
 varying vec2 at;
@@ -155,7 +89,11 @@ void main() {
 const GRAIN = `
 float grain() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }`;
 
-/** The Milky Way in its place, behind everything. */
+/**
+ * The Milky Way in its place, behind everything. Of its picture, red: the light of
+ * stars too many to see apart. Green: dust that hides them. Blue: clouds where stars
+ * are born. Alpha: how warm the light is.
+ */
 export const BACK_FRAGMENT = `${PRECISION}
 varying vec2 at;
 uniform sampler2D band, hush;
@@ -207,7 +145,7 @@ void main() {
     return;
   }
   float soft = mix(0.2, 1.0, calm), low = mix(1.0, 0.34, smoothstep(0.35, 1.0, p.y / res.y));
-  float near = exp(-away / 62.0), wide = exp(-away / 185.0);
+  float near = exp(-away / 62.0), wide = exp(-away / 185.0), ring = (away - 96.0) / 17.0;
   // The bright edge of a cloud: thin enough for the Moon to shine through.
   float rim = smoothstep(0.0, 0.45, a.r) * (1.0 - smoothstep(0.35, 1.0, a.r));
   vec3 c = shade * (0.24 + 0.5 * a.g) * low + lining * shown * (near * (0.75 * a.g + 0.22 * rim) + wide * (0.34 * a.g + 0.14 * rim));
@@ -221,7 +159,7 @@ void main() {
   float disc = mix(1.0 - 0.8 * shown * shown, 1.0, smoothstep(orb.z * 0.9, orb.z, away));
   light += lining * shown * exp(-away * away / (orb.z * orb.z * 2.6)) * a.r * (0.34 + 0.2 * a.g);
   float hangs = 0.5 + 0.8 * a.b + 0.7 * a.a + 0.35 * a.r;
-  light += lining * shown * halo * (0.34 * exp(-away / 40.0) + 0.17 * wide + 0.05 * exp(-pow((away - 96.0) / 17.0, 2.0))) * hangs * disc;
+  light += lining * shown * halo * (0.34 * exp(-away / 40.0) + 0.17 * wide + 0.05 * exp(-ring * ring)) * hangs * disc;
   light *= soft * much;
   gl_FragColor = vec4(max(light + grain(), 0.0), clamp((body * 0.8 + a.b * 0.34 + a.a * 0.08) * much, 0.0, 1.0));
 }`;

@@ -1,0 +1,181 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The classic sky's pictures</title>
+<!--
+  Makes src/assets/sky/{air,phone,wide}.webp, which the classic design's sky is drawn from
+  (src/components/background/sky). Open this file in a Chromium browser, wait about twenty
+  seconds, and save the three links over the old files.
+
+  Everything is worked out here, by the processor, and never on a phone: one graphics chip
+  (Adreno 610) got this noise wrong at one point in ten, and a wrong point in it is a square
+  in the clouds.
+
+  Each picture holds four, all grey, because WebP keeps grey finely and colour coarsely:
+  the first at full size on top; the other three at half its size below it, each with an
+  edge of two points that carries on past its end, so it can be stretched without a seam.
+-->
+<body style="font:16px/1.6 system-ui;padding:24px">
+<h1>The classic sky's pictures</h1>
+<p id="say">Drawing…</p>
+<script>
+"use strict";
+const TABLE = 256;
+const single = Math.fround;
+const part = (v) => single(v - Math.floor(v));
+/** Chance for a cell, from its place alone, in the short numbers of a graphics chip. */
+function chance(x, y) {
+  const a = part(single(x * single(0.1031)));
+  const b = part(single(y * single(0.1031)));
+  const add = single(single(single(a * single(b + 33.33)) + single(b * single(a + 33.33))) + single(a * single(a + 33.33)));
+  return part(single(single(single(a + add) + single(b + add)) * single(a + add)));
+}
+const one = new Float64Array(TABLE * TABLE), two = new Float64Array(TABLE * TABLE), east = new Float64Array(TABLE * TABLE), north = new Float64Array(TABLE * TABLE);
+for (let y = 0, i = 0; y < TABLE; y++) for (let x = 0; x < TABLE; x++, i++) {
+  one[i] = chance(x, y);
+  two[i] = chance(x + 57, y + 57);
+  east[i] = Math.cos(one[i] * 2 * Math.PI);
+  north[i] = Math.sin(one[i] * 2 * Math.PI);
+}
+const cell = (x, y) => (y & 255) * TABLE + (x & 255);
+const mod = (a, n) => a - n * Math.floor(a / n);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/** Noise that joins up with itself after `px` cells across and `py` up. */
+function wave(x, y, px, py) {
+  const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
+  const u = f * f * f * (f * (f * 6 - 15) + 10), v = g * g * g * (g * (g * 6 - 15) + 10);
+  const x0 = mod(i, px), x1 = mod(i + 1, px), y0 = mod(j, py), y1 = mod(j + 1, py);
+  const a = cell(x0, y0), b = cell(x1, y0), c = cell(x0, y1), d = cell(x1, y1);
+  const low = east[a] * f + north[a] * g, lowNext = east[b] * (f - 1) + north[b] * g;
+  const high = east[c] * f + north[c] * (g - 1), highNext = east[d] * (f - 1) + north[d] * (g - 1);
+  return (low + (lowNext - low) * u) * (1 - v) + (high + (highNext - high) * u) * v;
+}
+function waves(x, y, px, py) {
+  let sum = 0, a = 0.5;
+  for (let i = 0; i < 5; i++) { sum += a * wave(x, y, px, py); x *= 2; y *= 2; px *= 2; py *= 2; a *= 0.52; }
+  return sum;
+}
+function cells(x, y, per) {
+  const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
+  let d = 1;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+    const c = cell(mod(i + ox, per) + per * 7, mod(j + oy, per) + per * 7);
+    const qx = ox + one[c] - f, qy = oy + two[c] - g;
+    d = Math.min(d, qx * qx + qy * qy);
+  }
+  return 1 - Math.sqrt(d);
+}
+const heaps = (x, y, k) => cells(x * k, y * k, k) * 0.6 + cells(x * k * 2, y * k * 2, k * 2) * 0.27 + cells(x * k * 4, y * k * 4, k * 4) * 0.13;
+
+/** Heaped cloud; smooth mist; the fine crumble of a cloud's edge; where the weather is. */
+const air = [
+  // Mostly rolling, and only a little heaped: too much of the second and its round cells show.
+  (x, y) => (waves(x * 4, y * 4, 4, 4) + 0.5) * 0.92 + (heaps(x, y, 5) - 0.6) * 0.42 + 0.04,
+  (x, y) => waves(x * 3 + 0.5, y * 3 + 0.5, 3, 3) * 1.15 + 0.5,
+  (x, y) => heaps(x, y, 12),
+  (x, y) => wave(x * 2, y * 2, 2, 2) * 0.9 + wave(x * 4 + 0.3, y * 4 + 0.3, 4, 4) * 0.4 + 0.5,
+];
+
+/**
+ * The Milky Way, unrolled: across is the way round the pole, up is away from it. The light of
+ * stars too many to see apart; dust that hides them; clouds where stars are born; how warm it is.
+ * The numbers are skyShape's (skyMath.ts) for a screen of 390 by 844, and of 1440 by 900.
+ */
+function milkyWay({ round, deep, arch, breadth }) {
+  // Cells of about 250 pixels, a whole number of them round the slice.
+  const n = Math.max(3, Math.round(round / 250));
+  const all = (u, v) => {
+    const x = u * n, y = v * deep / round * n;
+    const wx = waves(x + 3.7, y + 3.7, n, 64), wy = waves(x, y + 21.3, n, 64);
+    const off = (v * deep - arch) / breadth - waves(x, 40.5, n, 64) * 0.5;
+    const swell = 1 + 0.7 * waves(x, y + 33, n, 64);
+    const body = Math.exp(-off * off / (0.6 * swell)), skirt = Math.exp(-Math.abs(off) * 0.95);
+    // Star clouds: broad heaps of light, mottled ever more finely, down to a powder of stars.
+    const heap = waves(x * 2 + wx * 0.5, y * 2 + wy * 0.5, n * 2, 128), mottle = waves(x * 7 + wx, y * 7 + wy, n * 7, 448);
+    const bright = 0.6 + 0.4 * Math.cos(2 * Math.PI * (u - 0.36));
+    // The great rift: heaps of dust drawn out along the middle, with soft torn edges.
+    const rift = off + waves(x, y + 50, n, 64) * 1.1;
+    const dark = waves(x * 2 + wx * 0.8, y * 3 + wy * 0.8 + 9, n * 2, 192) * 0.95 + waves(x * 5 + wx * 1.6, y * 7 + wy * 1.6 + 71, n * 5, 448) * 0.5;
+    const dust = smooth(-0.06, 0.46, dark + 0.44 * Math.exp(-rift * rift * 5) - 0.2) * smooth(0.04, 0.5, body);
+    return { x, y, wx, wy, body, skirt, heap, mottle, bright, dust };
+  };
+  return [
+    (u, v) => {
+      const { body, skirt, heap, mottle, bright, dust } = all(u, v);
+      let glow = body * (0.3 + 1.15 * smooth(-0.34, 0.42, heap)) * (0.5 + 0.6 * bright) + skirt * 0.13 * (0.8 + heap);
+      glow *= (0.86 + 0.9 * mottle) * Math.exp(-2.3 * dust);
+      const sx = Math.floor(u * round / 1.15), sy = Math.floor(v * deep / 1.15);
+      const powder = one[cell(sx + 5, sy + 5)] + two[cell(Math.floor(sx / 256) + 9, Math.floor(sy / 256) + 9)];
+      // The brightest heaps never go flat: light piles up more and more slowly.
+      return 1 - Math.exp(-1.05 * glow * (0.92 + 0.8 * (powder - Math.floor(powder)) ** 6));
+    },
+    (u, v) => all(u, v).dust,
+    (u, v) => {
+      const { x, y, wx, wy, body, mottle, dust } = all(u, v);
+      return smooth(0.1, 0.36, waves(x * 4 + wx * 0.8, y * 4 + wy * 0.8 + 90, n * 4, 256)) * body * (0.7 + 1.2 * mottle) * (1 - 0.7 * dust);
+    },
+    (u, v) => { const { body, bright, heap } = all(u, v); return body * bright + 0.4 * heap; },
+  ];
+}
+
+const EDGE = 2;
+const rest = () => new Promise((ok) => setTimeout(ok));
+async function draw(w, h, [whole, ...halves]) {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [w, h * 2];
+  const g = canvas.getContext("2d"), image = g.createImageData(w, h * 2), px = image.data.fill(255);
+  const put = (x, y, v) => { const i = (y * w + x) * 4; px[i] = px[i + 1] = px[i + 2] = Math.round(clamp(v) * 255); };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) put(x, y, whole((x + 0.5) / w, (y + 0.5) / h));
+    if (y % 64 === 0) await rest();
+  }
+  const [hw, hh] = [w / 2, h / 2];
+  for (const [k, part] of halves.entries()) for (let y = 0; y < hh; y++) {
+    for (let x = 0; x < hw; x++) {
+      let sum = 0;
+      for (const oy of [0.25, 0.75]) for (const ox of [0.25, 0.75]) sum += clamp(part((x + ox - EDGE) / (hw - 2 * EDGE), (y + oy - EDGE) / (hh - 2 * EDGE)));
+      put(x + (k % 2) * hw, y + h + (k >> 1) * hh, sum / 4);
+    }
+    if (y % 64 === 0) await rest();
+  }
+  for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) put(x + hw, y + h + hh, 0);
+  g.putImageData(image, 0, 0);
+  return canvas;
+}
+/** The picture alone. The browser adds a colour profile, and these are numbers: nobody may put their colours right. */
+async function bare(blob) {
+  const from = new Uint8Array(await blob.arrayBuffer()), view = new DataView(from.buffer);
+  for (let i = 12; i < from.length;) {
+    const name = String.fromCharCode(...from.subarray(i, i + 4)), size = 8 + view.getUint32(i + 4, true), whole = size + (size & 1);
+    if (name === "VP8L" || name === "VP8 ") {
+      const head = new Uint8Array(12), put = new DataView(head.buffer);
+      head.set(new TextEncoder().encode("RIFF"), 0);
+      put.setUint32(4, 4 + whole, true);
+      head.set(new TextEncoder().encode("WEBP"), 8);
+      return new Blob([head, from.subarray(i, i + whole)], { type: "image/webp" });
+    }
+    i += whole;
+  }
+  throw new Error("Not a WebP");
+}
+(async () => {
+  const pictures = [
+    // The clouds stretch this one far, so nothing at all may be lost from it.
+    ["air", 512, 512, air, 1],
+    ["phone", 1024, 1024, milkyWay({ round: 994.09, deep: 866.4, arch: 383.75, breadth: 169.5 }), 0.95],
+    ["wide", 2048, 1024, milkyWay({ round: 1643.21, deep: 1837.1, arch: 918.47, breadth: 222 }), 0.95],
+  ];
+  for (const [name, w, h, parts, quality] of pictures) {
+    const canvas = await draw(w, h, parts);
+    const blob = await bare(await new Promise((ok) => canvas.toBlob(ok, "image/webp", quality)));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = a.textContent = `${name}.webp`;
+    a.style.display = "block";
+    document.body.append(a, canvas);
+    canvas.style.width = "300px";
+  }
+  document.getElementById("say").textContent = "Done. Save these three into src/assets/sky.";
+})();
+</script>

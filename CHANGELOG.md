@@ -4,6 +4,18 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.150 (build 163): no more squares in the classic sky
+
+- **Small bright squares round the Moon are gone.** They showed on phones with an
+  Adreno 610 graphics chip, which got the noise behind the clouds wrong at about one
+  point in ten. No phone works that noise out any more, or the Milky Way: both now
+  come ready, as three small pictures (830 KB together) made by
+  `tools/scripts/sky-pictures.html`. The sky looks the same.
+- **The classic design opens with about a sixth of the graphics work**, and its sky
+  appears sooner.
+- **A phone that still draws the clouds wrong keeps a clean, still sky.** Each phone
+  draws one small trial picture first, and it is looked over before anyone sees it.
+
 ## 1.2.149 (build 162): the classic design, alive again
 
 - **A living sky behind every classic page.** The Milky Way crosses the whole

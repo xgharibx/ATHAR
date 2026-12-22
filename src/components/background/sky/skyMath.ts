@@ -290,6 +290,27 @@ export function starMap(shape: SkyShape, { figures = { pleiades: false, orion: f
   return new Float32Array(out);
 }
 
+/** Points of a picture of clouds that stand far above, or far below, all four round them. Clouds are smooth: these are wrong. */
+export function loneTexels(px: Uint8Array, w: number, h: number): number {
+  let lone = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      for (let c = 0; c < 4; c++) {
+        const i = (y * w + x) * 4 + c;
+        const v = px[i]!;
+        const left = px[i - 4]!;
+        if (Math.abs(v - left) <= 40) continue;
+        const [right, down, up] = [px[i + 4]!, px[i - w * 4]!, px[i + w * 4]!];
+        if (v > Math.max(left, right, down, up) + 40 || v < Math.min(left, right, down, up) - 40) {
+          lone += 1;
+          break;
+        }
+      }
+    }
+  }
+  return lone;
+}
+
 /* ── The quiet places ─────────────────────────────────────────────── */
 
 /** Middle, half its size, and how round its corners are. */

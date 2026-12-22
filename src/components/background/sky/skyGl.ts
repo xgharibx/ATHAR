@@ -1,24 +1,27 @@
 /**
  * The moving sky, in one small WebGL canvas with no library. The graphics chip
- * makes the Milky Way, the clouds and the mist and moves the stars; the page only
- * tells it the time and where the words are.
+ * makes the clouds and the mist, turns the Milky Way and moves the stars; the page
+ * only tells it the time and where the words are.
  *
  * The words are drawn once into a small picture of their own, the hush. Every
  * star looks itself up in it: behind a word it goes out, whole, never cut in half.
  */
 import type { Rgb } from "@/components/ufuq/garden/gardenNoise";
-import { CALM_EDGE, lift, QUIET_PAD, SPEEDS, STRIDE, type QuietBox } from "./skyMath";
+import { CALM_EDGE, lift, loneTexels, QUIET_PAD, SPEEDS, STRIDE, type QuietBox } from "./skyMath";
+import { AIR_PICTURE, bandPicture, readPicture, type SkyPicture } from "./skyPictures";
 import { arriving, METEOR_REACH, METEOR_SECONDS, type SkyScene } from "./skyScene";
 import {
-  AIR_FRAGMENT, BACK_FRAGMENT, BAND_FRAGMENT, bandSize, FRONT_FRAGMENT, GLOW, HUSH_FRAGMENT, HUSH_VERTEX, NOISE_FRAGMENT, NOISE_SIZE,
-  PICTURE, PLATE_FRAGMENT, PLATE_VERTEX, SHEET_VERTEX, STARS_FRAGMENT, STARS_VERTEX, STREAK,
+  AIR_FRAGMENT, BACK_FRAGMENT, FRONT_FRAGMENT, GLOW, HUSH_FRAGMENT, HUSH_VERTEX, JOIN_FRAGMENT, PICTURE, PLATE_FRAGMENT, PLATE_VERTEX,
+  SHEET_VERTEX, STARS_FRAGMENT, STARS_VERTEX, STREAK,
 } from "./skyShaders";
 
-/** The first drawing is done in this many slices, so nothing on the page waits long for any of them. */
-const SLICES = 8;
-/** One slice of noise takes a good chip a few milliseconds. Past the first of these a lighter sky; past the second none of this. */
-const WEAK = 14;
-const TOO_WEAK = 70;
+/** One small picture of clouds takes a good chip a few milliseconds. Past the first of these a lighter sky; past the second none of this. */
+const WEAK = 18;
+const TOO_WEAK = 90;
+/** That picture: its size, and an hour with many clouds in it. */
+const TRIAL = [192, 416, 2500] as const;
+/** More wrong points than this in it, and the chip cannot draw clouds. A right one has none. */
+const TORN = 8;
 /** So many of the page's pixels to one of the small picture's own. */
 const HUSH_SCALE = 3;
 const AIR_SCALE = 2;
@@ -31,10 +34,11 @@ type Program = { program: WebGLProgram; un: Record<string, WebGLUniformLocation>
 type Points = { sent: Float32Array | null; buffer: WebGLBuffer };
 /** A picture the chip draws for itself. */
 type Sheet = { picture: WebGLTexture; frame: WebGLFramebuffer; w: number; h: number };
-const NAMES = ["noise", "band", "hush", "air", "back", "stars", "plate", "front"] as const;
+const NAMES = ["join", "hush", "air", "back", "stars", "plate", "front"] as const;
 
 export class SkyGl {
   private readonly programs = {} as Record<(typeof NAMES)[number], Program>;
+  private readonly milkyWay: SkyPicture;
   private readonly corners: WebGLBuffer;
   private readonly map: Points;
   private readonly near: Points;
@@ -43,9 +47,13 @@ export class SkyGl {
   private readonly air: Sheet;
   private readonly hush: Sheet & { boxes: readonly QuietBox[] | null; buffer: WebGLBuffer };
   private readonly pictures = new Map<HTMLCanvasElement, WebGLTexture>();
-  private readonly toDo: Array<() => void> = [];
-  private unrolled: SkyScene["shape"] | null = null;
-  /** The chip was timed as it drew the first slice, and it is a slow one. */
+  private readonly toDo: Array<{ run: () => void; needs?: SkyPicture }> = [];
+  private readonly blank: WebGLTexture;
+  private unrolled = false;
+  /** The pictures it is made of, as they arrive. */
+  private readonly read = new Map<SkyPicture, TexImageSource>();
+  private missing: unknown = null;
+  /** The chip was timed at its first clouds, and it is a slow one. */
   weak = false;
   private dpr = 1;
 
@@ -54,7 +62,7 @@ export class SkyGl {
     try {
       const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
       if (!gl || gl.isContextLost()) return null;
-      // The noise needs whole numbers in the thousands; a chip that cannot count so far keeps the still sky.
+      // A chip that counts only in short numbers cannot place the clouds; it keeps the still sky.
       if (!gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision) return null;
       return new SkyGl(canvas, gl, shape, milky);
     } catch {
@@ -63,64 +71,111 @@ export class SkyGl {
   }
 
   private constructor(private readonly canvas: HTMLCanvasElement, private readonly gl: WebGLRenderingContext, shape: SkyScene["shape"], milky: boolean) {
+    this.milkyWay = bandPicture(shape.w);
+    for (const picture of milky ? [AIR_PICTURE, this.milkyWay] : [AIR_PICTURE]) {
+      readPicture(picture).then((image) => this.read.set(picture, image), (why: unknown) => { this.missing = why ?? "none"; });
+    }
     const points = (): Points => ({ sent: null, buffer: gl.createBuffer()! });
     this.map = points();
     this.near = points();
     this.corners = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    this.noise = this.sheet(NOISE, NOISE_SIZE, NOISE_SIZE, gl.REPEAT, gl.REPEAT);
+    this.noise = this.sheet(NOISE, AIR_PICTURE.w, AIR_PICTURE.h, gl.REPEAT, gl.REPEAT);
     this.band = this.sheet(BAND, 1, 1);
     this.air = this.sheet(AIR, 1, 1);
     this.hush = { ...this.sheet(HUSH, 1, 1), boxes: null, buffer: gl.createBuffer()! };
     // Something to look at for the shapes that need no picture; without it Android fills its log with warnings.
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    this.blank = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.blank);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     // All handed to the chip at once, and asked about one at a time later: the asking is what holds the page up.
     const source: Record<(typeof NAMES)[number], [string, string]> = {
-      noise: [SHEET_VERTEX, NOISE_FRAGMENT], band: [SHEET_VERTEX, BAND_FRAGMENT], hush: [HUSH_VERTEX, HUSH_FRAGMENT], air: [SHEET_VERTEX, AIR_FRAGMENT],
+      join: [SHEET_VERTEX, JOIN_FRAGMENT], hush: [HUSH_VERTEX, HUSH_FRAGMENT], air: [SHEET_VERTEX, AIR_FRAGMENT],
       back: [SHEET_VERTEX, BACK_FRAGMENT], stars: [STARS_VERTEX, STARS_FRAGMENT], plate: [PLATE_VERTEX, PLATE_FRAGMENT], front: [SHEET_VERTEX, FRONT_FRAGMENT],
     };
     for (const name of NAMES) {
       const program = this.build(...source[name]);
-      this.toDo.push(() => { this.programs[name] = this.settle(program); });
+      this.toDo.push({ run: () => { this.programs[name] = this.settle(program); } });
     }
-    // The first drawing also wakes the program up; only the second is a fair measure of the chip.
-    this.toDo.push(() => this.timed(() => this.fill(this.noise, this.programs.noise, 0, SLICES)));
-    this.toDo.push(() => {
-      const took = this.timed(() => this.fill(this.noise, this.programs.noise, 1, SLICES));
-      if (took > TOO_WEAK) throw new Error("This chip is too slow for the moving sky.");
-      this.weak = took > WEAK;
-    });
-    for (let i = 2; i < SLICES; i++) this.toDo.push(() => this.fill(this.noise, this.programs.noise, i, SLICES));
-    this.toDo.push(() => {
+    this.toDo.push({ needs: AIR_PICTURE, run: () => {
+      this.join(AIR_PICTURE, this.noise);
       gl.activeTexture(gl.TEXTURE0 + NOISE);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.activeTexture(gl.TEXTURE0);
-    });
-    if (milky) for (let i = 0; i < SLICES * 2; i++) this.toDo.push(() => this.unroll(shape, i, SLICES * 2));
+    } });
+    this.toDo.push({ run: () => this.tryOut() });
+    if (milky) this.toDo.push({ needs: this.milkyWay, run: () => this.unroll() });
   }
 
-  /** How long the chip itself needs for this, in milliseconds: it is asked for one pixel back, so it must finish. */
-  private timed(draw: () => void): number {
-    const { gl } = this;
-    const from = performance.now();
-    draw();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.noise.frame);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return performance.now() - from;
+  /** Whether this chip can draw clouds at all, and how fast: the same small picture of them on every phone. */
+  private tryOut() {
+    const { gl, air } = this;
+    const [w, h, hour] = TRIAL;
+    [air.w, air.h] = [w, h];
+    gl.activeTexture(gl.TEXTURE0 + AIR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.activeTexture(gl.TEXTURE0);
+    const un = this.use(this.programs.air);
+    gl.uniform2f(un.res!, w * AIR_SCALE, h * AIR_SCALE);
+    gl.uniform3f(un.orb!, w * 0.4, 170, 32);
+    gl.uniform1f(un.t!, hour);
+    gl.uniform1f(un.cover!, -0.02);
+    const px = new Uint8Array(w * h * 4);
+    const draw = (wide: number, high: number) => {
+      const from = performance.now();
+      this.fill(air, this.programs.air);
+      // Asked for some of it back, the chip must finish.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, air.frame);
+      gl.readPixels(0, 0, wide, high, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return performance.now() - from;
+    };
+    // The first drawing also wakes the program up; only the second is a fair measure of the chip.
+    draw(w, h);
+    if (loneTexels(px, w, h) > TORN) throw new Error("This chip draws the clouds wrong.");
+    const took = draw(1, 1);
+    if (took > TOO_WEAK) throw new Error("This chip is too slow for the moving sky.");
+    this.weak = took > WEAK;
+  }
+
+  /** The next step needs a picture that is still on its way. */
+  get waiting(): boolean {
+    const needs = this.toDo[0]?.needs;
+    return Boolean(needs && !this.missing && !this.read.has(needs));
   }
 
   /** One step of getting ready, each short. True once there is nothing left to do. */
   prepare(): boolean {
-    this.toDo.shift()?.();
+    if (this.waiting) return false;
+    this.toDo.shift()?.run();
     return !this.toDo.length;
+  }
+
+  /** Puts one of the sky's pictures where the chip looks for it. */
+  private join(picture: SkyPicture, sheet: Sheet) {
+    const { gl } = this;
+    const image = this.read.get(picture);
+    if (!image) throw new Error(`The sky's picture did not come: ${this.missing}`);
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + HAND);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    // Numbers, not colours: taken as they are.
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    this.smoothPicture();
+    gl.uniform2f(this.use(this.programs.join).size!, picture.w, picture.h * 2);
+    this.fill(sheet, this.programs.join);
+    gl.deleteTexture(texture);
+    gl.bindTexture(gl.TEXTURE_2D, this.blank);
+    this.read.delete(picture);
+    if ("close" in image) image.close();
   }
 
   private build(vertex: string, fragment: string): WebGLProgram {
@@ -218,8 +273,7 @@ export class SkyGl {
     if (this.toDo.length) return;
     this.drawHush(s);
     const windy = palette.clouds > 0;
-    const milky = palette.kind !== "day" && s.map.length > 0 && s.orb !== null;
-    if (milky && this.unrolled !== s.shape) this.unroll(s.shape);
+    const milky = this.unrolled && palette.kind !== "day" && s.map.length > 0 && s.orb !== null;
     if (windy) this.drawAir(s);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
@@ -256,19 +310,13 @@ export class SkyGl {
   }
 
   /** Numbers, not light: written as they are, with no mixing. */
-  private fill(sheet: Sheet, p: Program, slice = 0, slices = 1) {
+  private fill(sheet: Sheet, p: Program) {
     const { gl } = this;
     this.use(p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.frame);
     gl.viewport(0, 0, sheet.w, sheet.h);
     gl.disable(gl.BLEND);
-    if (slices > 1) {
-      const tall = Math.ceil(sheet.h / slices);
-      gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, slice * tall, sheet.w, tall);
-    }
     this.wholeSheet();
-    gl.disable(gl.SCISSOR_TEST);
     gl.enable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -289,24 +337,15 @@ export class SkyGl {
 
   /* ── The layers ─────────────────────────────────────────────────── */
 
-  /** The Milky Way for a screen of this shape, worked out once, whole or a slice at a time. */
-  private unroll(shape: SkyScene["shape"], slice = 0, slices = 1) {
-    const { gl } = this;
-    if (!slice) {
-      this.unrolled = shape;
-      const [w, h] = bandSize(shape.w);
-      [this.band.w, this.band.h] = this.weak ? [w / 2, h / 2] : [w, h];
-      gl.activeTexture(gl.TEXTURE0 + BAND);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.band.w, this.band.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      // It joins up with itself, so it can turn for ever.
-      this.smoothPicture(gl.REPEAT);
-      gl.activeTexture(gl.TEXTURE0);
-    }
-    const round = (shape.arch * shape.span * Math.PI) / 180;
-    const un = this.use(this.programs.band);
-    gl.uniform3f(un.size!, round, shape.far - shape.near, Math.max(3, Math.round(round / 250)));
-    gl.uniform2f(un.arch!, shape.arch - shape.near, shape.breadth);
-    this.fill(this.band, this.programs.band, slice, slices);
+  /** The Milky Way, once. It joins up with itself, so it can turn for ever. */
+  private unroll() {
+    const { gl, band, milkyWay } = this;
+    [band.w, band.h] = this.weak ? [milkyWay.w / 2, milkyWay.h / 2] : [milkyWay.w, milkyWay.h];
+    gl.activeTexture(gl.TEXTURE0 + BAND);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, band.w, band.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    this.smoothPicture(gl.REPEAT);
+    this.join(milkyWay, band);
+    this.unrolled = true;
   }
 
   private drawAir(s: SkyScene) {
@@ -324,7 +363,10 @@ export class SkyGl {
     const { shape } = s;
     gl.uniform2f(un.res!, shape.w, shape.h);
     gl.uniform2f(un.pole!, shape.pole[0], shape.pole[1]);
-    gl.uniform2f(un.reach!, shape.near, shape.far);
+    // The picture is one for all phones, so its middle is laid on this screen's own.
+    const deep = shape.far - shape.near;
+    const near = shape.arch - this.milkyWay.middle * deep;
+    gl.uniform2f(un.reach!, near, near + deep);
     gl.uniform4f(un.turn!, shape.from, shape.span, (s.t * SPEEDS[0]) % shape.span, (s.hour * 0.0137) % 1);
   }
 
@@ -452,6 +494,8 @@ export class SkyGl {
 
   /** Gives the graphics chip its memory back at once. */
   destroy() {
+    for (const image of this.read.values()) if ("close" in image) image.close();
+    this.read.clear();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
