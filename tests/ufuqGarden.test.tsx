@@ -14,7 +14,14 @@ import {
   seededRandom,
 } from "@/components/ufuq/garden/gardenMath";
 import { GardenEngine } from "@/components/ufuq/garden/GardenEngine";
-import { FLOWER_STAGES, flowerVariants, mix, paintFlowerHead } from "@/components/ufuq/garden/gardenSprites";
+import { plainHour } from "@/components/ufuq/garden/gardenHours";
+import { sceneLight } from "@/components/ufuq/garden/gardenLight";
+import { eveningFigures } from "@/components/ufuq/garden/gardenSky";
+import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
+import { MODEL_STAGES, modelFlowerHead } from "@/components/ufuq/garden/flowerModel";
+import { gardenPlants } from "@/components/ufuq/garden/gardenPlan";
+import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
+import { mix } from "@/components/ufuq/garden/gardenSprites";
 import { normalizeUfuqLook, normalizeUfuqPalette, resolveUfuqPalette, UFUQ_GARDEN_META_COLORS } from "@/lib/design";
 import { applyUfuqDesign } from "@/hooks/useApplyTheme";
 import { searchSettings } from "@/lib/settingsCatalog";
@@ -30,6 +37,33 @@ if (!("ResizeObserver" in globalThis)) {
     disconnect() {}
   };
 }
+
+describe("a garden that froze", () => {
+  it("leaves its picture until the new garden has faded in", async () => {
+    const host = document.createElement("div");
+    const [land, front] = [document.createElement("canvas"), document.createElement("canvas")];
+    host.append(land, front);
+    let done = () => {};
+    const finished = new Promise<void>((resolve) => { done = resolve; });
+    land.animate = front.animate = (() => ({ finished })) as unknown as typeof land.animate;
+    fadeFrozen(land, front);
+    await Promise.resolve();
+    expect(host.childElementCount).toBe(2);
+    done();
+    await finished;
+    await Promise.resolve();
+    expect(host.childElementCount).toBe(0);
+  });
+
+  it("goes at once where the browser cannot fade it", () => {
+    const host = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    (canvas as { animate?: unknown }).animate = undefined;
+    host.append(canvas);
+    fadeFrozen(canvas);
+    expect(host.childElementCount).toBe(0);
+  });
+});
 
 describe("the sky over the garden", () => {
   it("knows tonight's moon", () => {
@@ -48,7 +82,7 @@ describe("the sky over the garden", () => {
     expect(moonIllumination(0.5)).toBeCloseTo(1);
   });
 
-  it("turns to night after Maghrib and back after Fajr", () => {
+  it("turns to night after Maghrib and back to day", () => {
     expect(isNightByNextPrayer("العشاء", 19)).toBe(true);
     expect(isNightByNextPrayer("الفجر", 2)).toBe(true);
     expect(isNightByNextPrayer("الظهر", 9)).toBe(false);
@@ -56,6 +90,55 @@ describe("the sky over the garden", () => {
     expect(isNightByNextPrayer(null, 22)).toBe(true);
     expect(resolveUfuqPalette("time", false, true)).toBe("night");
     expect(resolveUfuqPalette("time", true, false)).toBe("day");
+  });
+});
+
+describe("one light over the garden", () => {
+  it("is as bright as tonight's Moon: a moonless night is darker and starrier", () => {
+    const full = sceneLight(plainHour("night"), 1);
+    const none = sceneLight(plainHour("night"), 0);
+    expect(none.stars).toBeGreaterThan(full.stars);
+    expect(none.rimA).toBeLessThan(full.rimA / 3);
+    for (const i of [0, 1, 2]) expect(none.mult[i]).toBeLessThan(full.mult[i]);
+    expect(sceneLight(plainHour("day"), 1)).toMatchObject({ stars: 0, moon: 0, lamp: 0 });
+    expect(full.lamp).toBe(1);
+  });
+
+  it("comes from where the Moon or the sun stands", () => {
+    for (const mode of ["day", "night"] as const) {
+      const light = sceneLight(plainHour(mode), 1);
+      expect(light.body.x).toBeLessThan(0.5);
+      expect(light.dir[0]).toBeLessThan(0);
+      // The hills grow paler with distance.
+      const bright = light.ridge.map((c) => c[0] + c[1] + c[2]);
+      expect(bright[0]).toBeGreaterThan(bright[1]);
+      expect(bright[1]).toBeGreaterThan(bright[2]);
+    }
+  });
+
+  it("starts with the colour the phone's bars take", () => {
+    expect(sceneLight(plainHour("night"), 1).sky[0][1]).toBe(UFUQ_GARDEN_META_COLORS.night);
+    expect(sceneLight(plainHour("day"), 0).sky[0][1]).toBe(UFUQ_GARDEN_META_COLORS.day);
+  });
+
+  it("shows الثريا and الجبّار only in the months they are in the evening sky", () => {
+    expect(eveningFigures(0)).toEqual({ pleiades: true, orion: true });
+    expect(eveningFigures(9)).toEqual({ pleiades: true, orion: false });
+    expect(eveningFigures(6)).toEqual({ pleiades: false, orion: false });
+  });
+
+  it("stands the mosque in the open, between the palm and the pomegranate", () => {
+    for (const w of [360, 390, 430, 1280]) {
+      const { x, k } = mosquePlace(w, 675);
+      expect(x - 52 * k).toBeGreaterThan(w * 0.08 + 20);
+      expect(x).toBeLessThan(w * 0.5);
+    }
+  });
+
+  it("draws round stars, never squares", () => {
+    const sky = read("src/components/ufuq/garden/gardenSky.ts");
+    const stars = sky.slice(sky.indexOf("private drawStars"), sky.indexOf("private drawMoon"));
+    expect(stars).not.toContain("fillRect");
   });
 });
 
@@ -95,19 +178,22 @@ describe("the live garden", () => {
   });
 
   it("opens each flower over several stages, with roses in more than one colour", () => {
-    expect(FLOWER_STAGES).toBeGreaterThanOrEqual(8);
-    expect(flowerVariants("rose")).toBeGreaterThan(1);
+    expect(MODEL_STAGES).toBeGreaterThanOrEqual(16);
+    expect(new Set(gardenPlants("2026-12-21", 50).filter((p) => p.kind === "rose").map((p) => p.variant)).size).toBeGreaterThan(1);
     // No canvas here: painting quietly gives nothing rather than throwing.
-    expect(() => paintFlowerHead("rose", 0, 0.5, 40, "night", 2)).not.toThrow();
+    expect(() => modelFlowerHead("rose", 0, 0.5, 40, "night", 2)).not.toThrow();
   });
 
   it("draws real plants, not shapes: palm fronds of leaflets, rose petals, a drawn moon", () => {
     const engine = read("src/components/ufuq/garden/GardenEngine.ts");
-    for (const used of ["paintFrond", "paintPalmTrunk", "paintPomegranate", "paintCypress", "paintFlowerHead", "paintMoon"]) {
+    for (const used of ["paintFrond", "paintPalmTrunk", "paintPomegranate", "paintCypress", "Meadow", "GardenSky"]) {
       expect(engine).toContain(used);
     }
-    // A flower earned by a tasbeeh grows: the stem rises, then the bud opens.
-    expect(engine).toContain("const opening = clamp01((age - 0.8) / 2.6)");
+    expect(read("src/components/ufuq/garden/gardenSky.ts")).toContain("private paintMoon(");
+    // A flower earned by a tasbeeh grows: the stem rises, then the bud opens, petal by petal.
+    const meadow = read("src/components/ufuq/garden/meadow.ts");
+    expect(meadow).toContain("const bud = smooth(0.42, 0.7, G);");
+    expect(meadow).toContain("smooth(0.62, 1, G)");
     // Loaded ahead of the switch to «أفق», so it appears with the design, whole (ufuqLazy.ts).
     expect(read("src/components/ufuq/UfuqShell.tsx")).toContain("<LiveGardenLazy />");
     expect(read("src/components/ufuq/ufuqLazy.ts")).toContain('import("@/components/ufuq/garden/LiveGardenBackdrop")');

@@ -17,8 +17,21 @@ export function newCanvas(w: number, h: number): AnyCanvas {
   return new OffscreenCanvas(width, height);
 }
 
+/**
+ * On Android, images are prepared by the processor and only the canvas on the
+ * screen is drawn by the graphics chip: going back and forth between the two is
+ * what holds a worker up there. Elsewhere the browser chooses, and on an iPhone
+ * it must: an image kept by the processor is sent to the chip at every use.
+ */
+const BY_PROCESSOR = /android/i.test(globalThis.navigator?.userAgent ?? "");
+
 export function context2d(canvas: AnyCanvas, options?: CanvasRenderingContext2DSettings): Ctx2D | null {
-  return (canvas as HTMLCanvasElement).getContext("2d", options) as Ctx2D | null;
+  return (canvas as HTMLCanvasElement).getContext("2d", { willReadFrequently: BY_PROCESSOR, ...options }) as Ctx2D | null;
+}
+
+/** For a canvas that is shown on the screen. */
+export function screenContext(canvas: AnyCanvas, options?: CanvasRenderingContext2DSettings): Ctx2D | null {
+  return context2d(canvas, { ...options, willReadFrequently: false });
 }
 
 type FrameCallback = (time: number) => void;

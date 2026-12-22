@@ -49,8 +49,9 @@ describe("«أفق»: night and day", () => {
   });
 
   it("starts the garden in the palette it is about to get, and puts the design on <html> before paint", () => {
-    const garden = read("src/components/ufuq/garden/LiveGardenBackdrop.tsx");
-    expect(garden).toContain("ufuqPaletteNow(useNoorStore.getState().prefs.ufuqPalette)");
+    // Shared by the page's garden and the planting window (useGardenScene).
+    expect(read("src/components/ufuq/garden/LiveGardenBackdrop.tsx")).toContain("useGardenScene()");
+    expect(read("src/components/ufuq/garden/useGardenScene.ts")).toContain("ufuqPaletteNow(useNoorStore.getState().prefs.ufuqPalette)");
     const theme = read("src/hooks/useApplyTheme.ts");
     expect(theme).toMatch(/useLayoutEffect\(\(\) => \{\n\s+if \(useNoorStore\.persist\.hasHydrated\(\)/);
     expect(theme).toMatch(/useLayoutEffect\(\(\) => \{\n\s+if \(designMode === "ufuq"\) return;\n\s+clearUfuqDesign\(\);/);

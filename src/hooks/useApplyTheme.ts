@@ -4,6 +4,7 @@ import { useNoorStore, type NoorTheme } from "@/store/noorStore";
 import { isAccountStorageOwnerTransitionInProgress } from "@/lib/accountStorageScope";
 import { getAccessibleAccentForeground, isSupportedOpaqueAccentColor } from "@/lib/accentContrast";
 import { getSamaPhase, SAMA_PHASE_COLORS } from "@/lib/samaTheme";
+import { isDarkOutside } from "@/lib/skyTimes";
 import { rememberThemeForFirstPaint } from "@/lib/themeBootstrap";
 import { setCanvasColor } from "@/lib/nativeUI";
 import {
@@ -216,7 +217,7 @@ export function designCurtainColor(
   const dark = Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
   const phase = getSamaPhase();
   if (target === "ufuq") {
-    const resolved = resolveUfuqPalette(prefs.ufuqPalette, dark, phase === "fajr" || phase === "isha");
+    const resolved = resolveUfuqPalette(prefs.ufuqPalette, dark, isDarkOutside());
     return (prefs.ufuqLook ?? "live") !== "plain" ? UFUQ_GARDEN_META_COLORS[resolved] : UFUQ_META_COLORS[resolved];
   }
   const theme = resolveAvailableTheme(prefs.theme);
@@ -232,8 +233,7 @@ export function designCurtainColor(
  * for a frame at night).
  */
 export function ufuqPaletteNow(palette: UfuqPalette | undefined): "day" | "night" {
-  const phase = getSamaPhase();
-  return resolveUfuqPalette(palette, Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches), phase === "fajr" || phase === "isha");
+  return resolveUfuqPalette(palette, Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches), isDarkOutside());
 }
 
 /** Exported for tests: applying a theme must also retint the browser chrome. */
@@ -287,13 +287,11 @@ function apply(theme: NoorTheme): string {
  */
 export function applyUfuqDesign(palette: UfuqPalette | undefined, look: UfuqLook = "plain"): string {
   const root = document.documentElement;
-  // «الوقت»: night from Maghrib until Fajr, read from the same next-prayer
-  // record the living «سماء» theme uses.
-  const samaPhase = getSamaPhase();
+  // «الوقت»: night from Maghrib until the sun rises, by today's prayer times.
   const resolved = resolveUfuqPalette(
     palette,
     Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches),
-    samaPhase === "fajr" || samaPhase === "isha",
+    isDarkOutside(),
   );
   root.classList.remove(...ALL_THEME_CLASSES);
   root.classList.add(resolved === "night" ? "dark" : "light");
@@ -347,7 +345,7 @@ export function useApplyTheme() {
     refresh();
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
     mq?.addEventListener?.("change", refresh);
-    // «الوقت» turns to night at Maghrib and back at Fajr while the app is open.
+    // «الوقت» turns to night at Maghrib and back at sunrise while the app is open.
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
     const timer = ufuqPalette === "time" ? window.setInterval(refresh, 60 * 1000) : 0;

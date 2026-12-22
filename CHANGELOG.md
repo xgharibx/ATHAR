@@ -4,6 +4,35 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.148 (build 161): the living garden of «أفق», made again
+
+- **Your dhikr is planted in sight.** On «السبحة», in «أفق», a clear window
+  above the counter shows today's garden: a light rises from the counter and
+  sinks into the soil, a sprout comes up, leaves unfold, and the rose opens
+  petal by petal. Counting fast never makes a queue. Every flower keeps its
+  place all day, and each day has a garden of its own.
+- **The meadow.** Grass from the hills to the eye, gusts that cross it, flowers
+  in bushes and drifts, daisies and tulips that close at night, and grass that
+  parts under a finger. Scrolling and tapping are as before.
+- **The sky.** A drawn Moon in tonight's real phase that lights the trees and
+  the clouds, round stars with الثريا and الجبّار in their months, shaded clouds,
+  mist, sunbeams, and a mosque in the open with lit windows.
+- **The garden keeps the prayer times.** The glow of Fajr behind the mosque,
+  sunrise, day, the low gold of Asr, the amber of Maghrib until the red leaves
+  the sky at Isha, then night, each passing into the next over about twenty
+  minutes. The person's own choice of day or night still wins, and turning one
+  into the other now fades over about a second.
+- **Small lives**: fireflies that flash and fade, butterflies that go from flower
+  to flower, birds that glide, petals that settle in the grass, dew at dawn.
+- «الوقت» in «أفق» now turns to day at sunrise, not at Fajr, when it is still
+  dark outside.
+- On some Android phones the garden froze when it was drawn off the page's
+  thread. It now notices, starts again in the page, and remembers.
+- Small texts over the garden that were hard to read by day are clearer: past
+  prayers on «اليوم», the labels of «السبحة», cards in «المكتبة».
+- Everything is still drawn by the app's own code: no video, no photographs, no
+  new downloads. The classic designs are unchanged.
+
 ## 1.2.147 (build 160)
 
 - Removed the Android Auto declaration from the phone app. Recitation playback,

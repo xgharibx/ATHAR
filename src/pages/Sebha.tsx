@@ -672,6 +672,10 @@ function TasbeehStatsCard({
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
+const PlantingWindow = React.lazy(() =>
+  import("@/components/ufuq/garden/PlantingWindow").then((m) => ({ default: m.PlantingWindow })),
+);
+
 export function SebhaPage() {
   const navigate = useNavigate();
   useScrollRestoration();
@@ -723,6 +727,9 @@ export function SebhaPage() {
   const resetQuickTasbeeh = useNoorStore((s) => s.resetQuickTasbeeh);
   const resetAllQuickTasbeeh = useNoorStore((s) => s.resetAllQuickTasbeeh);
   const prefs = useNoorStore((s) => s.prefs);
+  // «أفق» with its garden: each dhikr is planted in a window above the counter,
+  // and the header is kept short so both are on screen together.
+  const garden = prefs.designMode === "ufuq" && prefs.ufuqLook !== "plain";
   const sebhaSessions = useNoorStore((s) => s.sebhaSessions);
   const addSebhaSession = useNoorStore((s) => s.addSebhaSession);
   const clearSebhaSessions = useNoorStore((s) => s.clearSebhaSessions);
@@ -1061,20 +1068,27 @@ export function SebhaPage() {
             narrow screen the buttons move under it instead of squeezing it to
             a word a line. */}
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 flex-[1_1_calc(13*var(--zrem))]">
-            <IconButton aria-label="رجوع" onClick={() => navigate(-1)}>
-              <ArrowRight size={18} aria-hidden="true" />
-            </IconButton>
+          <div className={cn("flex items-center gap-3 min-w-0", garden ? "flex-1" : "flex-[1_1_calc(13*var(--zrem))]")}>
+            {/* «أفق» has its own back button in the top bar. */}
+            {!garden && (
+              <IconButton aria-label="رجوع" onClick={() => navigate(-1)}>
+                <ArrowRight size={18} aria-hidden="true" />
+              </IconButton>
+            )}
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Sparkles size={15} aria-hidden="true" className="text-(--accent)" />
-                <span className="text-xs font-semibold opacity-60">سبحة ذكية</span>
-                {<Badge>{totalDone}/{totalTarget}</Badge>}
-              </div>
-              <h1 className="mt-2 text-xl md:text-2xl font-bold leading-tight">السبحة اليومية</h1>
-              <div className="mt-1 text-sm opacity-65 leading-6">
-                عداد هادئ للتسبيح والصلاة على النبي، محفوظ ضمن يومك الإيماني.
-              </div>
+              {!garden && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Sparkles size={15} aria-hidden="true" className="text-(--accent)" />
+                  <span className="text-xs font-semibold opacity-60">سبحة ذكية</span>
+                  {<Badge>{totalDone}/{totalTarget}</Badge>}
+                </div>
+              )}
+              <h1 className={cn("text-xl md:text-2xl font-bold leading-tight", !garden && "mt-2")}>السبحة اليومية</h1>
+              {!garden && (
+                <div className="mt-1 text-sm opacity-65 leading-6">
+                  عداد هادئ للتسبيح والصلاة على النبي، محفوظ ضمن يومك الإيماني.
+                </div>
+              )}
               {/* Leaderboard daily challenge */}
               <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] opacity-60">
                 <Target size={11} aria-hidden="true" className="text-(--accent) shrink-0" />
@@ -1084,8 +1098,9 @@ export function SebhaPage() {
             </div>
           </div>
           <div className="shrink-0 flex flex-col items-end gap-2">
-            {/* وضع حر — free counting chip. Toggles to "no target" counting mode. */}
-            <button type="button"
+            {/* وضع حر — free counting chip. Toggles to "no target" counting mode.
+                With the garden, «حر» in the row of targets below is the one switch. */}
+            {!garden && <button type="button"
               aria-label="تفعيل وضع العدّ الحر"
               aria-pressed={tallyMode}
               onClick={() => setTallyMode((v) => !v)}
@@ -1097,7 +1112,7 @@ export function SebhaPage() {
               )}>
               <Timer size={11} aria-hidden="true" />
               {tallyMode ? "وضع حر مُفعّل" : "وضع حر"}
-            </button>
+            </button>}
             {/* S3 - Sessions history toggle + global reset */}
             <div className="flex items-center gap-2">
             <IconButton
@@ -1206,7 +1221,11 @@ export function SebhaPage() {
           <div
             role="radiogroup"
             aria-label="وضع العدّ"
-            className="flex flex-wrap items-center gap-1 rounded-2xl border border-(--stroke) bg-(--card) p-1 max-w-full"
+            className={cn(
+              "flex items-center gap-1 rounded-2xl border border-(--stroke) bg-(--card) p-1 max-w-full",
+              // One row on a narrow phone, so the ring stays in reach under the garden.
+              garden ? "w-full [&>button]:min-w-0 [&>button]:flex-auto [&>button]:px-1.5" : "flex-wrap",
+            )}
           >
             {TARGETS.map((value) => (
               <button
@@ -1261,16 +1280,31 @@ export function SebhaPage() {
               تركيز
             </button>
           </div>
-          <Button variant="secondary" onClick={handleReset}>
-            <RotateCw size={16} aria-hidden="true" />
-            تصفير الحالي
-          </Button>
+          {!garden && (
+            <Button variant="secondary" onClick={handleReset}>
+              <RotateCw size={16} aria-hidden="true" />
+              تصفير الحالي
+            </Button>
+          )}
         </div>
+
+        {garden && (
+          <React.Suspense fallback={<div className="u-planting" aria-hidden="true" />}>
+            <PlantingWindow freeCounts={tallyCount} />
+          </React.Suspense>
+        )}
 
         {/* S4 - Circular ring counter (single tap only) */}
         <div
           data-sebha-counter
+          className={cn(garden && "relative")}
         >
+          {/* Beside the ring's curve, so it takes no row of its own. */}
+          {garden && (
+            <IconButton className="absolute top-0 start-0" aria-label="تصفير الحالي" title="تصفير الحالي" onClick={handleReset}>
+              <RotateCw size={17} aria-hidden="true" />
+            </IconButton>
+          )}
           <CircularRing percent={percent} completed={completed} onClick={increment} accent={selected === "custom" ? undefined : current.accent}>
             <div className="text-center">
               {prefs.tasbeehMascotEnabled !== false && (

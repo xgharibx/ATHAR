@@ -5,6 +5,7 @@
  */
 import { GardenEngine, type GardenOptions } from "@/components/ufuq/garden/GardenEngine";
 import type { GardenMessage } from "@/components/ufuq/garden/gardenWorker";
+import { GardenWatch, drawsInPage, rememberToDrawInPage } from "@/components/ufuq/garden/gardenWatch";
 import { canDrawOffThread, takeGardenWorker } from "@/components/ufuq/garden/gardenWarm";
 
 export type GardenController = {
@@ -12,7 +13,7 @@ export type GardenController = {
   resize(w: number, h: number): void;
   setOptions(opts: Partial<GardenOptions>): void;
   setScroll(y: number): void;
-  poke(x: number, strength: number): void;
+  touch(x: number, y: number, v: number): void;
   start(): void;
   stop(): void;
   destroy(): void;
@@ -22,20 +23,38 @@ function dpr(): number {
   return globalThis.devicePixelRatio || 1;
 }
 
-export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElement, opts: GardenOptions, w: number, h: number): GardenController | null {
-  if (canDrawOffThread()) {
+export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElement, opts: GardenOptions, w: number, h: number, onFrozen?: () => void): GardenController | null {
+  if (canDrawOffThread() && !drawsInPage()) {
     try {
       const worker = takeGardenWorker();
       const bgOff = bg.transferControlToOffscreen();
       const fgOff = fg.transferControlToOffscreen();
       const send = (m: GardenMessage, transfer: Transferable[] = []) => worker.postMessage(m, transfer);
+      const watch = new GardenWatch(() => {
+        rememberToDrawInPage();
+        onFrozen?.();
+      });
+      worker.onmessage = (event: MessageEvent<number>) => watch.beat(event.data);
+      let started = true;
+      let live = opts.live;
+      let watching = false;
+      const pulse = () => {
+        if (watching === (started && live)) return;
+        watching = started && live;
+        watch.moving(watching);
+      };
       send({ type: "init", bg: bgOff, fg: fgOff, opts, w, h, dpr: dpr() }, [bgOff, fgOff]);
       // Scroll arrives often; one message a frame is plenty.
       let pendingScroll: number | null = null;
+      pulse();
       return {
         offThread: true,
         resize: (nw, nh) => send({ type: "resize", w: nw, h: nh, dpr: dpr() }),
-        setOptions: (o) => send({ type: "options", opts: o }),
+        setOptions: (o) => {
+          send({ type: "options", opts: o });
+          live = o.live ?? live;
+          pulse();
+        },
         setScroll: (y) => {
           if (pendingScroll === null) {
             requestAnimationFrame(() => {
@@ -45,10 +64,19 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
           }
           pendingScroll = y;
         },
-        poke: (x, strength) => send({ type: "poke", x, strength }),
-        start: () => send({ type: "start" }),
-        stop: () => send({ type: "stop" }),
+        touch: (x, y, v) => send({ type: "touch", x, y, v }),
+        start: () => {
+          send({ type: "start" });
+          started = true;
+          pulse();
+        },
+        stop: () => {
+          send({ type: "stop" });
+          started = false;
+          pulse();
+        },
         destroy: () => {
+          watch.moving(false);
           send({ type: "destroy" });
           window.setTimeout(() => worker.terminate(), 200);
         },
@@ -66,7 +94,7 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
     resize: (nw, nh) => engine.resize(nw, nh),
     setOptions: (o) => engine.setOptions(o),
     setScroll: (y) => engine.setScroll(y),
-    poke: (x, strength) => engine.poke(x, strength),
+    touch: (x, y, v) => engine.touch(x, y, v),
     start: () => engine.start(),
     stop: () => engine.stop(),
     destroy: () => engine.destroy(),

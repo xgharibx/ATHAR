@@ -17,6 +17,8 @@ import { bloomTarget } from "@/components/ufuq/garden/gardenMath";
 export const GARDEN_BASE_BLOOMS = bloomTarget(0, 0);
 
 export type GardenGrowth = {
+  /** The day this garden belongs to. */
+  day: string;
   blooms: number;
   /** Flowers planted today by remembrance (beyond the garden's own). */
   planted: number;
@@ -47,6 +49,6 @@ export function useGardenGrowth(): GardenGrowth {
 
     const goal = quranGoal > 0 ? quranGoal : 10;
     const treeFruit = Boolean(dailyWirdDone[today]) || Number(quranDailyAyahs[today] ?? 0) >= goal;
-    return { blooms, planted: blooms - GARDEN_BASE_BLOOMS, streak, palmFruit: streak >= 3, treeFruit };
+    return { day: today, blooms, planted: blooms - GARDEN_BASE_BLOOMS, streak, palmFruit: streak >= 3, treeFruit };
   }, [activity, dailyWirdDone, quranDailyAyahs, quranGoal, tasbeehDailyLog, today]);
 }

@@ -3,6 +3,7 @@
  * The garden, drawn in a Web Worker: the page's thread stays free for taps,
  * scrolling and navigation while the palm sways and the flowers open.
  */
+import { Heartbeat } from "@/components/ufuq/garden/gardenWatch";
 import { GardenEngine, type GardenOptions } from "@/components/ufuq/garden/GardenEngine";
 
 export type GardenMessage =
@@ -10,12 +11,13 @@ export type GardenMessage =
   | { type: "resize"; w: number; h: number; dpr: number }
   | { type: "options"; opts: Partial<GardenOptions> }
   | { type: "scroll"; y: number }
-  | { type: "poke"; x: number; strength: number }
+  | { type: "touch"; x: number; y: number; v: number }
   | { type: "start" }
   | { type: "stop" }
   | { type: "destroy" };
 
 let engine: GardenEngine | null = null;
+const heart = new Heartbeat((held) => self.postMessage(held));
 
 self.onmessage = (event: MessageEvent<GardenMessage>) => {
   // A dedicated worker only hears the page that started it (its messages carry
@@ -26,6 +28,7 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
   switch (m.type) {
     case "init":
       engine = GardenEngine.create(m.bg, m.fg, m.opts);
+      if (engine) engine.onFrame = () => heart.frame();
       engine?.resize(m.w, m.h, m.dpr);
       engine?.start();
       break;
@@ -38,10 +41,11 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
     case "scroll":
       engine?.setScroll(m.y);
       break;
-    case "poke":
-      engine?.poke(m.x, m.strength);
+    case "touch":
+      engine?.touch(m.x, m.y, m.v);
       break;
     case "start":
+      heart.rest();
       engine?.start();
       break;
     case "stop":

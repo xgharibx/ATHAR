@@ -674,7 +674,7 @@ body.shorts-open .u-topbar {
   font-family: "Amiri Quran", "Amiri", serif;
   font-size: 15px;
   line-height: 1.9;
-  color: color-mix(in srgb, var(--fg) 72%, transparent);
+  color: color-mix(in srgb, var(--fg) 76%, transparent);
 }
 
 .u-home-date {
@@ -1556,6 +1556,53 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   text-shadow: 0 1px 12px color-mix(in srgb, var(--bg) 60%, transparent);
 }
 
+:root[data-ufuq-look="garden"][data-ufuq-palette="day"] :is(.u-foot, .u-section-head > span) {
+  color: color-mix(in srgb, var(--fg) 92%, transparent);
+}
+
+/* Words that stand on no card scroll over leaves, hills and grass: a soft patch
+   of open sky travels behind them, so they read the same everywhere. */
+:root[data-ufuq-look="garden"] :is(.u-section-head h2, .u-section-head a, .u-section-head button, .u-section-head > span, .settings-section-title, .u-sky-slot:not(.is-next), .u-foot) {
+  position: relative;
+  isolation: isolate;
+}
+:root[data-ufuq-look="garden"] :is(.u-section-head h2, .u-section-head a, .u-section-head button, .u-section-head > span, .settings-section-title, .u-sky-slot:not(.is-next), .u-foot)::before {
+  content: "";
+  position: absolute;
+  inset: -10px -22px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 74%, transparent) 45%, transparent);
+}
+
+/* Every card over the garden keeps its paper, so text is never read off the
+   grass. (The base rule steps aside for any class with "bg-" in it, "hover:bg-…"
+   too, which left such cards see-through.) */
+:root[data-design="ufuq"][data-ufuq-look="garden"] .glass:not([class*=" bg-"], [class^="bg-"]) {
+  background: var(--u-surface);
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"] :is(.glass, .glass-strong) .glass:not([class*=" bg-"], [class^="bg-"]) {
+  background: var(--u-surface-2);
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"] .ls-entry {
+  background: color-mix(in srgb, var(--accent) 6%, var(--u-surface));
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"] .glass.bg-accent-8 {
+  background: color-mix(in srgb, var(--accent) 8%, var(--u-surface));
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"] .glass.bg-ok-6 {
+  background: color-mix(in srgb, var(--ok) 6%, var(--u-surface));
+}
+/* Tabs that stand on no card. */
+:root[data-design="ufuq"][data-ufuq-look="garden"] [role="tablist"].bg-\(--card\) {
+  background: var(--u-surface-2);
+}
+/* By day, small print dimmed to a little over half falls under what the eye
+   needs, in every light from sunrise to Asr. */
+:root[data-design="ufuq"][data-ufuq-palette="day"] :is(.glass, .glass-strong) :is(.opacity-55, .opacity-60) {
+  opacity: 0.84;
+}
+
 /* The prayer hero opens onto the real sky instead of painting its own. */
 :root[data-ufuq-look="garden"] .u-sky {
   color: var(--fg);
@@ -1582,11 +1629,15 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 }
 
 :root[data-ufuq-look="garden"] .u-sky-slot {
-  opacity: 0.85;
+  opacity: 0.92;
 }
 
 :root[data-ufuq-look="garden"] .u-sky-slot.is-past {
-  opacity: 0.5;
+  opacity: 0.56;
+}
+
+:root[data-ufuq-look="garden"][data-ufuq-palette="day"] .u-sky-slot.is-past {
+  opacity: 0.76;
 }
 
 /* Today's growth in the garden */
@@ -1623,7 +1674,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   font-size: 12px;
   font-weight: 600;
   background: var(--card);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--fg) 76%, transparent);
 }
 
 .u-growth-fruit.is-on {
@@ -1734,6 +1785,29 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 
 .design-mock-garden.is-night .dm-cypress {
   background: #0d2619;
+}
+
+/* «السبحة»: a clear window onto today's garden, edge to edge in the counter's
+   card and melting into it, where each dhikr is planted in sight. */
+.u-planting {
+  position: relative;
+  height: clamp(108px, 16.6vh, 140px);
+  margin: 14px calc(-5 * var(--spacing)) -10px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26%, #000 78%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 26%, #000 78%, transparent);
+}
+.u-planting canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: u-garden-in var(--dur-slow) ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-planting canvas {
+    animation: none;
+  }
 }
 
 /* At the end of «اليوم», the page opens onto the whole garden. */

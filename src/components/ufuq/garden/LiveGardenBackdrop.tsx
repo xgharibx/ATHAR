@@ -6,25 +6,13 @@
  */
 import * as React from "react";
 import { useLocation } from "react-router-dom";
-import { useNoorStore } from "@/store/noorStore";
 import type { GardenMode } from "@/components/ufuq/garden/GardenEngine";
 import { createGardenController, type GardenController } from "@/components/ufuq/garden/gardenController";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { coverGarden, isGardenCovered, onGardenCover } from "@/components/ufuq/garden/gardenCover";
-import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
-
-function currentMode(): GardenMode {
-  const root = document.documentElement;
-  if (root.dataset.design === "ufuq" && root.dataset.ufuqPalette) return root.dataset.ufuqPalette === "night" ? "night" : "day";
-  // Just switched to «أفق»: the garden mounts before the palette is put on <html>.
-  // Start in the palette it is about to get, or a night switch drew one day sky
-  // (with its clouds) for a frame first.
-  return ufuqPaletteNow(useNoorStore.getState().prefs.ufuqPalette);
-}
-
-function prefersReducedMotion(): boolean {
-  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-}
+import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
+import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
+import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 
 /**
  * `stage`: drawn behind a full-screen view of its own (the player), with no
@@ -35,26 +23,15 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
   const hostRef = React.useRef<HTMLDivElement>(null);
   const engineRef = React.useRef<GardenController | null>(null);
   const growth = useGardenGrowth();
-  const livePref = useNoorStore((s) => s.prefs.gardenLive !== false && !s.prefs.reduceMotion);
-  const [systemReduced, setSystemReduced] = React.useState(prefersReducedMotion);
-  const [paletteMode, setMode] = React.useState<GardenMode>(currentMode);
-  const mode = forcedMode ?? paletteMode;
-  const live = livePref && !systemReduced;
+  const scene = useGardenScene();
+  const { live } = scene;
+  // Asked for by name («حديقة الليل»), it is plainly that, at any hour.
+  const mode = forcedMode ?? scene.mode;
+  const hour = forcedMode ? undefined : scene.hour;
 
-  // The palette lives on <html>; follow it, including «الوقت» turning at Maghrib.
-  React.useEffect(() => {
-    const observer = new MutationObserver(() => setMode(currentMode()));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ufuq-palette"] });
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const onMotion = () => setSystemReduced(prefersReducedMotion());
-    mq?.addEventListener?.("change", onMotion);
-    return () => {
-      observer.disconnect();
-      mq?.removeEventListener?.("change", onMotion);
-    };
-  }, []);
-
-  const initial = React.useRef({ mode, live, stage, ...growth });
+  const initial = React.useRef({ mode, hour, live, stage, ...growth });
+  /** Raised to start again on fresh canvases, when the worker froze (gardenWatch.ts). */
+  const [restarts, setRestarts] = React.useState(0);
 
   React.useEffect(() => {
     const host = hostRef.current;
@@ -67,6 +44,11 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       el.setAttribute("aria-hidden", "true");
       host.appendChild(el);
     }
+    let frozen = false;
+    const clear = () => {
+      bgCanvas.remove();
+      canvas.remove();
+    };
     const size = { w: window.innerWidth, h: window.innerHeight };
     for (const el of [canvas, bgCanvas]) {
       el.style.width = `${size.w}px`;
@@ -77,17 +59,22 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       canvas,
       {
         mode: initial.current.mode,
+        hour: initial.current.hour,
         blooms: initial.current.blooms,
+        day: initial.current.day,
         palmFruit: initial.current.palmFruit,
         treeFruit: initial.current.treeFruit,
         live: initial.current.live,
       },
       size.w,
       size.h,
+      () => {
+        frozen = true;
+        setRestarts((n) => n + 1);
+      },
     );
     if (!engine) {
-      bgCanvas.remove();
-      canvas.remove();
+      clear();
       return;
     }
     engineRef.current = engine;
@@ -115,49 +102,36 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     const offCover = isStage ? null : onGardenCover(onVisible);
     if (resting()) engine.stop();
     const onScroll = () => engine.setScroll(window.scrollY);
-    let lastX = 0;
-    let lastT = 0;
-    const onMove = (e: PointerEvent) => {
-      const now = performance.now();
-      const dt = Math.max(16, now - lastT);
-      const v = (e.clientX - lastX) / dt;
-      lastX = e.clientX;
-      lastT = now;
-      if (Math.abs(v) > 0.08 && dt < 120) engine.poke(e.clientX, v * 1.4);
-    };
-    const onDown = (e: PointerEvent) => {
-      lastX = e.clientX;
-      lastT = performance.now();
-    };
+    const offTouch = onGardenTouch((x, y, v) => engine.touch(x, y, v));
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
+      offTouch();
       document.removeEventListener("visibilitychange", onVisible);
       uncover?.();
       offCover?.();
       engine.destroy();
       engineRef.current = null;
-      bgCanvas.remove();
-      canvas.remove();
+      if (frozen) fadeFrozen(bgCanvas, canvas);
+      else clear();
     };
-  }, []);
+  }, [restarts]);
 
   React.useEffect(() => {
+    initial.current = { mode, hour, live, stage: initial.current.stage, ...growth };
     engineRef.current?.setOptions({
       mode,
+      hour,
       live,
       blooms: growth.blooms,
+      day: growth.day,
       palmFruit: growth.palmFruit,
       treeFruit: growth.treeFruit,
     });
-  }, [mode, live, growth.blooms, growth.palmFruit, growth.treeFruit]);
+  }, [mode, hour, live, growth]);
 
   // The garden frames the page: clear sky above, flowers below, and a soft
   // veil across the middle where the reading happens (lighter on «اليوم»).

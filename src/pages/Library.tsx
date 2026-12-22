@@ -201,7 +201,7 @@ function LibraryHubCard({ section }: { section: LibrarySection }) {
         section.featured ? "col-span-full min-h-[150px]" : "min-h-[168px]"
       )}
       style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${section.accent} 18%, var(--card)), var(--card))`,
+        background: `linear-gradient(135deg, color-mix(in srgb, ${section.accent} 18%, var(--card)), var(--card)), var(--u-surface, transparent)`,
         borderColor: `color-mix(in srgb, ${section.accent} 35%, var(--stroke))`,
       }}
     >
