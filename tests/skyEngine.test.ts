@@ -13,6 +13,7 @@ import { SkyEngine, type SkyOptions } from "@/components/background/sky/SkyEngin
 import { QuietPlaces } from "@/components/background/sky/quietPlaces";
 import { skyPalette } from "@/components/background/sky/skyMath";
 
+const cores = (n: number) => vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(n);
 let frames: Array<(t: number) => void> = [];
 let now = 0;
 let host: HTMLDivElement;
@@ -34,6 +35,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => frames.push(f));
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  // A good phone, whatever computer the tests run on: no mouse, and eight cores.
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  cores(8);
   vi.stubGlobal("requestIdleCallback", vi.fn((f: () => void) => { f(); return 1; }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -77,12 +81,67 @@ describe("the sky's engine", () => {
     expect(gl.made).toHaveLength(2);
   });
 
-  it("asks for about 12 frames a second at rest, not 60", () => {
-    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+  /** The screen's own beat: sixty frames a second, for so many milliseconds. */
+  const beats = (ms: number, each?: () => void) => {
+    const drawn = () => gl.made[0]!.draw.mock.calls.length;
+    const before = drawn();
     let asked = 0;
-    for (let ms = 0; ms < 2000; ms += 16) asked += tick(16);
-    expect(asked).toBeGreaterThan(20);
-    expect(asked).toBeLessThan(28);
+    for (let t = 0; t < ms; t += 1000 / 60) {
+      each?.();
+      asked += tick(1000 / 60);
+    }
+    return { asked, drawn: drawn() - before };
+  };
+
+  it("at rest draws 30 pictures a second at an even step, and asks for no frame in between", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    const at: number[] = [];
+    gl.made[0]!.draw.mockImplementation(() => at.push(now));
+    const { asked, drawn } = beats(2000);
+    expect(drawn).toBeGreaterThan(57);
+    expect(drawn).toBeLessThan(63);
+    expect(asked).toBeLessThan(drawn + 3);
+    for (let i = 2; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeCloseTo(1000 / 30, 0);
+  });
+
+  it("gives a picture for every frame while a finger moves the page, so the sky never trails behind it", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    expect(beats(1000, () => document.dispatchEvent(new Event("scroll"))).drawn).toBeGreaterThan(57);
+    beats(300);
+    expect(beats(1000).drawn).toBeLessThan(33);
+  });
+
+  it("on a screen of 120 frames a second it still draws 60: more would only warm the phone", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    const before = gl.made[0]!.draw.mock.calls.length;
+    for (let t = 0; t < 1000; t += 1000 / 120) {
+      document.dispatchEvent(new Event("scroll"));
+      tick(1000 / 120);
+    }
+    expect(gl.made[0]!.draw.mock.calls.length - before).toBeLessThan(63);
+  });
+
+  it("where every second frame comes late while the page scrolls, it asks for half as many", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    for (let i = 0; i < 30; i++) {
+      document.dispatchEvent(new Event("scroll"));
+      tick(40);
+    }
+    expect(beats(1000, () => document.dispatchEvent(new Event("scroll"))).drawn).toBeLessThan(33);
+  });
+
+  it("the stars come after the words softly as they pass, and at once in the first picture", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    tick();
+    expect(gl.made[0]!.draw.mock.calls[0]![1]).toBe(1);
+    beats(300);
+    const part = gl.made[0]!.draw.mock.lastCall![1] as number;
+    expect(part).toBeGreaterThan(0.05);
+    expect(part).toBeLessThan(0.5);
   });
 
   it("asks for none when it stands still, when the page is hidden, or under an open sheet", () => {
@@ -95,7 +154,7 @@ describe("the sky's engine", () => {
     const close = pushBack(() => {});
     expect(tick() + tick()).toBe(0);
     close();
-    expect(tick()).toBe(1);
+    expect(tick(110)).toBe(1);
     vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     expect(tick() + tick()).toBe(0);
   });
@@ -159,13 +218,42 @@ describe("the sky's engine", () => {
     expect(still().style.opacity).toBe("1");
   });
 
-  it("draws less, then stands still, on a phone that cannot keep up", () => {
+  it("draws less often, then a lighter sky, then stands still, on a phone that cannot keep up", () => {
     engine = new SkyEngine(host, options({ ready: true, moving: true }));
     for (let i = 0; i < 60; i++) tick(240);
     expect(live()).toBeDefined();
     for (let i = 0; i < 80; i++) tick(420);
     expect(live()).toBeUndefined();
     expect(still().style.opacity).toBe("1");
+  });
+
+  const browser = (ua: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+  it("an iPhone never tells its cores (it says 4 for all of them), so it is not taken for a weak phone", () => {
+    cores(4);
+    browser("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148");
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    expect(beats(1000).drawn).toBeGreaterThan(27);
+  });
+
+  it("a phone with few cores gets a gentler pace: 20 at rest, 30 while a finger moves the page", () => {
+    cores(4);
+    browser("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36");
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    const rest = beats(1000).drawn;
+    expect(rest).toBeGreaterThan(17);
+    expect(rest).toBeLessThan(23);
+    const moved = beats(1000, () => document.dispatchEvent(new Event("scroll"))).drawn;
+    expect(moved).toBeGreaterThan(27);
+    expect(moved).toBeLessThan(33);
+  });
+
+  it("on a computer with a mouse it draws for every frame of the screen", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("pointer: fine") }));
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    expect(beats(1000).drawn).toBeGreaterThan(57);
   });
 
   it("gives the graphics chip back when it goes", () => {

@@ -69,6 +69,8 @@ html[data-sky]:not([data-sky="paper"]) [data-open-sky] {
   box-shadow: none;
 }
 html[data-sky]:not([data-sky="paper"]) .home-greeting-row { max-width: calc(100% - 112px); }
+/* It stands where the sky is lightest, in the Moon's own light: its faded words are less faded than anywhere else. */
+html:is([data-sky="night"], [data-sky="woven"]) [data-open-sky] :is(.opacity-45, .opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70) { opacity: 0.88; }
 
 /* The new classic home opens the same way: the next prayer and its arc stand on the
    open sky, with no box and no pattern behind them. */
@@ -129,14 +131,16 @@ html:not([data-design="ufuq"]) :is([class~="text-[8px]"], [class~="text-[8.5px]"
 html:not([data-design="ufuq"]) body { --least-text: 11px; }
 
 /* Every word can be read in every theme: 4.5 to 1 at the least. The faded steps
-   (opacity-35 … opacity-65) keep their order but start where they can be read. */
-html[data-sky]:not(.light) { --muted-2: color-mix(in srgb, var(--fg) 66%, transparent); --ink-share: 62%; }
-html[data-sky] :is(.opacity-35, .opacity-40) { opacity: 0.6; }
-html[data-sky] .opacity-45 { opacity: 0.62; }
-html[data-sky] .opacity-50 { opacity: 0.64; }
-html[data-sky] .opacity-55 { opacity: 0.67; }
-html[data-sky] .opacity-60 { opacity: 0.7; }
-html[data-sky] .opacity-65 { opacity: 0.73; }
+   (opacity-35 … opacity-70) keep their order but start where they can be read, on
+   an open sky with nothing dark behind them. */
+html[data-sky]:not(.light) { --muted: color-mix(in srgb, var(--fg) 82%, transparent); --muted-2: color-mix(in srgb, var(--fg) 76%, transparent); --ink-share: 46%; }
+html[data-sky] :is(.opacity-35, .opacity-40) { opacity: 0.7; }
+html[data-sky] .opacity-45 { opacity: 0.72; }
+html[data-sky] .opacity-50 { opacity: 0.74; }
+html[data-sky] .opacity-55 { opacity: 0.77; }
+html[data-sky] .opacity-60 { opacity: 0.8; }
+html[data-sky] .opacity-65 { opacity: 0.82; }
+html[data-sky] .opacity-70 { opacity: 0.85; }
 html[data-sky].light {
   --muted: color-mix(in srgb, var(--fg) 86%, transparent);
   --muted-2: color-mix(in srgb, var(--fg) 79%, transparent);

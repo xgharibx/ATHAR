@@ -3,8 +3,9 @@
  * one when asked, keeps both clear of the words, and rests whenever nobody can
  * see it.
  *
- * A frame is asked for only when one is due. Asking 60 times a second and
- * drawing nothing cost more than the whole of the sky it replaced.
+ * At rest its pictures come at an even step, and a frame is asked for only when one
+ * is due. While a finger moves the page, or something quick crosses the sky, there is
+ * one for every frame of the screen: a sky that follows the page in steps looks broken.
  */
 import { moonIllumination, moonPhase } from "@/components/ufuq/garden/gardenMath";
 import { openCount } from "@/lib/backStack";
@@ -16,13 +17,28 @@ import { paintMoon } from "./skyPaint";
 import { METEOR_REACH, METEOR_SECONDS, type SkyScene } from "./skyScene";
 import { SkyStill } from "./skyStill";
 
-/** A star moves about half a pixel in this long, so more would not be seen. The old one drew 10. */
-export const FRAMES = 12;
-const SLOW_FRAMES = 10;
-/** The least time between two pictures, in milliseconds, whatever is moving. */
-const QUICKEST = 30;
-/** Stars alone, over a page with a dark of its own. */
-const PAGE_FRAMES = 10;
+/**
+ * Pictures a second at rest. Between two of them the gold dust, the quickest thing in the sky, drifts less than the
+ * eye can tell. At 12 it hopped two or three pixels at a time, and the whole sky looked as if it lagged.
+ */
+export const FRAMES = 30;
+/** On a computer, where a picture costs next to nothing. */
+const DESK_FRAMES = 60;
+/** A modest phone, and the least before the sky itself is made lighter. */
+const MODEST_FRAMES = 20;
+const FEWEST_FRAMES = 15;
+/** The least time between two pictures, in milliseconds, whatever is moving: 60 a second, also where the screen shows 120. */
+const QUICKEST = 12;
+/** The same for a phone that cannot give so many while the page scrolls. */
+const STRAINED = 28;
+/** A page is on the move for this long after its last step, in milliseconds. */
+const ON_THE_MOVE = 160;
+/** A timer wakes this long before a picture is due, and the screen's own beat does the rest. */
+const EARLY = 8;
+/** How often a resting sky looks whether it may go on. */
+const LOOK_AGAIN = 100;
+/** The stars come after the words in about this many seconds: quicker than anyone reads, slower than a jump. */
+const FOLLOW_SECONDS = 0.16;
 const MOON_R = 32;
 /** The Moon's middle, this far under the top bar. */
 const MOON_DROP = 72;
@@ -30,9 +46,13 @@ const MOON_DROP = 72;
 const MOST_PIXELS = 2_600_000;
 /** A phone with few cores or little memory starts with a lighter sky, before it has to struggle with a full one. */
 const isModest = () => {
-  const { hardwareConcurrency = 8, deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
-  return hardwareConcurrency <= 4 || deviceMemory <= 3;
+  const { hardwareConcurrency = 8, deviceMemory = 8, userAgent } = navigator as Navigator & { deviceMemory?: number };
+  // Safari, and so every browser and app on an iPhone, says 4 cores for any phone: it is a way of not telling. Those are
+  // judged by the time their first small picture takes (skyGl.ts), or every iPhone would pass for a weak one.
+  const told = !/AppleWebKit/.test(userAgent) || /Chrome\//.test(userAgent);
+  return (told && hardwareConcurrency <= 4) || deviceMemory <= 3;
 };
+const atDesk = () => window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
 
 export type SkyOptions = {
   palette: SkyPalette;
@@ -71,8 +91,13 @@ export class SkyEngine {
   private drawnAt = 0;
   private late = 0;
   private seen = 0;
+  /** Pictures a second at rest: at best, and now. */
   private pace = FRAMES;
   private frames = FRAMES;
+  private least = QUICKEST;
+  private movedAt = -1e9;
+  private wasQuick = false;
+  private strain = 0;
   private dpr = 1;
   private shown = true;
   private dead = false;
@@ -106,7 +131,8 @@ export class SkyEngine {
     };
     this.still.setAttribute("aria-hidden", "true");
     host.append(this.still);
-    if (!options.whole || this.modest) this.pace = this.frames = PAGE_FRAMES;
+    this.pace = this.frames = this.modest ? MODEST_FRAMES : atDesk() ? DESK_FRAMES : FRAMES;
+    if (this.modest) this.least = STRAINED;
     this.reshape();
     this.listen();
     this.total = options.dayTotal;
@@ -231,14 +257,22 @@ export class SkyEngine {
     this.options.moving = moving;
     if (!ready) this.stopLive();
     else if (!this.live) this.startLive();
-    else if (was !== moving) this.beat();
+    else if (was !== moving) {
+      this.beat();
+      this.ask();
+    }
   }
 
-  /** Pictures at an even pace, or none unless something asks. */
+  /** The next picture, an even step after the last one; or none, unless something asks. */
   private beat() {
-    window.clearInterval(this.timer);
-    this.timer = this.live && this.options.moving ? window.setInterval(() => this.ask(), 1000 / this.frames) : 0;
-    this.ask();
+    window.clearTimeout(this.timer);
+    this.timer = 0;
+    if (this.dead || !this.live || !this.options.moving) return;
+    const wait = this.resting() ? LOOK_AGAIN : Math.max(0, this.drawnAt + 1000 / this.frames - EARLY - performance.now());
+    this.timer = window.setTimeout(() => {
+      if (this.resting()) this.beat();
+      else this.ask();
+    }, wait);
   }
 
   private startLive() {
@@ -277,17 +311,19 @@ export class SkyEngine {
       this.gl = gl;
       if (gl.weak && !this.modest) {
         this.modest = true;
-        this.pace = this.frames = PAGE_FRAMES;
+        this.pace = this.frames = MODEST_FRAMES;
+        this.least = STRAINED;
       }
       this.reshape();
       this.host.append(canvas);
       this.beat();
+      this.ask();
     };
     idle(step);
   }
 
   private stopLive(lost = false) {
-    window.clearInterval(this.timer);
+    window.clearTimeout(this.timer);
     this.timer = 0;
     const { live, gl } = this;
     this.live = null;
@@ -334,8 +370,9 @@ export class SkyEngine {
       this.scrollY = window.scrollY;
       if (Math.abs(this.scrollY - this.readAt) > this.view.h * (this.readNear ? 0.04 : 0.4)) this.lookAgain(0);
     }
-    // Between two of the timer's frames, at most one more: the words move, so the dark behind them must.
-    if (performance.now() - this.drawnAt > 40) this.ask();
+    // In this very frame, and in each one until the page has come to rest.
+    this.movedAt = performance.now();
+    this.ask();
   }
 
   private lookedAt = -1e9;
@@ -351,10 +388,7 @@ export class SkyEngine {
     // The rest of the page once this has come to rest.
     const moved = this.readPlaces(true);
     this.lookAgain(280);
-    if (!moved) return;
-    // In this very frame, before the page is shown.
-    if (this.gl && this.painted && !this.resting()) this.gl.draw(this.scene);
-    else this.ask();
+    if (moved) this.ask();
   }
 
   private following: number[] = [];
@@ -362,7 +396,7 @@ export class SkyEngine {
   private follow() {
     this.lookNow();
     for (const id of this.following) window.clearTimeout(id);
-    this.following = [60, 140, 240, 380, 620].map((after) => window.setTimeout(() => this.lookNow(), after));
+    this.following = [90, 220, 420, 660].map((after) => window.setTimeout(() => this.lookNow(), after));
   }
 
   /** Look for the words again, once the page has settled for a moment. */
@@ -430,7 +464,8 @@ export class SkyEngine {
     // It leaves before it reaches the top bar, or a word.
     // All of it or none: half a Moon behind a word is only a stain.
     const room = smooth(0.3, 0.85, moonRoom(boxes, orb.x, orb.y, orb.r)) * smooth(this.barBottom - orb.r * 0.6, this.barBottom + orb.r * 1.2, orb.y);
-    orb.show += (room - orb.show) * blend;
+    // It goes at once and comes back slowly: as words fly past, it must not blink between them.
+    orb.show += (room - orb.show) * (room > orb.show && blend < 1 ? blend * 0.4 : blend);
     if (Math.abs(room - orb.show) < 0.004) orb.show = room;
   }
 
@@ -515,16 +550,34 @@ export class SkyEngine {
     return this.flights.length > 0 || this.gathered !== to;
   }
 
+  /** Something quick is on the screen: the page under a finger, a light on its way, a shooting star. */
+  private quick(now: number) {
+    return this.options.moving && (now - this.movedAt < ON_THE_MOVE || this.scene.meteor !== null || this.flights.length > 0);
+  }
+
   private frame(now: number) {
     this.raf = 0;
-    if (this.resting()) return;
-    const { scene } = this;
-    const since = now - this.drawnAt;
-    // A light on its way is smooth at 30 a second. The rest is left for the finger that is counting.
-    if (this.painted && since < QUICKEST && since >= 0) {
-      this.ask();
+    if (this.resting()) {
+      this.beat();
       return;
     }
+    const { scene } = this;
+    const { moving } = this.options;
+    const since = now - this.drawnAt;
+    const quick = this.quick(now);
+    // Not due yet: the timer's next one, or, where no timer runs, the next frame of the screen.
+    const timed = moving && !quick;
+    if (this.painted && since >= 0 && since < (timed ? 1000 / this.frames - EARLY : this.least)) {
+      if (timed) this.beat();
+      else this.ask();
+      return;
+    }
+    // A phone that cannot give a picture for every frame gives one for every second frame, and the page scrolls freely.
+    if (quick && this.wasQuick && this.painted) {
+      this.strain = since > 34 ? this.strain + 1 : Math.max(0, this.strain - 0.34);
+      if (this.strain > 10) this.least = STRAINED;
+    }
+    this.wasQuick = quick;
     this.drawnAt = now;
     const step = Math.min(0.25, Math.max(0, since / 1000));
     // At rest nothing has moved, and there is nothing to look at.
@@ -537,7 +590,6 @@ export class SkyEngine {
       this.painter.paint(scene, this.unable ? Math.min(1.25, this.dpr) : this.dpr, this.unable);
       return;
     }
-    const { moving } = this.options;
     if (moving && this.tooSlow(since)) return;
     // Standing still, time passes only for what has just arrived: the Moon, or a star of your own.
     const arriving = !moving && this.painted && (Boolean(scene.moon && scene.t - scene.moon.born < 1.7) || this.flights.length > 0 || this.gathered !== (this.middle ? 1 : 0));
@@ -545,7 +597,7 @@ export class SkyEngine {
     this.placeOrb(this.painted && moving ? 1 - Math.exp(-step * 7) : 1);
     if (moving) this.shootingStar();
     const flying = this.placeMine(step);
-    this.gl.draw(scene);
+    this.gl.draw(scene, this.painted && moving ? 1 - Math.exp(-step / FOLLOW_SECONDS) : 1);
     if (!this.painted) {
       this.painted = true;
       this.live!.style.opacity = "1";
@@ -557,28 +609,39 @@ export class SkyEngine {
       }, 360);
       this.options.onMoving?.(true);
     }
-    // Only a shooting star, or a light on its way, is quick enough to need every frame.
-    if (scene.meteor || flying || arriving) this.ask();
+    if (flying || arriving || this.quick(now)) this.ask();
+    else this.beat();
   }
 
-  /** A phone that cannot keep up draws less, and then only the still sky. */
+  /** A phone that cannot keep up gets fewer pictures, then a lighter sky, and then only the still one. */
   private tooSlow(since: number): boolean {
     this.seen += 1;
     if (this.seen < 20 || since > 1500) return false;
     this.late = since > (1000 / this.frames) * 2.2 ? this.late + 1 : Math.max(0, this.late - 1);
-    if (this.late < 24) return false;
+    if (this.late < 24) {
+      // It was only busy for a while, and has long been on time: once more at its own pace.
+      if (this.seen > 900 && !this.late && !this.slowed && this.frames < this.pace && this.chances-- > 0) {
+        this.frames = this.pace;
+        this.seen = 0;
+      }
+      return false;
+    }
     this.late = this.seen = 0;
+    if (this.frames > FEWEST_FRAMES) {
+      this.frames = Math.max(FEWEST_FRAMES, this.frames / 2);
+      return false;
+    }
     if (this.slowed) {
       this.gaveUp = this.unable = true;
       this.stopLive();
       return true;
     }
     this.slowed = true;
-    this.frames = Math.min(this.pace, SLOW_FRAMES);
     this.reshape();
-    this.beat();
     return false;
   }
+  /** How many times a slowed sky may try its own pace again. */
+  private chances = 1;
 
   /** One every 9 to 15 seconds, over open sky only, and never while a finger is busy. */
   private shootingStar() {
@@ -605,7 +668,7 @@ export class SkyEngine {
 
   destroy() {
     this.dead = true;
-    window.clearInterval(this.timer);
+    window.clearTimeout(this.timer);
     window.clearTimeout(this.look);
     for (const id of this.following) window.clearTimeout(id);
     cancelAnimationFrame(this.raf);

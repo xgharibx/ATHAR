@@ -147,6 +147,19 @@ describe("nothing on a still screen repaints itself forever", () => {
     expect(read("src/components/layout/DesignSwitch.tsx")).toMatch(/<Flower growing \/>/);
   });
 
+  it("the flower's moving parts are whole drawings, which the compositor can move", () => {
+    // A part inside a drawing cannot be: it made the browser lay out and repaint every page on every frame.
+    const flower = /function Flower[\s\S]*?\n}/.exec(read("src/components/layout/DesignSwitch.tsx"))![0];
+    const moving = [...strip(read("src/styles/designSwitch.css")).matchAll(/\.ds-flower\.is-growing \.([\w-]+) \{/g)].map((m) => m[1]);
+    expect(moving).toHaveLength(4);
+    for (const part of moving) expect(flower, part).toMatch(new RegExp(`<svg className="[^"]*\\b${part}"`));
+    expect(flower).not.toMatch(/<(path|g|ellipse)[^>]*ds-(stem|leaf|bloom)/);
+  });
+
+  it("a finger that starts on the home's strip of sections can still scroll the page", () => {
+    expect(read("src/pages/Home.tsx")).toMatch(/touchAction: draggingStripId \? "none" : "pan-x pan-y"/);
+  });
+
   it("the classic home has no pulsing circle behind its greeting", () => {
     expect(read("src/pages/Home.tsx")).not.toMatch(/HomePulse|home-pulse/);
     expect(read("package.json")).not.toMatch(/lottie-react/);

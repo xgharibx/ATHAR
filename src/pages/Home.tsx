@@ -971,7 +971,8 @@ export function HomePage() {
         <div
           ref={stripScrollRef}
           className="overflow-x-auto no-scrollbar -mx-0.5 px-0.5"
-          style={{ touchAction: draggingStripId ? "none" : "pan-x" }}
+          // Up and down belongs to the page: with only "pan-x" here, a finger that started on the strip could not scroll it.
+          style={{ touchAction: draggingStripId ? "none" : "pan-x pan-y" }}
           onPointerMove={(e) => onStripPointerMove(e)}
           onPointerUp={onStripPointerUp}
           onPointerCancel={onStripPointerUp}

@@ -63,21 +63,12 @@ export class SkyStill {
     g.drawImage(stars, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let o = 0; o < s.near.length; o += STRIDE) if (s.near[o + 3] === MINE) this.star(g, s.near[o]!, s.near[o + 1]!, s.near[o + 2]!, GOLDEN, 1);
-    this.hush(g, s, w, h, 3, 1);
+    this.hush(g, s, w, h);
 
     const { orb, palette } = s;
-    // Behind the stars, and never cut out sharply: it only dims round the words, and the moonlight not at all.
+    // Behind the stars, and the same behind the words: only the stars grow quiet there.
     g.globalCompositeOperation = "destination-over";
-    if (soft) {
-      const calm = sheet(soft.width, soft.height);
-      const m = calm.getContext("2d");
-      if (m) {
-        m.drawImage(soft, 0, 0);
-        m.scale(soft.width / w, soft.height / h);
-        this.hush(m, s, w, h, 16, 0.55);
-        g.drawImage(calm, 0, 0, w, h);
-      }
-    }
+    if (soft) g.drawImage(soft, 0, 0, w, h);
     if (orb && !orb.sun) this.halo(g, orb.x, orb.y, 380, palette.haze, 0.4 * palette.glow * (0.4 + 0.6 * orb.lit));
     g.globalCompositeOperation = "source-over";
     if (orb?.sun) {
@@ -110,24 +101,20 @@ export class SkyStill {
     g.globalAlpha = 1;
   }
 
-  /** The words' places, taken out of what is painted: a small picture drawn large, so the smaller it is the softer its edge. */
-  private hush(g: CanvasRenderingContext2D, s: SkyScene, w: number, h: number, scale: number, much: number) {
+  /** The stars behind the words, taken out: a small picture of their places drawn large, so its edge is soft. */
+  private hush(g: CanvasRenderingContext2D, s: SkyScene, w: number, h: number) {
     if (!s.boxes.length) return;
-    const small = sheet(w / scale, h / scale);
+    const small = sheet(w / 3, h / 3);
     const m = small.getContext("2d");
     if (!m) return;
     m.scale(small.width / w, small.height / h);
-    if (scale < 8) {
-      m.fillStyle = "rgba(0,0,0,0.42)";
-      for (const reach of [QUIET_EDGE * 0.8, QUIET_EDGE * 0.4]) for (const b of s.boxes) this.round(m, b, QUIET_PAD + reach);
-    }
+    m.fillStyle = "rgba(0,0,0,0.42)";
+    for (const reach of [QUIET_EDGE * 0.8, QUIET_EDGE * 0.4]) for (const b of s.boxes) this.round(m, b, QUIET_PAD + reach);
     m.fillStyle = "#000";
     for (const b of s.boxes) this.round(m, b, QUIET_PAD);
     const before = g.globalCompositeOperation;
     g.globalCompositeOperation = "destination-out";
-    g.globalAlpha = much;
     g.drawImage(small, 0, 0, w, h);
-    g.globalAlpha = 1;
     g.globalCompositeOperation = before;
   }
 

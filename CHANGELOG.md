@@ -4,6 +4,26 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.151 (build 164): the classic sky moves smoothly
+
+- **The sky no longer hops.** It was drawn 12 times a second, and the gold dust, the
+  quickest thing in it, jumped up to three pixels at a time. It is now drawn 30 times a
+  second on phones, and up to 60 on computers and while a finger moves the page. A
+  phone with little power gets 20 and 30.
+- **No dark patch behind the words.** The clouds and the Milky Way were dimmed round
+  every word, and that shade trailed behind the words as the page scrolled. It is gone:
+  only the bright stars grow faint behind a word, softly. The brightest clouds are a
+  little calmer everywhere instead, and faded words a little brighter, so all of it can
+  still be read.
+- **Each picture of the sky costs about half as much**, so the page does less work than
+  before although it draws more of them.
+- **The small flower in the design switch no longer makes every page repaint** on every
+  frame. It looks the same.
+- **A finger that starts on the home page's strip of sections scrolls the page.**
+- **Faint stars no longer blink on ordinary computer screens** as they drift.
+- **iPhones get the full sky.** Safari reports the same few cores for every iPhone, so
+  all of them were given the lighter sky meant for weak phones.
+
 ## 1.2.150 (build 163): no more squares in the classic sky
 
 - **Small bright squares round the Moon are gone.** They showed on phones with an
