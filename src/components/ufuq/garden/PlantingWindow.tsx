@@ -9,6 +9,7 @@ import { arNum } from "@/lib/formatNumber";
 import { createBedController, type BedController } from "@/components/ufuq/garden/plantingController";
 import { coverGarden } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
+import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 
@@ -37,8 +38,12 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     host.appendChild(canvas);
+    let frozen = false;
     let size = { w: host.clientWidth, h: host.clientHeight };
-    const bed = createBedController(canvas, latest.current, size.w, size.h, () => setRestarts((n) => n + 1));
+    const bed = createBedController(canvas, latest.current, size.w, size.h, () => {
+      frozen = true;
+      setRestarts((n) => n + 1);
+    });
     if (!bed) {
       canvas.remove();
       return;
@@ -87,7 +92,8 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
       uncover?.();
       bed.destroy();
       bedRef.current = null;
-      canvas.remove();
+      if (frozen) fadeFrozen(canvas);
+      else canvas.remove();
     };
   }, [restarts]);
 

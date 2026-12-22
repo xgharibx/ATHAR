@@ -107,6 +107,12 @@ const ASKED_MS = typeof document === "undefined" ? 26 : 18;
 /** Seconds from day to night when the person asks for it, and from one light of the hour to the next. */
 const ASKED_FADE = 1.2;
 const HOUR_FADE = 5;
+/**
+ * The still land and the moving garden are two canvases, and from a worker each
+ * reaches the screen by itself, sometimes a picture apart. So the old picture
+ * covers both for this many frames, and the land changes under it halfway.
+ */
+const COVER_FRAMES = 6;
 /** How far the palm leans from its base to its crown, as a share of its height. */
 const PALM_LEAN = 0.14;
 
@@ -144,7 +150,7 @@ export class GardenEngine {
   private light: SceneLight = sceneLight(plainHour("night"), 1);
   private turn: Turn | null = null;
   /** The picture under the last light, fading away over the new one. */
-  private leaving: { image: AnyCanvas; left: number; seconds: number } | null = null;
+  private leaving: { image: AnyCanvas; left: number; seconds: number; cover: number; land: AnyCanvas | null } | null = null;
   /** What a slow phone has given up so far (see drawLess). */
   private given = 0;
   private lastTime = -1;
@@ -505,7 +511,7 @@ export class GardenEngine {
       if (g) {
         g.drawImage(this.bgCanvas, 0, 0, image.width, image.height);
         g.drawImage(this.canvas, 0, 0);
-        this.leaving = { image, left: turn.seconds, seconds: turn.seconds };
+        this.leaving = { image, left: turn.seconds, seconds: turn.seconds, cover: COVER_FRAMES, land: turn.still };
       }
     }
     this.light = turn.light;
@@ -514,10 +520,14 @@ export class GardenEngine {
     this.plants = turn.plants;
     this.pool = null;
     this.meadow.wearNext();
-    this.bg.setTransform(1, 0, 0, 1, 0, 0);
-    this.bg.drawImage(turn.still, 0, 0);
+    if (!this.leaving) this.showLand(turn.still);
     // The wind waited while this was painted: go on from the same moment.
     if (turn.asked) this.lastTime = -1;
+  }
+
+  private showLand(still: AnyCanvas) {
+    this.bg.setTransform(1, 0, 0, 1, 0, 0);
+    this.bg.drawImage(still, 0, 0);
   }
 
   /** Every tree under this light, one after the other. */
@@ -662,7 +672,13 @@ export class GardenEngine {
     this.lives.draw(ctx, t, this.running ? dt : 0, light, this.opts.blooms, this.opts.live);
 
     if (this.leaving) {
-      this.leaving.left -= Math.min(dt, 0.1);
+      if (this.leaving.cover > 0) {
+        this.leaving.cover -= 1;
+        if (this.leaving.land && this.leaving.cover < COVER_FRAMES / 2) {
+          this.showLand(this.leaving.land);
+          this.leaving.land = null;
+        }
+      } else this.leaving.left -= Math.min(dt, 0.1);
       const seen = smooth(0, 1, this.leaving.left / this.leaving.seconds);
       if (seen <= 0) this.leaving = null;
       else {

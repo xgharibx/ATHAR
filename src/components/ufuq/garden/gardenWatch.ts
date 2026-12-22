@@ -52,6 +52,15 @@ export class Heartbeat {
   }
 }
 
+/** The frozen picture fades away as the garden that takes its place fades in, so nothing goes dark between them. */
+export function fadeFrozen(...canvases: HTMLCanvasElement[]): void {
+  for (const canvas of canvases) {
+    const gone = () => canvas.remove();
+    if (typeof canvas.animate !== "function") gone();
+    else canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 500, fill: "both" }).finished.then(gone, gone);
+  }
+}
+
 export function drawsInPage(): boolean {
   try {
     return localStorage.getItem(PAGE_KEY) === "1";

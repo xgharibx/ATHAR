@@ -11,6 +11,7 @@ import { createGardenController, type GardenController } from "@/components/ufuq
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { coverGarden, isGardenCovered, onGardenCover } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
+import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 
 /**
@@ -43,6 +44,11 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       el.setAttribute("aria-hidden", "true");
       host.appendChild(el);
     }
+    let frozen = false;
+    const clear = () => {
+      bgCanvas.remove();
+      canvas.remove();
+    };
     const size = { w: window.innerWidth, h: window.innerHeight };
     for (const el of [canvas, bgCanvas]) {
       el.style.width = `${size.w}px`;
@@ -62,11 +68,13 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       },
       size.w,
       size.h,
-      () => setRestarts((n) => n + 1),
+      () => {
+        frozen = true;
+        setRestarts((n) => n + 1);
+      },
     );
     if (!engine) {
-      bgCanvas.remove();
-      canvas.remove();
+      clear();
       return;
     }
     engineRef.current = engine;
@@ -107,8 +115,8 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       offCover?.();
       engine.destroy();
       engineRef.current = null;
-      bgCanvas.remove();
-      canvas.remove();
+      if (frozen) fadeFrozen(bgCanvas, canvas);
+      else clear();
     };
   }, [restarts]);
 

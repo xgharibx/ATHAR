@@ -20,6 +20,7 @@ import { eveningFigures } from "@/components/ufuq/garden/gardenSky";
 import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
 import { MODEL_STAGES, modelFlowerHead } from "@/components/ufuq/garden/flowerModel";
 import { gardenPlants } from "@/components/ufuq/garden/gardenPlan";
+import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
 import { mix } from "@/components/ufuq/garden/gardenSprites";
 import { normalizeUfuqLook, normalizeUfuqPalette, resolveUfuqPalette, UFUQ_GARDEN_META_COLORS } from "@/lib/design";
 import { applyUfuqDesign } from "@/hooks/useApplyTheme";
@@ -36,6 +37,33 @@ if (!("ResizeObserver" in globalThis)) {
     disconnect() {}
   };
 }
+
+describe("a garden that froze", () => {
+  it("leaves its picture until the new garden has faded in", async () => {
+    const host = document.createElement("div");
+    const [land, front] = [document.createElement("canvas"), document.createElement("canvas")];
+    host.append(land, front);
+    let done = () => {};
+    const finished = new Promise<void>((resolve) => { done = resolve; });
+    land.animate = front.animate = (() => ({ finished })) as unknown as typeof land.animate;
+    fadeFrozen(land, front);
+    await Promise.resolve();
+    expect(host.childElementCount).toBe(2);
+    done();
+    await finished;
+    await Promise.resolve();
+    expect(host.childElementCount).toBe(0);
+  });
+
+  it("goes at once where the browser cannot fade it", () => {
+    const host = document.createElement("div");
+    const canvas = document.createElement("canvas");
+    (canvas as { animate?: unknown }).animate = undefined;
+    host.append(canvas);
+    fadeFrozen(canvas);
+    expect(host.childElementCount).toBe(0);
+  });
+});
 
 describe("the sky over the garden", () => {
   it("knows tonight's moon", () => {

@@ -196,7 +196,7 @@ describe("the garden changes its light", () => {
   };
   const canvas = () => new FakeCanvas(1, 1) as unknown as AnyCanvas;
   const DAY = "2026-12-22";
-  type Inner = { turn: unknown; leaving: { left: number } | null; light: { mode: string; dark: number }; meadow: Meadow; awake: boolean };
+  type Inner = { turn: unknown; leaving: { left: number; image: unknown } | null; light: { mode: string; dark: number }; meadow: Meadow; awake: boolean };
 
   beforeEach(() => {
     frames = [];
@@ -236,6 +236,29 @@ describe("the garden changes its light", () => {
     const frames = run(() => !inner.leaving);
     expect(frames).toBeGreaterThan(25);
     expect(frames).toBeLessThan(40);
+    e.destroy();
+  });
+
+  // Two canvases, and from a worker each reaches the screen by itself: with the
+  // land changed first, the whole garden flashed to day for one picture.
+  it("covers the garden with the old picture before the land changes under it", () => {
+    const { e, inner } = garden();
+    run(() => inner.meadow.plants.every((p) => p.body));
+    const seen: string[] = [];
+    const screen = e as unknown as { bg: Record<string, unknown>; ctx: Record<string, unknown> };
+    screen.bg.drawImage = () => seen.push("land");
+    screen.ctx.drawImage = (image: unknown) => {
+      if (inner.leaving && image === inner.leaving.image) seen.push(`old ${screen.ctx.globalAlpha}`);
+    };
+    e.setOptions({ mode: "night", hour: plainHour("night") });
+    run(() => !inner.turn);
+    run(() => !inner.leaving);
+    const land = seen.indexOf("land");
+    expect(seen.filter((x) => x === "land")).toHaveLength(1);
+    expect(land).toBeGreaterThanOrEqual(2);
+    // Fully covered for some pictures before it, and for some after.
+    expect(seen.slice(0, land + 3).filter((x) => x !== "land").every((x) => x === "old 1")).toBe(true);
+    expect(seen.at(-1)).not.toBe("old 1");
     e.destroy();
   });
 
