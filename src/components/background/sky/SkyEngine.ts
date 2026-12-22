@@ -46,8 +46,11 @@ const MOON_DROP = 72;
 const MOST_PIXELS = 2_600_000;
 /** A phone with few cores or little memory starts with a lighter sky, before it has to struggle with a full one. */
 const isModest = () => {
-  const { hardwareConcurrency = 8, deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number };
-  return hardwareConcurrency <= 4 || deviceMemory <= 3;
+  const { hardwareConcurrency = 8, deviceMemory = 8, userAgent } = navigator as Navigator & { deviceMemory?: number };
+  // Safari, and so every browser and app on an iPhone, says 4 cores for any phone: it is a way of not telling. Those are
+  // judged by the time their first small picture takes (skyGl.ts), or every iPhone would pass for a weak one.
+  const told = !/AppleWebKit/.test(userAgent) || /Chrome\//.test(userAgent);
+  return (told && hardwareConcurrency <= 4) || deviceMemory <= 3;
 };
 const atDesk = () => window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
 

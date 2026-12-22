@@ -21,6 +21,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   frame. It looks the same.
 - **A finger that starts on the home page's strip of sections scrolls the page.**
 - **Faint stars no longer blink on ordinary computer screens** as they drift.
+- **iPhones get the full sky.** Safari reports the same few cores for every iPhone, so
+  all of them were given the lighter sky meant for weak phones.
 
 ## 1.2.150 (build 163): no more squares in the classic sky
 

@@ -13,6 +13,7 @@ import { SkyEngine, type SkyOptions } from "@/components/background/sky/SkyEngin
 import { QuietPlaces } from "@/components/background/sky/quietPlaces";
 import { skyPalette } from "@/components/background/sky/skyMath";
 
+const cores = (n: number) => vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(n);
 let frames: Array<(t: number) => void> = [];
 let now = 0;
 let host: HTMLDivElement;
@@ -34,8 +35,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => frames.push(f));
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
-  // A phone: no mouse.
+  // A good phone, whatever computer the tests run on: no mouse, and eight cores.
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  cores(8);
   vi.stubGlobal("requestIdleCallback", vi.fn((f: () => void) => { f(); return 1; }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -223,6 +225,28 @@ describe("the sky's engine", () => {
     for (let i = 0; i < 80; i++) tick(420);
     expect(live()).toBeUndefined();
     expect(still().style.opacity).toBe("1");
+  });
+
+  const browser = (ua: string) => vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ua);
+  it("an iPhone never tells its cores (it says 4 for all of them), so it is not taken for a weak phone", () => {
+    cores(4);
+    browser("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148");
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    expect(beats(1000).drawn).toBeGreaterThan(27);
+  });
+
+  it("a phone with few cores gets a gentler pace: 20 at rest, 30 while a finger moves the page", () => {
+    cores(4);
+    browser("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36");
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(300);
+    const rest = beats(1000).drawn;
+    expect(rest).toBeGreaterThan(17);
+    expect(rest).toBeLessThan(23);
+    const moved = beats(1000, () => document.dispatchEvent(new Event("scroll"))).drawn;
+    expect(moved).toBeGreaterThan(27);
+    expect(moved).toBeLessThan(33);
   });
 
   it("on a computer with a mouse it draws for every frame of the screen", () => {
