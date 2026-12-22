@@ -15,6 +15,8 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 const SEERAH_BOOKMARKS_KEY = "noor_seerah_bookmarks";
 
@@ -96,7 +98,7 @@ function BookCard({
             </span>
             {book.chapters.length > 0 && (
               <span className="text-[10px] font-semibold" style={{ color }}>
-                📚 {arNum(book.chapters.length)} فصول
+                <SkyText>{"📚 "}</SkyText>{arNum(book.chapters.length)} فصول
               </span>
             )}
           </div>
@@ -109,7 +111,7 @@ function BookCard({
           }}
           aria-hidden="true"
         >
-          {book.icon}
+          <SkyIcon>{book.icon}</SkyIcon>
         </div>
       </button>
 
@@ -190,7 +192,7 @@ function BookCard({
               className="rounded-xl p-3"
               style={{ background: `color-mix(in srgb, ${color} 8%, var(--card))`, border: `1px solid color-mix(in srgb, ${color} 20%, transparent)` }}
             >
-              <p className="text-xs font-bold mb-2" style={{ color }}>💡 الدروس المستفادة</p>
+              <p className="text-xs font-bold mb-2" style={{ color }}><SkyText>{"💡 الدروس المستفادة"}</SkyText></p>
               <ul role="list" className="stack-y-1.5">
                 {book.lessons.map((lesson) => (
                   <li key={lesson} className="flex items-start gap-2 text-sm text-right" style={{ color: "var(--fg)" }}>
@@ -205,7 +207,7 @@ function BookCard({
           {/* Quran refs */}
           {book.quranRefs && book.quranRefs.length > 0 && (
             <div>
-              <p className="text-xs font-bold mb-2" style={{ color }}>📖 المراجع القرآنية</p>
+              <p className="text-xs font-bold mb-2" style={{ color }}><SkyText>{"📖 المراجع القرآنية"}</SkyText></p>
               <div className="flex flex-wrap gap-1.5">
                 {book.quranRefs.map((ref) => (
                   <span
@@ -227,7 +229,7 @@ function BookCard({
           {/* Sources */}
           {book.sources && book.sources.length > 0 && (
             <div>
-              <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}>📚 المصادر</p>
+              <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}><SkyText>{"📚 المصادر"}</SkyText></p>
               <div className="flex flex-wrap gap-1.5">
                 {book.sources.map((src) => (
                   <span
@@ -348,14 +350,14 @@ export default function SeerahTimeline() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-lg" aria-hidden="true">🕌</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>
                   <div className="text-xs opacity-60">السيرة النبوية الشريفة</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#10b981" }}>السيرة النبوية</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#10b981") }}>السيرة النبوية</h1>
                 <div className="text-sm opacity-70 mt-1">
                   {arNum(filtered.length)} من {arNum(SEERAH_BOOKS.length)} كتابًا
                   {bookmarks.size > 0 && (
-                    <span className="mr-2 text-xs" style={{ color: "#10b981" }}>
+                    <span className="mr-2 text-xs" style={{ color: ink("#10b981") }}>
                       • {bookmarks.size} محفوظ
                     </span>
                   )}

@@ -10,11 +10,17 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { Expand } from "@/components/ui/Expand";
+import type { SkyWindow } from "@/components/icons/skyWindows";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 async function sharePrayerStep(step: { title: string; arabic?: string; description: string }) {
   const text = [step.title, step.arabic, step.description].filter(Boolean).join("\n\n");
   await shareOrCopy(text);
 }
+
+/** The classic draws each posture itself; the other steps keep the drawing of their sign. */
+const POSTURE: Record<string, SkyWindow> = { "🧍": "standing", "🙌": "takbir", "🙇": "bowing", "🫱": "prostrating", "🧎": "sitting", "↩️": "sitting" };
 
 export function PrayerGuidePage() {
   const navigate = useNavigate();
@@ -60,10 +66,10 @@ export function PrayerGuidePage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">🕌</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>
                   <div className="text-xs opacity-60">دليل الصلاة</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#10b981" }}>كيفية الصلاة</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#10b981") }}>كيفية الصلاة</h1>
                 <div className="text-sm opacity-70 mt-1">دليل مُفصَّل خطوة بخطوة</div>
               </div>
               <button
@@ -119,7 +125,7 @@ export function PrayerGuidePage() {
                     <ChevronDown size={16} aria-hidden="true" style={{ color: "var(--accent)" }} />
                   )}
                 </div>
-                <span className="text-xl" aria-hidden="true">{step.position}</span>
+                <span className="text-xl" aria-hidden="true"><SkyIcon art={POSTURE[step.position]} size={34}>{step.position}</SkyIcon></span>
                 <div className="flex-1 text-right">
                   <div className="flex items-center gap-2 justify-end">
                     <span className="font-bold text-sm">{step.title}</span>

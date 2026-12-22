@@ -33,6 +33,7 @@ import toast from "react-hot-toast";
 import { PrayerWidget } from "@/components/layout/PrayerWidget";
 import { pct, cn } from "@/lib/utils";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
+import type { SkyWindow } from "@/components/icons/skyWindows";
 import { NewMark, useIsNew, markNewSeen } from "@/components/ui/NewBadge";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { useQuranDB } from "@/data/useQuranDB";
@@ -54,6 +55,9 @@ import { forHijri } from "@/lib/hijri";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 import { SEC } from "@/lib/motion";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
+import { ink } from "@/lib/ink";
 
 // Shared empty value, so the store selectors return the same object each time.
 const NO_CHECKLIST: Record<string, boolean> = {};
@@ -145,6 +149,7 @@ const PREFERRED_STRIP_ORDER = [
   "ramadan",
 ];
 
+const CHECKLIST_CATEGORY_ART: Record<DailyChecklistItem["category"], SkyWindow> = { salah: "arch", quran: "mushaf", dhikr: "beads", akhlaq: "heart", family: "home", sadaqah: "dates" };
 const CHECKLIST_CATEGORY_ICON: Record<DailyChecklistItem["category"], string> = {
   salah:   "🕌",
   quran:   "📖",
@@ -885,11 +890,11 @@ export function HomePage() {
   return (
     <div className={initialLaunch ? "stack-y-3" : "stack-y-3 page-enter"}>
       <AdhkarLoadStatus hasData error={error} isFetching={isFetching} onRetry={() => { void refetch(); }} />
-      <Card className="p-5 overflow-hidden relative">
+      <Card data-open-sky="" className="p-5 overflow-hidden relative">
         <motion.div initial={initialLaunch ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: SEC.close }}>
           <div>
             <div>
-              <div className="mb-2 flex items-center gap-2 flex-wrap">
+              <div className="home-greeting-row mb-2 flex items-center gap-2 flex-wrap">
                 <Sparkles size={14} className="text-(--accent)" aria-hidden="true" />
                 <span className="text-xs font-medium opacity-65">{timeGreeting(new Date().getHours())}</span>
                 {(() => { const h = getHijriDate(prayerTimes.data?.data?.date?.hijri); return h ? <span className="text-xs opacity-50 border border-(--stroke) rounded-full px-2 py-0.5">{h}</span> : null; })()}
@@ -903,7 +908,7 @@ export function HomePage() {
                       await shareOrCopy(text);
                     }}
                   >
-                    {streak >= 30 ? "🔥" : streak >= 7 ? "⚡" : "✨"} {streak} يوم متواصل
+                    <SkyIcon flat>{streak >= 30 ? "🔥" : streak >= 7 ? "⚡" : "✨"}</SkyIcon> <Num>{streak}</Num> يوم متواصل
                   </button>
                 )}
               </div>
@@ -918,7 +923,7 @@ export function HomePage() {
                 <Button className="press-effect max-w-full whitespace-normal leading-snug text-center" onClick={() => onQuick(heroAdhkar.id)}>{heroAdhkar.label}</Button>
                 {prefs.quranMushafPage ? (
                   <Button className="press-effect max-w-full whitespace-normal leading-snug text-center" variant="secondary" onClick={() => { trackUxEvent("home_cta:continue_quran"); navigate(prefs.quranMushafPage ? `/quran/page/${prefs.quranMushafPage}` : `/quran/page/1`); }}>
-                    📖 {quranResumeMeta?.surahName ? `تابع ${quranResumeMeta.surahName}` : "تابع القرآن"}
+                    <SkyText>{"📖 "}</SkyText>{quranResumeMeta?.surahName ? `تابع ${quranResumeMeta.surahName}` : "تابع القرآن"}
                   </Button>
                 ) : (
                   <Button className="press-effect max-w-full whitespace-normal leading-snug text-center" variant="secondary" onClick={() => { trackUxEvent("home_cta:quran"); navigate("/quran/page/1"); }}>المصحف</Button>
@@ -936,7 +941,7 @@ export function HomePage() {
                   className="mt-3 inline-flex max-w-full flex-wrap items-center gap-2.5 group text-right"
                   aria-label={`القرآن: ${quranReadingPct}% مقروء`}
                 >
-                  <span className="text-xs opacity-60" aria-hidden="true">📖</span>
+                  <span className="text-xs opacity-60" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>
                   <div className="w-28 h-1.5 rounded-full bg-(--card) overflow-hidden shrink-0" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={quranReadingPct} aria-label={`${quranReadingPct}% مقروء`}>
                     <div
                       className="h-full rounded-full transition-all duration-(--dur-slow)"
@@ -944,11 +949,11 @@ export function HomePage() {
                     />
                   </div>
                   <span className="text-xs opacity-55 tabular-nums group-hover:opacity-80 transition-opacity">
-                    {quranReadingPct}%
+                    <Num>{[quranReadingPct, "%"]}</Num>
                   </span>
                   {quranStreak > 0 && (
-                    <span className="flex items-center gap-0.5 text-[11px] tabular-nums" style={{ color: "#fb923c" }}>
-                      🔥 {quranStreak}
+                    <span className="flex items-center gap-0.5 text-[11px] tabular-nums" style={{ color: ink("#fb923c") }}>
+                      <SkyText>{"🔥 "}</SkyText><Num>{quranStreak}</Num>
                     </span>
                   )}
                   {quranResumeMeta?.surahName && (
@@ -974,10 +979,10 @@ export function HomePage() {
           {/* Fixed-height hint text — prevents layout shift when dragging starts */}
           <div className="relative mb-1" style={{ height: "13px" }}>
             {draggingStripId && (
-              <div className="absolute inset-x-0 text-[8px] opacity-40 text-center arabic-text leading-none">اسحب لإعادة الترتيب، ارفع إصبعك للحفظ</div>
+              <div className="absolute inset-x-0 text-[11px]! leading-none! opacity-65 text-center arabic-text">اسحب لإعادة الترتيب، ارفع إصبعك للحفظ</div>
             )}
             {!draggingStripId && !prefs.homeStripOrder && (
-              <div className="absolute inset-x-0 text-[8px] opacity-30 text-center arabic-text leading-none select-none">اسحب يميناً أو يساراً لإعادة ترتيب الأقسام</div>
+              <div className="absolute inset-x-0 text-[11px]! leading-none! opacity-65 text-center arabic-text select-none">اسحب يميناً أو يساراً لإعادة ترتيب الأقسام</div>
             )}
           </div>
           <div className="flex gap-2 pb-0.5" style={{ width: "max-content" }}>
@@ -1027,7 +1032,7 @@ export function HomePage() {
                         opacity: draggingStripId && !isDragging ? 0.65 : 1,
                       }}
                     >
-                      <span className="text-[22px] leading-none" aria-hidden="true">📝</span>
+                      <span className="text-[22px] leading-none" aria-hidden="true"><SkyIcon size={38}>📝</SkyIcon></span>
                       <span className="text-[10px] font-medium opacity-60 leading-tight mt-0.5 max-w-[76px] text-center whitespace-normal">{pack.title}</span>
                       <div className="w-full h-[3px] rounded-full bg-(--card) overflow-hidden mt-1">
                         <div className="h-full rounded-full transition-all duration-(--dur-open)"
@@ -1069,7 +1074,7 @@ export function HomePage() {
                         opacity: draggingStripId && !isDragging ? 0.65 : 1,
                       }}
                     >
-                      <span className="text-[22px] leading-none">{identity.icon}</span>
+                      <span className="text-[22px] leading-none"><SkyIcon art={identity.art} size={38}>{identity.icon}</SkyIcon></span>
                       <span className="text-[10px] font-medium opacity-60 leading-tight mt-0.5 w-full text-center whitespace-normal">{identity.badge}</span>
                       <div className="w-full h-[3px] rounded-full bg-(--card) overflow-hidden mt-1">
                         <div className="h-full rounded-full transition-all duration-(--dur-open)"
@@ -1148,8 +1153,8 @@ export function HomePage() {
                     >
                       <Dropdown.Label className="px-3 pt-2 text-[11px] font-semibold opacity-45">ملخص سريع</Dropdown.Label>
                       <div className="px-3 pb-2 pt-1 text-[11px] opacity-60 leading-5">
-                        أنجزت {DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length} من {DAILY_CHECKLIST_ITEMS.length} اليوم
-                        {smartNow.missedYesterday > 0 ? `، فاتك ${smartNow.missedYesterday} أمس` : ""}
+                        <Num>{["أنجزت ", DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length, " من ", DAILY_CHECKLIST_ITEMS.length, " اليوم"]}</Num>
+                        {smartNow.missedYesterday > 0 ? <Num>{`، فاتك ${smartNow.missedYesterday} أمس`}</Num> : ""}
                       </div>
                       <Dropdown.Separator className="my-1 h-px bg-(--card)" />
                       {adaptiveMission.recoveryItem ? (
@@ -1174,7 +1179,7 @@ export function HomePage() {
                 </Dropdown.Root>
               </div>
               <Button className="mt-3 w-full press-effect" onClick={() => navigate(smartNow.actionRoute)}>
-                {smartNow.actionLabel}
+                <SkyText>{smartNow.actionLabel}</SkyText>
               </Button>
             </Card>
           );
@@ -1199,12 +1204,12 @@ export function HomePage() {
                       await shareOrCopy(text);
                     }}
                   >
-                    {xpLevel.emoji} {xpLevel.label} — {totalXp.toLocaleString("ar-SA")} نقطة
+                    <SkyIcon flat>{xpLevel.emoji}</SkyIcon> {xpLevel.label} — {totalXp.toLocaleString("ar-SA")} نقطة
                   </button>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge>{`${DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length}/${DAILY_CHECKLIST_ITEMS.length}`}</Badge>
+                  <Badge><Num>{`${DAILY_CHECKLIST_ITEMS.length - adaptiveMission.debtToday.length}/${DAILY_CHECKLIST_ITEMS.length}`}</Num></Badge>
                   <button type="button"
                     onClick={() => setChecklistExpanded((v) => !v)}
                     className="w-8 h-8 rounded-xl bg-(--card) border border-(--stroke) grid place-items-center transition active:scale-90"
@@ -1240,7 +1245,7 @@ export function HomePage() {
                       borderColor: "var(--stroke)",
                     }}
                   >
-                    <span>{q.icon}</span>
+                    <span><SkyIcon flat>{q.icon}</SkyIcon></span>
                     {q.done && <CheckCircle2 size={10} aria-hidden="true" />}
                     {q.label}
                   </div>
@@ -1288,7 +1293,7 @@ export function HomePage() {
                             ? "border-(--ok) bg-ok-20"
                             : "border-(--stroke)"
                         )}>
-                          {isDone ? <CheckCircle2 size={15} className="text-(--ok)" aria-hidden="true" /> : CHECKLIST_CATEGORY_ICON[item.category]}
+                          {isDone ? <CheckCircle2 size={15} className="text-(--ok)" aria-hidden="true" /> : <SkyIcon art={CHECKLIST_CATEGORY_ART[item.category]} size={26}>{CHECKLIST_CATEGORY_ICON[item.category]}</SkyIcon>}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className={cn("text-sm", isDone && "line-through opacity-60")}>{item.title}</div>
@@ -1386,7 +1391,7 @@ export function HomePage() {
                   <button type="button" onClick={() => navigate("/sebha")} className="text-sm font-semibold hover:opacity-75 transition-opacity text-right">
                     مختارات اليوم ↗
                   </button>
-                  <div className="mt-1 text-xs opacity-55">هدف التسبيح: {tasbeehTarget}</div>
+                  <div className="mt-1 text-xs opacity-55">هدف التسبيح: <Num>{tasbeehTarget}</Num></div>
                   {(todayTotal > 0 || weekTotal > 0) && (
                     <div className="mt-1 text-[11px] opacity-60 tabular-nums">
                       اليوم: <span className="font-semibold opacity-90">{arNum(todayTotal)}</span>
@@ -1401,15 +1406,15 @@ export function HomePage() {
                     if (remaining === 0) {
                       return (
                         <div className="mt-1 text-[11px] font-semibold" style={{ color: "var(--ok)" }}>
-                          ✅ تم هدف اليوم — بارك الله فيك
+                          <SkyText>{"✅ تم هدف اليوم — بارك الله فيك"}</SkyText>
                         </div>
                       );
                     }
                     return (
                       <div className="mt-1 text-[11px] opacity-70 tabular-nums">
-                        التالي: <span className="font-semibold opacity-90">{nextMilestone}</span>
+                        التالي: <span className="font-semibold opacity-90"><Num>{nextMilestone}</Num></span>
                         <span aria-hidden="true"> · </span>
-                        متبقي <span className="font-semibold opacity-90">{toMilestone}</span> للوصول إلى {nextMilestone}
+                        متبقي <span className="font-semibold opacity-90"><Num>{toMilestone}</Num></span> للوصول إلى <Num>{nextMilestone}</Num>
                       </div>
                     );
                   })()}
@@ -1442,7 +1447,7 @@ export function HomePage() {
                       </button>
                     ))}
                   </div>
-                  <Badge>{`${quickTotal.done}/${quickTotal.total}`}</Badge>
+                  <Badge><Num>{`${quickTotal.done}/${quickTotal.total}`}</Num></Badge>
                   {confirmTasbeehReset ? (
                     <>
                       <Button size="sm" variant="danger" className="shrink-0" onClick={() => { resetAllQuickTasbeeh(); toast.success("تم تصفير التسابيح"); setConfirmTasbeehReset(false); }}>تأكيد</Button>
@@ -1470,10 +1475,10 @@ export function HomePage() {
               </div>
               {quickTotal.percent >= 100 && (
                 <div className="mt-3 rounded-2xl border border-ok-30 bg-ok-10 px-4 py-3 flex items-center gap-2">
-                  <span>✅</span>
+                  <span><SkyIcon>✅</SkyIcon></span>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold" style={{ color: "var(--ok)" }}>تمت التسابيح</div>
-                    <div className="text-[11px] opacity-60 mt-0.5">{quickTotal.total}/{quickTotal.total} — بارك الله فيك</div>
+                    <div className="text-[11px] opacity-60 mt-0.5"><Num>{[quickTotal.total, "/", quickTotal.total]}</Num> — بارك الله فيك</div>
                   </div>
                 </div>
               )}
@@ -1508,7 +1513,7 @@ export function HomePage() {
                             className="text-sm font-semibold arabic-text whitespace-normal wrap-break-word"
                             style={{ lineHeight: "1.65" }}
                           >{it.label}</div>
-                          <div className="mt-1 text-xs opacity-65 tabular-nums">{v}/{target}</div>
+                          <div className="mt-1 text-xs opacity-65 tabular-nums"><Num>{[v, "/", target]}</Num></div>
                         </div>
                         <div className="shrink-0">
                           <div className="w-11 h-11 rounded-full bg-(--card) border border-(--stroke) flex items-center justify-center">
@@ -1549,12 +1554,12 @@ export function HomePage() {
                     <div className="text-sm font-semibold">ورد اليوم</div>
                     {wirdStreak > 1 && (
                       <span className="text-[10px] tabular-nums font-semibold px-1.5 py-0.5 rounded-full" style={{ background: "rgba(251,146,60,0.15)", color: "#fb923c" }}>
-                        🔥 {wirdStreak}
+                        <SkyText>{"🔥 "}</SkyText><Num>{wirdStreak}</Num>
                       </span>
                     )}
                   </div>
                   <div className="text-xs opacity-65 mt-1">
-                    {dailyWird ? `آيات ${dailyWird.meta.from}–${dailyWird.meta.to} من ${dailyWird.meta.total}` : "مختارات يومية من القرآن"}
+                    {dailyWird ? <Num>{`آيات ${dailyWird.meta.from}–${dailyWird.meta.to} من ${dailyWird.meta.total}`}</Num> : "مختارات يومية من القرآن"}
                   </div>
                 </div>
                 <div className="ms-auto flex items-center gap-2 flex-wrap justify-end shrink-0">
@@ -1655,7 +1660,7 @@ export function HomePage() {
               }}
               aria-label="آية اليوم — انتقل للمصحف"
             >
-              <div className="text-[10px] font-semibold opacity-40 mb-2 tracking-wide">✨ آية اليوم</div>
+              <div className="text-[10px] font-semibold opacity-40 mb-2 tracking-wide"><SkyText>{"✨ آية اليوم"}</SkyText></div>
               <div
                 className="text-base leading-8 mb-2 text-right"
                 style={{ fontFamily: "var(--font-arabic, inherit)", color: "var(--fg)" }}
@@ -1690,7 +1695,7 @@ export function HomePage() {
             style={{ background: "color-mix(in srgb, var(--accent) 5%, var(--card))", borderColor: "color-mix(in srgb, var(--accent) 18%, transparent)" }}
             aria-label="ختمة القرآن"
           >
-            <span className="text-base shrink-0" aria-hidden="true">📖</span>
+            <span className="text-base shrink-0" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-semibold" style={{ color: "var(--accent)" }}>ختمة القرآن</span>

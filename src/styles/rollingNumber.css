@@ -18,6 +18,16 @@
   line-height: 1;
   text-align: center;
 }
+/* A digit is a little taller than its size, so the tip of the next one showed
+   under it as a small line. (Not in «أفق», which stays as it is for now.) */
+html:not([data-design="ufuq"]) .rolling-digit {
+  height: 1.36em;
+  margin-block: -0.18em;
+}
+html:not([data-design="ufuq"]) .rolling-strip > span {
+  height: 1.36em;
+  line-height: 1.36;
+}
 @media (prefers-reduced-motion: reduce) {
   .rolling-strip { transition: none; }
 }

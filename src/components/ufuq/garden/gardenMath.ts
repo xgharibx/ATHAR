@@ -39,6 +39,10 @@ export function moonIllumination(phase: number): number {
   return (1 - Math.cos(2 * Math.PI * phase)) / 2;
 }
 
+/** Whether الثريا and الجبّار are up in the evening, by month (0 = January). */
+export function eveningFigures(month: number): { pleiades: boolean; orion: boolean } {
+  return { pleiades: month >= 9 || month <= 3, orion: month === 11 || month <= 3 };
+}
 
 /**
  * Flowers in today's garden. A garden always blooms (the base), and every

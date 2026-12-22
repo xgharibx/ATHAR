@@ -7,6 +7,8 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 const timesLabel = (times: number) => `يُكرَّر ${arCount(times, { one: "مرة", two: "مرتين", few: "مرات" })}`;
 
@@ -62,10 +64,10 @@ export function WuduGuidePage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">💧</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>💧</SkyIcon></span>
                   <div className="text-xs opacity-60">دليل الوضوء</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#06b6d4" }}>كيفية الوضوء</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#06b6d4") }}>كيفية الوضوء</h1>
                 <div className="text-sm opacity-70 mt-1 tabular-nums" aria-live="polite" aria-atomic="true">{arNum(done.size)} من {arNum(WUDU_STEPS.length)} خطوات</div>
               </div>
               <div className="flex items-center gap-1 mt-1">
@@ -119,7 +121,7 @@ export function WuduGuidePage() {
             border: "1px solid color-mix(in srgb, var(--ok, #3ddc97) 25%, transparent)",
           }}
         >
-          <p className="text-lg" aria-hidden="true">💧</p>
+          <p className="text-lg" aria-hidden="true"><SkyIcon>💧</SkyIcon></p>
           <p className="font-bold text-sm" style={{ color: "var(--ok, #3ddc97)" }}>
             أتممت الوضوء — طهارة كاملة بإذن الله!
           </p>

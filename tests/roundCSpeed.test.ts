@@ -32,10 +32,10 @@ describe("start-up speed (round C)", () => {
     expect(nav).toMatch(/requestIdleCallback\(\(\) => reveal\('auto'\)/);
   });
 
-  it("brings the moving stars within a second and a half, and returns the probe's GPU context", () => {
+  it("brings the moving stars within a second and a half, and gives the GPU back when they go", () => {
     const bg = src("src/components/background/NoorBackground.tsx");
-    expect(bg).toMatch(/requestIdleCallback\(prepareStarfield, \{ timeout: 1500 \}\)/);
-    expect(bg).toMatch(/WEBGL_lose_context/);
+    expect(bg).toMatch(/requestIdleCallback\(settle, \{ timeout: 1500 \}\)/);
+    expect(src("src/components/background/sky/skyGl.ts")).toMatch(/WEBGL_lose_context/);
   });
 
   it("reads the time zone once for widgets mounting together, and again when asked or when the offset moves", () => {

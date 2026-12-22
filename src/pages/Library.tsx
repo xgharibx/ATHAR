@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { cn } from "@/lib/utils";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 type LibrarySection = {
   id: string;
@@ -216,7 +218,7 @@ function LibraryHubCard({ section }: { section: LibrarySection }) {
             }}
             aria-hidden="true"
           >
-            {section.icon}
+            <SkyIcon>{section.icon}</SkyIcon>
           </div>
           <ArrowRight size={16} className="mt-2 shrink-0 rotate-180 opacity-35 transition group-hover:opacity-70" aria-hidden="true" />
         </div>
@@ -225,12 +227,12 @@ function LibraryHubCard({ section }: { section: LibrarySection }) {
           {section.badge && (
             <div
               className="mb-2 inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold"
-              style={{ background: `color-mix(in srgb, ${section.accent} 16%, transparent)`, color: section.accent }}
+              style={{ background: `color-mix(in srgb, ${section.accent} 16%, transparent)`, color: ink(section.accent) }}
             >
               {section.badge}
             </div>
           )}
-          <h2 className="font-arabic text-base font-bold leading-7" style={{ color: section.accent }}>
+          <h2 className="font-arabic text-base font-bold leading-7" style={{ color: ink(section.accent) }}>
             {section.title}
           </h2>
           <p className="mt-0.5 text-xs font-semibold opacity-60">{section.subtitle}</p>

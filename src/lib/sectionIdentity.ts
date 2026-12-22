@@ -1,3 +1,5 @@
+import type { SkyWindow } from "@/components/icons/skyWindows";
+
 /** 
  * Each section ID maps to a visual identity:
  * accent color, gradient, emoji icon, and descriptive badge label.
@@ -5,12 +7,31 @@
 export type SectionIdentity = {
   accent: string;       // CSS color
   grad: string;         // Tailwind gradient classes
-  icon: string;         // emoji
+  icon: string;         // emoji («أفق»)
+  art: SkyWindow;       // the classic design's own drawing
   badge: string;        // short label
   bg: string;           // subtle bg overlay (rgba)
 };
 
-const IDENTITIES: Record<string, SectionIdentity> = {
+/** The classic's drawing for each section; sections that are kin share one. */
+const ART: Record<string, SkyWindow> = {
+  morning: "dawn", evening: "dusk", sleep: "night", waking: "firstlight",
+  prayer: "arch", salaah: "arch", sunan_salah: "arch", mosque: "dome", friday: "dome", adhan: "minaret",
+  post_prayer: "beads", tasabeeh: "beads", sunan_dhikr: "beads",
+  wudu: "drop", sunan_purity: "drop", toilet: "drop",
+  quranic_duas: "mushaf", khatm_quran: "mushaf",
+  prophets_duas: "hands", prophetic_duas: "hands", jawami_dua: "hands", sahaba_duas: "hands",
+  istighfar_100: "rain", dua_maghfira: "rain",
+  ruqyah: "lantern", dua_istiadha: "lantern", ramadan: "lantern", sunan_siyam: "lantern",
+  istikhara: "guide", dua_huda: "guide",
+  hajj: "kaaba", sunan_hajj: "kaaba",
+  forgotten_sunnahs: "palm", sunan: "palm", sunan_hady: "palm",
+  home: "home", food: "dates", virtue: "star", essentials: "star", al_mudhaaf: "many", multiplied_dhikr: "many",
+  sunan_adab: "branch", sunan_janaiz: "branch", sunan_akhlaq: "heart",
+  my_adhkar: "pen", custom: "pen", misc: "lattice", salawat: "star",
+};
+
+const EMOJI_IDENTITIES: Record<string, Omit<SectionIdentity, "art">> = {
   morning:         { accent: "#f59e0b", grad: "from-amber-500/15 to-orange-400/10",    icon: "🌅", badge: "صباح",            bg: "rgba(245,158,11,.06)"   },
   evening:         { accent: "#8b5cf6", grad: "from-violet-500/15 to-purple-500/10",   icon: "🌙", badge: "مساء",            bg: "rgba(139,92,246,.06)"  },
   sleep:           { accent: "#6366f1", grad: "from-indigo-600/15 to-blue-600/10",     icon: "🌌", badge: "نوم",             bg: "rgba(99,102,241,.06)"  },
@@ -61,10 +82,13 @@ const IDENTITIES: Record<string, SectionIdentity> = {
   multiplied_dhikr:{ accent: "#f59e0b", grad: "from-amber-500/15 to-yellow-400/10",   icon: "✨", badge: "متنوع",            bg: "rgba(245,158,11,.06)"  },
 };
 
+const IDENTITIES: Record<string, SectionIdentity> = Object.fromEntries(Object.entries(EMOJI_IDENTITIES).map(([id, identity]) => [id, { ...identity, art: ART[id] ?? "mushaf" }]));
+
 const DEFAULT_IDENTITY: SectionIdentity = {
   accent: "var(--accent)",
   grad: "from-white/5 to-transparent",
   icon: "📖",
+  art: "mushaf",
   badge: "أذكار",
   bg: "var(--card)",
 };

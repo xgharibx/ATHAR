@@ -15,6 +15,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { UFUQ_EXPLORE_GROUPS } from "@/components/ufuq/ufuqNav";
 import { arNum } from "@/lib/formatNumber";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 /** The collections opened most, first in the adhkar category. */
 const FEATURED_ADHKAR = ["morning", "evening", "post_prayer", "sleep", "waking"];
@@ -106,7 +107,7 @@ export function ExplorePage() {
             const identity = getSectionIdentity(section.id);
             return (
               <button key={section.id} type="button" className="u-explore-row" onClick={() => navigate(`/c/${section.id}`)}>
-                <span className="u-explore-icon" aria-hidden="true">{identity.icon}</span>
+                <span className="u-explore-icon" aria-hidden="true"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
                 <span className="flex-1 min-w-0">
                   <span className="u-explore-title block">{section.title}</span>
                 </span>
@@ -129,7 +130,7 @@ export function ExplorePage() {
               const identity = getSectionIdentity(section.id);
               return (
                 <button key={section.id} type="button" onClick={() => navigate(`/c/${section.id}`)} className="u-chip">
-                  <span aria-hidden="true">{identity.icon}</span>
+                  <span aria-hidden="true"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
                   {section.title}
                 </button>
               );

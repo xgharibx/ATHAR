@@ -28,6 +28,8 @@ const getConfetti = async () => (opts: Record<string, unknown>) => { void celebr
 import toast from "react-hot-toast";
 import { writeClipboard } from "@/lib/nativeUI";
 import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, EASE_OUT, EASE_STANDARD, SEC } from "@/lib/motion";
+import { SkyText } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 // D8: parse hadith grade from benefit text
 function parseHadithGrade(benefit: string): { grade: string; color: string } | null {
@@ -473,7 +475,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
             ) : null}
             {props.totalItems != null && (
               <div className="text-xs tabular-nums opacity-35 leading-tight text-end">
-                {index + 1}/{props.totalItems}
+                <Num>{[index + 1, "/", props.totalItems]}</Num>
               </div>
             )}
           </div>
@@ -563,7 +565,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
                   {done ? (
                     <CheckCircle2 size={18} className="text-(--ok)" />
                   ) : (
-                    <span className="text-sm font-semibold tabular-nums">{remaining}</span>
+                    <span className="text-sm font-semibold tabular-nums"><Num>{remaining}</Num></span>
                   )}
                 </div>
               </div>
@@ -573,7 +575,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
                   {done ? "مكتمل" : "المتبقي"}
                 </div>
                 <div className="text-sm font-semibold tabular-nums">
-                  {current}/{target}
+                  <Num>{[current, "/", target]}</Num>
                 </div>
               </div>
             </div>
@@ -652,11 +654,11 @@ function DhikrCardImpl(props: DhikrCardProps) {
             aria-label={done ? "اكتمل الذكر" : `اضغط للعدّ — متبقي ${remaining}`}
           >
             {done
-              ? "اكتملت ✨"
+              ? <SkyText>اكتملت ✨</SkyText>
               : remaining === 1
                 ? "الأخيرة، اضغط"
                 : remaining > 0
-                  ? `اضغط للعدّ، ${remaining}`
+                  ? <Num>{`اضغط للعدّ، ${remaining}`}</Num>
                   : "اضغط للعدّ"}
           </button>
         </div>

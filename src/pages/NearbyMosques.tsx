@@ -7,6 +7,7 @@ import { Capacitor } from "@capacitor/core";
 import { directionsUrl, mapsAppLabel, openDirectionsOnAndroid, webMapsUrl } from "@/lib/directions";
 import { deviceLocationSupported, getDeviceLocation, type DeviceLocationError } from "@/lib/deviceLocation";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export function NearbyMosquesPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-2xl" aria-hidden="true">🕌</span>
+          <span className="text-2xl" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>
           <h1 className="text-xl font-bold">المساجد القريبة</h1>
         </div>
         <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
@@ -257,7 +258,7 @@ export function NearbyMosquesPage() {
       {/* Empty state */}
       {!loading && !fetchError && geo.status === "ok" && mosques.length === 0 && (
         <Card className="p-6 text-sm text-center stack-y-2">
-          <div className="text-4xl mb-2" aria-hidden="true">🕌</div>
+          <div className="text-4xl mb-2" aria-hidden="true"><SkyIcon>🕌</SkyIcon></div>
           <div className="opacity-60">لم يُعثر على مساجد مسجّلة في نطاق {NEARBY_RADIUS_KM} كم من موقعك</div>
           <Button variant="secondary" size="sm" className="mt-2" onClick={() => void fetchMosques((geo as {status:"ok";lat:number;lng:number}).lat, (geo as {status:"ok";lat:number;lng:number}).lng)}>
             <RefreshCw size={14} aria-hidden="true" /> بحث مجدداً
@@ -288,7 +289,7 @@ export function NearbyMosquesPage() {
                       style={{ backgroundColor: "var(--card)" }}
                       aria-hidden="true"
                     >
-                      🕌
+                      <SkyIcon>🕌</SkyIcon>
                     </div>
                     <div className="min-w-0">
                       <div className="font-semibold text-sm truncate">{mosque.name}</div>

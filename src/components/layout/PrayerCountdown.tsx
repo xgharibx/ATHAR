@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import type { PrayerTimings } from "@/lib/prayerSchedule";
 import { buildPrayerSchedule, formatCountdown } from "@/lib/prayerSchedule";
 import { clamp } from "@/lib/utils";
+import { useNoorStore } from "@/store/noorStore";
 
 function resolveRingStroke(phaseType: "prayer" | "moment" | "forbidden" | "wait", isImminent: boolean, isUrgent: boolean) {
   if (phaseType === "forbidden") return "rgba(255, 177, 177, 0.96)";
@@ -18,6 +19,7 @@ export function PrayerCountdown(props: Readonly<{
   compact?: boolean;
 }>) {
   const { timings, compact = false } = props;
+  const classic = useNoorStore((s) => s.prefs.designMode !== "ufuq");
 
   // Build the full schedule (expensive) every 60 s or when timings/date change.
   // Using minute-granularity Date so memo only invalidates once per minute.
@@ -59,7 +61,8 @@ export function PrayerCountdown(props: Readonly<{
   const ringStroke = resolveRingStroke(schedule.currentPhase.type, isImminent, isUrgent);
   // Responsive container: shrinks on narrow screens / large OS font but never below 88px
   const containerSize = compact
-    ? "clamp(88px, 22vw, 124px)"
+    // The classic's words are never under 11 px, so its ring is a little wider for them.
+    ? (classic ? "clamp(104px, 28vw, 128px)" : "clamp(88px, 22vw, 124px)")
     : "clamp(108px, 26vw, 152px)";
   return (
     // The ring sits beside the words, and under them when the two would not
@@ -86,7 +89,8 @@ export function PrayerCountdown(props: Readonly<{
         </div>
       </div>
 
-      <div className="relative shrink-0 mx-auto" style={{ width: containerSize, height: containerSize }}>
+      <div className="shrink-0 mx-auto">
+      <div className="relative mx-auto" style={{ width: containerSize, height: containerSize }}>
         {/* SVG uses viewBox for coordinate system; fills container 100% so it scales */}
         <svg width="100%" height="100%" viewBox={`0 0 ${ringSize} ${ringSize}`} className="-rotate-90" aria-hidden="true">
           <circle
@@ -107,6 +111,9 @@ export function PrayerCountdown(props: Readonly<{
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={progressOffset}
+            // Moonlight for the hours of prayer; the times to wait in, and the last minutes, keep their own colour.
+            className="sky-ring"
+            data-phase={schedule.currentPhase.type === "forbidden" ? "wait" : schedule.currentPhase.type === "prayer" && isUrgent ? "soon" : undefined}
           />
         </svg>
         <div className="absolute inset-0 grid place-items-center text-center px-2 overflow-hidden">
@@ -115,9 +122,12 @@ export function PrayerCountdown(props: Readonly<{
             <div className={[compact ? "mt-0.5 text-[10px]" : "mt-1 text-[12px]", "font-bold tabular-nums leading-tight"].join(" ")}>
               {formatCountdown(schedule.diffSec)}
             </div>
-            <div className="mt-0.5 text-[10px] opacity-55 leading-tight overflow-hidden text-ellipsis whitespace-nowrap">حتى {schedule.nextPhase.label}</div>
+            {classic ? null : <div className="mt-0.5 text-[10px] opacity-55 leading-tight overflow-hidden text-ellipsis whitespace-nowrap">حتى {schedule.nextPhase.label}</div>}
           </div>
         </div>
+      </div>
+      {/* Under the ring, where it never runs over the line. */}
+      {classic ? <div className="mt-1.5 text-center text-[11px] opacity-65 leading-tight">حتى {schedule.nextPhase.label}</div> : null}
       </div>
     </div>
   );

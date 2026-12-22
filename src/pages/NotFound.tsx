@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { House, Search, ArrowRight } from "lucide-react";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 export function NotFoundPage() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export function NotFoundPage() {
             ٤٠٤
           </div>
 
-          <div className="mt-4 text-4xl" aria-hidden="true">🔍</div>
+          <div className="mt-4 text-4xl" aria-hidden="true"><SkyIcon>🔍</SkyIcon></div>
 
           <div className="mt-4 text-xl font-bold"><h1 className="inline text-xl font-bold">الصفحة غير موجودة</h1></div>
           <div className="mt-2 text-sm opacity-65 leading-7">

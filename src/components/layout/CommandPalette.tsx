@@ -16,6 +16,8 @@ import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { shareFileBlob } from "@/lib/shareTargets";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { useBackClose } from "@/lib/backStack";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 type Props = {
   open: boolean;
@@ -259,31 +261,31 @@ export function CommandPalette(props: Props) {
               {!query.trim() && (
                 <>
                   <Command.Group heading="الصفحات" className="px-2">
-                    <Item onSelect={() => go("/")} icon={<span className="text-base" aria-hidden="true">🏠</span>}>الرئيسية</Item>
-                    <Item onSelect={() => go("/quran")} icon={<span className="text-base" aria-hidden="true">📖</span>}>المصحف</Item>
-                    <Item onSelect={() => go("/companion")} icon={<span className="text-base" aria-hidden="true">✨</span>}>أثر — رفيقك الذكي</Item>
-                    <Item onSelect={() => go("/sebha")} icon={<span className="text-base" aria-hidden="true">📿</span>}>السبحة</Item>
-                    <Item onSelect={() => go("/prayer-times")} icon={<span className="text-base" aria-hidden="true">🕌</span>}>مواقيت الصلاة</Item>
+                    <Item onSelect={() => go("/")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🏠</SkyIcon></span>}>الرئيسية</Item>
+                    <Item onSelect={() => go("/quran")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>}>المصحف</Item>
+                    <Item onSelect={() => go("/companion")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>✨</SkyIcon></span>}>أثر — رفيقك الذكي</Item>
+                    <Item onSelect={() => go("/sebha")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📿</SkyIcon></span>}>السبحة</Item>
+                    <Item onSelect={() => go("/prayer-times")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>}>مواقيت الصلاة</Item>
                     <Item onSelect={() => go("/library")} icon={<LibraryBig size={16} aria-hidden="true" />}>المكتبة الإسلامية</Item>
-                    <Item onSelect={() => go("/search")} icon={<span className="text-base" aria-hidden="true">🔍</span>}>البحث</Item>
-                    <Item onSelect={() => go("/favorites")} icon={<span className="text-base" aria-hidden="true">❤️</span>}>المفضلة</Item>
-                    <Item onSelect={() => go("/insights")} icon={<span className="text-base" aria-hidden="true">📊</span>}>الإحصاءات</Item>
-                    <Item onSelect={() => go("/leaderboard")} icon={<span className="text-base" aria-hidden="true">🏆</span>}>المتصدرون</Item>
-                    <Item onSelect={() => go("/settings")} icon={<span className="text-base" aria-hidden="true">⚙️</span>}>الإعدادات</Item>
+                    <Item onSelect={() => go("/search")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🔍</SkyIcon></span>}>البحث</Item>
+                    <Item onSelect={() => go("/favorites")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>❤️</SkyIcon></span>}>المفضلة</Item>
+                    <Item onSelect={() => go("/insights")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📊</SkyIcon></span>}>الإحصاءات</Item>
+                    <Item onSelect={() => go("/leaderboard")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🏆</SkyIcon></span>}>المتصدرون</Item>
+                    <Item onSelect={() => go("/settings")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>⚙️</SkyIcon></span>}>الإعدادات</Item>
                   </Command.Group>
 
                   <Command.Separator className="h-px bg-(--card) my-2" />
                   <Command.Group heading="محتوى وأدلة" className="px-2">
-                    <Item onSelect={() => go("/asma")} icon={<span className="text-base" aria-hidden="true">✨</span>}>أسماء الله الحسنى</Item>
-                    <Item onSelect={() => go("/duas")} icon={<span className="text-base" aria-hidden="true">🤲</span>}>الأدعية المأثورة</Item>
-                    <Item onSelect={() => go("/library")} icon={<span className="text-base" aria-hidden="true">📚</span>}>صحيح مسلم والجوامع</Item>
-                    <Item onSelect={() => go("/listen")} icon={<span className="text-base" aria-hidden="true">🎧</span>}>السماع: القرآن بأصوات القرّاء</Item>
-                    <Item onSelect={() => go("/listen/qiyam")} icon={<span className="text-base" aria-hidden="true">🌙</span>}>قيام الليل في الحرمين</Item>
-                    <Item onSelect={() => go("/listen/tawasheeh")} icon={<span className="text-base" aria-hidden="true">🎙️</span>}>التواشيح والابتهالات</Item>
-                    <Item onSelect={() => go("/quran-vocab")} icon={<span className="text-base" aria-hidden="true">📖</span>}>مفردات القرآن</Item>
-                    <Item onSelect={() => go("/stories")} icon={<span className="text-base" aria-hidden="true">🕌</span>}>قصص الأنبياء</Item>
-                    <Item onSelect={() => go("/prayer-guide")} icon={<span className="text-base" aria-hidden="true">🧎</span>}>كيفية الصلاة</Item>
-                    <Item onSelect={() => go("/wudu")} icon={<span className="text-base" aria-hidden="true">💧</span>}>كيفية الوضوء</Item>
+                    <Item onSelect={() => go("/asma")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>✨</SkyIcon></span>}>أسماء الله الحسنى</Item>
+                    <Item onSelect={() => go("/duas")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🤲</SkyIcon></span>}>الأدعية المأثورة</Item>
+                    <Item onSelect={() => go("/library")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📚</SkyIcon></span>}>صحيح مسلم والجوامع</Item>
+                    <Item onSelect={() => go("/listen")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🎧</SkyIcon></span>}>السماع: القرآن بأصوات القرّاء</Item>
+                    <Item onSelect={() => go("/listen/qiyam")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🌙</SkyIcon></span>}>قيام الليل في الحرمين</Item>
+                    <Item onSelect={() => go("/listen/tawasheeh")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🎙️</SkyIcon></span>}>التواشيح والابتهالات</Item>
+                    <Item onSelect={() => go("/quran-vocab")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>}>مفردات القرآن</Item>
+                    <Item onSelect={() => go("/stories")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>}>قصص الأنبياء</Item>
+                    <Item onSelect={() => go("/prayer-guide")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>🧎</SkyIcon></span>}>كيفية الصلاة</Item>
+                    <Item onSelect={() => go("/wudu")} icon={<span className="text-base" aria-hidden="true"><SkyIcon>💧</SkyIcon></span>}>كيفية الوضوء</Item>
                   </Command.Group>
 
                   <Command.Separator className="h-px bg-(--card) my-2" />
@@ -318,7 +320,7 @@ export function CommandPalette(props: Props) {
                         onSelect={() => go(`/quran/read/${quranLastRead.surahId}?a=${quranLastRead.ayahIndex}`)}
                         icon={<BookOpen size={16} aria-hidden="true" />}
                       >
-                        تابع قراءة القرآن (آية {quranLastRead.ayahIndex} من سورة {quranLastRead.surahId})
+                        <Num>{["تابع قراءة القرآن (آية ", quranLastRead.ayahIndex, " من سورة ", quranLastRead.surahId, ")"]}</Num>
                       </Item>
                     )}
                   </Command.Group>
@@ -330,7 +332,7 @@ export function CommandPalette(props: Props) {
                         {data.db.sections.map((s) => {
                           const identity = getSectionIdentity(s.id);
                           return (
-                            <Item key={s.id} onSelect={() => go(`/c/${s.id}`)} icon={<span className="text-base">{identity.icon}</span>}>
+                            <Item key={s.id} onSelect={() => go(`/c/${s.id}`)} icon={<span className="text-base"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>}>
                               {s.title}
                             </Item>
                           );
@@ -346,12 +348,12 @@ export function CommandPalette(props: Props) {
                   <Command.Separator className="h-px bg-(--card) my-2" />
                   <Command.Group heading="السور" className="px-2">
                     {surahResults.map((s) => (
-                      <Item key={s.id} onSelect={() => go(`/quran/read/${s.id}`)} icon={<span className="text-base" aria-hidden="true">📖</span>}>
+                      <Item key={s.id} onSelect={() => go(`/quran/read/${s.id}`)} icon={<span className="text-base" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>}>
                         <span className="arabic-text">{s.name}</span>
                         {s.englishName ? (
                           <span className="text-[11px] opacity-55 block mt-0.5" lang="en">{s.englishName} • {s.id}</span>
                         ) : (
-                          <span className="text-[11px] opacity-55 block mt-0.5">{s.id}</span>
+                          <span className="text-[11px] opacity-55 block mt-0.5"><Num>{s.id}</Num></span>
                         )}
                       </Item>
                     ))}
@@ -364,8 +366,8 @@ export function CommandPalette(props: Props) {
                   <Command.Separator className="h-px bg-(--card) my-2" />
                   <Command.Group heading="آيات قرآنية" className="px-2">
                     {ayahResults.map((a) => (
-                      <Item key={`${a.surahId}:${a.ayahIndex}`} onSelect={() => go(`/quran/read/${a.surahId}?a=${a.ayahIndex}`)} icon={<span className="text-base">🌙</span>}>
-                        <span className="text-[11px] opacity-55 block">{a.surahName}، آية {a.ayahIndex}</span>
+                      <Item key={`${a.surahId}:${a.ayahIndex}`} onSelect={() => go(`/quran/read/${a.surahId}?a=${a.ayahIndex}`)} icon={<span className="text-base"><SkyIcon>🌙</SkyIcon></span>}>
+                        <span className="text-[11px] opacity-55 block">{a.surahName}، آية <Num>{a.ayahIndex}</Num></span>
                         <span className="text-sm arabic-text line-clamp-2">{a.text.slice(0, 120)}</span>
                       </Item>
                     ))}

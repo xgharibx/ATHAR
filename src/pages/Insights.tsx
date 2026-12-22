@@ -24,6 +24,8 @@ import { Capacitor } from "@capacitor/core";
 import { shareImageBlob } from "@/lib/shareTargets";
 import { accountScopedLocalStorage, getAccountStorageOwner, isAccountStorageOwnerTransitionInProgress } from "@/lib/accountStorageScope";
 import { showServiceWorkerNotification, WEB_ATHAR_NOTIFICATION_TAG_PREFIX } from "@/lib/customReminderNotifications";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 
 function computeStreak(activity: Record<string, number>) {
@@ -156,7 +158,7 @@ function RadarChart(props: { values: { label: string; pct: number; color: string
         const lp = pt(i, r * 1.22);
         return (
           <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle"
-            fontSize={10} fill="var(--muted)" fontFamily="inherit">
+            style={{ fontSize: "var(--least-text, 10px)" }} fill="var(--muted)" fontFamily="inherit">
             {v.label}
           </text>
         );
@@ -863,7 +865,7 @@ export function InsightsPage() {
               className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center text-xl border border-(--stroke)"
               style={{ background: `${xpLevel.color}22` }}
             >
-              {xpLevel.emoji}
+              <SkyIcon>{xpLevel.emoji}</SkyIcon>
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2">
@@ -894,7 +896,7 @@ export function InsightsPage() {
           <div className="text-[10px] opacity-40 text-left leading-5 flex flex-wrap gap-x-3">
             {XP_LEVELS.map((l) => (
               <div key={l.label} style={{ color: xp >= l.minXp ? l.color : undefined, opacity: xp >= l.minXp ? 1 : 0.3 }}>
-                {l.emoji} {l.label}
+                <SkyIcon flat>{l.emoji}</SkyIcon> {l.label}
               </div>
             ))}
           </div>
@@ -960,7 +962,7 @@ export function InsightsPage() {
             </div>
             <div className="rounded-2xl bg-(--card) border border-(--stroke) px-2 py-2.5 text-center">
               <div className="text-[10px] opacity-45">مستوى</div>
-              <div className="text-sm font-bold mt-0.5" style={{ color: xpLevel.color }}>{xpLevel.emoji}</div>
+              <div className="text-sm font-bold mt-0.5" style={{ color: xpLevel.color }}><SkyIcon>{xpLevel.emoji}</SkyIcon></div>
             </div>
           </div>
         </Card>
@@ -1000,9 +1002,9 @@ export function InsightsPage() {
               padding: "10px 4px",
               border: "1px solid var(--stroke)",
             }}>
-              <div style={{ fontSize: "18px", marginBottom: "4px" }}>{s.emoji}</div>
+              <div style={{ fontSize: "18px", marginBottom: "4px" }}><SkyIcon>{s.emoji}</SkyIcon></div>
               <div style={{ fontSize: "14px", fontWeight: 700 }}>{s.value}</div>
-              <div style={{ fontSize: "10px", opacity: 0.55, marginTop: "2px" }}>{s.label}</div>
+              <div style={{ fontSize: "var(--least-text, 10px)", opacity: 0.55, marginTop: "2px" }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -1033,7 +1035,7 @@ export function InsightsPage() {
             onClick={() => navigate("/")}
             className="flex flex-col items-center rounded-2xl bg-(--card) border border-(--stroke) px-2 py-3 gap-0.5 transition hover:bg-(--card-2) active:scale-[.97]"
           >
-            <span className="text-lg leading-none mb-0.5" aria-hidden="true">📿</span>
+            <span className="text-lg leading-none mb-0.5" aria-hidden="true"><SkyIcon>📿</SkyIcon></span>
             <span
               className="text-xl font-bold tabular-nums leading-none mt-0.5"
               style={{ color: todayCount > 0 ? "var(--accent)" : undefined }}
@@ -1043,7 +1045,7 @@ export function InsightsPage() {
               <span
                 className="text-[9px] mt-1 font-medium tabular-nums"
                 style={{ color: streak >= 7 ? "#fb923c" : "var(--accent)" }}
-              >🔥 {arNum(streak)} يوم</span>
+              ><SkyText>{"🔥 "}</SkyText>{arNum(streak)} يوم</span>
             ) : (
               <span className="text-[9px] mt-1 opacity-30">—</span>
             )}
@@ -1054,7 +1056,7 @@ export function InsightsPage() {
             onClick={() => navigate(quranLastRead ? `/quran/read/${quranLastRead.surahId}?a=${quranLastRead.ayahIndex}` : "/quran")}
             className="flex flex-col items-center rounded-2xl bg-(--card) border border-(--stroke) px-2 py-3 gap-0.5 transition hover:bg-(--card-2) active:scale-[.97]"
           >
-            <span className="text-lg leading-none mb-0.5" aria-hidden="true">📖</span>
+            <span className="text-lg leading-none mb-0.5" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>
             <span
               className="text-xl font-bold tabular-nums leading-none mt-0.5"
               style={{ color: quranGoalPct >= 100 ? "var(--ok)" : todayQuranAyahs > 0 ? "var(--accent)" : undefined }}
@@ -1080,7 +1082,7 @@ export function InsightsPage() {
             onClick={() => navigate("/")}
             className="flex flex-col items-center rounded-2xl bg-(--card) border border-(--stroke) px-2 py-3 gap-0.5 transition hover:bg-(--card-2) active:scale-[.97]"
           >
-            <span className="text-lg leading-none mb-0.5">✅</span>
+            <span className="text-lg leading-none mb-0.5"><SkyIcon>✅</SkyIcon></span>
             <span
               className="text-xl font-bold tabular-nums leading-none mt-0.5"
               style={{ color: checklistPct >= 100 ? "var(--ok)" : checklistDoneCount > 0 ? "var(--accent)" : undefined }}
@@ -1107,7 +1109,7 @@ export function InsightsPage() {
             className="mt-3 rounded-2xl px-4 py-2.5 flex items-center gap-2 text-xs font-semibold"
             style={{ background: "rgba(52,211,153,0.12)", color: "var(--ok)", border: "1px solid rgba(52,211,153,0.25)" }}
           >
-            <span className="text-base leading-none" aria-hidden="true">✨</span>
+            <span className="text-base leading-none" aria-hidden="true"><SkyIcon>✨</SkyIcon></span>
             <span>يوم مثالي — أنجزت الثلاثة اليوم</span>
           </div>
         )}
@@ -1131,12 +1133,12 @@ export function InsightsPage() {
               {arNum(streak)}
               <span className="text-base font-normal opacity-70 mr-1">يوم</span>
             </div>
-            <div className={`text-sm mt-1 font-medium ${streakFireClass}`}>{streakLabel}</div>
+            <div className={`text-sm mt-1 font-medium ${streakFireClass}`}><SkyText>{streakLabel}</SkyText></div>
           </div>
 
           {/* Flame badge */}
           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-3xl glass border border-(--stroke) ${streak >= 1 ? "streak-fire" : "opacity-40"}`}>
-            {streak >= 30 ? "🔥" : streak >= 7 ? "⚡" : streak >= 1 ? "✨" : "🕯️"}
+            <SkyIcon>{streak >= 30 ? "🔥" : streak >= 7 ? "⚡" : streak >= 1 ? "✨" : "🕯️"}</SkyIcon>
           </div>
         </div>
 
@@ -1397,7 +1399,7 @@ export function InsightsPage() {
             const mins = totalMins % 60;
             return (
               <div className="mb-3 -mt-2 flex items-center gap-1.5 text-[11px] opacity-50">
-                <span>⏱</span>
+                <span><SkyIcon>⏱</SkyIcon></span>
                 <span>وقت القراءة التقديري:</span>
                 <span className="tabular-nums font-semibold opacity-100">
                   {hrs > 0 ? `${arNum(hrs)} ساعة${mins > 0 ? ` ${arNum(mins)} دق` : ""}` : `${arNum(mins)} دقيقة`}
@@ -1424,10 +1426,10 @@ export function InsightsPage() {
               : `${arNum(daysLeft)} يوم`;
             return (
               <div className="mb-3 -mt-2 flex items-center gap-1.5 text-[11px] opacity-50">
-                <span>📖</span>
+                <span><SkyIcon>📖</SkyIcon></span>
                 <span>بمعدلك الحالي ({arNum(avgPerDay)} آية/يوم):</span>
                 <span className="font-semibold opacity-100" style={{ color: daysLeft < 365 ? "var(--ok)" : undefined }}>
-                  {remaining === 0 ? "ختمت القرآن 🏆" : `ختمة خلال ~${timeLabel}`}
+                  {remaining === 0 ? <SkyText>ختمت القرآن 🏆</SkyText> : `ختمة خلال ~${timeLabel}`}
                 </span>
               </div>
             );
@@ -1677,7 +1679,7 @@ export function InsightsPage() {
       {quranStats.totalAyahs > 0 && (
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
-            <span aria-hidden="true" className="text-base leading-none">🏅</span>
+            <span aria-hidden="true" className="text-base leading-none"><SkyIcon>🏅</SkyIcon></span>
             <div className="font-semibold text-sm">\u0625\u0646\u062C\u0627\u0632\u0627\u062A\u0643 \u0641\u064A \u0627\u0644\u0642\u0631\u0622\u0646</div>
             <span className="text-[11px] opacity-50 mr-auto tabular-nums">
               {quranMilestones.filter((m) => m.unlocked).length} / {quranMilestones.length}
@@ -1704,8 +1706,8 @@ export function InsightsPage() {
                 }
                 aria-label={m.unlocked ? `\u0645\u0641\u062A\u0648\u062D: ${m.label}` : `\u0645\u063A\u0644\u0642: ${m.label}`}
               >
-                <span aria-hidden="true">{m.icon}</span>
-                <span>{m.label}</span>
+                <span aria-hidden="true"><SkyIcon>{m.icon}</SkyIcon></span>
+                <span><Num>{m.label}</Num></span>
               </div>
             ))}
           </div>
@@ -1910,7 +1912,7 @@ export function InsightsPage() {
               ].join(" ")}
               aria-label={m.unlocked ? `${m.label} — مفتوح — ${m.type === "total" ? `${arNum(m.req)} ذكر` : `${arNum(m.req)} يوم سلسلة`}` : `${m.label} — يتطلب ${m.type === "total" ? `${arNum(m.req)} ذكر` : `${arNum(m.req)} يوم متواصل`}`}
             >
-              <span className="text-2xl leading-none" aria-hidden="true">{m.emoji}</span>
+              <span className="text-2xl leading-none" aria-hidden="true"><SkyIcon>{m.emoji}</SkyIcon></span>
               <span className="text-[11px] font-medium text-center leading-tight">{m.label}</span>
               <span className="text-[10px] opacity-55 tabular-nums">
                 {m.type === "total" ? arNum(m.req) : `${arNum(m.req)}د`}
@@ -1925,7 +1927,7 @@ export function InsightsPage() {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className={`w-9 h-9 rounded-2xl flex items-center justify-center text-lg border ${isWirdDone ? "border-ok-30 bg-ok-10" : "border-(--stroke) bg-(--card)"}`}>
-              {isWirdDone ? "✅" : "📖"}
+              <SkyIcon>{isWirdDone ? "✅" : "📖"}</SkyIcon>
             </div>
             <div>
               <div className="text-sm font-semibold">ورد اليوم</div>
@@ -1943,7 +1945,7 @@ export function InsightsPage() {
       {Object.keys(tasbeehLifetime).length > 0 && (
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
-            <span className="text-base" aria-hidden="true">📿</span>
+            <span className="text-base" aria-hidden="true"><SkyIcon>📿</SkyIcon></span>
             <div className="font-semibold text-sm">إجمالي التسبيح مدى الحياة</div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -2089,7 +2091,7 @@ export function InsightsPage() {
             <span className="tabular-nums">{arNum(quranStats.started)} سورة بدأت</span>
             <span className="tabular-nums">{arNum(overallQuranProgress)}٪ من القرآن</span>
             {learnedVocabCount > 0 && (
-              <span className="tabular-nums" style={{ color: "var(--accent)" }}>★ {arNum(learnedVocabCount)}/200 مفردة محفوظة</span>
+              <span className="tabular-nums" style={{ color: "var(--accent)" }}>★ {arNum(learnedVocabCount)}<Num>/200</Num> مفردة محفوظة</span>
             )}
           </div>
         </Card>
@@ -2106,7 +2108,7 @@ export function InsightsPage() {
           <div className="stack-y-2">
             {sectionProgress.map((s) => (
               <div key={s.id} className="flex items-center gap-2">
-                <span className="text-sm w-5 text-center shrink-0">{s.icon}</span>
+                <span className="text-sm w-5 text-center shrink-0"><SkyIcon>{s.icon}</SkyIcon></span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-0.5">
                     <span className="text-[11px] opacity-75 truncate">{s.title}</span>

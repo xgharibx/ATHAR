@@ -7,6 +7,7 @@ import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { IconTasbeeh } from "@/components/ufuq/UfuqIcons";
 import { Modal, ModalCloseButton } from "@/components/ui/Modal";
+import { Num } from "@/components/ui/Num";
 
 const TASBEEHAT = [
   { key: "subhanallah" as const, label: "سُبْحَانَ الله", short: "سبحان الله" },
@@ -133,7 +134,7 @@ export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" |
                   : "text-(--muted) hover:bg-(--card-2)"
               )}
             >
-              {value}
+              <Num>{value}</Num>
             </button>
           ))}
         </div>
@@ -142,15 +143,15 @@ export function QuickTasbeehFab({ variant = "classic" }: { variant?: "classic" |
         <div className="text-center mb-3">
           <div className="text-sm opacity-70 mb-1">{current.label}</div>
           <div className={cn("text-4xl font-bold tabular-nums", pulse && "count-pulse")} aria-live="polite" aria-atomic="true">
-            {count}
+            <Num>{count}</Num>
           </div>
           <div className="text-xs opacity-50 mt-1">
-            {count} / {target}
+            <Num>{[count, " / ", target]}</Num>
             {(() => {
               const nextMilestone = count < 33 ? 33 : count < 100 ? 100 : count < 500 ? 500 : 1000;
               const left = Math.max(0, nextMilestone - count);
               if (left === 0) return null;
-              return <span className="block mt-0.5">{left} متبقية لـ {nextMilestone}</span>;
+              return <span className="block mt-0.5"><Num>{[left, " متبقية لـ ", nextMilestone]}</Num></span>;
             })()}
           </div>
         </div>

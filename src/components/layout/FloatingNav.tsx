@@ -10,6 +10,7 @@ import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { useBackClose } from "@/lib/backStack";
 import { usePresence } from "@/hooks/usePresence";
 import { DUR_QUICK } from "@/lib/motion";
+import { Num } from "@/components/ui/Num";
 
 const NAV_ITEMS = [
   { path: "/", label: "الرئيسية", icon: House },
@@ -231,7 +232,7 @@ export function FloatingNav() {
                     className="absolute -top-2 -right-3 min-w-[16px] h-[16px] rounded-full text-[9px] font-bold flex items-center justify-center px-1 leading-none text-(--on-accent) tabular-nums ring-2 ring-(--bg)"
                     style={{ background: "var(--accent)" }}
                   >
-                    {todayCount > 99 ? "99+" : todayCount}
+                    <Num>{todayCount > 99 ? "99+" : todayCount}</Num>
                   </span>
                 )}
               </div>

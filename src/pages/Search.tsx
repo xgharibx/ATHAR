@@ -28,6 +28,8 @@ import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { arNum } from "@/lib/formatNumber";
 
 import { writeClipboard } from "@/lib/nativeUI";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 // --- Recent searches helpers ---
 const RECENT_KEY = "noor_recent_searches";
@@ -274,7 +276,7 @@ export function SearchPage() {
                 : "bg-(--card) border-(--stroke) hover:bg-(--card-2)"
             )}
           >
-            🤲 الأذكار
+            <SkyText>{"🤲 الأذكار"}</SkyText>
           </button>
           <button type="button"
             id="search-tab-quran"
@@ -388,7 +390,7 @@ export function SearchPage() {
                 )}
                 style={isActive ? { background: identity.accent, color: contrastText(identity.accent) } : {}}
               >
-                <span>{identity.icon}</span>
+                <span><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
                 <span>{chip.title}</span>
                 <span className="opacity-70">({arNum(chip.count)})</span>
               </button>
@@ -425,7 +427,7 @@ export function SearchPage() {
                 )}
                 style={isActive ? { background: chip.accent, color: contrastText(chip.accent) } : {}}
               >
-                <span>{chip.icon}</span>
+                <span><SkyIcon>{chip.icon}</SkyIcon></span>
                 <span>{chip.title}</span>
                 <span className="opacity-70">({arNum(chip.count)})</span>
               </button>
@@ -474,8 +476,8 @@ export function SearchPage() {
                         to={sectionHref}
                         className="flex min-w-0 items-center gap-1.5 rounded-lg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-(--accent)"
                       >
-                        <span className="text-base shrink-0">{identity.icon}</span>
-                        <span className="text-sm font-semibold truncate" style={{ color: identity.accent }}>
+                        <span className="text-base shrink-0"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
+                        <span className="text-sm font-semibold truncate" style={{ color: ink(identity.accent) }}>
                           {r.sectionTitle}
                         </span>
                       </Link>

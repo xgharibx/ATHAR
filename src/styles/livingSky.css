@@ -1,0 +1,163 @@
+/*
+ * What stands in front of the classic design's sky (LivingSky.tsx).
+ * <html data-sky> is there only while that sky is: never in «أفق», and never
+ * over the live garden of «حديقة الليل».
+ */
+
+/* A little grain, so the long dark ramp never shows as bands. */
+.sky-base::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-sky="day"] .sky-base::after { display: none; }
+
+/* A card is clear: the sky and its stars move behind it, and go out only behind the
+   words themselves (quietPlaces.ts). A breath of shade keeps those words calm, and
+   a fine line shows where the card is. «البطاقات الزجاجية» off gives the cards the
+   theme's own tint, as before. */
+html:is([data-sky="night"], [data-sky="woven"]) body.transparent-mode :is(main, aside, .app-footer) :is(.glass, .glass-strong):not([data-open-sky], [class*=" bg-"], [class^="bg-"], :is(.glass, .glass-strong):not([data-open-sky]) *, [role="dialog"], [role="dialog"] *) {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2));
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+/* The time left until the prayer, in the Moon's own light. */
+html:is([data-sky="night"], [data-sky="woven"]) .sky-ring:not([data-phase]) {
+  stroke: rgb(var(--sky-moon));
+  filter: drop-shadow(0 0 4px rgb(var(--sky-moon) / 0.6));
+}
+
+/* «سما» follows the hour, and by day its sky is bright: its cards are a little deeper, and its faded words less faded. */
+html[data-sky].sama body.transparent-mode :is(main, aside, .app-footer) :is(.glass, .glass-strong):not([data-open-sky], [class*=" bg-"], [class^="bg-"], :is(.glass, .glass-strong):not([data-open-sky]) *, [role="dialog"], [role="dialog"] *) {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.36));
+}
+html[data-sky].sama { --muted: color-mix(in srgb, var(--fg) 92%, transparent); --muted-2: color-mix(in srgb, var(--fg) 86%, transparent); --ink-share: 34%; }
+html[data-sky].sama :is(.opacity-35, .opacity-40, .opacity-45, .opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70) { opacity: 0.88; }
+html[data-sky].sama [data-open-sky] { text-shadow: 0 0 10px rgb(0 0 0 / 0.42), 0 1px 3px rgb(0 0 0 / 0.35); }
+html[data-sky].sakina { --fg: #2a2a27; }
+
+/* On a pale page the ring is in the theme's own ink, and the two warnings are dark enough to see. */
+html:is([data-sky="day"], [data-sky="paper"]) .sky-ring { stroke: var(--accent); }
+html:is([data-sky="day"], [data-sky="paper"]) .sky-ring[data-phase="wait"] { stroke: #c2413b; }
+html:is([data-sky="day"], [data-sky="paper"]) .sky-ring[data-phase="soon"] { stroke: #b3700a; }
+
+/* What floats over a page that scrolls under it keeps its look, but is solid: nothing is blurred behind it. */
+html[data-sky]:not(.light) .floating-nav,
+html[data-sky] .floating-nav-dots { background-color: rgb(10 12 18 / 0.94); }
+html[data-sky] .floating-nav-more-menu { background-color: rgb(12 14 20 / 0.98); }
+/* The card colour is see-through, so it goes over the page’s own, never mixed with it. */
+html[data-sky] .dhikr-progress-pill { background: linear-gradient(var(--card), var(--card)), color-mix(in srgb, var(--bg) 82%, black); }
+html[data-sky].light .dhikr-progress-pill { background: linear-gradient(var(--card), var(--card)), var(--bg); }
+html[data-sky] .ls-mini { background: color-mix(in srgb, var(--bg) 97%, transparent); }
+
+/* The top bar is the bar it always was, clear at the top of a page; once the page
+   scrolls under it, it takes the sky's own colour, so no word shows through.
+   Over the Quran section's own page it keeps the shade it has there. */
+html[data-sky] body:not(:has(.q2-backdrop)) [data-app-topbar] > div > .glass { transition: background-color var(--dur-quick) ease; }
+html[data-sky][data-sky-scrolled] body:not(:has(.q2-backdrop)) [data-app-topbar] > div > .glass { background: var(--sky-bar); }
+html[data-sky][data-sky-scrolled]:not(.light) body:has(.q2-backdrop) [data-app-topbar] > div > .glass { background: rgb(52 53 56); }
+html[data-sky][data-sky-scrolled].light body:has(.q2-backdrop) [data-app-topbar] > div > .glass { background: rgb(247 240 226); }
+
+/* The greeting stands on the open sky, beside the Moon. */
+html[data-sky]:not([data-sky="paper"]) [data-open-sky] {
+  background: none;
+  border-color: transparent;
+  /* The light themes set their border with !important; a clear image is drawn in its place. */
+  border-image: linear-gradient(transparent, transparent) 1;
+  box-shadow: none;
+}
+html[data-sky]:not([data-sky="paper"]) .home-greeting-row { max-width: calc(100% - 112px); }
+
+/* The new classic home opens the same way: the next prayer and its arc stand on the
+   open sky, with no box and no pattern behind them. */
+html[data-sky]:not([data-sky="paper"]) .nh-hero { background: none; border-color: transparent; border-image: linear-gradient(transparent, transparent) 1; box-shadow: none; }
+html[data-sky] .nh-hero::before { display: none; }
+
+/* The string of beads, wider than the round button it surrounds, and never in the way of a press. */
+.misbaha {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Settings: the search bar was painted in the page's one colour, which the sky no longer is. */
+html[data-sky] .settings-search { background: none; }
+html[data-sky][data-sky-scrolled] .settings-search-box { background: var(--sky-bar); }
+
+/* The painted dots some pages and cards had of their own: the real sky is behind them now, and these sit among the words. */
+html[data-sky] main :is(.dhikr-page-stars, .dhikr-card-stars),
+[data-living-stars] :is(.dhikr-page-stars, .dhikr-card-stars) { display: none; }
+
+/* ── No blur, anywhere in the classic design ───────────────────────
+   The owner does not like smoky glass. Nothing behind a surface is blurred, and
+   what stood on blurred glass is solid instead. «أفق» keeps its own glass. */
+html:not([data-design="ufuq"]) :is(*, ::before, ::after) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Sheets and panels. */
+html:not([data-design="ufuq"]) [role="dialog"][class*="bg-[color-mix"] { background-color: color-mix(in srgb, var(--bg) 98%, transparent); }
+/* A sheet had flying dots among its words, and what is behind it is a page, not the sky. */
+html:not([data-design="ufuq"]) .sheet-stars { display: none; }
+html:not([data-design="ufuq"]) .side-panel-body { background-color: color-mix(in srgb, var(--bg) 97%, black) !important; }
+html:not([data-design="ufuq"]) [role="dialog"][aria-label="اسأل أثر"] { background: color-mix(in srgb, var(--bg) 97%, black) !important; }
+html:not([data-design="ufuq"]) .sebha-focus { background: var(--sky-bar, var(--bg)); }
+html:not([data-design="ufuq"]) .press-menu { background: rgb(0 0 0 / 0.66); }
+/* What opens over the page from outside it (the search palette, menus): solid, one step from the page's colour. */
+html:not([data-design="ufuq"]) body > :not(#root) :is(.glass, .glass-strong) { background: color-mix(in srgb, var(--bg) 94%, var(--fg)); }
+/* The palette was centred twice, by its place and again by its animation, and opened half off the screen. */
+html:not([data-design="ufuq"]) .palette-panel[data-state] { animation-name: palette-in-place; }
+@keyframes palette-in-place { from { opacity: 0; transform: scale(0.98); } to { transform: none; } }
+/* Bars the page scrolls under. */
+html:not([data-design="ufuq"]) .q2-top { background: var(--q2-bg); }
+html:not([data-design="ufuq"]) :is(.q2-mplaying, .q2-player) { background: var(--q2-card); }
+html:not([data-design="ufuq"]) .quran-reader-bar { background: color-mix(in srgb, var(--bg) 98%, transparent); }
+html:not([data-design="ufuq"]) .ijaz-topbar { background-color: #0a0d16; }
+html:not([data-design="ufuq"]) .ijaz-subnav { background: #0a0d14; }
+/* Over the garden the cards keep their own clear shade; only the bars, which the page scrolls under, are solid. */
+html.hadiqa body.transparent-mode [data-app-topbar] .glass { background: rgb(9 13 24 / 0.97); }
+html.hadiqa :is(.floating-nav, .floating-nav-dots, .floating-nav-more-menu) { background-color: rgb(10 14 26 / 0.96); }
+
+/* No text under 11 px: smaller than that, Arabic loses its dots. (The miracles' drawings keep the labels
+   that fit them.) */
+html:not([data-design="ufuq"]) :is([class~="text-[8px]"], [class~="text-[8.5px]"], [class~="text-[9px]"], [class~="text-[9.5px]"], [class~="text-[10px]"], [class~="text-[10.5px]"]):not(.ijaz-shell *) { font-size: 11px; }
+html:not([data-design="ufuq"]) body { --least-text: 11px; }
+
+/* Every word can be read in every theme: 4.5 to 1 at the least. The faded steps
+   (opacity-35 … opacity-65) keep their order but start where they can be read. */
+html[data-sky]:not(.light) { --muted-2: color-mix(in srgb, var(--fg) 66%, transparent); --ink-share: 62%; }
+html[data-sky] :is(.opacity-35, .opacity-40) { opacity: 0.6; }
+html[data-sky] .opacity-45 { opacity: 0.62; }
+html[data-sky] .opacity-50 { opacity: 0.64; }
+html[data-sky] .opacity-55 { opacity: 0.67; }
+html[data-sky] .opacity-60 { opacity: 0.7; }
+html[data-sky] .opacity-65 { opacity: 0.73; }
+html[data-sky].light {
+  --muted: color-mix(in srgb, var(--fg) 86%, transparent);
+  --muted-2: color-mix(in srgb, var(--fg) 79%, transparent);
+  --ink-share: 30%;
+  --ok: #0c7048;
+  --on-ok: #ffffff;
+  --warn: #8f5200;
+  --on-warn: #ffffff;
+  --danger: #b3261e;
+}
+/* The accent and the caution colour as words: the same hue, in the theme's ink. */
+html[data-sky].light :is([class~="text-(--accent)"], [class~="text-(--warn)"]) { color: color-mix(in srgb, var(--accent) 48%, var(--fg)); }
+html[data-sky].light .streak-fire { color: color-mix(in srgb, var(--warn) 70%, var(--fg)); }
+html[data-sky].light .floating-nav-item:not(.active) { color: color-mix(in srgb, var(--fg) 86%, transparent); }
+html[data-sky].light .floating-nav-item.active { color: color-mix(in srgb, var(--accent) 50%, var(--fg)); }
+html[data-sky].light :is(.opacity-35, .opacity-40, .opacity-45) { opacity: 0.77; }
+html[data-sky].light :is(.opacity-50, .opacity-55) { opacity: 0.8; }
+html[data-sky].light :is(.opacity-60, .opacity-65) { opacity: 0.84; }
+html[data-sky].light .opacity-70 { opacity: 0.88; }
+
+/* On the narrowest phones the last tab, «الترتيب», was cut off at the bar's edge: the same bar, a hair closer. */
+@media (max-width: 374px) {
+html:not([data-design="ufuq"]) .floating-nav-item { min-width: 0; width: 41px; padding-inline: 0; }
+}

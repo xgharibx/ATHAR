@@ -10,6 +10,8 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 export function DuasPage() {
   const navigate = useNavigate();
@@ -100,10 +102,10 @@ export function DuasPage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">🤲</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>🤲</SkyIcon></span>
                   <div className="text-xs opacity-60">أدعية مأثورة</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#059669" }}>الأدعية المأثورة</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#059669") }}>الأدعية المأثورة</h1>
                 <div className="text-sm opacity-70 mt-1">أدعية قرآنية وسنة نبوية وأدعية الكرب والحياة اليومية</div>
               </div>
             </div>
@@ -114,7 +116,7 @@ export function DuasPage() {
               className="flex items-center gap-2 px-3 rounded-xl mb-3"
               style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
             >
-              <Search size={15} style={{ color: "#059669" }} aria-hidden="true" />
+              <Search size={15} style={{ color: ink("#059669") }} aria-hidden="true" />
               <input
                 type="search"
                 value={query}
@@ -156,7 +158,7 @@ export function DuasPage() {
                     border: "1px solid var(--stroke)",
                   }}
                 >
-                  {cat.icon} {cat.label} <span className="opacity-60 text-xs">({arNum(cat.duas.length)})</span>
+                  <SkyIcon>{cat.icon}</SkyIcon> {cat.label} <span className="opacity-60 text-xs">({arNum(cat.duas.length)})</span>
                 </button>
               ))}
               <button type="button"
@@ -172,7 +174,7 @@ export function DuasPage() {
                   border: "1px solid var(--stroke)",
                 }}
               >
-                ❤️ المفضلة ({arNum(duaFavorites.length)})
+                <SkyText>{"❤️ المفضلة ("}</SkyText>{arNum(duaFavorites.length)})
               </button>
             </div>
           </div>
@@ -192,7 +194,7 @@ export function DuasPage() {
               {arNum(displayedDuas.length)} دعاء
             </span>
             <span className="text-xs opacity-40 font-arabic" style={{ color: "var(--fg)" }}>
-              {category.icon} {category.label}
+              <SkyIcon>{category.icon}</SkyIcon> {category.label}
             </span>
           </div>
         )}

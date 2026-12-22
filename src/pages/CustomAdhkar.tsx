@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/Input";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { NumberField } from "@/components/ui/NumberField";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 // ─── Small item row in the create/edit form ──────────────────────────────────
 function ItemRow({
@@ -97,7 +99,7 @@ function PackForm({
         style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", borderBottom: "1px solid var(--stroke)" }}
       >
         <div className="flex items-center gap-2">
-          <span className="text-xl" aria-hidden="true">{initial ? "✏️" : "✨"}</span>
+          <span className="text-xl" aria-hidden="true"><SkyIcon art="pen">{initial ? "✏️" : "✨"}</SkyIcon></span>
           <div>
             <div className="font-semibold text-sm">{initial ? "تعديل الحزمة" : "إنشاء حزمة أذكار"}</div>
             <div className="text-[11px] opacity-50">أضف أذكارك الخاصة واحفظها</div>
@@ -126,7 +128,7 @@ function PackForm({
           <div className="flex items-center justify-between mb-2">
             <div className="text-xs font-medium opacity-60">الأذكار</div>
             {validCount > 0 && (
-              <div className="text-[10px] px-2 py-0.5 rounded-full bg-(--card) border border-(--stroke) opacity-60">{validCount} ذكر</div>
+              <div className="text-[10px] px-2 py-0.5 rounded-full bg-(--card) border border-(--stroke) opacity-60"><Num>{validCount}</Num> ذكر</div>
             )}
           </div>
           {items.map((it, i) => (
@@ -200,10 +202,10 @@ function PackCard({
     <Card className="p-4 stack-y-3" dir="rtl">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-2xl" aria-hidden="true">📝</span>
+          <span className="text-2xl" aria-hidden="true"><SkyIcon>📝</SkyIcon></span>
           <div className="min-w-0">
             <div className="font-semibold text-sm leading-tight line-clamp-2">{pack.title}</div>
-            <div className="text-xs opacity-50">{pack.items.length} ذكر</div>
+            <div className="text-xs opacity-50"><Num>{pack.items.length}</Num> ذكر</div>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -295,7 +297,7 @@ function PackCard({
                           className="h-7 w-7 rounded-lg bg-(--card-2) border border-(--stroke) text-sm grid place-items-center opacity-70 hover:opacity-100 active:opacity-100 transition"
                           aria-label="تقليل"
                         >−</button>
-                        <span className="w-9 text-center text-sm font-semibold tabular-nums">{editCount}</span>
+                        <span className="w-9 text-center text-sm font-semibold tabular-nums"><Num>{editCount}</Num></span>
                         <button type="button"
                           onClick={() => setEditCount((c) => Math.min(9999, c + 1))}
                           className="h-7 w-7 rounded-lg bg-(--card-2) border border-(--stroke) text-sm grid place-items-center opacity-70 hover:opacity-100 active:opacity-100 transition"
@@ -430,7 +432,7 @@ export function CustomAdhkarPage() {
       {/* Existing packs */}
       {customPacks.length === 0 && !showForm && (
         <Card className="p-6 text-center">
-          <div className="text-3xl mb-2" aria-hidden="true">📝</div>
+          <div className="text-3xl mb-2" aria-hidden="true"><SkyIcon>📝</SkyIcon></div>
           <div className="text-sm opacity-60">لا توجد حزمات بعد.<br />أنشئ أول حزمة أذكار خاصة بك!</div>
         </Card>
       )}

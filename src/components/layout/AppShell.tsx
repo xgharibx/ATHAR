@@ -23,6 +23,8 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
 import { SEC } from "@/lib/motion";
 import { Expand } from "@/components/ui/Expand";
+import { SkyIcon } from "@/components/icons/SkyIcon";
+import { Num } from "@/components/ui/Num";
 
 /** «حديقة الليل»: the living night garden, loaded only when that theme is on. */
 const LiveGardenBackdrop = React.lazy(() =>
@@ -228,7 +230,7 @@ function SidebarItem({ s, onNavigate }: { s: import("@/data/types").Section; onN
         className="w-10 h-10 rounded-xl grid place-items-center shrink-0 text-lg"
         style={{ background: `${identity.accent}18` }}
       >
-        {identity.icon}
+        <SkyIcon art={identity.art} size={38}>{identity.icon}</SkyIcon>
       </div>
 
       {/* Title + progress */}
@@ -241,7 +243,7 @@ function SidebarItem({ s, onNavigate }: { s: import("@/data/types").Section; onN
               style={{ width: `${percent}%`, background: identity.accent }}
             />
           </div>
-          <span className="text-[11px] opacity-55 tabular-nums shrink-0">{percent}%</span>
+          <span className="text-[11px] opacity-55 tabular-nums shrink-0"><Num>{[percent, "%"]}</Num></span>
         </div>
       </div>
 
@@ -594,7 +596,7 @@ function ClassicAppShell() {
           </React.Suspense>
         </div>
       ) : (
-        <NoorBackground />
+        <NoorBackground home={location.pathname === "/"} />
       )}
       <GardenOrnaments />
       <OfflineBanner />

@@ -10,6 +10,7 @@ import { arNum } from "@/lib/formatNumber";
 import { FocusManagedDialog } from "@/components/ui/FocusManagedDialog";
 import { markPermissionsAsked } from "@/lib/firstRunPermissions";
 import { SEC } from "@/lib/motion";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 type ReminderPermission = "granted" | "denied" | "prompt";
 
@@ -154,7 +155,7 @@ export function OnboardingFlow() {
           exit={{ opacity: 0, y: -16, scale: 0.97 }}
           transition={{ duration: SEC.close, ease: "easeOut" }}
         >
-          <div className="text-5xl mb-5 text-center" aria-hidden="true">{current.emoji}</div>
+          <div className="text-5xl mb-5 text-center" aria-hidden="true"><SkyIcon>{current.emoji}</SkyIcon></div>
           <h2 className="text-xl font-bold text-center mb-3 arabic-text" id="onboarding-title">{current.title}</h2>
           <p className="text-sm opacity-70 text-center leading-relaxed mb-8 arabic-text">{current.description}</p>
 

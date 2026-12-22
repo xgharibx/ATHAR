@@ -10,6 +10,7 @@ import { arCount, arNum } from "@/lib/formatNumber";
 import { entryBadge } from "@/lib/knowledgeEntry";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { Expand } from "@/components/ui/Expand";
+import { SkyText } from "@/components/icons/SkyIcon";
 
 
 /** Shared shape for every knowledge-library entry (mirrors ProphetStory). */
@@ -105,7 +106,7 @@ function EntryCard({
             <div className="text-xs opacity-50 mt-0.5">{entry.period}</div>
           )}
           {entry.chapters && entry.chapters.length > 0 && (
-            <div className="text-[10px] font-semibold mt-1" style={{ color: accent }}>📚 {arCount(entry.chapters.length, { one: "فصل", two: "فصلان", few: "فصول" })}</div>
+            <div className="text-[10px] font-semibold mt-1" style={{ color: accent }}><SkyText>{"📚 "}</SkyText>{arCount(entry.chapters.length, { one: "فصل", two: "فصلان", few: "فصول" })}</div>
           )}
         </div>
         <div
@@ -185,7 +186,7 @@ function EntryCard({
         )}
         {entry.sources && entry.sources.length > 0 && (
           <div>
-            <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}>📚 المصادر:</p>
+            <p className="text-xs font-bold mb-2" style={{ color: "var(--fg)", opacity: 0.6 }}><SkyText>{"📚 المصادر:"}</SkyText></p>
             <div className="flex flex-wrap gap-1.5">
               {entry.sources.map((src) => (
                 <span key={src} className="text-xs px-2.5 py-0.5 rounded-full"
@@ -354,7 +355,7 @@ export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfi
             {showBookmarksOnly ? (
               <>
                 <span>لا توجد عناصر محفوظة</span>
-                <span className="text-xs opacity-70">انقر 🔖 على أي بطاقة لتحفظها</span>
+                <span className="text-xs opacity-70"><SkyText>انقر 🔖 على أي بطاقة لتحفظها</SkyText></span>
               </>
             ) : (
               <span>لا توجد نتائج</span>

@@ -9,6 +9,8 @@ import { arNum } from "@/lib/formatNumber";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 
 const LEARNED_KEY = "noor_vocab_learned";
@@ -315,14 +317,14 @@ export function QuranVocabPage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">📖</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>📖</SkyIcon></span>
                   <div className="text-xs opacity-60">مفردات</div>
                 </div>
-                <h1 className="text-xl font-semibold flex items-center gap-2" style={{ color: "#0ea5e9" }}>
+                <h1 className="text-xl font-semibold flex items-center gap-2" style={{ color: ink("#0ea5e9") }}>
                   مفردات القرآن
                   {vocabStreak > 0 && (
                     <span className="text-base font-bold tabular-nums" style={{ color: "var(--accent)" }} title="سلسلة المراجعة اليومية">
-                        🔥{arNum(vocabStreak)}
+                        <SkyIcon flat>🔥</SkyIcon>{arNum(vocabStreak)}
                     </span>
                   )}
                 </h1>
@@ -453,7 +455,7 @@ export function QuranVocabPage() {
                   style={tierFilter === key
                     ? { background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "var(--accent)", border: "1px solid color-mix(in srgb, var(--accent) 35%, transparent)", fontWeight: 600 }
                     : { background: "var(--card)", color: "var(--fg)", border: "1px solid var(--stroke)", opacity: 0.65 }}
-                >{label}</button>
+                ><SkyText>{label}</SkyText></button>
               ))}
             </div>
           </div>
@@ -468,7 +470,7 @@ export function QuranVocabPage() {
             <button type="button" onClick={() => setQuizMode(false)} className="text-xs opacity-50 hover:opacity-80 flex items-center gap-1" aria-label="إغلاق الاختبار">
               <XIcon size={13} /> إغلاق
             </button>
-            <div className="text-xs font-semibold" style={{ color: "#a78bfa" }}>
+            <div className="text-xs font-semibold" style={{ color: ink("#a78bfa") }}>
               {!quizDone ? `${arNum((quizIdx + 1))} / ${arNum(quizQueue.length)}` : "انتهيت!"}
             </div>
             <div className="text-xs opacity-50 tabular-nums">
@@ -486,9 +488,9 @@ export function QuranVocabPage() {
           {/* Quiz done screen */}
           {quizDone && (
             <div className="flex flex-col items-center gap-4 py-10 text-center">
-              <div className="text-5xl">{quizCorrect / quizTotal >= 0.8 ? "🏆" : quizCorrect / quizTotal >= 0.5 ? "⭐" : "💪"}</div>
+              <div className="text-5xl"><SkyIcon>{quizCorrect / quizTotal >= 0.8 ? "🏆" : quizCorrect / quizTotal >= 0.5 ? "⭐" : "💪"}</SkyIcon></div>
               <div className="text-lg font-bold">أتممت الاختبار</div>
-              <div className="text-2xl font-bold tabular-nums" style={{ color: "#a78bfa" }}>
+              <div className="text-2xl font-bold tabular-nums" style={{ color: ink("#a78bfa") }}>
                 {arNum(quizCorrect)} / {arNum(quizTotal)}
               </div>
               <div className="text-sm opacity-60">
@@ -608,7 +610,7 @@ export function QuranVocabPage() {
                   <span className="text-base font-bold" style={{ fontFamily: "var(--font-arabic, inherit)", color: word.id === dailyWordId ? "var(--accent)" : "var(--fg)" }}>{word.arabic}</span>
                   {word.id === dailyWordId && <Star size={10} style={{ color: "var(--accent)", flexShrink: 0 }} />}
                   {learned.has(word.id) && <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, var(--ok) 18%, transparent)", color: "var(--ok)" }}>✓</span>}
-                  {word.wrongMeaning && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: "#f97316" }}>⚠️</span>}
+                  {word.wrongMeaning && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: "#f97316" }}><SkyIcon>⚠️</SkyIcon></span>}
                 </div>
                 <p className="text-xs opacity-60 line-clamp-1 text-right">{word.meaning.split('—').slice(-1)[0]?.trim() ?? word.meaning}</p>
               </div>
@@ -643,7 +645,7 @@ export function QuranVocabPage() {
                 {card.wrongMeaning && (
                   <div className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-full mb-3"
                     style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: "#f97316", border: "1px solid rgba(249,115,22,0.3)" }}>
-                    ⚠️ قد تُفهم خطأً
+                    <SkyText>{"⚠️ قد تُفهم خطأً"}</SkyText>
                   </div>
                 )}
                 <div className="text-5xl font-bold mb-4" style={{ fontFamily: "var(--font-arabic, inherit)" }}>
@@ -682,8 +684,8 @@ export function QuranVocabPage() {
                 {card.wrongMeaning && (
                   <div className="w-full">
                     <div className="h-px mb-2.5 opacity-20" style={{ background: "var(--on-accent)" }} />
-                    <p className="text-[10px] font-semibold mb-1 opacity-50">⚠️ يُظن خطأً أنها تعني</p>
-                    <p className="text-base font-bold" style={{ color: "#fca5a5" }}>
+                    <p className="text-[10px] font-semibold mb-1 opacity-50"><SkyText>{"⚠️ يُظن خطأً أنها تعني"}</SkyText></p>
+                    <p className="text-base font-bold" style={{ color: ink("#fca5a5") }}>
                       {card.wrongMeaning}
                     </p>
                   </div>
@@ -697,8 +699,8 @@ export function QuranVocabPage() {
         {flipped && card.deepMeaning && (
           <div className="w-full max-w-sm rounded-2xl p-4" dir="rtl"
             style={{ background: "color-mix(in srgb, #06b6d4 8%, var(--card))", border: "1px solid rgba(6,182,212,0.25)" }}>
-            <div className="text-xs font-semibold mb-2 flex items-center gap-1.5" style={{ color: "#06b6d4" }}>
-              💡 الفهم الصحيح والعميق
+            <div className="text-xs font-semibold mb-2 flex items-center gap-1.5" style={{ color: ink("#06b6d4") }}>
+              <SkyText>{"💡 الفهم الصحيح والعميق"}</SkyText>
             </div>
             <p className="text-sm leading-relaxed text-right" style={{ color: "var(--fg)", opacity: 0.9 }}>{card.deepMeaning}</p>
             {card.example && (
@@ -750,7 +752,7 @@ export function QuranVocabPage() {
             role="status"
             aria-live="polite"
           >
-            <div className="text-xl mb-1" aria-hidden="true">🎉</div>
+            <div className="text-xl mb-1" aria-hidden="true"><SkyIcon>🎉</SkyIcon></div>
             <p className="text-sm font-semibold" style={{ color: "var(--ok, #3ddc97)" }}>
               {reviewMode ? "أتممت مراجعة المحفوظات!" : "أتممت الاستعراض!"}
             </p>
@@ -878,8 +880,8 @@ export function QuranVocabPage() {
                   {Math.round((learned.size / QURAN_VOCAB.length) * 100)}٪ محفوظ
                 </p>
                 {vocabStreak > 0 && (
-                  <span className="text-[10px] flex items-center gap-0.5 tabular-nums" style={{ color: "#fb923c" }}>
-                    🔥 {arNum(vocabStreak)} يوم
+                  <span className="text-[10px] flex items-center gap-0.5 tabular-nums" style={{ color: ink("#fb923c") }}>
+                    <SkyText>{"🔥 "}</SkyText>{arNum(vocabStreak)} يوم
                   </span>
                 )}
               </div>

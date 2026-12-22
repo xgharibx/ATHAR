@@ -84,6 +84,7 @@ import { Card } from "@/components/ui/Card";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { NumberField } from "@/components/ui/NumberField";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 /* ───────────────────── category helpers ───────────────────── */
 
@@ -397,7 +398,7 @@ function ReminderRow(props: {
         >
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-base" aria-hidden="true">{r.icon ?? "🔔"}</span>
+              <span className="text-base" aria-hidden="true"><SkyIcon>{r.icon ?? "🔔"}</SkyIcon></span>
               <span className="truncate text-[13.5px] font-semibold text-(--fg)">{r.title}</span>
               <CategoryDot category={r.category} />
               {!r.enabled ? (
@@ -819,7 +820,7 @@ function ReminderSettingsSheet(props: {
       <div className="max-h-[calc(88vh-130px)] stack-y-3 overflow-y-auto p-4">
         <div className="rounded-2xl border border-(--stroke) bg-(--card) p-3">
           <div className="flex items-center gap-3">
-            <span className="text-2xl" aria-hidden="true">{r.icon ?? "🔔"}</span>
+            <span className="text-2xl" aria-hidden="true"><SkyIcon>{r.icon ?? "🔔"}</SkyIcon></span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">{r.title}</p>
               <p className="truncate text-[10.5px] text-(--muted-2)">
@@ -1335,7 +1336,7 @@ export function RemindersPage() {
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-2xl" aria-hidden="true">{t.defaultIcon}</span>
+                    <span className="text-2xl" aria-hidden="true"><SkyIcon>{t.defaultIcon}</SkyIcon></span>
                     <CategoryDot category={t.category} />
                   </div>
                   <h3 className="mt-2 text-[12.5px] font-bold leading-tight">{t.title.ar}</h3>

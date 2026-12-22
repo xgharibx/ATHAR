@@ -10,6 +10,8 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
+import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
+import { ink } from "@/lib/ink";
 
 type FilterTab = "all" | "memorized" | "favorites";
 
@@ -92,10 +94,10 @@ export function AsmaAlHusnaPage() {
               </button>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-lg" aria-hidden="true">✨</span>
+                  <span className="text-lg" aria-hidden="true"><SkyIcon>✨</SkyIcon></span>
                   <div className="text-xs opacity-60">أسماء الله</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: "#f59e0b" }}>أسماء الله الحسنى</h1>
+                <h1 className="text-xl font-semibold" style={{ color: ink("#f59e0b") }}>أسماء الله الحسنى</h1>
                 <div className="text-sm opacity-70 mt-1 tabular-nums">
                   ٩٩ اسمًا من أسماء الله تعالى
                   {memorizedCount > 0 && `، حفظت ${arNum(memorizedCount)} من ٩٩ (${arNum(pct)}٪)`}
@@ -117,7 +119,7 @@ export function AsmaAlHusnaPage() {
               className="flex items-center gap-2 px-3 rounded-xl mb-3"
               style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
             >
-              <Search size={15} style={{ color: "#f59e0b" }} aria-hidden="true" />
+              <Search size={15} style={{ color: ink("#f59e0b") }} aria-hidden="true" />
               <input
                 type="search"
                 value={query}
@@ -159,7 +161,7 @@ export function AsmaAlHusnaPage() {
                     border: "1px solid var(--stroke)",
                   }}
                 >
-                  {t === "all" ? `الكل (${arNum(ASMA_AL_HUSNA.length)})` : t === "memorized" ? `🧠 محفوظة (${arNum(memorized.length)})` : `❤️ مفضلة (${arNum(favorites.length)})`}
+                  <SkyText>{t === "all" ? `الكل (${arNum(ASMA_AL_HUSNA.length)})` : t === "memorized" ? `🧠 محفوظة (${arNum(memorized.length)})` : `❤️ مفضلة (${arNum(favorites.length)})`}</SkyText>
                 </button>
               ))}
             </div>
@@ -218,7 +220,7 @@ export function AsmaAlHusnaPage() {
                     <div className="text-sm font-semibold mt-1">{name.meaning}</div>
                   </div>
                   {isMem && (
-                    <span className="text-xs mt-1" role="img" aria-label="محفوظة">🧠</span>
+                    <span className="text-xs mt-1" role="img" aria-label="محفوظة"><SkyIcon flat>🧠</SkyIcon></span>
                   )}
                 </div>
               </button>
@@ -282,12 +284,12 @@ export function AsmaAlHusnaPage() {
           ) : tab === "memorized" ? (
             <>
               <span>لم تحفظ أي اسم بعد</span>
-              <span className="text-xs opacity-70">انقر 🧠 على أي اسم لتبدأ</span>
+              <span className="text-xs opacity-70"><SkyText>انقر 🧠 على أي اسم لتبدأ</SkyText></span>
             </>
           ) : tab === "favorites" ? (
             <>
               <span>لا توجد أسماء مفضلة</span>
-              <span className="text-xs opacity-70">انقر ❤️ على أي اسم لتضيفه</span>
+              <span className="text-xs opacity-70"><SkyText>انقر ❤️ على أي اسم لتضيفه</SkyText></span>
             </>
           ) : (
             <span>لا توجد نتائج</span>

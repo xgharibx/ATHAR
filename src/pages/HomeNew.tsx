@@ -38,6 +38,7 @@ import { shareText } from "@/lib/shareTargets";
 import { countHaptic } from "@/lib/haptics";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { AdhkarLoadStatus } from "@/components/home/AdhkarLoadStatus";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 
 /*
  * «الكلاسيكي الجديد» — the home as one day, in three movements:
@@ -581,7 +582,7 @@ function AdhkarShelf({ sections }: { sections: Section[] }) {
                 navigate(`/c/${id}`);
               }}
             >
-              <span className="nh-book-icon" aria-hidden="true">{identity.icon}</span>
+              <span className="nh-book-icon" aria-hidden="true"><SkyIcon art={identity.art} size={36}>{identity.icon}</SkyIcon></span>
               <span className="nh-book-title">{section.title}</span>
               <span className="nh-book-bar" aria-hidden="true">
                 <span style={{ width: `${Math.round(share * 100)}%` }} />

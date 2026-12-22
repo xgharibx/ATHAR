@@ -4,6 +4,33 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.149 (build 162): the classic design, alive again
+
+- **A living sky behind every classic page.** The Milky Way crosses the whole
+  screen and turns with the stars, clouds drift and light up as they pass the
+  Moon, and mist rolls low. More than four thousand stars on a phone, in the
+  proportions of the real sky, from amber to blue-white. The Moon is in tonight's
+  real phase, and the sky is a different one each time the app opens. «فاتح» has a
+  day sky with real clouds; the paper themes and «حديقة الليل» keep their own.
+- **A star never stands behind a word.** Beside an Arabic letter it would read as
+  a dot, so stars go out behind the words and light again on the other side.
+- **A string of 33 beads on «السبحة»**, in the theme's own glass. Each count moves
+  a bead, lights it, and sends up a gold star that stays for the day; at 33 a wave
+  of light runs round the string. Counting itself is unchanged.
+- **Clear cards, and no blur** anywhere in the classic design. The bottom bar and
+  the buttons look as they did.
+- **Drawn icons in place of emoji**, the same on every phone, and plain figures
+  for the postures in «كيفية الصلاة». Every number is written ١٢٣.
+- **Easier to read.** No text under 11 px but the tiny «جديد» mark and the labels
+  of «الإعجاز», and faded or coloured words are darker or lighter in every theme,
+  the pale ones above all.
+- **Slow phones**: the sky is prepared a little at a time, and a phone with a weak
+  graphics chip gets a lighter sky, or a still one.
+- Fixed: the reorder hint that covered the section icons, the cut badge and the
+  cut last tab on the bottom bar, a stray line under the counter, and the search
+  window that opened half off the screen.
+- Everything is drawn by the app's own code. «أفق» is unchanged.
+
 ## 1.2.148 (build 161): the living garden of «أفق», made again
 
 - **Your dhikr is planted in sight.** On «السبحة», in «أفق», a clear window
