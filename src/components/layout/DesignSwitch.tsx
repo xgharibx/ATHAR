@@ -39,20 +39,31 @@ function prefersReducedMotion(): boolean {
 const CURTAIN_GROW_MS = 420;
 const CURTAIN_FADE_MS = 300;
 
-/** The flower on the handle: a stem rises, two leaves open, then the petals. */
+/**
+ * The flower on the handle: a stem rises, two leaves open, then the petals.
+ * Each is a drawing of its own, one over the other. A part inside a drawing
+ * cannot be moved by the compositor: as one drawing, this small flower made
+ * the browser lay out and repaint every page of the app on every frame.
+ */
 function Flower({ growing }: { growing: boolean }) {
   return (
-    <svg className={cn("ds-flower", growing && "is-growing")} viewBox="0 0 24 24" aria-hidden="true">
-      <path className="ds-stem" d="M12 21 C12 17 11.4 14.5 12 11.5" />
-      <path className="ds-leaf ds-leaf-a" d="M12 17.2 C9.6 16.9 8.4 15.4 8.2 13.9 C10 14 11.4 15.1 12 17.2Z" />
-      <path className="ds-leaf ds-leaf-b" d="M12 15.4 C14.3 15.1 15.5 13.7 15.8 12.3 C14 12.3 12.6 13.4 12 15.4Z" />
-      <g className="ds-bloom">
+    <span className={cn("ds-flower", growing && "is-growing")} aria-hidden="true">
+      <svg className="ds-stem" viewBox="0 0 24 24">
+        <path d="M12 21 C12 17 11.4 14.5 12 11.5" />
+      </svg>
+      <svg className="ds-leaf ds-leaf-a" viewBox="0 0 24 24">
+        <path d="M12 17.2 C9.6 16.9 8.4 15.4 8.2 13.9 C10 14 11.4 15.1 12 17.2Z" />
+      </svg>
+      <svg className="ds-leaf ds-leaf-b" viewBox="0 0 24 24">
+        <path d="M12 15.4 C14.3 15.1 15.5 13.7 15.8 12.3 C14 12.3 12.6 13.4 12 15.4Z" />
+      </svg>
+      <svg className="ds-bloom" viewBox="0 0 24 24">
         {[0, 72, 144, 216, 288].map((a) => (
           <ellipse key={a} className="ds-petal" cx="12" cy="7.4" rx="1.9" ry="2.9" transform={`rotate(${a} 12 9.6)`} />
         ))}
         <circle className="ds-heart" cx="12" cy="9.6" r="1.6" />
-      </g>
-    </svg>
+      </svg>
+    </span>
   );
 }
 

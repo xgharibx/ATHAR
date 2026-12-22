@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  CALM_EDGE, DUST, dustCount, gatherBoxes, lift, loneTexels, MOST_AIR, moonRoom, nearestBoxes, openness, parseColor, QUIET_EDGE, QUIET_PAD, skyKind, skyPalette, skyShape, SPEEDS, starAt, starMap, STRIDE, type QuietBox,
+  DUST, dustCount, FAINT, gatherBoxes, lift, loneTexels, MOST_AIR, moonRoom, nearestBoxes, openness, parseColor, QUIET_EDGE, QUIET_PAD, skyKind, skyPalette, skyShape, SPEEDS, starAt, starMap, STRIDE, type QuietBox,
 } from "@/components/background/sky/skyMath";
 import { starTint } from "@/components/background/sky/skyStill";
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
@@ -173,8 +173,8 @@ describe("the quiet places", () => {
     const gl = readFileSync("src/components/background/sky/skyShaders.ts", "utf8");
     expect(gl).toContain("smoothstep(${QUIET_EDGE}.0, 0.0, d)");
     expect(readFileSync("src/components/background/sky/skyGl.ts", "utf8")).toContain("const hw = b.hw + QUIET_PAD;");
-    // Looked up at the star's own middle: it goes out whole.
-    expect(gl).toContain("texture2D(hush, at).r");
+    // Looked up at the star's own middle: it fades whole.
+    expect(gl).toContain("texture2D(hush, at.xy).r");
     const box = word(200, 100);
     expect(openness([box], 260 + QUIET_PAD, 100)).toBe(0);
     expect(openness([box], 260 + QUIET_PAD + QUIET_EDGE, 100)).toBe(1);
@@ -226,9 +226,24 @@ describe("the Milky Way and the air", () => {
     expect(shaders).toContain("along = vec2(a.y / turn.y + turn.w");
     expect(readFileSync("src/components/background/sky/skyGl.ts", "utf8")).toContain("(s.t * SPEEDS[0]) % shape.span");
   });
-  it("clouds and mist grow calmer behind words, and never vanish in the shape of a box", () => {
-    expect(CALM_EDGE).toBeGreaterThan(QUIET_EDGE * 3);
-    expect(shaders).toContain("mix(0.2, 1.0, calm)");
+  it("nothing is darker behind the words: a patch that follows them slides about as the page scrolls", () => {
+    // Only the stars look up where the words are; the clouds, the mist and the Milky Way never do.
+    const program = (name: string) => shaders.slice(shaders.indexOf(`export const ${name}`)).split("}`;")[0]!;
+    for (const name of ["AIR_FRAGMENT", "VEIL_FRAGMENT", "SKY_VERTEX", "SKY_FRAGMENT", "PLATE_FRAGMENT"]) expect(program(name), name).not.toMatch(/hush|words/);
+    expect(program("STARS_FRAGMENT")).toContain("texture2D(hush");
+    expect(readFileSync("src/components/background/sky/skyStill.ts", "utf8").match(/this\.hush\(/g)).toHaveLength(1);
+  });
+  it("its light has a ceiling, at the same place on the screen always, so words can be read anywhere on it", () => {
+    for (const name of ["VEIL_FRAGMENT", "SKY_FRAGMENT"]) expect(shaders.slice(shaders.indexOf(`export const ${name}`)).split("}`;")[0]).toContain("under(");
+    // A star behind a word is far too faint to be taken for a dot of a letter.
+    expect(FAINT * 255).toBeLessThan(12);
+  });
+  it("a picture is cheap: the air a few times a second, whatever is soft drawn small, the whole screen once", () => {
+    const gl = readFileSync("src/components/background/sky/skyGl.ts", "utf8");
+    expect(gl).toContain("const AIR_EVERY = 1 / 6;");
+    // The Milky Way is laid on a net: no angle is worked out for each point of the screen.
+    expect(shaders).not.toContain("atan(");
+    expect(gl.match(/this\.wholeSheet\(\)/g)!.length).toBeLessThanOrEqual(3);
   });
   it("dust hangs in the air, most of it fine", () => {
     expect(dustCount(390, 844)).toBeGreaterThan(100);

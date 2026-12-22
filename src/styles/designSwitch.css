@@ -107,7 +107,17 @@
 
 /* ── The flower ── */
 
+/* Its four parts lie one over the other, each a drawing the compositor can move. */
 .ds-flower {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.ds-flower > svg {
+  position: absolute;
+  inset: 0;
   width: 24px;
   height: 24px;
   overflow: visible;
@@ -122,15 +132,15 @@
 
 .ds-leaf {
   fill: #c8ecb0;
-  transform-box: fill-box;
 }
 
+/* Where each leaf leaves the stem. */
 .ds-leaf-a {
-  transform-origin: 100% 100%;
+  transform-origin: 12px 17.2px;
 }
 
 .ds-leaf-b {
-  transform-origin: 0% 100%;
+  transform-origin: 12px 15.4px;
 }
 
 .ds-petal {
@@ -161,11 +171,10 @@
 }
 
 /* Growing, then resting open, then growing again, for as long as the switch
-   is on screen. Only small shapes move (transform and a stroke), and the
-   phone's reduce-motion setting stops it. */
+   is on screen. Only transforms, and only of whole drawings, so the page
+   itself does nothing; the phone's reduce-motion setting stops it. */
 .ds-flower.is-growing .ds-stem {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-origin: 12px 21px;
   animation: ds-stem 4.8s ease-in-out infinite;
 }
 

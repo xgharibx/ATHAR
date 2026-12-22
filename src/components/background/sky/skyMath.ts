@@ -318,8 +318,8 @@ export type QuietBox = { x: number; y: number; hw: number; hh: number; round: nu
 /** A place reaches this far past its words, and the stars come back over this many pixels more. */
 export const QUIET_PAD = 5;
 export const QUIET_EDGE = 11;
-/** Mist, clouds and the Milky Way only grow calmer round the words, over a way too wide to see. */
-export const CALM_EDGE = 44;
+/** The most light a star keeps behind a word, 0 to 1. The dots of the letters are twenty times as bright, and more. */
+export const FAINT = 0.03;
 
 /** 0 behind a word, 1 clear of all of them. The painters do the same sum, in a picture of their own. */
 export function openness(boxes: readonly QuietBox[], x: number, y: number): number {

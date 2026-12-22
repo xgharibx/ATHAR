@@ -4,11 +4,17 @@
  * of anyone and never stop changing. The noise itself comes ready (skyPictures.ts),
  * and nothing here makes up chance of its own: not every chip gets that right.
  *
- * Order of work: the noise and the Milky Way are put together once, at the start;
- * then for each picture the air (clouds and mist, small), the sky behind, the
- * stars, the Moon, and the air in front of them.
+ * Order of work: the noise and the Milky Way are put together once, at the start.
+ * The air (how thick the clouds are, where the mist lies) is worked out a few times
+ * a second, and what is between two of them is mixed. Then, for each picture: the
+ * veil (that air in the Moon's light, small), the Milky Way with the veil over it in
+ * one pass, the stars and the Moon. Those two stand behind the veil though they are
+ * drawn after it, so each of them takes away what the veil would have hidden.
+ *
+ * Nothing here is darker behind the words: a dark patch that must follow them can
+ * only be late when the page scrolls. The bright stars alone grow faint there.
  */
-import { CALM_EDGE, QUIET_EDGE } from "./skyMath";
+import { FAINT, QUIET_EDGE } from "./skyMath";
 
 const PRECISION = `precision highp float;
 precision highp sampler2D;
@@ -34,6 +40,17 @@ uniform vec2 size;
 float part(vec2 corner) { return texture2D(im, corner + (at * (size * vec2(0.5, 0.25) - 4.0) + 2.0) / size).r; }
 void main() {
   gl_FragColor = vec4(texture2D(im, at * vec2(1.0, 0.5)).r, part(vec2(0.0, 0.5)), part(vec2(0.5)), part(vec2(0.0, 0.75)));
+}`;
+
+/**
+ * Words stand anywhere on this sky, so no part of it may be brighter than they can stand on. The ceiling is lower at
+ * the top, where the theme's own colour is lightest; it holds back only the brightest light and leaves the rest. It
+ * belongs to the screen, never to the words: a shade that followed them slid about behind them as the page scrolled.
+ */
+const CEILING = `
+vec3 under(vec3 light, float ceiling) {
+  float over = max(light.r, max(light.g, light.b)) / ceiling;
+  return light / sqrt(1.0 + over * over);
 }`;
 
 /**
@@ -87,64 +104,29 @@ void main() {
 
 /** So long a slope of so little light would show as steps: a grain finer than one step hides them. */
 const GRAIN = `
-float grain() { return (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }`;
+float grain() { return (fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403))) - 0.5) / 255.0; }`;
 
-/**
- * The Milky Way in its place, behind everything. Of its picture, red: the light of
- * stars too many to see apart. Green: dust that hides them. Blue: clouds where stars
- * are born. Alpha: how warm the light is.
- */
-export const BACK_FRAGMENT = `${PRECISION}
+/** The clouds and the mist, in front of the stars and the Moon: soft, so a small picture of them is enough. */
+export const VEIL_FRAGMENT = `${PRECISION}
 varying vec2 at;
-uniform sampler2D band, hush;
-uniform vec2 res, pole, reach;
-uniform vec4 turn;
-uniform vec3 orb, core, arms, nursery;
-uniform float up, much, shown;
-${GRAIN}
-void main() {
-  vec2 p = vec2(at.x, 1.0 - at.y) * res, d = p + vec2(0.0, up) - pole;
-  float way = degrees(atan(d.y, d.x));
-  if (way > 0.0) way -= 360.0;
-  vec2 on = vec2((way - turn.x - turn.z) / turn.y + turn.w, (length(d) - reach.x) / (reach.y - reach.x));
-  vec4 m = texture2D(band, on);
-  float quiet = texture2D(hush, at).g, calm = mix(0.26, 1.0, quiet);
-  // Behind words its fine grain melts into an even light.
-  if (quiet < 0.98) {
-    vec2 step = vec2(3.0 / (radians(turn.y) * length(d)), 3.0 / (reach.y - reach.x));
-    vec4 even = (texture2D(band, on + step) + texture2D(band, on - step) + texture2D(band, on + vec2(step.x, -step.y)) + texture2D(band, on + vec2(-step.x, step.y))) * 0.25;
-    m = mix(even, m, quiet);
-  }
-  // Moonlight drowns the faint light round it, as it does in the real sky.
-  float dark = 1.0 - 0.62 * shown * exp(-distance(p, orb.xy) / 210.0);
-  // Toward the ground the air swallows some of it.
-  float low = 1.0 - 0.45 * smoothstep(0.55, 1.0, p.y / res.y);
-  vec3 c = mix(arms, core, smoothstep(0.25, 0.85, m.r * 0.6 + m.a * 0.4)) * (m.r * 0.36 + m.r * m.r * 0.44) + nursery * m.b * 0.34;
-  c *= calm * dark * low * much;
-  gl_FragColor = vec4(max(c + grain(), 0.0), m.g * 0.44 * calm * much * low);
-}`;
-
-/** The clouds and the mist, in front of the stars and the Moon. */
-export const FRONT_FRAGMENT = `${PRECISION}
-varying vec2 at;
-uniform sampler2D air, hush;
+uniform sampler2D air, air2;
 uniform vec2 res;
 uniform vec3 orb, shade, lining, mist;
-uniform float much, halo, shown, day;
-${GRAIN}
+uniform float much, halo, shown, day, between;
+${GRAIN}${CEILING}
 void main() {
   vec2 p = vec2(at.x, 1.0 - at.y) * res;
-  vec4 a = texture2D(air, at);
-  float calm = texture2D(hush, at).g, away = distance(p, orb.xy);
+  vec4 a = mix(texture2D(air, at), texture2D(air2, at), between);
+  float away = distance(p, orb.xy);
   if (day > 0.5) {
     // Over the pale foot of the page a grey underside would only look like a stain.
-    float down = smoothstep(0.3, 0.7, p.y / res.y), body = a.r * mix(0.55, 0.96, calm) * (1.0 - 0.75 * down);
+    float down = smoothstep(0.3, 0.7, p.y / res.y), body = a.r * 0.96 * (1.0 - 0.75 * down);
     vec3 c = mix(shade, lining, clamp(a.g * 1.2 + 0.24 + 0.6 * down, 0.0, 1.0));
     float veil = a.a * 0.42 + a.b * 0.2;
     gl_FragColor = vec4(c * body + lining * veil * (1.0 - body), body + veil * (1.0 - body)) * much;
     return;
   }
-  float soft = mix(0.2, 1.0, calm), low = mix(1.0, 0.34, smoothstep(0.35, 1.0, p.y / res.y));
+  float low = mix(1.0, 0.34, smoothstep(0.35, 1.0, p.y / res.y));
   float near = exp(-away / 62.0), wide = exp(-away / 185.0), ring = (away - 96.0) / 17.0;
   // The bright edge of a cloud: thin enough for the Moon to shine through.
   float rim = smoothstep(0.0, 0.45, a.r) * (1.0 - smoothstep(0.35, 1.0, a.r));
@@ -160,8 +142,54 @@ void main() {
   light += lining * shown * exp(-away * away / (orb.z * orb.z * 2.6)) * a.r * (0.34 + 0.2 * a.g);
   float hangs = 0.5 + 0.8 * a.b + 0.7 * a.a + 0.35 * a.r;
   light += lining * shown * halo * (0.34 * exp(-away / 40.0) + 0.17 * wide + 0.05 * exp(-ring * ring)) * hangs * disc;
-  light *= soft * much;
-  gl_FragColor = vec4(max(light + grain(), 0.0), clamp((body * 0.8 + a.b * 0.34 + a.a * 0.08) * much, 0.0, 1.0));
+  // Round the Moon it shines as it likes, and further out less and less: a long slope, or the light would end in a circle.
+  float open = shown * (1.0 - smoothstep(orb.z * 0.8, orb.z * 4.7, away));
+  light = under(light, mix(0.075, 0.25, smoothstep(0.08, 0.5, p.y / res.y)) * exp(open * 2.7));
+  gl_FragColor = vec4(max(light * much + grain(), 0.0), clamp((body * 0.8 + a.b * 0.34 + a.a * 0.08) * much, 0.0, 1.0));
+}`;
+
+/**
+ * The Milky Way as a net laid round the pole: each corner knows its place on the
+ * picture, so turning the sky costs the chip nothing for each point of the screen.
+ * `a`: how far round, and how far out, 0 to 1. It covers the whole screen.
+ */
+export const SKY_VERTEX = `
+attribute vec2 a;
+uniform vec2 res, pole, reach, rim;
+uniform vec4 turn;
+uniform vec3 orb;
+uniform float up, much, shown;
+varying vec2 at, on;
+varying vec3 dim;
+void main() {
+  float way = radians(turn.x + a.x * turn.y), far = mix(rim.x, rim.y, a.y);
+  vec2 p = pole + far * vec2(cos(way), sin(way)) - vec2(0.0, up);
+  at = vec2(p.x / res.x, 1.0 - p.y / res.y);
+  on = vec2(a.x - turn.z / turn.y + turn.w, (far - reach.x) / (reach.y - reach.x));
+  // Toward the ground the air swallows some of its light, and moonlight drowns what is round it, as in the real sky.
+  // Both change slowly, so the net's corners are enough.
+  float low = much * (1.0 - 0.45 * smoothstep(0.55, 1.0, p.y / res.y));
+  dim = vec3(low * (1.0 - 0.62 * shown * exp(-distance(p, orb.xy) / 210.0)), low * 0.44, mix(0.08, 0.33, smoothstep(0.08, 0.5, p.y / res.y)));
+  gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/**
+ * The Milky Way, and the veil over it. Of its picture, red: the light of stars too many
+ * to see apart. Green: dust that hides them. Blue: clouds where stars are born. Alpha:
+ * how warm the light is.
+ */
+export const SKY_FRAGMENT = `${PRECISION}
+varying vec2 at, on;
+varying vec3 dim;
+uniform sampler2D band, veil;
+uniform vec3 core, arms, nursery;
+uniform float veiled;
+${GRAIN}${CEILING}
+void main() {
+  vec4 v = texture2D(veil, at) * veiled, m = texture2D(band, on);
+  vec3 c = mix(arms, core, smoothstep(0.25, 0.85, m.r * 0.6 + m.a * 0.4)) * (m.r * (0.36 + m.r * 0.44)) + nursery * (m.b * 0.34);
+  float open = 1.0 - v.a;
+  gl_FragColor = vec4(max(v.rgb + under(c * dim.x, dim.z) * open + grain(), 0.0), v.a + m.g * dim.y * open);
 }`;
 
 // The same sums as starAt (skyMath.ts).
@@ -173,7 +201,8 @@ uniform vec3 speed, lifted, orb;
 uniform float t, scroll, dpr, shown, plain, rich;
 varying vec3 col;
 varying vec4 k;
-varying vec2 at, along;
+varying vec3 at;
+varying vec2 along;
 vec3 heat(float w) {
   vec3 c = mix(vec3(1.0, 0.6, 0.34), vec3(1.0, 0.83, 0.62), smoothstep(0.0, 0.28, w));
   c = mix(c, vec3(1.0, 0.97, 0.93), smoothstep(0.28, 0.55, w));
@@ -217,25 +246,35 @@ void main() {
     }
   }
   if (orb.z > 0.0 && soft < 1.5) light *= mix(1.0, smoothstep(orb.z * 1.02, orb.z * 3.4, distance(p, orb.xy)), shown);
-  float s = soft > 1.5 ? size : soft > 0.5 ? size * 10.5 * (1.0 + 0.9 * flare) : max(size * 2.7, 1.3);
+  // The last third of a bright star's glow is too faint to see, but for the rays of one that flares.
+  float room = soft > 0.5 && soft < 1.5 ? 0.68 + 0.32 * min(1.0, flare * 8.0) : 1.0;
+  float s = soft > 1.5 ? size : soft > 0.5 ? size * 10.5 * (1.0 + 0.9 * flare) * room : max(size * 2.7, 1.3);
+  if (soft < 0.5) {
+    // Smaller than this, a drifting star would fall between the points of the screen and blink: the same light, over more of them.
+    float wide = max(s * dpr, 2.4), part = s * dpr / wide;
+    light *= part * part;
+    s = wide / dpr;
+  }
   bool seen = light > 0.003 && p.x > -20.0 && p.y > -20.0 && p.x < res.x + 20.0 && p.y < res.y + 20.0;
   gl_PointSize = seen ? s * dpr : 0.0;
   k = vec4(light, soft, flare, far);
-  at = vec2(p.x / res.x, 1.0 - p.y / res.y);
+  at = vec3(p.x / res.x, 1.0 - p.y / res.y, room);
   col = mix(col, vec3(0.9, 0.92, 0.97), plain);
-  gl_Position = seen ? vec4(at * 2.0 - 1.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = seen ? vec4(at.xy * 2.0 - 1.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const STARS_FRAGMENT = `${PRECISION}
 varying vec3 col;
 varying vec4 k;
-varying vec2 at, along;
-uniform sampler2D hush, band;
+varying vec3 at;
+varying vec2 along;
+uniform sampler2D hush, band, veil;
+uniform float veiled;
 void main() {
-  // Looked up at the star's own middle, so it goes out as one.
-  float open = texture2D(hush, at).r;
-  if (open < 0.02) discard;
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  // Looked up at the star's own middle, so it fades as one.
+  float open = texture2D(hush, at.xy).r;
+  vec4 v = texture2D(veil, at.xy) * veiled;
+  vec2 q = (gl_PointCoord * 2.0 - 1.0) * at.z;
   float d = length(q), a;
   vec3 c = col;
   if (k.y < 0.5) a = exp(-d * d * 2.6) * smoothstep(1.0, 0.7, d);
@@ -256,8 +295,11 @@ void main() {
     vec4 m = texture2D(band, along);
     light *= (0.55 + 1.7 * m.r) * (1.0 - 0.85 * m.g);
   }
-  a = clamp(a * light, 0.0, 1.0) * open;
-  gl_FragColor = vec4(c * a, a);
+  // Behind a word it keeps its place and its shape, too faint to be taken for a dot of a letter. The faintest
+  // stay as they are: a hole in the sky, the shape of the words, is what the eye would follow.
+  light *= mix(min(1.0, ${FAINT} / max(light, 0.001)), 1.0, open);
+  a = clamp(a * light, 0.0, 1.0);
+  gl_FragColor = vec4(c * a * (1.0 - v.a) + v.rgb * a, a);
 }`;
 
 export const PLATE_VERTEX = `
@@ -275,22 +317,23 @@ export const GLOW = 1;
 export const STREAK = 2;
 export const PLATE_FRAGMENT = `${PRECISION}
 varying vec2 uv;
-uniform sampler2D im;
-uniform float mode, al;
+uniform sampler2D im, veil;
+uniform vec2 sheet;
+uniform float mode, al, veiled;
 uniform vec3 tint;
 void main() {
-  float a;
-  if (mode < 0.5) { gl_FragColor = texture2D(im, uv) * al; return; }
-  if (mode < 1.5) a = al * max(0.0, exp(-length(uv * 2.0 - 1.0) * 4.6) - 0.01);
-  else a = al * pow(uv.x, 2.2) * smoothstep(1.0, 0.0, abs(uv.y * 2.0 - 1.0) / (0.12 + 0.88 * uv.x)) * smoothstep(1.0, 0.985, uv.x);
-  gl_FragColor = vec4(tint * a, a);
+  vec4 c;
+  if (mode < 0.5) c = texture2D(im, uv) * al;
+  else {
+    float a = mode < 1.5 ? al * max(0.0, exp(-length(uv * 2.0 - 1.0) * 4.6) - 0.01)
+      : al * pow(uv.x, 2.2) * smoothstep(1.0, 0.0, abs(uv.y * 2.0 - 1.0) / (0.12 + 0.88 * uv.x)) * smoothstep(1.0, 0.985, uv.x);
+    c = vec4(tint * a, a);
+  }
+  vec4 v = texture2D(veil, gl_FragCoord.xy / sheet) * veiled;
+  gl_FragColor = vec4(c.rgb * (1.0 - v.a) + v.rgb * c.a, c.a);
 }`;
 
-/**
- * The hush: where the words are. Red: the stars go out, close to them. Green: the
- * mist and the clouds grow calmer, over a way too wide to see. The first is the
- * same sum as openness (skyMath.ts).
- */
+/** The hush: where the words are, and the stars grow faint. The same sum as openness (skyMath.ts). */
 export const HUSH_VERTEX = `
 attribute vec4 a, b;
 uniform vec2 res;
@@ -307,5 +350,10 @@ varying vec3 shape;
 void main() {
   vec2 q = abs(from) - shape.xy + shape.z;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - shape.z;
-  gl_FragColor = vec4(smoothstep(${QUIET_EDGE}.0, 0.0, d), 0.88 * smoothstep(${CALM_EDGE}.0, -4.0, d), 0.0, 0.0);
+  gl_FragColor = vec4(smoothstep(${QUIET_EDGE}.0, 0.0, d));
 }`;
+/** The hush the stars follow comes after the words themselves, a part of the way at each picture. */
+export const FOLLOW_FRAGMENT = `${PRECISION}
+varying vec2 at;
+uniform sampler2D words;
+void main() { gl_FragColor = texture2D(words, at); }`;
