@@ -8,8 +8,10 @@ import { BookOpen, Flag, RotateCcw } from "lucide-react";
 import { dayKey, useQ2Meta } from "../hooks";
 import { useQ2Store } from "../store";
 import { useNoorStore } from "@/store/noorStore";
+import { useTodayKey } from "@/hooks/useTodayKey";
+import { parseDateKey } from "@/lib/dayBoundaries";
 import { arCount, arDigits } from "../data/arabic";
-import { decodeBits, firstUnread, juzShares, khatmaPace, pageShares, readingStreak, countBits, TOTAL_AYAHS } from "../reading/khatma";
+import { decodeBits, firstUnread, juzShares, khatmaPace, pageShares, planStart, readingStreak, countBits, TOTAL_AYAHS } from "../reading/khatma";
 import { Q2Error, Q2Loading, Q2Strip } from "../components/ui";
 import { KhatmaPlanPanel } from "../reading/KhatmaPlanPanel";
 
@@ -23,12 +25,14 @@ export default function Q2Khatma() {
   const setGoal = useQ2Store((s) => s.setKhatmaGoal);
   // The khatma's deadline is the app's plan (set here or before, in the plans page).
   const planDays = useNoorStore((s) => s.khatmaDays);
+  const planStartISO = useNoorStore((s) => s.khatmaStartISO);
   React.useEffect(() => {
     if ((planDays ?? null) !== khatma.goalDays) setGoal(planDays ?? null);
   }, [planDays, khatma.goalDays, setGoal]);
   const newKhatma = useQ2Store((s) => s.newKhatma);
   const [confirmNew, setConfirmNew] = React.useState(false);
-  const [now] = React.useState(() => Date.now());
+  // The plan's card turns with the day while the page stays open, and so does the rest of the page.
+  const now = parseDateKey(useTodayKey())!.getTime();
 
   const view = React.useMemo(() => {
     if (!meta.data) return null;
@@ -53,9 +57,11 @@ export default function Q2Khatma() {
     d.setDate(d.getDate() - (29 - i));
     return readLog[dayKey(d)] ?? 0;
   });
-  const pace = khatma.goalDays ? khatmaPace({ pagesRead: view.pagesRead, startedAt: khatma.startedAt, goalDays: khatma.goalDays, now }) : null;
+  const pace = khatma.goalDays ? khatmaPace({ pagesRead: view.pagesRead, startedAt: planStart(planStartISO, khatma.startedAt, now), goalDays: khatma.goalDays, now }) : null;
   const done = view.ayahs >= TOTAL_AYAHS;
   const share = view.ayahs / TOTAL_AYAHS;
+  // The plan's card counts from the plan's first day; a khatma begun after it has its own days.
+  const ownDays = planStartISO != null && dayKey(new Date(khatma.startedAt)) > planStartISO;
 
   return (
     <main className="q2-main">
@@ -109,9 +115,15 @@ export default function Q2Khatma() {
       <KhatmaPlanPanel onChoose={(days) => setGoal(days)} />
       {pace && !done ? (
         <p className="q2-card" style={{ padding: 14, marginTop: 10, lineHeight: 2 }}>
-          بحساب الصفحات: اقرأ اليوم {arCount(pace.perDay, "صفحة واحدة", "صفحتين", "صفحات", "صفحة")} لتختم في موعدك؛
-          {pace.daysLeft === 1 ? " بقي هذا اليوم." : ` بقي ${arCount(pace.daysLeft, "يوم", "يومان", "أيام", "يومًا")}.`}{" "}
-          <b style={{ color: pace.onTrack ? "var(--q2-green)" : "var(--q2-gold)" }}>{pace.onTrack ? "أنت على الموعد." : "تأخرتَ عن الموعد، وإدراكه ممكن."}</b>
+          {pace.ended ? (
+            <>بحساب الصفحات: انتهت مدة الخطة، وبقي من ختمتك {arCount(pace.left, "صفحة واحدة", "صفحتان", "صفحات", "صفحة")}.</>
+          ) : (
+            <>
+              بحساب الصفحات{ownDays ? " من يوم بدأت هذه الختمة" : ""}: اقرأ اليوم {arCount(pace.perDay, "صفحة واحدة", "صفحتين", "صفحات", "صفحة")} لتختم في موعدك؛
+              {pace.daysLeft === 1 ? " بقي هذا اليوم." : ` بقي ${arCount(pace.daysLeft, "يوم", "يومان", "أيام", "يومًا")}.`}{" "}
+              <b style={{ color: pace.onTrack ? "var(--q2-green)" : "var(--q2-gold)" }}>{pace.onTrack ? "أنت على الموعد." : "تأخرتَ عن الموعد، وإدراكه ممكن."}</b>
+            </>
+          )}
         </p>
       ) : null}
 

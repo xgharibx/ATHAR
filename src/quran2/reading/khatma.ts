@@ -94,10 +94,22 @@ export function readingStreak(log: Record<string, number>, today: Date): number 
 }
 
 /**
- * With a goal of finishing in `goalDays` from `startedAt`: how many pages a day
- * are left to read, and how many days remain (today included).
+ * When the plan's days began: on the plan's first day or the khatma's own,
+ * whichever came later. A khatma may have been opened long before a plan was
+ * set, and a new khatma keeps the length of the plan before it, not its days.
  */
-export function khatmaPace(options: { pagesRead: number; startedAt: number; goalDays: number; now: number }): { daysLeft: number; perDay: number; onTrack: boolean } {
+export function planStart(planStartISO: string | null | undefined, khatmaStartedAt: number, now: number): number {
+  const [y, m, d] = (planStartISO ?? "").split("-").map(Number);
+  const first = y && m && d ? new Date(y, m - 1, d).getTime() : khatmaStartedAt;
+  return Math.min(Math.max(first, khatmaStartedAt), now);
+}
+
+/**
+ * With a goal of finishing in `goalDays` from `startedAt`: how many pages a day
+ * are left to read, and how many days remain (today included). When the days
+ * are over (`ended`), there is no pace to keep: only the pages `left`.
+ */
+export function khatmaPace(options: { pagesRead: number; startedAt: number; goalDays: number; now: number }): { daysLeft: number; perDay: number; left: number; onTrack: boolean; ended: boolean } {
   const { pagesRead, startedAt, goalDays, now } = options;
   const start = new Date(startedAt);
   start.setHours(0, 0, 0, 0);
@@ -109,5 +121,5 @@ export function khatmaPace(options: { pagesRead: number; startedAt: number; goal
   const perDay = Math.ceil(left / daysLeft);
   // On track: at least the share of the mushaf the days gone by call for.
   const expected = (604 * Math.min(goalDays, elapsed)) / goalDays;
-  return { daysLeft, perDay, onTrack: pagesRead >= expected - 0.5 };
+  return { daysLeft, perDay, left, onTrack: pagesRead >= expected - 0.5, ended: elapsed >= goalDays };
 }
