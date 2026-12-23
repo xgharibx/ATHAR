@@ -161,7 +161,7 @@ public class NoorListenWidgetProvider extends AtharWidgetProvider {
         int skipTint = WidgetInk.pick(context, theme, R.color.widget_text_primary, R.color.widget_l_text_primary);
         views.setInt(R.id.listen_next, "setColorFilter", skipTint);
         views.setInt(R.id.listen_previous, "setColorFilter", skipTint);
-        WidgetInk.applyLight(context, views, theme,
+        WidgetInk.apply(context, views, theme,
             new int[] { R.id.listen_title },
             new int[] { R.id.listen_artist, R.id.listen_elapsed, R.id.listen_elapsed_still, R.id.listen_duration },
             null);

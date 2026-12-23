@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.widget.RemoteViews;
+import android.os.Bundle;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -48,6 +49,13 @@ public abstract class AtharWidgetProvider extends AppWidgetProvider {
         try { views.setOnClickPendingIntent(R.id.noor_widget_action, pendingIntent); } catch (Throwable ignored) {}
 
         appWidgetManager.updateAppWidget(appWidgetId, views);
+    }
+
+    /** Pulled to a new size: drawn again for it at once. Otherwise its sky stays stretched until the next refresh. */
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int appWidgetId, Bundle newOptions) {
+        super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions);
+        onUpdate(context, manager, new int[] { appWidgetId });
     }
 
     /** PendingIntent that opens the app on a specific in-app route (null → home). */

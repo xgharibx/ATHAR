@@ -100,29 +100,12 @@ public class NoorPrayerWidgetProvider extends AtharWidgetProvider {
             // fall through to placeholder state
         }
 
-        if (nextName != null && nextTime != null) {
+        boolean hasTimes = nextName != null && nextTime != null;
+        if (hasTimes) {
             views.setTextViewText(R.id.noor_widget_title, "الصلاة القادمة");
             views.setTextViewText(R.id.noor_widget_phrase, nextName);
             views.setTextViewText(R.id.prayer_ring_time, format12hTime(nextTime));
             views.setTextViewText(R.id.prayer_ring_ampm, amPmArabic(nextTime));
-
-            // Continuous sky: LERPs from the current phase toward the one
-            // we're counting down to, using the same fraction as the ring —
-            // the sky and the ring always agree on "how far through" we are.
-            int toPhase = phaseFor(nextName);
-            int fromPhase = prevPhase(toPhase);
-            int[] sz = WidgetCanvas.sizeDp(context, manager, appWidgetId, 250, 110);
-            boolean widgetDark = WidgetCanvas.isThemeDark(theme);
-            views.setImageViewBitmap(R.id.prayer_sky,
-                WidgetCanvas.sky(context, sz[0], sz[1], fromPhase, toPhase, intervalProgress,
-                    WidgetCanvas.outerCornerRadiusDp(context), theme));
-            // Stars in every phase: both dark themes are near-black at every
-            // hour now, so gating stars to night left daytime widgets as a flat
-            // color with no stars at all (owner-reported). Light theme opts out.
-            // Animated — the launcher cross-fades the frames; see WidgetStars.
-            WidgetStars.apply(context, views, R.id.prayer_stars_flipper,
-                new int[]{ R.id.prayer_stars, R.id.prayer_stars_2, R.id.prayer_stars_3 },
-                widgetDark, sz[0], sz[1], System.currentTimeMillis() / 60000);
 
             // Genuinely live countdown: the OS ticks a real Chronometer view
             // in the launcher's own process, second by second, whether or
@@ -151,9 +134,29 @@ public class NoorPrayerWidgetProvider extends AtharWidgetProvider {
             views.setViewVisibility(R.id.prayer_countdown, android.view.View.GONE);
             views.setViewVisibility(R.id.prayer_countdown_static, android.view.View.VISIBLE);
             views.setTextViewText(R.id.prayer_countdown_static, "لتحميل المواقيت");
-            views.setViewVisibility(R.id.prayer_stars, android.view.View.GONE);
-            views.setInt(R.id.noor_widget_root, "setBackgroundResource", R.drawable.noor_widget_background);
         }
+
+        // Continuous sky: LERPs from the current phase toward the one
+        // we're counting down to, using the same fraction as the ring —
+        // the sky and the ring always agree on "how far through" we are.
+        // Without times (each new day, until the app is opened) it is the night
+        // sky, as in the other two prayer widgets. It must be painted then too:
+        // the words take the theme's ink, and the old sky keeps its old theme
+        // and its old size.
+        int toPhase = phaseFor(hasTimes ? nextName : null);
+        int fromPhase = prevPhase(toPhase);
+        int[] sz = WidgetCanvas.sizeDp(context, manager, appWidgetId, 250, 110);
+        boolean widgetDark = WidgetCanvas.isThemeDark(theme);
+        views.setImageViewBitmap(R.id.prayer_sky,
+            WidgetCanvas.sky(context, sz[0], sz[1], fromPhase, toPhase, hasTimes ? intervalProgress : 1f,
+                WidgetCanvas.outerCornerRadiusDp(context), theme));
+        // Stars in every phase: both dark themes are near-black at every
+        // hour now, so gating stars to night left daytime widgets as a flat
+        // color with no stars at all (owner-reported). Light theme opts out.
+        // Animated — the launcher cross-fades the frames; see WidgetStars.
+        WidgetStars.apply(context, views, R.id.prayer_stars_flipper,
+            new int[]{ R.id.prayer_stars, R.id.prayer_stars_2, R.id.prayer_stars_3 },
+            widgetDark, sz[0], sz[1], System.currentTimeMillis() / 60000);
 
         views.setImageViewBitmap(R.id.prayer_ring,
             WidgetCanvas.ring(context, 120, 8, intervalProgress));
@@ -161,8 +164,8 @@ public class NoorPrayerWidgetProvider extends AtharWidgetProvider {
         PendingIntent pi = openApp(context, appWidgetId * 22, "/prayer-times");
         views.setOnClickPendingIntent(R.id.noor_widget_root, pi);
 
-        // LIGHT theme needs dark ink (dark themes keep the light XML tokens).
-        WidgetInk.applyLight(context, views, theme,
+        // The text's ink for the chosen theme, set in every one of them (see WidgetInk).
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.prayer_ring_time, R.id.noor_widget_phrase },
             new int[]{ R.id.prayer_ring_ampm, R.id.noor_widget_title, R.id.noor_widget_date },
             new int[]{ R.id.prayer_countdown, R.id.prayer_countdown_static });

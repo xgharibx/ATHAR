@@ -103,12 +103,12 @@ public class NoorAdhkarWidgetProvider extends AtharWidgetProvider {
         views.setOnClickPendingIntent(R.id.adhkar_evening_count, eveningPi);
         views.setOnClickPendingIntent(R.id.adhkar_evening_bar, eveningPi);
 
-        // LIGHT theme needs dark ink (dark themes keep the light XML tokens).
-        WidgetInk.applyLight(context, views, theme,
+        // The text's ink for the chosen theme, set in every one of them (see WidgetInk).
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.adhkar_title },
             new int[]{ R.id.adhkar_date },
             new int[]{ R.id.adhkar_morning_label, R.id.adhkar_morning_count });
-        WidgetInk.applyLightAccents(context, views, theme,
+        WidgetInk.applyAccents(context, views, theme,
             null, new int[]{ R.id.adhkar_evening_label, R.id.adhkar_evening_count });
 
         manager.updateAppWidget(appWidgetId, views);

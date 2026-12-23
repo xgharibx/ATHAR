@@ -117,7 +117,7 @@ public class NoorWirdTableWidgetProvider extends AtharWidgetProvider {
         views.setOnClickPendingIntent(R.id.wt_root, pi);
         views.setOnClickPendingIntent(R.id.wt_open_btn, pi);
 
-        WidgetInk.applyLight(context, views, theme,
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.wt_ayahs_read },
             new int[]{ R.id.wt_date, R.id.wt_goal_label, R.id.wt_ayah_ref, R.id.wt_progress_label },
             new int[]{ R.id.wt_title, R.id.wt_surah_name });

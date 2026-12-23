@@ -121,7 +121,7 @@ public class NoorQadaaWidgetProvider extends AtharWidgetProvider {
         views.setOnClickPendingIntent(R.id.qadaa_root, pi);
         views.setOnClickPendingIntent(R.id.qadaa_open_btn, pi);
 
-        WidgetInk.applyLight(context, views, theme,
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.qadaa_ayahs_read },
             new int[]{ R.id.qadaa_date, R.id.qadaa_goal_label, R.id.qadaa_ayah_ref, R.id.qadaa_progress_label },
             new int[]{ R.id.qadaa_title, R.id.qadaa_surah_name });
