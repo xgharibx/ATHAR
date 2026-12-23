@@ -1150,7 +1150,7 @@ export function CompanionPage() {
               </button>
             )}
           </div>
-          <p className="mt-1.5 text-center text-[10px] text-(--muted-2)">
+          <p data-on-garden="" className="mt-1.5 text-center text-[10px] text-(--muted-2)">
             قد يخطئ الذكاء الاصطناعي — تحقَّق دائمًا من المصادر، واستشر أهل العلم في الفتوى.
           </p>
         </div>

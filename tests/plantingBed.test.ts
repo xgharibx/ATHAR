@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bloomTarget } from "@/components/ufuq/garden/gardenMath";
-import { gardenPlants, OWN_BLOOMS } from "@/components/ufuq/garden/gardenPlan";
+import { gardenPlants, HEROES, OWN_BLOOMS } from "@/components/ufuq/garden/gardenPlan";
+import { FIELD_MOST, FIELD_OPEN, fieldPlan, hillBlooms, type FieldFlower } from "@/components/ufuq/garden/flowerField";
 import { MAX_PLANTINGS, PlantingBed } from "@/components/ufuq/garden/PlantingBed";
 import { Meadow, PLANTING, type MeadowLayout } from "@/components/ufuq/garden/meadow";
 import { BEAT_MS, GardenWatch, Heartbeat, SILENT_MS, STALLS } from "@/components/ufuq/garden/gardenWatch";
@@ -66,7 +67,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-type Inner = { meadow: Meadow; lights: unknown[] };
+type Inner = { meadow: Meadow; lights: Array<{ to: object }> };
+const field = (m: Meadow) => m.field as unknown as { flowers: FieldFlower[]; fresh: FieldFlower[]; coat: { laid: number; look: { mode: string } } };
 const canvas = () => new FakeCanvas(1, 1) as unknown as AnyCanvas;
 function bed(blooms = OWN_BLOOMS, live = true) {
   const b = PlantingBed.create(canvas(), { mode: "night", day: DAY, blooms, live })!;
@@ -124,12 +126,11 @@ describe("today's flowers keep their place", () => {
     }
   });
 
-  it("gives a rose near the 33rd and at the 100th tasbeeh", () => {
-    // One tasbeeh counts as a tasbeeh and as an act of dhikr.
-    const plantedBy = (n: number) => bloomTarget(n, n) - OWN_BLOOMS;
-    const roses = gardenPlants(DAY, 50, 0).filter((p) => p.kind === "rose").map((p) => p.index + 1);
-    expect(roses).toContain(plantedBy(33));
-    expect(roses).toContain(plantedBy(100));
+  it("gives a rose at the 33rd, the 66th and every hundredth count", () => {
+    const roses = gardenPlants(DAY, HEROES, 0).filter((p) => p.kind === "rose").map((p) => p.index + 1);
+    expect(roses).toContain(1);
+    expect(roses).toContain(33);
+    for (const count of [66, 100, 200, 1000]) expect(fieldPlan(DAY, count - HEROES - 1).kind).toBe("rose");
   });
 
   it("holds in the page's garden too, across a reload", () => {
@@ -139,9 +140,142 @@ describe("today's flowers keep their place", () => {
       return e as unknown as { meadow: Meadow; setOptions(o: object): void };
     };
     const grown = make(OWN_BLOOMS);
-    for (const blooms of [16, 20, 36]) grown.setOptions({ blooms });
-    const places = (e: { meadow: Meadow }) => e.meadow.plants.map((p) => [p.plan.id, p.x, p.y, p.size]);
-    expect(places(grown)).toEqual(places(make(36)));
+    for (const blooms of [16, 20, 36, 90, 400]) grown.setOptions({ blooms });
+    const places = (e: { meadow: Meadow }) => [...e.meadow.plants.map((p) => [p.plan.id, p.x, p.y, p.size]), ...field(e.meadow).flowers.map((f) => [f.n, f.x, f.y, f.k, f.plan.kind, f.plan.variant])];
+    expect(places(grown)).toEqual(places(make(400)));
+    expect(places(grown)).toHaveLength(400);
+  });
+});
+
+describe("the field", () => {
+  const planted = (n: number, w = 350, live = false) => {
+    const b = PlantingBed.create(canvas(), { mode: "night", day: DAY, blooms: OWN_BLOOMS + n, live })!;
+    b.resize(w, 140, 1);
+    const { meadow } = b as unknown as Inner;
+    return { b, meadow, shown: meadow.plants.filter((p) => p.plan.planted).length + field(meadow).flowers.length };
+  };
+
+  it("shows a flower for every count, past fifty and past a thousand", () => {
+    for (const n of [0, 1, 49, 50, 51, 130, 1000]) expect(planted(n).shown).toBe(n);
+  });
+
+  it("stops getting denser where no eye could tell, and goes on standing", () => {
+    const { b, meadow, shown } = planted(50_000);
+    expect(shown).toBe(HEROES + FIELD_MOST);
+    expect(field(meadow).coat.laid).toBe(FIELD_MOST);
+    // A wide screen has room for more.
+    expect(planted(50_000, 1200).shown).toBeGreaterThan(shown);
+    b.destroy();
+  });
+
+  it("stands in sweeps, is another field each day, and is spread evenly", () => {
+    const plans = Array.from({ length: 600 }, (_, i) => fieldPlan(DAY, i));
+    expect(Array.from({ length: 600 }, (_, i) => fieldPlan(DAY, i))).toEqual(plans);
+    expect(Array.from({ length: 600 }, (_, i) => fieldPlan("2026-12-23", i).kind)).not.toEqual(plans.map((p) => p.kind));
+    expect(new Set(plans.map((p) => p.kind)).size).toBeGreaterThanOrEqual(4);
+    for (let i = 0; i < 6; i++) {
+      const share = plans.filter((p) => Math.min(5, Math.floor(p.slot * 6)) === i).length;
+      expect(share).toBeGreaterThan(75);
+      expect(share).toBeLessThan(125);
+    }
+    // Next to a flower stands one of its kind far more often than chance would put it there.
+    const alike = plans.filter((p) => {
+      const away = (q: typeof p) => ((q.slot - p.slot) / p.s) ** 2 + (1 / q.s - 1 / p.s) ** 2;
+      const near = plans.filter((q) => q !== p).sort((a, b) => away(a) - away(b))[0];
+      return near.kind === p.kind;
+    });
+    const chance = [...new Set(plans.map((p) => p.kind))].reduce((sum, k) => sum + (plans.filter((p) => p.kind === k).length / plans.length) ** 2, 0);
+    expect(alike.length / plans.length).toBeGreaterThan(chance * 1.7);
+    for (const p of plans) {
+      expect(p.s).toBeGreaterThanOrEqual(0.23);
+      expect(p.s).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("sends each count's light to its own flower, which opens as the light lands", () => {
+    const { b, inner } = bed(OWN_BLOOMS + HEROES);
+    run(0.5);
+    b.dhikr(OWN_BLOOMS + HEROES + 1, 1);
+    const [flower] = field(inner.meadow).flowers;
+    expect(inner.lights.map((l) => l.to)).toEqual([flower]);
+    run(0.6);
+    expect(flower.age).toBeLessThan(0);
+    run(0.3);
+    expect(inner.lights).toHaveLength(0);
+    expect(flower.age).toBeGreaterThan(0);
+    run(FIELD_OPEN + 0.2);
+    // Open, it lies with the others and is not drawn by itself any more.
+    expect(field(inner.meadow).fresh).toHaveLength(0);
+    expect(field(inner.meadow).coat.laid).toBe(1);
+    b.destroy();
+  });
+
+  it("keeps up with any speed: a few lights in the air, and every flower there", () => {
+    const { b, inner } = bed(OWN_BLOOMS + 40);
+    run(0.5);
+    for (let n = 41; n <= 200; n++) {
+      b.dhikr(OWN_BLOOMS + n, 1);
+      run(0.08);
+      expect(inner.lights.length).toBeLessThanOrEqual(7);
+      expect(field(inner.meadow).fresh.length).toBeLessThan(40);
+    }
+    run(PLANTING.settled);
+    expect(field(inner.meadow).coat.laid).toBe(150);
+    // Five hundred at once, from another phone: only the last are seen to open.
+    b.dhikr(OWN_BLOOMS + 700, 500);
+    expect(field(inner.meadow).fresh.length).toBeLessThan(40);
+    run(3);
+    expect(field(inner.meadow).coat.laid).toBe(650);
+    b.destroy();
+  });
+
+  it("is painted again for another light before that light shows", () => {
+    const { b, inner } = bed(OWN_BLOOMS + 400);
+    run(2);
+    b.setOptions({ mode: "night", hour: { from: "fajr", to: "fajr", t: 0 } });
+    b.setOptions({ mode: "day", hour: { from: "day", to: "day", t: 0 } });
+    for (let i = 0; i < 100 && field(inner.meadow).coat.look.mode === "night"; i++) run(0.04);
+    expect(field(inner.meadow).coat.look.mode).toBe("day");
+    expect(field(inner.meadow).coat.laid).toBe(350);
+    b.destroy();
+  });
+
+  it("lets the hills bloom last, some counts at a time", () => {
+    expect(hillBlooms(HEROES + 100)).toBe(0);
+    expect(hillBlooms(300)).toBeGreaterThan(0);
+    expect(hillBlooms(1000)).toBeGreaterThan(hillBlooms(300));
+    // The still land is painted again only every twentieth count.
+    expect(new Set(Array.from({ length: 200 }, (_, i) => hillBlooms(300 + i))).size).toBeLessThanOrEqual(11);
+    expect(hillBlooms(1e9)).toBe(hillBlooms(1e6));
+
+    const e = GardenEngine.create(canvas(), canvas(), { mode: "night", blooms: OWN_BLOOMS + 900, day: DAY, palmFruit: false, treeFruit: false, live: true })!;
+    e.resize(390, 844, 1);
+    e.start();
+    const land = e as unknown as { hills: { day: string; n: number } };
+    run(2);
+    expect(land.hills).toEqual({ day: DAY, n: hillBlooms(900) });
+    // At the new day they start again, under the same light.
+    e.setOptions({ day: "2026-12-22", blooms: OWN_BLOOMS + 3 });
+    for (let i = 0; i < 200 && land.hills.n; i++) run(0.04);
+    expect(land.hills.n).toBe(0);
+    e.destroy();
+  });
+
+  it("does not draw the page's garden again for every count while it rests", () => {
+    const e = GardenEngine.create(canvas(), canvas(), { mode: "night", blooms: OWN_BLOOMS, day: DAY, palmFruit: false, treeFruit: false, live: true })!;
+    e.resize(390, 844, 1);
+    e.start();
+    run(0.5);
+    e.stop();
+    let drawn = 0;
+    (e as unknown as { ctx: Record<string, unknown> }).ctx.clearRect = () => { drawn += 1; };
+    for (let n = 1; n <= 100; n++) e.setOptions({ blooms: OWN_BLOOMS + n });
+    expect(drawn).toBe(0);
+    e.start();
+    run(1);
+    expect(drawn).toBeGreaterThan(0);
+    expect(field((e as unknown as Inner).meadow).coat.laid).toBe(50);
+    e.destroy();
   });
 });
 
@@ -164,11 +298,14 @@ describe("a dhikr is planted", () => {
     run(0.5);
     for (let n = 1; n <= 100; n++) {
       b.dhikr(bloomTarget(n, n), 1);
+      // Two are planted with a seed of light; those that come meanwhile get a small one each.
+      if (n >= 3 && n <= 8) expect(inner.lights).toHaveLength(Math.min(6, n - 2));
       run(0.12);
       expect(b.planting).toBeLessThanOrEqual(MAX_PLANTINGS);
       expect(inner.lights.length).toBeLessThanOrEqual(7);
     }
-    expect(inner.meadow.plants.filter((p) => p.plan.id.startsWith(DAY)).length).toBe(bloomTarget(100, 100) - OWN_BLOOMS);
+    expect(inner.meadow.plants.filter((p) => p.plan.id.startsWith(DAY)).length).toBe(HEROES);
+    expect(field(inner.meadow).flowers).toHaveLength(100 - HEROES);
     // The last count's flower is done as soon as any other would be.
     run(PLANTING.settled + 0.5);
     expect(inner.meadow.plants.every((p) => p.age === null)).toBe(true);
@@ -292,6 +429,22 @@ describe("the meadow", () => {
 });
 
 describe("a slow phone", () => {
+  it("sees the heads of standing flowers as soon as each is painted, not all at the end", () => {
+    const m = new Meadow();
+    m.arrange({ w: 350, horizon: 56, bottom: 148, rows: 9, spread: 1.2, blade: [8, 36], bladeWidth: [1, 3], count: [60, 30], plantY: [74, 128], plantScale: [0.74, 1], margin: 20, tails: false }, 1);
+    m.setPlants(gardenPlants(DAY, 30), false);
+    const inner = m as unknown as { standingStep(p: object): number; stepsFrom(p: object, at: number): number[] };
+    for (const p of m.plants) {
+      const top = inner.standingStep(p);
+      expect(inner.stepsFrom(p, top)).toEqual([top]);
+      // One that comes up quietly passes through few steps, and always through the last.
+      const steps = inner.stepsFrom(p, 0);
+      expect(steps.length).toBeLessThan(8);
+      expect(steps.at(-1)).toBe(top);
+      expect(inner.stepsFrom({ ...p, seeded: true }, 0)).toHaveLength(top + 1);
+    }
+  });
+
   it("still sees its flower open in the same few seconds", () => {
     for (const frame of [40, 150, 400]) {
       const { b } = bed();

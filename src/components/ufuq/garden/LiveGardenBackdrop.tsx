@@ -6,13 +6,22 @@
  */
 import * as React from "react";
 import { useLocation } from "react-router-dom";
-import type { GardenMode } from "@/components/ufuq/garden/GardenEngine";
+import { COVER_SECONDS, type GardenMode } from "@/components/ufuq/garden/GardenEngine";
 import { createGardenController, type GardenController } from "@/components/ufuq/garden/gardenController";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { coverGarden, isGardenCovered, onGardenCover } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
-import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
+import { nearestHour, plainHour } from "@/components/ufuq/garden/gardenHours";
+import { sceneLight } from "@/components/ufuq/garden/gardenLight";
+import { moonLit } from "@/components/ufuq/garden/gardenSky";
+import { arrive } from "@/components/ufuq/garden/gardenWatch";
+import { OpenSky } from "@/components/ufuq/garden/sky/OpenSky";
+import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
+import { cardsOf } from "@/components/ufuq/ufuqNav";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
+
+/** Only «اليوم» opens onto the top of the sky. On every other page the Moon and the sun stand above the screen, and no word is read off them. */
+const ABOVE = 340;
 
 /**
  * `stage`: drawn behind a full-screen view of its own (the player), with no
@@ -28,10 +37,61 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
   // Asked for by name («حديقة الليل»), it is plainly that, at any hour.
   const mode = forcedMode ?? scene.mode;
   const hour = forcedMode ? undefined : scene.hour;
+  const lightNow = () => sceneLight(hour ?? plainHour(mode), moonLit(new Date()));
+  const above = stage || location.pathname === "/" ? 0 : ABOVE;
 
-  const initial = React.useRef({ mode, hour, live, stage, ...growth });
+  // The page's own colours follow the hour, and its cards let the garden through.
+  const cards = stage ? null : cardsOf(location.pathname);
+  const nearest = nearestHour(hour ?? plainHour(mode));
+  React.useLayoutEffect(() => {
+    if (stage) return;
+    const { dataset } = document.documentElement;
+    dataset.ufuqHour = nearest;
+    if (cards) dataset.ufuqCards = "clear";
+    else delete dataset.ufuqCards;
+    if (cards === "reading") dataset.ufuqReading = "";
+    else delete dataset.ufuqReading;
+  }, [stage, nearest, cards]);
+  React.useLayoutEffect(() => {
+    if (stage) return;
+    const { dataset } = document.documentElement;
+    return () => {
+      delete dataset.ufuqHour;
+      delete dataset.ufuqCards;
+      delete dataset.ufuqReading;
+    };
+  }, [stage]);
+
+  /** The graphics chip draws the sky; the garden draws it only where the chip cannot. */
+  const skyRef = React.useRef<OpenSky | null>(null);
+  const [openSky, setOpenSky] = React.useState(skyWorthTrying);
+
+  const initial = React.useRef({ mode, hour, live, stage, openSky, above, light: lightNow, ...growth });
   /** Raised to start again on fresh canvases, when the worker froze (gardenWatch.ts). */
   const [restarts, setRestarts] = React.useState(0);
+  /** What froze, left in its place until the garden that follows it is there. */
+  const frozenRef = React.useRef<HTMLCanvasElement[]>([]);
+
+  React.useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !initial.current.openSky) return;
+    const { light, live, above, stage: isStage } = initial.current;
+    const sky = new OpenSky(host, { light: light(), live, above, date: new Date(), onGone: () => setOpenSky(false) }, window.innerWidth, window.innerHeight);
+    skyRef.current = sky;
+    const onVisible = () => sky.setResting(document.hidden || (!isStage && isGardenCovered()));
+    const onScroll = () => sky.setScroll(window.scrollY);
+    const offCover = isStage ? null : onGardenCover(onVisible);
+    onVisible();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      offCover?.();
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisible);
+      sky.destroy();
+      skyRef.current = null;
+    };
+  }, []);
 
   React.useEffect(() => {
     const host = hostRef.current;
@@ -45,6 +105,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       host.appendChild(el);
     }
     let frozen = false;
+    const shown = arrive([bgCanvas, canvas], frozenRef.current.splice(0));
     const clear = () => {
       bgCanvas.remove();
       canvas.remove();
@@ -64,20 +125,29 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
         day: initial.current.day,
         palmFruit: initial.current.palmFruit,
         treeFruit: initial.current.treeFruit,
+        openSky: initial.current.openSky,
         live: initial.current.live,
       },
       size.w,
       size.h,
-      () => {
-        frozen = true;
-        setRestarts((n) => n + 1);
+      {
+        frozen: () => {
+          frozen = true;
+          setRestarts((n) => n + 1);
+        },
+        shown,
+        // The old garden covers the new one for a moment before it fades: so does the sky.
+        turned: (seconds) => skyRef.current?.turn(initial.current.light(), seconds, seconds && COVER_SECONDS),
       },
     );
     if (!engine) {
+      shown();
       clear();
       return;
     }
     engineRef.current = engine;
+    // The garden that froze may have been on its way to another light.
+    if (restarts) skyRef.current?.turn(initial.current.light(), 0);
 
     const resize = () => {
       const w = window.innerWidth;
@@ -92,6 +162,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
         el.style.height = `${h}px`;
       }
       engine.resize(w, h);
+      skyRef.current?.resize(w, h);
     };
     engine.setScroll(window.scrollY);
 
@@ -115,26 +186,30 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       offCover?.();
       engine.destroy();
       engineRef.current = null;
-      if (frozen) fadeFrozen(bgCanvas, canvas);
+      shown();
+      if (frozen) frozenRef.current = [bgCanvas, canvas];
       else clear();
     };
   }, [restarts]);
 
   React.useEffect(() => {
-    initial.current = { mode, hour, live, stage: initial.current.stage, ...growth };
+    initial.current = { mode, hour, live, stage: initial.current.stage, openSky, above, light: lightNow, ...growth };
+    skyRef.current?.setLive(live);
+    skyRef.current?.setAbove(above);
     engineRef.current?.setOptions({
       mode,
       hour,
       live,
+      openSky,
       blooms: growth.blooms,
       day: growth.day,
       palmFruit: growth.palmFruit,
       treeFruit: growth.treeFruit,
     });
-  }, [mode, hour, live, growth]);
+  }, [mode, hour, live, growth, openSky, above]); // eslint-disable-line react-hooks/exhaustive-deps -- lightNow follows from the mode and the hour
 
   // The garden frames the page: clear sky above, flowers below, and a soft
-  // veil across the middle where the reading happens (lighter on «اليوم»).
+  // veil across the middle where the reading happens (lighter where the cards are clear).
   if (stage) {
     return (
       <>
@@ -147,7 +222,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     <>
       <div ref={hostRef} className="contents" aria-hidden="true" />
       <div className="u-garden-grade" aria-hidden="true" />
-      <div className={`u-garden-veil ${location.pathname === "/" ? "is-light" : ""}`} aria-hidden="true" />
+      <div className={`u-garden-veil ${cards ? "is-light" : ""}`} aria-hidden="true" />
     </>
   );
 }

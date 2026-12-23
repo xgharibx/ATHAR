@@ -11,6 +11,7 @@ import { entryBadge } from "@/lib/knowledgeEntry";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { Expand } from "@/components/ui/Expand";
 import { SkyText } from "@/components/icons/SkyIcon";
+import { clearFill, clearInk } from "@/lib/ink";
 
 
 /** Shared shape for every knowledge-library entry (mirrors ProphetStory). */
@@ -95,8 +96,8 @@ function EntryCard({
       >
         <div className="flex items-center gap-2">
           {open
-            ? <ChevronUp size={18} aria-hidden="true" style={{ color: accent }} />
-            : <ChevronDown size={18} aria-hidden="true" style={{ color: accent }} />}
+            ? <ChevronUp size={18} aria-hidden="true" style={{ color: clearInk(accent) }} />
+            : <ChevronDown size={18} aria-hidden="true" style={{ color: clearInk(accent) }} />}
         </div>
         <div className="flex-1 text-right mr-2">
           <div className="font-bold text-base" style={{ fontFamily: "var(--font-arabic, inherit)" }}>
@@ -106,12 +107,12 @@ function EntryCard({
             <div className="text-xs opacity-50 mt-0.5">{entry.period}</div>
           )}
           {entry.chapters && entry.chapters.length > 0 && (
-            <div className="text-[10px] font-semibold mt-1" style={{ color: accent }}><SkyText>{"📚 "}</SkyText>{arCount(entry.chapters.length, { one: "فصل", two: "فصلان", few: "فصول" })}</div>
+            <div className="text-[10px] font-semibold mt-1" style={{ color: clearInk(accent) }}><SkyText>{"📚 "}</SkyText>{arCount(entry.chapters.length, { one: "فصل", two: "فصلان", few: "فصول" })}</div>
           )}
         </div>
         <div
           className={`h-10 min-w-10 px-1 rounded-full flex items-center justify-center font-bold shrink-0 tabular-nums ${badge.length > 1 ? "text-base" : "text-lg"}`}
-          style={{ background: accent, color: "#fff" }}
+          style={{ background: clearFill(accent), color: "#fff" }}
           aria-hidden="true"
         >
           {badge}
@@ -141,8 +142,8 @@ function EntryCard({
                   >
                     <div className="flex items-center gap-1.5">
                       {chOpen
-                        ? <ChevronUp size={14} aria-hidden="true" style={{ color: accent }} />
-                        : <ChevronDown size={14} aria-hidden="true" style={{ color: accent }} />}
+                        ? <ChevronUp size={14} aria-hidden="true" style={{ color: clearInk(accent) }} />
+                        : <ChevronDown size={14} aria-hidden="true" style={{ color: clearInk(accent) }} />}
                     </div>
                     <span className="flex-1 text-right text-sm font-semibold mr-2" style={{ fontFamily: "var(--font-arabic, inherit)" }}>
                       {chapter.title}
@@ -173,11 +174,11 @@ function EntryCard({
         )}
         {entry.quranRefs && entry.quranRefs.length > 0 && (
           <div>
-            <p className="text-xs font-bold mb-2" style={{ color: accent }}>المراجع القرآنية:</p>
+            <p className="text-xs font-bold mb-2" style={{ color: clearInk(accent) }}>المراجع القرآنية:</p>
             <div className="flex flex-wrap gap-1.5">
               {entry.quranRefs.map((ref) => (
                 <span key={ref} className="text-xs px-2.5 py-0.5 rounded-full"
-                  style={{ background: `color-mix(in srgb, ${accent} 15%, transparent)`, color: accent, border: `1px solid color-mix(in srgb, ${accent} 25%, transparent)` }}>
+                  style={{ background: `color-mix(in srgb, ${accent} 15%, transparent)`, color: clearInk(accent), border: `1px solid color-mix(in srgb, ${accent} 25%, transparent)` }}>
                   {ref}
                 </span>
               ))}
@@ -199,11 +200,11 @@ function EntryCard({
         )}
         {entry.lessons.length > 0 && (
           <div>
-            <p className="text-xs font-bold mb-2" style={{ color: accent }}>الدروس والفوائد:</p>
+            <p className="text-xs font-bold mb-2" style={{ color: clearInk(accent) }}>الدروس والفوائد:</p>
             <ul role="list" className="stack-y-1.5">
               {entry.lessons.map((lesson) => (
                 <li key={lesson} className="flex items-start gap-2 text-sm text-right" style={{ color: "var(--fg)" }}>
-                  <span style={{ color: accent }} className="mt-0.5 shrink-0">•</span>
+                  <span style={{ color: clearInk(accent) }} className="mt-0.5 shrink-0">•</span>
                   <span className="opacity-80">{lesson}</span>
                 </li>
               ))}
@@ -305,7 +306,7 @@ export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfi
                   <span className="text-lg" aria-hidden="true">{icon}</span>
                   <div className="text-xs opacity-60">{title}</div>
                 </div>
-                <h1 className="text-xl font-semibold" style={{ color: accent }}>{title}</h1>
+                <h1 className="text-xl font-semibold" style={{ color: clearInk(accent) }}>{title}</h1>
                 <div className="text-sm opacity-70 mt-1">{arNum(filtered.length)} من {arNum(entries.length)} {unitLabel}</div>
               </div>
               <button

@@ -251,6 +251,7 @@ export function YouTubeCoursePlayer({
         ) : (
           /* No YouTube ID: placeholder */
           <div
+            data-dark-picture=""
             className="aspect-video flex flex-col items-center justify-center p-6 text-center relative overflow-hidden"
             style={{ background: `radial-gradient(ellipse at 30% 30%, ${accent}25 0%, #0a0a14 100%)` }}
           >
@@ -267,6 +268,7 @@ export function YouTubeCoursePlayer({
 
         {/* ── Info & Controls ── */}
         <div
+          data-dark-picture=""
           className="p-4"
           style={{ background: `linear-gradient(to bottom, #050508, #080a10)` }}
         >

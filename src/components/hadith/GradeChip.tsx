@@ -5,6 +5,7 @@
  */
 import { hadithGradeColor, hadithGradeLabel } from "@/data/hadithTypes";
 import { cn } from "@/lib/utils";
+import { clearInk } from "@/lib/ink";
 
 export function GradeChip({ grade, size = "md" }: { grade: string; size?: "sm" | "md" }) {
   const label = hadithGradeLabel(grade);
@@ -17,7 +18,7 @@ export function GradeChip({ grade, size = "md" }: { grade: string; size?: "sm" |
         "font-semibold rounded-full shrink-0",
         size === "sm" ? "text-[10px] px-2 py-0.5" : "text-xs px-3 py-1",
       )}
-      style={{ background: color + "22", color }}
+      style={{ background: color + "22", color: clearInk(color) }}
     >
       {label}
     </span>

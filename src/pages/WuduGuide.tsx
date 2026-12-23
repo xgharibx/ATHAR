@@ -8,7 +8,7 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { SkyIcon } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearInk, ink } from "@/lib/ink";
 
 const timesLabel = (times: number) => `يُكرَّر ${arCount(times, { one: "مرة", two: "مرتين", few: "مرات" })}`;
 
@@ -84,7 +84,7 @@ export function WuduGuidePage() {
                   type="button"
                   onClick={reset}
                   className="text-xs px-3 min-h-[44px] rounded-full"
-                  style={{ background: "var(--card)", color: "#06b6d4", border: "1px solid rgba(6,182,212,0.3)" }}
+                  style={{ background: "var(--card)", color: clearInk("#06b6d4"), border: "1px solid rgba(6,182,212,0.3)" }}
                 >
                   إعادة
                 </button>

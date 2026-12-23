@@ -1494,7 +1494,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 }
 
 .u-garden-veil.is-light {
-  --veil: color-mix(in srgb, var(--bg) 30%, transparent);
+  --veil: color-mix(in srgb, var(--bg) 16%, transparent);
 }
 
 /* On «اليوم» the greeting and the coming prayer are read over the real sky:
@@ -1505,8 +1505,8 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   inset: 0 0 45% 0;
   background: linear-gradient(
     to left,
-    color-mix(in srgb, var(--bg) 62%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 34%, transparent) 50%,
+    color-mix(in srgb, var(--bg) 38%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 20%, transparent) 50%,
     transparent 82%
   );
   -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
@@ -1516,8 +1516,8 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 :root[dir="ltr"] .u-garden-veil.is-light::before {
   background: linear-gradient(
     to right,
-    color-mix(in srgb, var(--bg) 62%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 34%, transparent) 50%,
+    color-mix(in srgb, var(--bg) 38%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 20%, transparent) 50%,
     transparent 82%
   );
 }
@@ -1532,6 +1532,21 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   /* The garden blooms in as its first frame arrives, instead of popping in. */
   animation: u-garden-in var(--dur-slow) ease-out both;
 }
+/* The open sky behind it: the hour's plain colours at once, and the moving sky over them when it is ready. */
+.u-garden-sky {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 0;
+  pointer-events: none;
+}
+.u-garden.u-garden-open {
+  opacity: 0;
+  animation: none;
+  transition: opacity 900ms ease-out;
+}
+.u-garden.u-garden-open.is-here {
+  opacity: 1;
+}
 @keyframes u-garden-in {
   from {
     opacity: 0;
@@ -1544,6 +1559,9 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   .u-garden {
     animation: none;
   }
+  .u-garden.u-garden-open {
+    transition: none;
+  }
 }
 
 /* The page reads the sky, not a card, at the very top. */
@@ -1553,7 +1571,8 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 }
 
 :root[data-ufuq-look="garden"] :is(.u-display, .u-home-date, .u-home-dedication, .u-brand-slogan, .u-section-head, .u-foot, .u-sky, .settings-section-title, .settings-section-footer) {
-  text-shadow: 0 1px 12px color-mix(in srgb, var(--bg) 60%, transparent);
+  /* Clouds of every brightness pass behind them: each word carries its own quiet. */
+  text-shadow: 0 0 5px color-mix(in srgb, var(--bg) 62%, transparent), 0 1px 14px color-mix(in srgb, var(--bg) 74%, transparent);
 }
 
 :root[data-ufuq-look="garden"][data-ufuq-palette="day"] :is(.u-foot, .u-section-head > span) {
@@ -1572,7 +1591,11 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   inset: -10px -22px;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 74%, transparent) 45%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) var(--u-patch, 78%), transparent) 45%, transparent);
+}
+/* At night the shade each word carries does most of it. */
+:root[data-ufuq-look="garden"][data-ufuq-palette="night"] {
+  --u-patch: 56%;
 }
 
 /* Every card over the garden keeps its paper, so text is never read off the
@@ -1628,16 +1651,17 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   border-color: var(--u-glass-stroke);
 }
 
-:root[data-ufuq-look="garden"] .u-sky-slot {
-  opacity: 0.92;
+:root[data-ufuq-look="garden"] .u-sky-slot,
+:root[data-ufuq-look="garden"] .u-sky-time {
+  opacity: 1;
 }
 
 :root[data-ufuq-look="garden"] .u-sky-slot.is-past {
-  opacity: 0.56;
+  opacity: 0.82;
 }
 
 :root[data-ufuq-look="garden"][data-ufuq-palette="day"] .u-sky-slot.is-past {
-  opacity: 0.76;
+  opacity: 0.88;
 }
 
 /* Today's growth in the garden */
@@ -1843,4 +1867,334 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   .u-topbar.is-root .u-topbar-row { gap: 6px; padding-inline: 10px; }
   .u-topbar.is-root .u-topbar-end { gap: 0; }
   .u-topbar.is-root .u-topbar-end .u-icon-btn { width: 38px; height: 38px; }
+}
+
+/* The search panel is put in the middle by its own class (Tailwind's `translate`); moving it there a second time, as
+   the shared animation does, left half of it off the screen. */
+:root[data-design="ufuq"] .palette-panel[data-state] {
+  animation-name: u-palette-in;
+}
+@keyframes u-palette-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* ─────────────────────────── Clear cards ─────────────────────────── */
+
+/* On every page but the Quran's (cardsOf, ufuqNav.ts) the garden shows through the
+   cards, faintly: they are read in daylight, outdoors, by eyes of every age. No blur
+   and no pattern: a shade that follows the hour, a fine lit edge, and a soft edge of light, or of dark, that each word carries with it,
+   so it can never trail behind the word. Sheets and menus keep their paper: they
+   open outside <main>. */
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"] main {
+  --u-surface: rgba(255, 255, 255, 0.82);
+  --u-surface-2: rgba(255, 255, 255, 0.5);
+  --u-label: rgba(255, 255, 255, 0.9);
+  --u-window-card: rgba(255, 255, 255, 0.86);
+  --u-edge: rgba(255, 255, 255, 0.7);
+  --u-hairline: rgba(14, 31, 61, 0.14);
+  --muted: rgba(14, 31, 61, 0.88);
+  --muted-2: rgba(14, 31, 61, 0.84);
+  --card: var(--u-surface);
+  --card-2: rgba(255, 255, 255, 0.56);
+  --u-inner: rgba(255, 255, 255, 0.4);
+  --clear-ink: 28%;
+  --u-inner-tint: rgba(255, 255, 255, 0.4);
+  --warn: #653800;
+  --clear-fill: 62%;
+  --clear-fill-ink: #fff;
+  --ok: #17523a;
+  --u-accent-ink: color-mix(in srgb, var(--accent) 74%, #000);
+  --u-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 26px rgba(14, 31, 61, 0.08);
+  --u-halo: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 9px rgba(255, 255, 255, 0.75);
+  --u-halo-open: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px #fff, 0 0 15px rgba(255, 255, 255, 0.8);
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"] main {
+  --u-surface: rgba(6, 10, 23, 0.68);
+  --u-surface-2: rgba(3, 6, 16, 0.3);
+  --u-label: rgba(6, 10, 23, 0.74);
+  --u-window-card: rgba(6, 10, 23, 0.74);
+  --u-edge: rgba(234, 238, 247, 0.17);
+  --u-hairline: rgba(234, 238, 247, 0.13);
+  --muted: rgba(234, 238, 247, 0.88);
+  --muted-2: rgba(234, 238, 247, 0.82);
+  --card: var(--u-surface);
+  --card-2: rgba(234, 238, 247, 0.13);
+  --u-inner: rgba(234, 238, 247, 0.08);
+  --clear-ink: 46%;
+  --u-inner-tint: rgba(5, 9, 22, 0.42);
+  --warn: #f5c462;
+  --ok: #86cfa6;
+  --u-accent-ink: var(--accent);
+  --u-shadow-card: inset 0 1px 0 rgba(234, 238, 247, 0.08), 0 10px 26px rgba(0, 0, 0, 0.16);
+  --u-halo: 0 0 3px rgba(3, 6, 16, 0.85), 0 0 10px rgba(3, 6, 16, 0.65);
+  --u-halo-open: 0 0 2px rgba(2, 5, 14, 0.9), 0 0 6px rgba(2, 5, 14, 0.85), 0 0 12px rgba(2, 5, 14, 0.7), 0 0 20px rgba(2, 5, 14, 0.5);
+}
+/* The bar at the head of the adhkar stands outside <main>, and is named in its section's own colour. */
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"] {
+  --ink-share: 34%;
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"] {
+  --ink-share: 58%;
+}
+/* The sky is brighter then, so the shade is a little deeper. */
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"][data-ufuq-hour="maghrib"] main {
+  --u-surface: rgba(16, 10, 27, 0.7);
+  --u-label: rgba(16, 10, 27, 0.76);
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"][data-ufuq-hour="fajr"] main {
+  --u-surface: rgba(11, 13, 33, 0.72);
+  --u-label: rgba(11, 13, 33, 0.78);
+}
+
+/* Where people stop to read, the garden is still there, and quieter. */
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-reading] main {
+  --u-surface: rgba(255, 255, 255, 0.89);
+  --u-label: rgba(255, 255, 255, 0.92);
+}
+:root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-reading][data-ufuq-palette="night"][data-ufuq-hour] main {
+  --u-surface: rgba(7, 11, 24, 0.79);
+  --u-label: rgba(7, 11, 24, 0.82);
+}
+
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-card, .glass, .glass-strong) {
+  border-color: var(--u-edge);
+  text-shadow: var(--u-halo);
+  transition: transform var(--dur-quick) var(--u-spring), background-color var(--dur-slow) ease;
+}
+/* The day's last line, over the palm and the mosque. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-foot {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 20px;
+  border-radius: 20px;
+  background: var(--u-label);
+  border: 1px solid var(--u-edge);
+  color: var(--muted);
+}
+/* Not every page writes its cards with a class: some put the colour in the tag. Inside a card, the same
+   colour is only a breath over it. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-card, .glass, .glass-strong, .bg-\(--card\), [class*="bg-(--card)/"], [style*="background: var(--card)"], .ls-gold, .ls-list, .ls-today) > * {
+  --card: var(--u-inner);
+  --u-tint-base: var(--u-inner-tint);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.glass.bg-\(--card\), [class*="bg-(--card)/"]) {
+  background: var(--card);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main {
+  text-shadow: var(--u-halo);
+}
+/* «السبحة» has a garden window of its own in this card: the garden behind steps back. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.glass, .glass-strong):has(.u-planting) {
+  background: var(--u-window-card);
+}
+
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-sky-count, .u-sky-slot.is-next) {
+  background: var(--u-label);
+  border-color: var(--u-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The day's five prayers stand on one clear strip, not each on the palm's fronds. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-sky-track {
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--u-surface);
+  border: 1px solid var(--u-edge);
+  text-shadow: var(--u-halo);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main ::placeholder {
+  color: var(--muted-2);
+  opacity: 1;
+}
+
+/* Words and small controls that stand on no card. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-display, .u-home-date, .u-home-dedication, .u-foot, .u-sky, h1, .u-explore > p, .page-enter > * > .opacity-40) {
+  text-shadow: var(--u-halo-open);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main button {
+  text-shadow: inherit;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([role="tablist"], .scrollbar-none, .page-enter > * > *) > button:is(.bg-\(--card\), .border-\(--stroke\)):not(.glass) {
+  background: var(--u-label);
+  opacity: 1;
+  text-shadow: var(--u-halo);
+}
+/* So do these: a list's heading, a page's own note. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-on-garden="tinted"] {
+  background: var(--u-label) !important;
+  text-shadow: var(--u-halo);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="day"] main .ls-head-kicker.is-gold {
+  color: #6b4a08;
+}
+/* A setting that is off is quieter, but what it does can still be read. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .settings-row.is-disabled :is(.settings-row-head, .settings-row-body) {
+  opacity: 0.74;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-search input {
+  background: var(--u-label);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-on-garden=""], .ls-section-head, .settings-section-title, .settings-section-footer) {
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--u-label);
+  border: 1px solid var(--u-edge);
+  text-shadow: var(--u-halo);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.settings-section-title, .settings-section-footer) {
+  width: fit-content;
+  color: var(--muted);
+}
+/* A heading is a small clear card of its own: over leaves and flowers no edge of light would be enough. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head {
+  align-items: center;
+  margin-inline: 0;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head :is(h2, a, button), :root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head > span {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--u-label);
+  border: 1px solid var(--u-edge);
+  text-shadow: var(--u-halo);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head :is(a, button) {
+  margin-inline: 0;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] :is(.u-section-head h2, .u-section-head a, .u-section-head button, .u-section-head > span, .settings-section-title, .u-sky-slot:not(.is-next), .u-foot)::before {
+  display: none;
+}
+
+/* Small print is quiet by its size, not by being hard to see. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [style*="color"][style*="opacity: 0."] {
+  opacity: 0.94 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.opacity-30, .opacity-35, .opacity-40, .opacity-45, .opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70, .opacity-75, .opacity-80):not(svg, :disabled) {
+  opacity: 0.92;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.absolute.inset-0 .opacity-55, .page-enter > * > .opacity-40, .text-\[9px\]) {
+  opacity: 1;
+}
+/* The hour that is now, and the tab that is open. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.bg-accent-5, .bg-accent-6, .bg-accent-8, .bg-accent-10, .bg-accent-12, .bg-accent-14, .bg-accent-15, .bg-accent-16, .bg-accent-18, .bg-accent-20) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--u-tint-base, var(--card)));
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.bg-ok-5, .bg-ok-6, .bg-ok-8, .bg-ok-10, .bg-ok-12, .bg-ok-14) {
+  background: color-mix(in srgb, var(--ok) 12%, var(--u-tint-base, var(--card)));
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [role="tab"].bg-accent-15 {
+  background: color-mix(in srgb, var(--accent) 16%, var(--u-label));
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="day"] main .u-growth-fruit {
+  background: rgba(255, 255, 255, 0.55);
+  color: rgba(14, 31, 61, 0.92);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="day"] main .u-growth-fruit.is-on {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--accent);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="day"] main .bg-accent-16 {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+/* Pictures that are dark at every hour (the sun's path, the video library's covers and player) have light words at
+   every hour: by day they were dark on black. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-dark-picture] {
+  /* Where a cover has not come, what is behind it is still dark. */
+  background-color: #0a0c15;
+  --muted: rgba(234, 238, 247, 0.92);
+  --muted-2: rgba(234, 238, 247, 0.84);
+  --stroke: rgba(234, 238, 247, 0.3);
+  --card: rgba(234, 238, 247, 0.12);
+  --card-2: rgba(234, 238, 247, 0.34);
+  --u-inner: rgba(234, 238, 247, 0.12);
+  --u-label: rgba(234, 238, 247, 0.14);
+  --u-edge: rgba(234, 238, 247, 0.2);
+  --accent: #8db8f2;
+  --on-accent: #10141c;
+  --u-accent-ink: #8db8f2;
+  --clear-ink: 62%;
+  --ok: #86cfa6;
+  --fg: #eaeef7;
+  color: var(--fg);
+  --u-halo: none;
+  text-shadow: none;
+}
+/* The last five weeks of prayers (PrayerTimes.tsx): a day is plainly light or plainly filled, never between the two,
+   where its number would be read on neither. The page writes its own strengths into the tag. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-quiet] {
+  opacity: 0.94 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-prayed] > span {
+  opacity: 1 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-prayed="1"] > div, [data-prayed-key="1"]) {
+  opacity: 0.16 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-prayed="2"] > div, [data-prayed-key="2"]) {
+  opacity: 0.24 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-prayed="3"] > div {
+  opacity: 0.84 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-prayed="4"] > div, [data-prayed-key="4"]) {
+  opacity: 0.92 !important;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-prayed="3"], [data-prayed="4"], [data-prayed="5"]) > span {
+  color: var(--on-accent);
+  text-shadow: none;
+}
+/* The accent as the colour of words is a little darker than as the colour of a button. */
+/* The way into «السماع», on the home. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-entry {
+  background: color-mix(in srgb, var(--accent) 5%, var(--u-label));
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-chip {
+  background: var(--u-label);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-chip.is-on {
+  background: color-mix(in srgb, var(--accent) 16%, var(--u-label));
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.ls-chip.is-on, .ls-more, .ls-album-count) {
+  color: var(--u-accent-ink);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(p, span, div, a, button, b, dd, h2, h3).text-\(--accent\) {
+  color: var(--u-accent-ink);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(p, span, div, a, button, b, dd, h2, h3)[style*="color: var(--accent)"] {
+  color: var(--u-accent-ink) !important;
+}
+
+/* Whatever stands on the accent has its colour: some of it was dark on blue by day, or white on white at night. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .bg-\(--accent\) {
+  color: var(--on-accent);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [style*="background: var(--accent)"] {
+  color: var(--on-accent) !important;
+}
+/* Words on a filled button, or on a picture of its own, need no edge. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.text-\(--on-accent\), .bg-\(--accent\), .u-pill-btn:not(.is-quiet), .ls-play-btn, .ls-spot-go, .ls-grid114 .is-on, .u-ring.is-done, .ls-tile, .ls-night, [style*="background: var(--accent)"], [style*="--clear-fill"], [style*="background: rgb("], [style*="background: linear-gradient"]) {
+  --u-halo: none;
+  text-shadow: none;
+}
+
+/* The veil over the page is the cards' work now. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] .u-garden-veil {
+  --veil: color-mix(in srgb, var(--bg) 14%, transparent);
+}
+
+/* Someone who has asked their phone for less transparency, or for more contrast, gets paper again. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"] main {
+    --u-surface: rgba(255, 255, 255, 0.94);
+    --u-label: rgba(255, 255, 255, 0.94);
+    --u-window-card: rgba(255, 255, 255, 0.94);
+  }
+  :root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"][data-ufuq-hour] main {
+    --u-surface: rgba(9, 13, 25, 0.92);
+    --u-label: rgba(9, 13, 25, 0.92);
+    --u-window-card: rgba(9, 13, 25, 0.92);
+  }
 }

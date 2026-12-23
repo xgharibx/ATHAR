@@ -20,7 +20,7 @@ import { sceneLight } from "@/components/ufuq/garden/gardenLight";
 import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
 import { MODEL_STAGES, modelFlowerHead } from "@/components/ufuq/garden/flowerModel";
 import { gardenPlants } from "@/components/ufuq/garden/gardenPlan";
-import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
+import { arrive, fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
 import { mix } from "@/components/ufuq/garden/gardenSprites";
 import { normalizeUfuqLook, normalizeUfuqPalette, resolveUfuqPalette, UFUQ_GARDEN_META_COLORS } from "@/lib/design";
 import { applyUfuqDesign } from "@/hooks/useApplyTheme";
@@ -53,6 +53,24 @@ describe("a garden that froze", () => {
     await finished;
     await Promise.resolve();
     expect(host.childElementCount).toBe(0);
+  });
+
+  // The new garden reads its pictures first; faded in before that, it was a black screen for a second.
+  it("stays in full sight until the new garden has its first picture", () => {
+    const host = document.createElement("div");
+    const [froze, fresh] = [document.createElement("canvas"), document.createElement("canvas")];
+    host.append(froze, fresh);
+    const faded: Element[] = [];
+    froze.animate = function (this: Element) { faded.push(this); return { finished: new Promise(() => undefined) }; } as unknown as typeof froze.animate;
+    const shown = arrive([fresh], [froze]);
+    expect(fresh.style.visibility).toBe("hidden");
+    expect(faded).toHaveLength(0);
+    shown();
+    expect(fresh.style.visibility).toBe("");
+    expect(faded).toEqual([froze]);
+    shown();
+    expect(faded).toHaveLength(1);
+    for (const file of ["LiveGardenBackdrop", "PlantingWindow"]) expect(read(`src/components/ufuq/garden/${file}.tsx`)).toContain("frozenRef.current.splice(0)");
   });
 
   it("goes at once where the browser cannot fade it", () => {
@@ -143,13 +161,15 @@ describe("one light over the garden", () => {
 });
 
 describe("the garden grows", () => {
-  it("always blooms, and blooms more with remembrance, up to what fits", () => {
+  it("always blooms, and every dhikr plants one flower, with no most", () => {
     const base = bloomTarget(0, 0);
     expect(base).toBeGreaterThan(0);
-    expect(bloomTarget(33, 0)).toBeGreaterThan(base);
-    expect(bloomTarget(100, 5)).toBeGreaterThan(bloomTarget(33, 0));
-    expect(bloomTarget(1_000_000, 1_000)).toBe(64);
+    // A tasbeeh is among the day's dhikr already: it is not counted twice.
+    for (const n of [1, 2, 33, 50, 51, 130, 1_000, 100_000]) expect(bloomTarget(n, n)).toBe(base + n);
+    // Adhkar ticked off count as well.
+    expect(bloomTarget(33, 40)).toBe(base + 40);
     expect(bloomTarget(-5, -5)).toBe(base);
+    expect(bloomTarget(NaN, NaN)).toBe(base);
   });
 
   it("is the same garden every time on the same screen", () => {

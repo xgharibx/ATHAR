@@ -26,9 +26,11 @@ export type GardenPlant = {
 
 /** Flowers the garden has before any remembrance. */
 export const OWN_BLOOMS = bloomTarget(0, 0);
+/** The day's first flowers are large and drawn one by one; those after them are the field's (flowerField.ts). */
+export const HEROES = 50;
 
-/** The first flower of the day is a rose, and so are those near the 33rd, 66th and 100th count. */
-const ROSES = [0, 8, 16, 24, 35, 43, 49];
+/** The first flower of the day is a rose, and so is the 33rd count's. */
+const ROSES = [0, 7, 15, 24, 32, 41, 49];
 /** Roses stand together in three bushes (across, depth), each with room of its own; the day's first is in the middle. */
 const BUSHES: Array<[number, number]> = [[0.5, 0.42], [0.2, 0.22], [0.82, 0.34], [0.41, 0.74], [0.08, 0.34], [0.73, 0.7], [0.59, 0.16]];
 /** The rest grow in drifts of one kind, side by side, in another order each day. */
@@ -36,7 +38,7 @@ const DRIFTS: FlowerKind[] = ["daisy", "poppy", "lavender", "tulip", "jasmine"];
 const OWN: FlowerKind[] = ["daisy", "lavender", "rose", "daisy", "jasmine", "tulip", "lavender", "daisy", "poppy", "rose", "lavender", "tulip", "jasmine", "daisy"];
 const VARIANTS: Record<FlowerKind, number> = { rose: 4, tulip: 4, daisy: 1, lavender: 1, poppy: 1, jasmine: 1 };
 
-function hashText(text: string): number {
+export function hashText(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;

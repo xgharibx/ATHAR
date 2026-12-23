@@ -61,6 +61,34 @@ export function fadeFrozen(...canvases: HTMLCanvasElement[]): void {
   }
 }
 
+/** A garden whose first picture does not come is shown all the same, after this long. */
+const SHOW_MS = 5000;
+
+/**
+ * Keep new canvases out of sight until their first picture is on them, and what
+ * `froze` before them in its place until then. Call what it returns when the
+ * picture is there: the new ones fade in, and the frozen picture away.
+ */
+export function arrive(fresh: HTMLCanvasElement[], froze: HTMLCanvasElement[] = []): () => void {
+  const show = (on: boolean) => {
+    for (const { style } of fresh) {
+      style.visibility = on ? "" : "hidden";
+      style.animationPlayState = on ? "" : "paused";
+    }
+  };
+  show(false);
+  let shown = false;
+  const arrived = () => {
+    if (shown) return;
+    shown = true;
+    window.clearTimeout(timer);
+    show(true);
+    fadeFrozen(...froze);
+  };
+  const timer = window.setTimeout(arrived, SHOW_MS);
+  return arrived;
+}
+
 export function drawsInPage(): boolean {
   try {
     return localStorage.getItem(PAGE_KEY) === "1";

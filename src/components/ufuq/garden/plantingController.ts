@@ -1,6 +1,7 @@
 /** Runs the planting bed in a Web Worker where that is possible, and in the page where it is not. */
 import { PlantingBed, type BedOptions } from "@/components/ufuq/garden/PlantingBed";
 import type { BedMessage } from "@/components/ufuq/garden/plantingWorker";
+import { loadModel } from "@/components/ufuq/garden/gardenModels";
 import { GardenWatch, drawsInPage, rememberToDrawInPage } from "@/components/ufuq/garden/gardenWatch";
 import { canDrawOffThread } from "@/components/ufuq/garden/gardenWarm";
 
@@ -10,7 +11,7 @@ export type BedController = Pick<PlantingBed, "setOptions" | "dhikr" | "touch" |
 
 const dpr = () => globalThis.devicePixelRatio || 1;
 
-export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions, w: number, h: number, onFrozen?: () => void): BedController | null {
+export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions, w: number, h: number, onFrozen?: () => void, onShown?: () => void): BedController | null {
   if (canDrawOffThread() && !drawsInPage()) {
     try {
       const worker = new Worker(new URL("./plantingWorker.ts", import.meta.url), { type: "module", name: "planting" });
@@ -20,7 +21,10 @@ export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions,
         rememberToDrawInPage();
         onFrozen?.();
       });
-      worker.onmessage = (event: MessageEvent<number>) => watch.beat(event.data);
+      worker.onmessage = (event: MessageEvent<number | "shown">) => {
+        if (event.data === "shown") onShown?.();
+        else watch.beat(event.data);
+      };
       let started = true;
       let live = opts.live;
       let watching = false;
@@ -62,6 +66,8 @@ export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions,
   }
   const bed = PlantingBed.create(canvas, opts);
   if (!bed) return null;
+  bed.onShown = onShown ?? null;
+  bed.expect(loadModel("mosque"));
   bed.resize(w, h, dpr());
   bed.start();
   return {

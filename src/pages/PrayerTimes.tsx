@@ -933,7 +933,7 @@ function StatsTab() {
         <div className="text-xs font-semibold opacity-60 mb-3 uppercase tracking-wide">آخر ٣٥ يوم</div>
         <div className="grid grid-cols-7 gap-1">
           {days35.map((d) => (
-            <div key={d.key} className="aspect-square rounded-lg relative overflow-hidden flex items-center justify-center"
+            <div key={d.key} data-prayed={d.done} className="aspect-square rounded-lg relative overflow-hidden flex items-center justify-center"
               style={{ outline: d.key === today ? "2px solid var(--stroke)" : "none" }}
               title={`${d.done}/5 صلوات`}>
               <div className="absolute inset-0" style={{ backgroundColor: "var(--accent)", opacity: d.done === 0 ? 0.06 : 0.12 + d.done * 0.17 }} />
@@ -942,10 +942,10 @@ function StatsTab() {
           ))}
         </div>
         <div className="flex items-center justify-end gap-2 mt-2 text-[9px] opacity-40">
-          <div className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.1 }} /> <span>٠</span>
-          <div className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.45 }} /> <span>٢</span>
-          <div className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.79 }} /> <span>٤</span>
-          <div className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 1 }} /> <span>٥</span>
+          <div data-prayed-key={0} className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.1 }} /> <span>٠</span>
+          <div data-prayed-key={2} className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.45 }} /> <span>٢</span>
+          <div data-prayed-key={4} className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 0.79 }} /> <span>٤</span>
+          <div data-prayed-key={5} className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: "var(--accent)", opacity: 1 }} /> <span>٥</span>
         </div>
       </div>
 
@@ -1050,7 +1050,7 @@ function DayArcTab({ timings }: { timings: Record<string, string> }) {
   return (
     <div className="stack-y-4">
       <div className="text-xs font-semibold opacity-60 uppercase tracking-wide">قوس اليوم الشمسي</div>
-      <div className="rounded-2xl overflow-hidden border border-(--stroke)" style={{ background: "linear-gradient(160deg, #0d1a2e, #1a0a2e)" }}>
+      <div data-dark-picture="" className="rounded-2xl overflow-hidden border border-(--stroke)" style={{ background: "linear-gradient(160deg, #0d1a2e, #1a0a2e)" }}>
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: 180 }} aria-hidden="true">
           <defs>
             <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
@@ -1099,9 +1099,9 @@ function DayArcTab({ timings }: { timings: Record<string, string> }) {
         <div className="grid grid-cols-5 gap-1.5" style={{ minWidth: "15rem" }}>
           {prayerPoints.map((p) => (
             <div key={p.id} className="rounded-xl border px-2 py-2 text-center" style={{ backgroundColor: p.isPast ? "var(--card)" : "var(--card)", borderColor: p.isPast ? "var(--stroke)" : "var(--stroke)" }}>
-              <div className="font-medium text-[11px]" style={{ opacity: p.isPast ? 0.35 : 1 }}>{p.label}</div>
-              <div className="text-[10px] tabular-nums mt-0.5" style={{ opacity: 0.45 }}>{format12h(p.time)}</div>
-              {p.isPast && <div className="text-[9px] mt-0.5 opacity-30">مضى</div>}
+              <div data-quiet="" className="font-medium text-[11px]" style={{ opacity: p.isPast ? 0.35 : 1 }}>{p.label}</div>
+              <div data-quiet="" className="text-[10px] tabular-nums mt-0.5" style={{ opacity: 0.45 }}>{format12h(p.time)}</div>
+              {p.isPast && <div data-quiet="" className="text-[9px] mt-0.5 opacity-30">مضى</div>}
             </div>
           ))}
         </div>

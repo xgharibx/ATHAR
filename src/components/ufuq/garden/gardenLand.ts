@@ -3,6 +3,8 @@ import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import type { Ctx2D } from "@/components/ufuq/garden/canvasKit";
 import { css, fbm, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
+import { bostanPlace, paintBostan } from "@/components/ufuq/garden/bostan";
+import { toneOf, type LitModel } from "@/components/ufuq/garden/gardenModels";
 
 /** Where the mosque stands on this screen. */
 export function mosquePlace(w: number, groundY: number): { x: number; y: number; k: number } {
@@ -10,13 +12,19 @@ export function mosquePlace(w: number, groundY: number): { x: number; y: number;
   return { x, y: ridgeAt(x, 0, groundY) - 3, k: Math.min(1.35, Math.max(0.9, w / 368)) };
 }
 
+/** Grass, as the model of the bostan has it (tools/garden-models/mosque.mjs). */
+const LAWN: Rgb = [0.105, 0.182, 0.037];
+/** Behind the bostan the far hills stand higher: it runs up to their feet. */
+const BEHIND = 34;
+
 function ridgeAt(x: number, i: number, groundY: number): number {
   if (i === 0) return groundY - 30 - 52 * fbm(x * 0.0052 + 3.1, 1.7, 4);
   if (i === 1) return groundY - 6 - 40 * fbm(x * 0.008 + 9.4, 5.2, 4);
   return groundY + 6 - 14 * fbm(x * 0.012 + 2.2, 8.1, 3);
 }
 
-export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLight) {
+/** `bostan`: the mosque with its garden, where the models could be had; without it, the mosque is drawn. */
+export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLight, bostan: LitModel | null = null) {
   const rnd = seededRandom(8);
   const dark: Rgb = light.mode === "night" ? [3, 9, 20] : [30, 58, 40];
   const hill = (i: 0 | 1 | 2) => {
@@ -69,6 +77,31 @@ export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLigh
     g.fillStyle = air;
     g.fillRect(0, groundY - 70, w, 90);
   };
+  if (bostan) {
+    g.save();
+    g.translate(0, -BEHIND);
+    hill(0);
+    trees(0, 0, 6, 0.3);
+    g.translate(0, BEHIND * 0.45);
+    hill(1);
+    trees(1, 0, 10, 0.42);
+    g.restore();
+    hill(2);
+    // The bostan's lawn goes on across the ground, on both sides of it.
+    const far = toneOf(LAWN, light.model, 0.62, 1.5);
+    const near = toneOf(LAWN, light.model, 0.62, 0.3);
+    const lawn = g.createLinearGradient(0, groundY - 30, 0, groundY + 8);
+    lawn.addColorStop(0, css(mixRgb(far, light.ridge[1], 0.45)));
+    lawn.addColorStop(1, css(near));
+    g.fillStyle = lawn;
+    g.beginPath();
+    g.moveTo(-2, groundY + 60);
+    for (let x = -2; x <= w + 4; x += 3) g.lineTo(x, groundY - 21 - 9 * fbm(x * 0.009 + 6, 3.3, 3) + 2 * noise2(x * 0.3, 2));
+    g.lineTo(w + 4, groundY + 60);
+    g.fill();
+    paintBostan(g, bostan, bostanPlace(w, groundY));
+    return;
+  }
   hill(0);
   const at = mosquePlace(w, groundY);
   paintMosque(g, at.x, at.y, at.k, light.mosque.base, light.mosque.edge, light.lamp, light.dir[0] < 0);

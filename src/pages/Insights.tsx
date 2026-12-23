@@ -26,6 +26,7 @@ import { accountScopedLocalStorage, getAccountStorageOwner, isAccountStorageOwne
 import { showServiceWorkerNotification, WEB_ATHAR_NOTIFICATION_TAG_PREFIX } from "@/lib/customReminderNotifications";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { clearInk } from "@/lib/ink";
 
 
 function computeStreak(activity: Record<string, number>) {
@@ -869,8 +870,8 @@ export function InsightsPage() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2">
-                <Zap size={13} style={{ color: xpLevel.color }} aria-hidden="true" />
-                <span className="text-sm font-bold" style={{ color: xpLevel.color }}>{xpLevel.label}</span>
+                <Zap size={13} style={{ color: clearInk(xpLevel.color) }} aria-hidden="true" />
+                <span className="text-sm font-bold" style={{ color: clearInk(xpLevel.color) }}>{xpLevel.label}</span>
                 <span className="text-[10px] opacity-40 tabular-nums">{arNum(xp)} نقطة</span>
               </div>
               <div className="mt-1.5 flex items-center gap-2">
@@ -895,7 +896,7 @@ export function InsightsPage() {
           </div>
           <div className="text-[10px] opacity-40 text-left leading-5 flex flex-wrap gap-x-3">
             {XP_LEVELS.map((l) => (
-              <div key={l.label} style={{ color: xp >= l.minXp ? l.color : undefined, opacity: xp >= l.minXp ? 1 : 0.3 }}>
+              <div key={l.label} data-quiet="" style={{ color: xp >= l.minXp ? clearInk(l.color) : undefined, opacity: xp >= l.minXp ? 1 : 0.3 }}>
                 <SkyIcon flat>{l.emoji}</SkyIcon> {l.label}
               </div>
             ))}
@@ -962,7 +963,7 @@ export function InsightsPage() {
             </div>
             <div className="rounded-2xl bg-(--card) border border-(--stroke) px-2 py-2.5 text-center">
               <div className="text-[10px] opacity-45">مستوى</div>
-              <div className="text-sm font-bold mt-0.5" style={{ color: xpLevel.color }}><SkyIcon>{xpLevel.emoji}</SkyIcon></div>
+              <div className="text-sm font-bold mt-0.5" style={{ color: clearInk(xpLevel.color) }}><SkyIcon>{xpLevel.emoji}</SkyIcon></div>
             </div>
           </div>
         </Card>
@@ -1297,6 +1298,7 @@ export function InsightsPage() {
                   }}
                 />
                 <span
+                  data-quiet=""
                   className="text-[10px] leading-none mt-1 font-medium"
                   style={{ opacity: day.isToday ? 0.9 : 0.45, color: day.isToday ? "var(--accent)" : undefined }}
                 >
@@ -1353,7 +1355,7 @@ export function InsightsPage() {
               <div className="mb-4 rounded-xl p-3 border" style={{ background: "color-mix(in srgb, var(--card) 80%, var(--bg))", borderColor: "color-mix(in srgb, var(--stroke) 40%, transparent)" }}>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[11px] opacity-60">انتظام 30 يوم</span>
-                  <span className="text-[11px] font-bold tabular-nums" style={{ color: gradeColor }}>{arNum(pct)}٪ &mdash; {grade}</span>
+                  <span className="text-[11px] font-bold tabular-nums" style={{ color: clearInk(gradeColor) }}>{arNum(pct)}٪ &mdash; {grade}</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--stroke) 50%, transparent)" }}>
                   <div className="h-full rounded-full transition-all duration-(--dur-slow)" style={{ width: `${pct}%`, background: gradeColor }} />
@@ -1373,7 +1375,7 @@ export function InsightsPage() {
                 return (
                   <div key={label} className="rounded-xl p-2.5 border" style={{ background: "color-mix(in srgb, var(--card) 80%, var(--bg))", borderColor: "color-mix(in srgb, var(--stroke) 40%, transparent)" }}>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] font-semibold" style={{ color }}>{label}</span>
+                      <span className="text-[11px] font-semibold" style={{ color: clearInk(color) }}>{label}</span>
                       <span className="text-[10px] opacity-55 tabular-nums">{arNum(read)} / {arNum(total)}</span>
                     </div>
                     <div className="h-1 rounded-full overflow-hidden" style={{ background: "color-mix(in srgb, var(--stroke) 50%, transparent)" }}>

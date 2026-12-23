@@ -31,6 +31,7 @@ import { cn, contrastText } from "@/lib/utils";
 import { useNoorStore } from "@/store/noorStore";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { clearInk } from "@/lib/ink";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -136,6 +137,7 @@ function SheikhBannerCard({
     <button
       type="button"
       onClick={onClick}
+      data-dark-picture=""
       className="relative text-right press-effect rounded-3xl overflow-hidden group cv-auto"
       style={{ aspectRatio: "5/4" }}
     >
@@ -180,7 +182,7 @@ function SheikhBannerCard({
             ) : (
               <div
                 className="w-full h-full flex items-center justify-center text-[17px] font-extrabold"
-                style={{ background: `${channel.accent}18`, color: channel.accent }}
+                style={{ background: `${channel.accent}18`, color: clearInk(channel.accent) }}
               >
                 {channel.displayName.split(" ").map(w => w[0]).join("").slice(0, 2)}
               </div>
@@ -188,7 +190,7 @@ function SheikhBannerCard({
           </div>
           <div
             className="rounded-xl px-2 py-0.5 text-[10px] font-semibold border"
-            style={{ background: `${channel.accent}18`, borderColor: `${channel.accent}45`, color: channel.accent }}
+            style={{ background: `${channel.accent}18`, borderColor: `${channel.accent}45`, color: clearInk(channel.accent) }}
           >
             {videos.length > 0
               ? `${arNum(videos.length)} فيديو`
@@ -218,7 +220,7 @@ function SheikhBannerCard({
               </div>
             </>
           ) : (
-            <div className="text-[10px] opacity-40 flex items-center gap-1" style={{ color: channel.accent }}>
+            <div className="text-[10px] opacity-40 flex items-center gap-1" style={{ color: clearInk(channel.accent) }}>
               <Zap size={9} aria-hidden="true" />
               <span>جاهز للمزامنة</span>
             </div>
@@ -253,6 +255,7 @@ function CourseCard2({
 
   return (
     <button
+      data-dark-picture=""
       type="button"
       onClick={onClick}
       className="text-right press-effect rounded-3xl overflow-hidden relative group cv-auto"
@@ -384,7 +387,7 @@ function LessonRow({
       style={isActive ? { borderColor: `${accent}60`, boxShadow: `0 0 18px ${accent}30` } : undefined}
     >
       {/* ── Wide 16/9 thumbnail ── */}
-      <div className="relative w-full overflow-hidden" style={{ aspectRatio: "16/9" }}>
+      <div data-dark-picture="" className="relative w-full overflow-hidden" style={{ aspectRatio: "16/9" }}>
         {video.thumbnail ? (
           <img
             src={video.thumbnail}
@@ -403,7 +406,7 @@ function LessonRow({
           className="absolute bottom-1.5 right-1.5 min-w-[20px] h-5 rounded-md px-1.5 flex items-center justify-center text-[10px] font-bold"
           style={{ background: "rgba(0,0,0,0.75)", color: completed ? accent : "white" }}
         >
-          {completed ? <CheckCircle2 size={11} style={{ color: accent }} /> : index + 1}
+          {completed ? <CheckCircle2 size={11} style={{ color: clearInk(accent) }} /> : index + 1}
         </div>
 
         {/* Duration badge — bottom-left */}
@@ -450,7 +453,7 @@ function LessonRow({
           {video.title}
         </div>
         {isActive && (
-          <div className="text-[10px] font-bold mt-0.5" style={{ color: accent }}>▶ يعرض الآن</div>
+          <div className="text-[10px] font-bold mt-0.5" style={{ color: clearInk(accent) }}>▶ يعرض الآن</div>
         )}
       </div>
     </button>
@@ -482,7 +485,7 @@ function VideoThumbCard({
       className="shrink-0 press-effect text-right rounded-2xl overflow-hidden border border-(--stroke)"
       style={{ width: 190 }}
     >
-      <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
+      <div data-dark-picture="" className="relative w-full" style={{ aspectRatio: "16/9" }}>
         {video.thumbnail ? (
           <img src={video.thumbnail} alt="" className="w-full h-full object-cover" loading="lazy" />
         ) : (
@@ -521,7 +524,7 @@ function VideoThumbCard({
         <div className="text-xs font-semibold line-clamp-2 arabic-text leading-4 mb-1">{video.title}</div>
         <div className="flex items-center justify-between">
           <span className="text-[10px] opacity-40">{formatDuration(video.durationSeconds)}</span>
-          {progress?.completed && <CheckCircle2 size={10} style={{ color: accent }} />}
+          {progress?.completed && <CheckCircle2 size={10} style={{ color: clearInk(accent) }} />}
         </div>
       </div>
     </button>
@@ -553,7 +556,7 @@ function VideoListRow({
       className="w-full text-right press-effect rounded-2xl overflow-hidden border border-transparent hover:border-(--stroke) transition-all"
     >
       {/* Wide 16/9 thumbnail */}
-      <div className="relative w-full overflow-hidden" style={{ aspectRatio: "16/9" }}>
+      <div data-dark-picture="" className="relative w-full overflow-hidden" style={{ aspectRatio: "16/9" }}>
         {video.thumbnail ? (
           <img src={video.thumbnail} alt="" className="w-full h-full object-cover" loading="lazy" />
         ) : (
@@ -578,7 +581,7 @@ function VideoListRow({
             className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-md flex items-center justify-center"
             style={{ background: "rgba(0,0,0,0.75)" }}
           >
-            <CheckCircle2 size={11} style={{ color: accent }} />
+            <CheckCircle2 size={11} style={{ color: clearInk(accent) }} />
           </div>
         )}
 
@@ -611,7 +614,7 @@ function VideoListRow({
         <div className="text-[12px] font-semibold arabic-text leading-[1.4] line-clamp-2 opacity-90">
           {video.title}
         </div>
-        <div className="text-[10px] mt-0.5" style={{ color: channel ? `${channel.accent}aa` : "var(--muted-2)" }}>{channel?.displayName}</div>
+        <div className="text-[10px] mt-0.5" style={{ color: channel ? clearInk(`${channel.accent}aa`) : "var(--muted-2)" }}>{channel?.displayName}</div>
       </div>
     </button>
   );
@@ -923,6 +926,7 @@ function VideoHome({
           className="w-full press-effect text-right"
         >
           <div
+            data-dark-picture=""
             className="relative rounded-3xl overflow-hidden border"
             style={{ borderColor: `${continueChannel?.accent ?? "var(--accent)"}40` }}
           >
@@ -986,7 +990,7 @@ function VideoHome({
       {/* ── Sheikh grid ── */}
       {!searchResults && (
         <section aria-label="المشايخ">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text">المشايخ</h2>
             <span className="text-xs opacity-40">{arNum(data.db.channels.length)} قناة</span>
           </div>
@@ -1008,7 +1012,7 @@ function VideoHome({
       {/* ── في تقدم ── */}
       {inProgressCourses.length > 0 && !searchResults && (
         <section aria-label="في تقدم">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text flex items-center gap-1.5">
               <Zap size={14} aria-hidden="true" style={{ color: "var(--accent)" }} />
               في تقدم
@@ -1034,7 +1038,7 @@ function VideoHome({
       {/* ── الموضوعات ── */}
       {data.db.topics.length > 0 && !searchResults && (
         <section aria-label="الموضوعات">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text">الموضوعات</h2>
             <span className="text-xs opacity-40">عبر كل المشايخ</span>
           </div>
@@ -1044,8 +1048,9 @@ function VideoHome({
                 key={topic.id}
                 type="button"
                 onClick={() => navigate(`/video-library/topic/${topic.id}`)}
+                data-on-garden="tinted"
                 className="shrink-0 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium border transition press-effect min-h-[36px]"
-                style={{ background: `${topic.accent}15`, borderColor: `${topic.accent}35`, color: topic.accent }}
+                style={{ background: `${topic.accent}15`, borderColor: `${topic.accent}35`, color: clearInk(topic.accent) }}
               >
                 <span>{topic.icon}</span>
                 <span>{topic.title}</span>
@@ -1058,7 +1063,7 @@ function VideoHome({
       {/* ── Newest videos ── */}
       {newestVideos.length > 0 && !searchResults && (
         <section aria-label="أحدث الدروس">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text">أحدث الدروس</h2>
             <span className="text-xs opacity-40">{arNum(newestVideos.length)} درس</span>
           </div>
@@ -1080,7 +1085,7 @@ function VideoHome({
       {/* ── Bookmarked ── */}
       {bookmarkedVideos.length > 0 && !searchResults && (
         <section aria-label="المحفوظات">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text">المحفوظات</h2>
             <Bookmark size={14} aria-hidden="true" className="fill-(--accent) text-(--accent)" />
           </div>
@@ -1102,7 +1107,7 @@ function VideoHome({
       {/* ── مكتملة ── */}
       {completedCourses.length > 0 && !searchResults && (
         <section aria-label="مكتملة">
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text flex items-center gap-1.5">
               <CheckCircle2 size={14} className="text-(--ok)" />
               مكتملة
@@ -1211,6 +1216,7 @@ function SheikhScreen({
     <div className="stack-y-4 page-enter" dir="rtl">
       {/* ── Hero ── */}
       <div
+        data-dark-picture=""
         className="relative rounded-3xl overflow-hidden p-5 border"
         style={{
           borderColor: `${channel.accent}35`,
@@ -1249,7 +1255,7 @@ function SheikhScreen({
                 <div
                   className="w-full h-full flex items-center justify-center text-2xl font-extrabold"
                   style={{
-                    color: channel.accent,
+                    color: clearInk(channel.accent),
                     background: `${channel.accent}18`,
                     textShadow: `0 0 20px ${channel.accent}`,
                   }}
@@ -1266,7 +1272,7 @@ function SheikhScreen({
             </div>
             {stats.total > 0 && (
               <ProgressRing percent={stats.percent} size={54} strokeWidth={4} color={channel.accent}>
-                <span className="text-[10px] font-bold" style={{ color: channel.accent }}>
+                <span className="text-[10px] font-bold" style={{ color: clearInk(channel.accent) }}>
                   {arNum(stats.percent)}٪
                 </span>
               </ProgressRing>
@@ -1280,7 +1286,7 @@ function SheikhScreen({
                   style={{
                     background: `${channel.accent}12`,
                     borderColor: `${channel.accent}30`,
-                    color: channel.accent,
+                    color: clearInk(channel.accent),
                   }}
                 >
                   {arNum(channelVideos.length)} فيديو
@@ -1311,9 +1317,9 @@ function SheikhScreen({
       {/* ── Courses ── */}
       {channelCourses.length > 0 && (!topicFilter || channelCourses.some(c => (c.topicIds as string[]).includes(topicFilter))) && (
         <section aria-label={topicFilter ? "الدورات المصنفة" : "الدورات"}>
-          <div className="flex items-center justify-between mb-3">
+          <div data-on-garden="" className="flex items-center justify-between mb-3">
             <h2 className="text-[13px] font-semibold arabic-text">{topicFilter ? "الدورات المصنفة" : "الدورات"}</h2>
-            <GraduationCap size={16} aria-hidden="true" style={{ color: channel.accent }} />
+            <GraduationCap size={16} aria-hidden="true" style={{ color: clearInk(channel.accent) }} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             {(topicFilter ? channelCourses.filter(c => (c.topicIds as string[]).includes(topicFilter)) : channelCourses).map((c) => (
@@ -1406,7 +1412,7 @@ function SheikhScreen({
                 type="button"
                 onClick={() => setVideoPage((p) => p + 1)}
                 className="w-full py-3 rounded-2xl bg-(--card) border border-(--stroke) text-sm font-semibold press-effect"
-                style={{ color: channel.accent }}
+                style={{ color: clearInk(channel.accent) }}
               >
                 تحميل المزيد ({visibleVideos.length - videoPage * PAGE_SIZE} متبقٍ)
               </button>
@@ -1473,6 +1479,7 @@ function CourseScreen({
     <div className="stack-y-4 page-enter" dir="rtl">
       {/* ── Hero ── */}
       <div
+        data-dark-picture=""
         className="relative rounded-3xl overflow-hidden p-5 border"
         style={{
           borderColor: `${accent}35`,
@@ -1508,7 +1515,7 @@ function CourseScreen({
 
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium mb-1.5 flex items-center gap-1" style={{ color: accent }}>
+              <div className="text-xs font-medium mb-1.5 flex items-center gap-1" style={{ color: clearInk(accent) }}>
                 <GraduationCap size={12} aria-hidden="true" />
                 {channel?.displayName ?? "دورة إسلامية"}
               </div>
@@ -1516,7 +1523,7 @@ function CourseScreen({
               {course.description && <p className="text-xs opacity-50 mt-2 leading-5">{course.description}</p>}
             </div>
             <ProgressRing percent={stats.percent} size={60} strokeWidth={5} color={accent}>
-              <div className="text-[11px] font-bold" style={{ color: accent }}>
+              <div className="text-[11px] font-bold" style={{ color: clearInk(accent) }}>
                 {arNum(stats.percent)}٪
               </div>
             </ProgressRing>
@@ -1525,7 +1532,7 @@ function CourseScreen({
           <div className="flex gap-2 mt-4 flex-wrap">
             <div
               className="rounded-2xl px-3 py-1.5 text-xs border"
-              style={{ background: `${accent}12`, borderColor: `${accent}30`, color: accent }}
+              style={{ background: `${accent}12`, borderColor: `${accent}30`, color: clearInk(accent) }}
             >
               {arNum(stats.done)}/{arNum(stats.total)} مكتمل
             </div>
@@ -1557,7 +1564,7 @@ function CourseScreen({
               type="button"
               onClick={() => navigate(`/video-library/watch/${courseVideos[0].id}`)}
               className="mt-4 w-full rounded-2xl py-3 text-sm font-bold flex items-center justify-center gap-2 press-effect border"
-              style={{ borderColor: `${accent}40`, color: accent, background: `${accent}12` }}
+              style={{ borderColor: `${accent}40`, color: clearInk(accent), background: `${accent}12` }}
             >
               <CheckCircle2 size={15} />
               <span>شاهد مجدداً</span>
@@ -1610,7 +1617,7 @@ function CourseScreen({
                 type="button"
                 onClick={() => setLessonPage((p) => p + 1)}
                 className="w-full py-3 rounded-2xl bg-(--card) border border-(--stroke) text-sm font-semibold press-effect"
-                style={{ color: accent }}
+                style={{ color: clearInk(accent) }}
               >
                 تحميل المزيد ({sortedLessons.length - lessonPage * COURSE_PAGE_SIZE} درس متبقٍ)
               </button>
@@ -1849,7 +1856,7 @@ function WatchScreen({
       {/* ── Related videos ── */}
       {related.length > 0 && (
         <section aria-label="فيديوهات ذات صلة">
-          <h2 className="text-[13px] font-semibold arabic-text mb-3">فيديوهات ذات صلة</h2>
+          <h2 data-on-garden="" className="text-[13px] font-semibold arabic-text mb-3">فيديوهات ذات صلة</h2>
           <div className="stack-y-2">
             {related.map((v) => (
               <VideoListRow
@@ -1933,6 +1940,7 @@ function TopicScreen({
     <div className="stack-y-4 page-enter" dir="rtl">
       {/* ── Hero ── */}
       <div
+        data-dark-picture=""
         className="relative rounded-3xl overflow-hidden p-5 border"
         style={{ borderColor: `${topic.accent}35`, background: `radial-gradient(ellipse at 18% 0%, ${topic.accent}42 0%, transparent 52%), #08090f` }}
       >
@@ -1953,7 +1961,7 @@ function TopicScreen({
             </div>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <div className="rounded-2xl px-3 py-1.5 text-xs border" style={{ background: `${topic.accent}12`, borderColor: `${topic.accent}30`, color: topic.accent }}>
+            <div className="rounded-2xl px-3 py-1.5 text-xs border" style={{ background: `${topic.accent}12`, borderColor: `${topic.accent}30`, color: clearInk(topic.accent) }}>
               {arNum(topicVideos.length)} فيديو
             </div>
             {topicCourses.length > 0 && (
@@ -2057,7 +2065,7 @@ function TopicScreen({
                 type="button"
                 onClick={() => setVideoPage((p) => p + 1)}
                 className="w-full py-3 rounded-2xl bg-(--card) border border-(--stroke) text-sm font-semibold press-effect"
-                style={{ color: topic.accent }}
+                style={{ color: clearInk(topic.accent) }}
               >
                 تحميل المزيد ({visibleVideos.length - videoPage * PAGE_SIZE} متبقٍ)
               </button>

@@ -10,7 +10,7 @@ import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearFill, clearInk, ink } from "@/lib/ink";
 
 
 const LEARNED_KEY = "noor_vocab_learned";
@@ -353,7 +353,7 @@ export function QuranVocabPage() {
               <button type="button"
                 onClick={handleShuffle}
                 className="h-10 min-w-10 flex items-center justify-center rounded-xl"
-                style={{ background: "var(--card)", color: "#0ea5e9" }}
+                style={{ background: "var(--card)", color: clearInk("#0ea5e9") }}
                 aria-label="خلط البطاقات"
               >
                 <Shuffle size={16} aria-hidden="true" />
@@ -371,7 +371,7 @@ export function QuranVocabPage() {
                 className="h-10 min-w-10 flex items-center justify-center rounded-xl transition-colors"
                 style={{
                   background: reviewMode ? "rgba(16,185,129,0.18)" : "var(--card)",
-                  color: reviewMode ? "#10b981" : "var(--fg)",
+                  color: reviewMode ? clearInk("#10b981") : "var(--fg)",
                   border: reviewMode ? "1px solid rgba(16,185,129,0.35)" : "1px solid transparent",
                 }}
                 aria-label="مراجعة المحفوظات"
@@ -396,7 +396,7 @@ export function QuranVocabPage() {
                 className="h-10 min-w-10 flex items-center justify-center rounded-xl transition-colors mr-auto"
                 style={{
                   background: browseMode ? "color-mix(in srgb, #0ea5e9 15%, transparent)" : "var(--card)",
-                  color: browseMode ? "#0ea5e9" : "var(--fg)",
+                  color: browseMode ? clearInk("#0ea5e9") : "var(--fg)",
                   border: browseMode ? "1px solid rgba(14,165,233,0.35)" : "1px solid transparent",
                 }}
                 aria-label="تصفح القائمة"
@@ -411,7 +411,7 @@ export function QuranVocabPage() {
                   className="h-10 min-w-10 flex items-center justify-center rounded-xl transition-all active:scale-95"
                   style={{
                     background: quizMode ? "color-mix(in srgb, #a78bfa 15%, transparent)" : "var(--card)",
-                    color: quizMode ? "#a78bfa" : "var(--fg)",
+                    color: quizMode ? clearInk("#a78bfa") : "var(--fg)",
                     border: quizMode ? "1px solid rgba(167,139,250,0.35)" : "1px solid transparent",
                   }}
                   aria-pressed={quizMode}
@@ -427,7 +427,7 @@ export function QuranVocabPage() {
                     className="h-10 min-w-10 flex items-center justify-center rounded-xl transition-all active:scale-95 text-[10px] font-bold"
                     style={{
                       background: "var(--card)",
-                      color: "#a78bfa",
+                      color: clearInk("#a78bfa"),
                       border: "1px solid rgba(167,139,250,0.35)",
                     }}
                     aria-label="اختبار غير المحفوظ"
@@ -501,11 +501,11 @@ export function QuranVocabPage() {
                   : "استمرّ في التدريب ستتحسّن"}
               </div>
               <div className="flex gap-2 mt-2 flex-wrap justify-center">
-                <button type="button" onClick={() => startQuiz(QURAN_VOCAB.map((w) => w.id))} className="px-4 py-2 rounded-2xl text-sm font-semibold transition-all active:scale-95" style={{ background: "#a78bfa", color: "#fff" }}>
+                <button type="button" onClick={() => startQuiz(QURAN_VOCAB.map((w) => w.id))} className="px-4 py-2 rounded-2xl text-sm font-semibold transition-all active:scale-95" style={{ background: clearFill("#a78bfa"), color: "#fff" }}>
                   إعادة الاختبار
                 </button>
                 {learned.size < QURAN_VOCAB.length && (
-                  <button type="button" onClick={() => startQuiz(QURAN_VOCAB.filter((w) => !learned.has(w.id)).map((w) => w.id))} className="px-4 py-2 rounded-2xl text-sm font-semibold transition-all active:scale-95" style={{ background: "color-mix(in srgb, #a78bfa 20%, var(--card))", color: "#a78bfa", border: "1px solid rgba(167,139,250,0.35)" }}>
+                  <button type="button" onClick={() => startQuiz(QURAN_VOCAB.filter((w) => !learned.has(w.id)).map((w) => w.id))} className="px-4 py-2 rounded-2xl text-sm font-semibold transition-all active:scale-95" style={{ background: "color-mix(in srgb, #a78bfa 20%, var(--card))", color: clearInk("#a78bfa"), border: "1px solid rgba(167,139,250,0.35)" }}>
                     غير المحفوظة ({arNum((QURAN_VOCAB.length - learned.size))})
                   </button>
                 )}
@@ -553,7 +553,7 @@ export function QuranVocabPage() {
               </div>
 
               {quizSelected !== null && (
-                <button type="button" onClick={handleQuizNext} className="w-full py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99]" style={{ background: "#a78bfa", color: "#fff" }}>
+                <button type="button" onClick={handleQuizNext} className="w-full py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99]" style={{ background: clearFill("#a78bfa"), color: "#fff" }}>
                   {quizIdx + 1 < quizQueue.length ? <>السؤال التالي <ChevronLeft size={16} aria-hidden="true" /></> : "عرض النتيجة"}
                 </button>
               )}
@@ -610,7 +610,7 @@ export function QuranVocabPage() {
                   <span className="text-base font-bold" style={{ fontFamily: "var(--font-arabic, inherit)", color: word.id === dailyWordId ? "var(--accent)" : "var(--fg)" }}>{word.arabic}</span>
                   {word.id === dailyWordId && <Star size={10} style={{ color: "var(--accent)", flexShrink: 0 }} />}
                   {learned.has(word.id) && <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, var(--ok) 18%, transparent)", color: "var(--ok)" }}>✓</span>}
-                  {word.wrongMeaning && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: "#f97316" }}><SkyIcon>⚠️</SkyIcon></span>}
+                  {word.wrongMeaning && <span className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: clearInk("#f97316") }}><SkyIcon>⚠️</SkyIcon></span>}
                 </div>
                 <p className="text-xs opacity-60 line-clamp-1 text-right">{word.meaning.split('—').slice(-1)[0]?.trim() ?? word.meaning}</p>
               </div>
@@ -644,7 +644,7 @@ export function QuranVocabPage() {
               <div className="text-center">
                 {card.wrongMeaning && (
                   <div className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-full mb-3"
-                    style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: "#f97316", border: "1px solid rgba(249,115,22,0.3)" }}>
+                    style={{ background: "color-mix(in srgb, #f97316 12%, transparent)", color: clearInk("#f97316"), border: "1px solid rgba(249,115,22,0.3)" }}>
                     <SkyText>{"⚠️ قد تُفهم خطأً"}</SkyText>
                   </div>
                 )}
@@ -817,7 +817,7 @@ export function QuranVocabPage() {
               className="w-full max-w-sm rounded-2xl p-3 flex items-center gap-3"
               style={{ background: "color-mix(in srgb, #a78bfa 9%, var(--card))", border: "1px solid rgba(167,139,250,0.25)" }}
             >
-              <div className="shrink-0 text-xs font-bold px-2 py-1 rounded-xl" style={{ background: "rgba(167,139,250,0.15)", color: "#a78bfa" }}>
+              <div className="shrink-0 text-xs font-bold px-2 py-1 rounded-xl" style={{ background: "rgba(167,139,250,0.15)", color: clearInk("#a78bfa") }}>
                 كلمة
               </div>
               <div className="flex-1 min-w-0 text-right">

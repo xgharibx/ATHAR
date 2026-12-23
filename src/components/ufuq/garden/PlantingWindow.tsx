@@ -9,7 +9,7 @@ import { arNum } from "@/lib/formatNumber";
 import { createBedController, type BedController } from "@/components/ufuq/garden/plantingController";
 import { coverGarden } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
-import { fadeFrozen } from "@/components/ufuq/garden/gardenWatch";
+import { arrive } from "@/components/ufuq/garden/gardenWatch";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 
@@ -28,6 +28,8 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
 
   /** Raised to start again on a fresh canvas, when the worker froze (gardenWatch.ts). */
   const [restarts, setRestarts] = React.useState(0);
+  /** What froze, left in its place until the bed that follows it is there. */
+  const frozenRef = React.useRef<HTMLCanvasElement[]>([]);
   const latest = React.useRef({ mode, hour, live, day, blooms });
   const sent = React.useRef({ day, counts, freeCounts });
 
@@ -39,12 +41,14 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
     canvas.setAttribute("aria-hidden", "true");
     host.appendChild(canvas);
     let frozen = false;
+    const shown = arrive([canvas], frozenRef.current.splice(0));
     let size = { w: host.clientWidth, h: host.clientHeight };
     const bed = createBedController(canvas, latest.current, size.w, size.h, () => {
       frozen = true;
       setRestarts((n) => n + 1);
-    });
+    }, shown);
     if (!bed) {
+      shown();
       canvas.remove();
       return;
     }
@@ -92,7 +96,8 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
       uncover?.();
       bed.destroy();
       bedRef.current = null;
-      if (frozen) fadeFrozen(canvas);
+      shown();
+      if (frozen) frozenRef.current = [canvas];
       else canvas.remove();
     };
   }, [restarts]);

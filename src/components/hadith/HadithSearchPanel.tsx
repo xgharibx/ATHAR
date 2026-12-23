@@ -25,6 +25,7 @@ import { arNum } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { GradeChip } from "@/components/hadith/GradeChip";
 import { Expand } from "@/components/ui/Expand";
+import { clearInk } from "@/lib/ink";
 
 /** Results shown at a time. */
 const PAGE = 40;
@@ -230,7 +231,7 @@ export function HadithSearchPanel({ books, query: outerQuery }: { books: HadithB
               >
                 <div className="px-4 py-3">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: (meta?.color ?? "#888") + "22", color: meta?.color ?? "#888" }}>
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: (meta?.color ?? "#888") + "22", color: clearInk(meta?.color ?? "#888") }}>
                       {meta?.title ?? r.bookKey}
                     </span>
                     <span className="text-[10px] text-(--muted)">{hadithPlaceLabel({ a: r.n, r: r.ref ?? String(r.n) })}</span>

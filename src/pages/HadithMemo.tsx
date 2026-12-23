@@ -23,6 +23,7 @@ import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { clearInk } from "@/lib/ink";
 
 
 /* ------------------------------------------------------------------ */
@@ -223,7 +224,7 @@ export function HadithMemoPage() {
             <IconButton data-page-back="" aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <BrainCircuit size={19} aria-hidden="true" style={{ color: accentColor }} />
+                <BrainCircuit size={19} aria-hidden="true" style={{ color: clearInk(accentColor) }} />
                 <h1 className="text-lg font-bold">حفظ الحديث</h1>
               </div>
               <div className="text-xs opacity-60 mt-1 leading-5">تعود البطاقة إليك قبل أن تنساها، فيثبت الحديث بأقل تكرار.</div>
@@ -248,7 +249,7 @@ export function HadithMemoPage() {
             key={label}
             className="relative overflow-hidden rounded-3xl py-3 text-center glass"
           >
-            <p className="text-xl font-bold font-arabic" style={{ color: accentColor }}>{arNum(val)}</p>
+            <p className="text-xl font-bold font-arabic" style={{ color: clearInk(accentColor) }}>{arNum(val)}</p>
             <p className="text-[10px] text-(--muted)">{label}</p>
           </div>
         ))}
@@ -291,16 +292,16 @@ export function HadithMemoPage() {
       <div id="hadith-memo-content">
       {/* All reviewed today */}
       {viewMode === "due" && dueCards.length === 0 && (
-        <div className="relative z-10 flex flex-col items-center gap-3 px-8 py-14 text-center">
+        <div data-on-garden="" className="relative z-10 flex flex-col items-center gap-3 px-8 py-14 text-center">
           {allCards.length === 0 && Object.keys(hadithMemoCards).length === 0 ? (
             <>
-              <BrainCircuit size={44} aria-hidden="true" style={{ color: accentColor }} />
+              <BrainCircuit size={44} aria-hidden="true" style={{ color: clearInk(accentColor) }} />
               <p className="text-base font-bold font-arabic text-(--fg)">لم تضف بطاقات بعد</p>
               <p className="text-sm text-(--muted) font-arabic leading-7">ابدأ بأحاديث من الأربعين النووية أو القدسية، أو أضف أي حديث من زر البطاقة في صفحته.</p>
             </>
           ) : (
             <>
-              <CheckCircle size={44} aria-hidden="true" style={{ color: accentColor }} />
+              <CheckCircle size={44} aria-hidden="true" style={{ color: clearInk(accentColor) }} />
               <p className="text-base font-bold font-arabic text-(--fg)">أحسنت، أنهيت مراجعة اليوم</p>
               <p className="text-sm text-(--muted) font-arabic">
                 {nextDue != null ? `المراجعة القادمة ${inDays(nextDue)}` : "لا مراجعة قادمة"}
@@ -376,7 +377,7 @@ export function HadithMemoPage() {
             }
             back={
               <div dir="rtl">
-                <p className="text-[10px] mb-2 font-arabic" style={{ color: accentColor }}>المتن</p>
+                <p className="text-[10px] mb-2 font-arabic" style={{ color: clearInk(accentColor) }}>المتن</p>
                 <p className="text-base font-arabic text-(--fg) leading-loose">
                   {matn}
                 </p>
@@ -413,7 +414,7 @@ export function HadithMemoPage() {
                     key={rating}
                     onClick={() => handleRate(rating)}
                     className="rounded-2xl border py-2 text-sm font-bold font-arabic transition press-effect"
-                    style={{ background: bg, color, borderColor: color + "44" }}
+                    style={{ background: bg, color: clearInk(color), borderColor: color + "44" }}
                   >
                     <span className="block">{label}</span>
                     <span className="block text-[10.5px] font-normal opacity-80">{inDays(after)}</span>

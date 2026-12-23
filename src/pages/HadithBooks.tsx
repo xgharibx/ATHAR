@@ -38,6 +38,7 @@ import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SavedHadithList } from "@/components/hadith/SavedHadithList";
+import { clearInk } from "@/lib/ink";
 
 
 /* ------------------------------------------------------------------ */
@@ -83,11 +84,11 @@ function ArbainiCard({ book }: { book: HadithBookMeta }) {
     >
       <div className="absolute inset-y-0 right-0 w-1 opacity-80" style={{ background: book.color }} />
       <div className="relative p-4">
-        <span className="mb-2 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: book.color + "33", color: book.color }}>
+        <span className="mb-2 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: book.color + "33", color: clearInk(book.color) }}>
           {book.key === "nawawi" ? "جوامع الكلم" : "كلام الله عز وجل"}
         </span>
         <p className="text-sm font-bold font-arabic text-(--fg) leading-tight mb-1">{book.title}</p>
-        <p className="text-[11px] mb-3" style={{ color: book.color }}>{countAr(book.count, HADITH)}</p>
+        <p className="text-[11px] mb-3" style={{ color: clearInk(book.color) }}>{countAr(book.count, HADITH)}</p>
         <div className="flex items-center">
           <ReadingProgress book={book} lastN={lastN} />
         </div>
@@ -111,7 +112,7 @@ function BookCard({ book, chapters }: { book: HadithBookMeta; chapters?: number 
 
       <div className="relative px-4 py-3.5 pr-5">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 w-9 h-9 rounded-xl grid place-items-center shrink-0" style={{ background: book.color + "22", color: book.color }}>
+          <div className="mt-0.5 w-9 h-9 rounded-xl grid place-items-center shrink-0" style={{ background: book.color + "22", color: clearInk(book.color) }}>
             <BookOpen size={17} aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0">
@@ -130,7 +131,7 @@ function BookCard({ book, chapters }: { book: HadithBookMeta; chapters?: number 
         <div className="mt-2.5 flex items-center gap-3 border-t border-(--stroke) pt-2.5">
           <ReadingProgress book={book} lastN={lastN} />
           {bookmarkCount > 0 && (
-            <span className="flex items-center gap-1 text-[10.5px] shrink-0" style={{ color: book.color }} aria-label={`${countAr(bookmarkCount, BOOKMARK)}`}>
+            <span className="flex items-center gap-1 text-[10.5px] shrink-0" style={{ color: clearInk(book.color) }} aria-label={`${countAr(bookmarkCount, BOOKMARK)}`}>
               <Bookmark size={11} aria-hidden="true" />
               {arNum(bookmarkCount)}
             </span>
@@ -208,7 +209,7 @@ function CuratedEntryCard({ entry }: { entry: FlatLibraryEntry }) {
         >
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <CuratedIcon id={entry.collectionId} size={15} color={entry.collectionAccent} />
-            <span className="text-xs font-semibold" style={{ color: entry.collectionAccent }}>{entry.collectionTitle}</span>
+            <span className="text-xs font-semibold" style={{ color: clearInk(entry.collectionAccent) }}>{entry.collectionTitle}</span>
             <Badge className="px-2 py-0.5 text-[10px]">{entry.chapterTitle}</Badge>
             {link ? (
               <Badge className="px-2 py-0.5 text-[10px]">{HADITH_BOOKS_STATIC.find((b) => b.key === link.bookKey)?.title ?? link.bookKey}</Badge>
@@ -259,7 +260,7 @@ function CuratedCollectionCard({ collection, active, onClick }: { collection: Li
           <CuratedIcon id={collection.id} size={18} color={collection.accent} />
         </span>
         <div className="min-w-0">
-          <div className="text-sm font-semibold truncate" style={{ color: collection.accent }}>{collection.title}</div>
+          <div className="text-sm font-semibold truncate" style={{ color: clearInk(collection.accent) }}>{collection.title}</div>
           <div className="text-[11px] opacity-50 truncate">{collection.subtitle}</div>
         </div>
       </div>
@@ -332,7 +333,7 @@ function CuratedTab() {
           className="w-full text-right rounded-3xl border border-(--stroke) bg-(--card) p-4 hover:bg-(--card-2) transition"
         >
           <div className="flex items-center gap-2 mb-2"><Sparkles size={15} className="text-(--accent)" aria-hidden="true" /><span className="text-xs font-semibold opacity-60">بداية مقترحة</span></div>
-          {featured.title && <div className="text-xs font-semibold mb-1 font-arabic" style={{ color: featured.collectionAccent }}>{featured.collectionTitle}، {featured.title}</div>}
+          {featured.title && <div className="text-xs font-semibold mb-1 font-arabic" style={{ color: clearInk(featured.collectionAccent) }}>{featured.collectionTitle}، {featured.title}</div>}
           <div className="arabic-text leading-8 text-sm md:text-base line-clamp-3">{featured.arabic}</div>
           <div className="text-xs opacity-50 mt-2">{featured.source.title}</div>
         </button>
@@ -429,7 +430,7 @@ function ContinueCard({ books }: { books: HadithBookMeta[] }) {
       onClick={() => navigate(`/hadith/${last.bookKey}/${last.n}`)}
       className="relative w-full overflow-hidden rounded-3xl text-right glass-strong glass-hover press-effect p-4 flex items-center gap-3"
     >
-      <div className="relative w-10 h-10 rounded-2xl grid place-items-center shrink-0" style={{ background: book.color + "26", color: book.color }}>
+      <div className="relative w-10 h-10 rounded-2xl grid place-items-center shrink-0" style={{ background: book.color + "26", color: clearInk(book.color) }}>
         <History size={18} aria-hidden="true" />
       </div>
       <div className="relative min-w-0 flex-1">
@@ -633,7 +634,7 @@ export function HadithBooksPage() {
 
           {arbaini.length > 0 && (
             <div className="px-4 mb-6">
-              <div className="mb-3 flex items-center gap-2 px-1">
+              <div data-on-garden="" className="mb-3 flex items-center gap-2 px-1">
                 <Sparkles size={16} aria-hidden="true" className="text-(--accent)" />
                 <h2 className="text-[15px] font-bold font-arabic text-(--fg)">الأربعون</h2>
                 <span className="text-[11px] text-(--muted)">أحاديث يحفظها كل مسلم</span>
@@ -645,7 +646,7 @@ export function HadithBooksPage() {
           )}
 
           <div className="px-4 stack-y-3 mb-4">
-            <div className="flex items-center gap-2 px-1">
+            <div data-on-garden="" className="flex items-center gap-2 px-1">
               <Library size={16} aria-hidden="true" className="text-(--accent)" />
               <h2 className="text-[15px] font-bold font-arabic text-(--fg)">أمهات كتب السنة</h2>
             </div>

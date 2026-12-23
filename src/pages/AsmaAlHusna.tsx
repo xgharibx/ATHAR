@@ -11,7 +11,7 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearFill, ink } from "@/lib/ink";
 
 type FilterTab = "all" | "memorized" | "favorites";
 
@@ -156,8 +156,8 @@ export function AsmaAlHusnaPage() {
                   onClick={() => { setTab(t); setExpandedId(null); }}
                   className="shrink-0 px-3 min-h-[36px] rounded-full text-xs font-medium transition-all"
                   style={{
-                    background: tab === t ? "#f59e0b" : "var(--card)",
-                    color: tab === t ? "var(--on-accent)" : "var(--fg)",
+                    background: tab === t ? clearFill("#f59e0b") : "var(--card)",
+                    color: tab === t ? "var(--clear-fill-ink, var(--on-accent))" : "var(--fg)",
                     border: "1px solid var(--stroke)",
                   }}
                 >

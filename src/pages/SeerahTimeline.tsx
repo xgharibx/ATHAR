@@ -16,7 +16,7 @@ import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearFill, clearInk, ink } from "@/lib/ink";
 
 const SEERAH_BOOKMARKS_KEY = "noor_seerah_bookmarks";
 
@@ -79,8 +79,8 @@ function BookCard({
       >
         <div className="flex items-center gap-2">
           {open
-            ? <ChevronUp size={18} aria-hidden="true" style={{ color }} />
-            : <ChevronDown size={18} aria-hidden="true" style={{ color }} />}
+            ? <ChevronUp size={18} aria-hidden="true" style={{ color: clearInk(color) }} />
+            : <ChevronDown size={18} aria-hidden="true" style={{ color: clearInk(color) }} />}
         </div>
         <div className="flex-1 text-right mx-3">
           <div className="font-bold text-base leading-snug" style={{ fontFamily: "var(--font-arabic, inherit)", color: "var(--fg)" }}>
@@ -92,12 +92,12 @@ function BookCard({
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span
               className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-              style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+              style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color: clearInk(color) }}
             >
               {book.era}
             </span>
             {book.chapters.length > 0 && (
-              <span className="text-[10px] font-semibold" style={{ color }}>
+              <span className="text-[10px] font-semibold" style={{ color: clearInk(color) }}>
                 <SkyText>{"📚 "}</SkyText>{arNum(book.chapters.length)} فصول
               </span>
             )}
@@ -147,11 +147,11 @@ function BookCard({
                     >
                       <div className="flex items-center gap-1.5 shrink-0">
                         {chOpen
-                          ? <ChevronUp size={14} aria-hidden="true" style={{ color }} />
-                          : <ChevronDown size={14} aria-hidden="true" style={{ color }} />}
+                          ? <ChevronUp size={14} aria-hidden="true" style={{ color: clearInk(color) }} />
+                          : <ChevronDown size={14} aria-hidden="true" style={{ color: clearInk(color) }} />}
                         <span
                           className="text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-                          style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color }}
+                          style={{ background: `color-mix(in srgb, ${color} 20%, transparent)`, color: clearInk(color) }}
                         >
                           {arNum(idx + 1)}
                         </span>
@@ -192,11 +192,11 @@ function BookCard({
               className="rounded-xl p-3"
               style={{ background: `color-mix(in srgb, ${color} 8%, var(--card))`, border: `1px solid color-mix(in srgb, ${color} 20%, transparent)` }}
             >
-              <p className="text-xs font-bold mb-2" style={{ color }}><SkyText>{"💡 الدروس المستفادة"}</SkyText></p>
+              <p className="text-xs font-bold mb-2" style={{ color: clearInk(color) }}><SkyText>{"💡 الدروس المستفادة"}</SkyText></p>
               <ul role="list" className="stack-y-1.5">
                 {book.lessons.map((lesson) => (
                   <li key={lesson} className="flex items-start gap-2 text-sm text-right" style={{ color: "var(--fg)" }}>
-                    <span style={{ color }} className="mt-0.5 shrink-0">•</span>
+                    <span style={{ color: clearInk(color) }} className="mt-0.5 shrink-0">•</span>
                     <span className="opacity-80">{lesson}</span>
                   </li>
                 ))}
@@ -207,7 +207,7 @@ function BookCard({
           {/* Quran refs */}
           {book.quranRefs && book.quranRefs.length > 0 && (
             <div>
-              <p className="text-xs font-bold mb-2" style={{ color }}><SkyText>{"📖 المراجع القرآنية"}</SkyText></p>
+              <p className="text-xs font-bold mb-2" style={{ color: clearInk(color) }}><SkyText>{"📖 المراجع القرآنية"}</SkyText></p>
               <div className="flex flex-wrap gap-1.5">
                 {book.quranRefs.map((ref) => (
                   <span
@@ -390,7 +390,7 @@ export default function SeerahTimeline() {
                 aria-pressed={activeCategory === "all"}
                 className="shrink-0 rounded-full px-3 py-1 text-xs font-arabic transition press-effect"
                 style={{
-                  background: activeCategory === "all" ? "#10b981" : "var(--card)",
+                  background: activeCategory === "all" ? clearFill("#10b981") : "var(--card)",
                   color: activeCategory === "all" ? "#fff" : "var(--muted)",
                   border: activeCategory === "all" ? "1px solid transparent" : "1px solid var(--stroke)",
                 }}
@@ -407,7 +407,7 @@ export default function SeerahTimeline() {
                     aria-pressed={isActive}
                     className="shrink-0 rounded-full px-3 py-1 text-xs font-arabic transition whitespace-nowrap press-effect"
                     style={{
-                      background: isActive ? cat.color : "var(--card)",
+                      background: isActive ? clearFill(cat.color) : "var(--card)",
                       color: isActive ? "#fff" : "var(--muted)",
                       border: isActive ? "1px solid transparent" : "1px solid var(--stroke)",
                     }}
