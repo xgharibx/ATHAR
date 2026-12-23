@@ -4,6 +4,34 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.152 (build 165): the open garden of «أفق»
+
+- **Every dhikr plants a flower, with no limit.** The garden stopped at 50, which a day
+  reached at its 130th count. Now the number of flowers is the number of dhikr. The first
+  50 are large; the rest fill a field up to the hills, and the hills bloom last. Each
+  flower stands in the same place after a reload.
+- **A new mosque, with a garden before it.** A dome, an arcade and two minarets, a long
+  pool that holds their reflection, a fountain, flower beds, orange trees and lamps. The
+  palm, the pomegranate and the cypresses are new too, and there are five kinds of
+  butterfly. They are models written in code (`tools/garden-models`, 560 KB of pictures);
+  sun, sky and lamps fall on them by the hour.
+- **One open sky.** Clouds drift toward the mosque in the colour of the hour, and at night
+  thousands of stars and the Milky Way stand behind it. The graphics chip draws it from
+  the two pictures the classic sky already has. Each day has its own clouds. A phone that
+  cannot draw it keeps the sky it had.
+- **Cards let the garden through, faintly,** on every page but the Quran's: 82 % solid by
+  day and 68 % at night, more where people stop to read, with no blur. Someone whose phone
+  asks for less transparency or more contrast gets solid cards.
+- **Easier to read everywhere in «أفق».** Measured over 52 pages at several hours, about
+  1,260 words were too faint. Now a handful are.
+- **Smoother.** On the Android emulator the home page scrolls at 60 frames a second (it
+  was about 32), and «السبحة» answers a tap within 50 ms (it was 164).
+- **Repaired in «أفق»:** half of the search panel was off the screen; the courses, by day,
+  had dark words on black; the sun's path had no labels by day; the tick on a prayer that
+  was prayed could not be seen at night.
+- The classic design is unchanged, apart from «حديقة الليل», which has the new garden and
+  sky.
+
 ## 1.2.151 (build 164): the classic sky moves smoothly
 
 - **The sky no longer hops.** It was drawn 12 times a second, and the gold dust, the

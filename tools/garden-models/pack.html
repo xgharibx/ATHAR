@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The garden's models, packed for the app</title>
+<!--
+  1. node tools/garden-models/render.mjs out --fine      (a few minutes; it uses most of the computer)
+  2. Open this file in a Chromium browser, choose everything in `out`, and save the links into src/assets/garden.
+
+  The lights are grey, because WebP keeps grey finely and colour coarsely. The colours are a small picture of their own.
+-->
+<body style="font:16px/1.6 system-ui;padding:24px">
+<h1>The garden's models</h1>
+<p><input type="file" id="files" multiple accept=".png,.json"></p>
+<ul id="made"></ul>
+<script>
+"use strict";
+/** How finely each is kept. */
+const GREY = 0.82, COLOUR = 0.8;
+async function webp(blob, quality) {
+  const image = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  canvas.getContext("2d").drawImage(image, 0, 0);
+  return canvas.convertToBlob({ type: "image/webp", quality });
+}
+async function pack(files) {
+  const made = [], shapes = {};
+  for (const file of files) {
+    if (file.name.endsWith(".json")) shapes[file.name.slice(0, -5)] = JSON.parse(await file.text());
+    else made.push([file.name.replace(".png", ".webp"), await webp(file, file.name.includes("-colour") ? COLOUR : GREY)]);
+  }
+  made.push(["models.json", new Blob([JSON.stringify(shapes) + "\n"], { type: "application/json" })]);
+  return made;
+}
+document.getElementById("files").addEventListener("change", async (event) => {
+  for (const [name, blob] of await pack(event.target.files)) {
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name, textContent: `${name} (${Math.round(blob.size / 1024)} KB)` });
+    const row = document.createElement("li");
+    row.append(link);
+    document.getElementById("made").append(row);
+  }
+});
+</script>

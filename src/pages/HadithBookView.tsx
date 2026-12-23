@@ -44,7 +44,7 @@ function useTopBarHeight(): number {
 
 function ChapterHeader({ title, index, count }: { title: string; index: number; count: number }) {
   return (
-    <div dir="rtl" className="mx-3 mt-5 mb-2 flex items-center gap-3 px-1">
+    <div dir="rtl" data-on-garden="" className="mx-3 mt-5 mb-2 flex items-center gap-3 px-1">
       <span className="grid h-7 min-w-7 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums" style={{ background: "color-mix(in srgb, var(--accent) 18%, transparent)", color: "var(--accent)" }}>
         {arNum(index)}
       </span>

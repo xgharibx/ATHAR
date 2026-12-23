@@ -27,6 +27,7 @@ import { westernToArabicDigits } from "@/lib/formatNumber";
 import { HADITH, countAr } from "@/lib/arabicCount";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { foldHadithSearch } from "@/lib/fullHadithSearch";
+import { clearInk } from "@/lib/ink";
 
 
 type View =
@@ -293,7 +294,7 @@ export function HadithSharhPage() {
               </span>
               {hadith.grade ? (
                 <span className="rounded-full px-2.5 py-0.5 text-xs font-bold"
-                  style={{ background: verdictColor(hadith.grade) + "22", color: verdictColor(hadith.grade) }}>
+                  style={{ background: verdictColor(hadith.grade) + "22", color: clearInk(verdictColor(hadith.grade)) }}>
                   {hadith.grade}
                 </span>
               ) : null}

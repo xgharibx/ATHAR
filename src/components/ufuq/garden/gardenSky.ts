@@ -7,6 +7,10 @@
  * still canvas), the Moon and each cloud. Moved every frame: the forty
  * brightest stars, the clouds, the mist and the beams.
  *
+ * Where the graphics chip draws the open sky behind the garden (sky/OpenSky.ts), only
+ * the mist, the beams, the lamps and the shooting stars are painted here, and the rest
+ * is left clear.
+ *
  * Each light of the day has a sky of its own; what is slow to work out and the
  * same in every light (the shapes of the clouds, the Milky Way, the Moon) is
  * handed from one to the next.
@@ -38,6 +42,8 @@ export class GardenSky {
   private h = 0;
   private dpr = 1;
   private light!: SceneLight;
+  /** The sky itself is drawn behind the garden: here it is left clear. */
+  private clear = false;
   private bright: Star[] = [];
   private faint: Star[] = [];
   private dots: Array<AnyCanvas | null> = [];
@@ -64,12 +70,15 @@ export class GardenSky {
     }
   }
 
-  arrange(w: number, groundY: number, h: number, dpr: number, light: SceneLight, date: Date) {
-    Object.assign(this, { w, groundY, h, dpr, light });
+  arrange(w: number, groundY: number, h: number, dpr: number, light: SceneLight, date: Date, clear = false) {
+    Object.assign(this, { w, groundY, h, dpr, light, clear });
     this.moon = this.halo = this.lit = this.beams = this.mist = this.lamp = null;
     this.beamsAt = -1;
     this.dots = [];
     this.later = [];
+    this.bright = this.faint = [];
+    this.clouds = [];
+    if (clear) return;
     this.placeStars(date);
     this.placeClouds();
     if (light.mode === "night") this.later.unshift(() => { this.moon = this.paintMoon(date); });
@@ -155,6 +164,8 @@ export class GardenSky {
   /** The still part of the sky, on the background canvas. */
   paintStill(g: Ctx2D) {
     const { w, h, groundY, light } = this;
+    g.clearRect(0, 0, w, h);
+    if (this.clear) return;
     const sky = g.createLinearGradient(0, 0, 0, groundY);
     for (const [at, color] of light.sky) sky.addColorStop(at, color);
     g.fillStyle = sky;
@@ -463,7 +474,7 @@ export class GardenSky {
   draw(g: Ctx2D, t: number, lift: number, live: boolean, dt: number) {
     if (this.light.stars) {
       this.drawStars(g, t, lift);
-      this.drawMoon(g, lift);
+      if (!this.clear) this.drawMoon(g, lift);
       if (live) this.drawShootingStar(g, t);
     }
     this.drawClouds(g, t, lift, dt);

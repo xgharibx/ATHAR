@@ -5,6 +5,7 @@
  */
 import { Heartbeat } from "@/components/ufuq/garden/gardenWatch";
 import { GardenEngine, type GardenOptions } from "@/components/ufuq/garden/GardenEngine";
+import { loadModels } from "@/components/ufuq/garden/gardenModels";
 
 export type GardenMessage =
   | { type: "init"; bg: OffscreenCanvas; fg: OffscreenCanvas; opts: GardenOptions; w: number; h: number; dpr: number }
@@ -18,6 +19,8 @@ export type GardenMessage =
 
 let engine: GardenEngine | null = null;
 const heart = new Heartbeat((held) => self.postMessage(held));
+// A worker started ahead of the garden (gardenWarm.ts) has its models by the time it is needed.
+const models = loadModels();
 
 self.onmessage = (event: MessageEvent<GardenMessage>) => {
   // A dedicated worker only hears the page that started it (its messages carry
@@ -29,6 +32,9 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
     case "init":
       engine = GardenEngine.create(m.bg, m.fg, m.opts);
       if (engine) engine.onFrame = () => heart.frame();
+      if (engine) engine.onShown = () => self.postMessage("shown");
+      if (engine) engine.onTurn = (seconds) => self.postMessage({ turn: seconds });
+      engine?.expect(models);
       engine?.resize(m.w, m.h, m.dpr);
       engine?.start();
       break;

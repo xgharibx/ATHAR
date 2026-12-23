@@ -89,7 +89,8 @@ export function PrayerGuidePage() {
       {/* Intro banner */}
       <div
         className="mx-4 mt-4 rounded-2xl p-4 text-center"
-        style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)" }}
+        data-on-garden="tinted"
+          style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)" }}
       >
         <p className="text-sm font-medium" style={{ color: "var(--accent)" }}>
           صَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي

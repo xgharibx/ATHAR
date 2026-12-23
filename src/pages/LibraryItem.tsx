@@ -22,6 +22,7 @@ import { TakhrijCard } from "@/components/hadith/TakhrijCard";
 import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
+import { clearInk } from "@/lib/ink";
 
 
 /** The grades the curated cards state; a card with no stated grade shows none. */
@@ -147,7 +148,7 @@ export function LibraryItemPage() {
             <IconButton data-page-back="" aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <BookOpenText size={18} aria-hidden="true" style={{ color: entry.collectionAccent }} />
+                <BookOpenText size={18} aria-hidden="true" style={{ color: clearInk(entry.collectionAccent) }} />
                 <div className="text-sm font-semibold truncate">{entry.collectionTitle}</div>
               </div>
               <div className="text-xs opacity-50 mt-0.5">{entry.chapterTitle}</div>
@@ -178,7 +179,7 @@ export function LibraryItemPage() {
           )}
         </div>
 
-        <h1 className="text-lg md:text-xl font-bold mb-4 font-arabic" style={{ color: entry.collectionAccent }}>{entry.title}</h1>
+        <h1 className="text-lg md:text-xl font-bold mb-4 font-arabic" style={{ color: clearInk(entry.collectionAccent) }}>{entry.title}</h1>
         <div className="arabic-text text-xl md:text-2xl leading-[2.4] font-medium text-right select-text whitespace-pre-line">
           {shownText}
         </div>
@@ -254,7 +255,7 @@ export function LibraryItemPage() {
                 onClick={() => navigate(`/library/${item.collectionId}/${item.id}`)}
                 className="w-full text-right rounded-2xl bg-(--card) border border-(--stroke) p-3 hover:bg-(--card-2) transition"
               >
-                <div className="text-xs font-semibold mb-1" style={{ color: item.collectionAccent }}>{item.collectionTitle}</div>
+                <div className="text-xs font-semibold mb-1" style={{ color: clearInk(item.collectionAccent) }}>{item.collectionTitle}</div>
                 <div className="arabic-text text-sm leading-7 line-clamp-2">{item.arabic}</div>
               </button>
             ))}

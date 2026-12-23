@@ -1,0 +1,84 @@
+/** @vitest-environment jsdom */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { nearestHour } from "@/components/ufuq/garden/gardenHours";
+import { cardsOf, UFUQ_TABS } from "@/components/ufuq/ufuqNav";
+import { clearFill, clearInk } from "@/lib/ink";
+
+const css = readFileSync("src/styles/ufuq.css", "utf8");
+const start = css.indexOf("Clear cards ─");
+const clear = css.slice(start);
+
+describe("clear cards", () => {
+  it("are on every page but the Quran's and the short videos", () => {
+    for (const path of ["/", "/explore", "/sebha", "/prayer-times", "/insights", "/settings/appearance", "/listen", "/library", "/quran-vocab"]) expect(cardsOf(path), path).toBe("clear");
+    for (const path of ["/quran", "/quran/page/3", "/quran/hifz", "/tasmee", "/shorts", "/ijaz/miracles"]) expect(cardsOf(path), path).toBeNull();
+    expect(UFUQ_TABS.filter((tab) => !cardsOf(tab.path)).map((tab) => tab.id)).toEqual(["quran"]);
+  });
+
+  it("are deeper where people stop to read", () => {
+    for (const path of ["/c/morning", "/duas", "/hadith/bukhari/1", "/stories", "/seerah", "/library/hisn/3"]) expect(cardsOf(path), path).toBe("reading");
+    const shade = (rule: string) => Number(new RegExp(rule + "[^{]*main \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)").exec(clear)?.[1]);
+    expect(shade('reading\\]\\[data-ufuq-palette="night"\\]')).toBeGreaterThan(0.75);
+    expect(shade("reading\\]")).toBeGreaterThan(0.85);
+  });
+
+  it("have no blur and no pattern behind them", () => {
+    expect(start).toBeGreaterThan(0);
+    expect(clear).not.toMatch(/blur\(|url\(|repeating-/);
+    expect(clear).toContain("backdrop-filter: none;");
+  });
+
+  it("belong to the page only: sheets, menus and the bars keep their paper", () => {
+    // Every colour of theirs is given to <main>, and sheets open outside it.
+    for (const [rule] of clear.matchAll(/^[^\n{}@/]*\{\n\s+--u-surface:/gm)) expect(rule).toMatch(/ main \{/);
+    expect(clear).not.toMatch(/u-tabbar|u-topbar/);
+  });
+
+  it("deepen a little when the sky is bright at night, and turn to paper for who asks for less transparency", () => {
+    const shade = (hour: string) => Number(new RegExp(`${hour}[^{]*main \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)`).exec(clear)?.[1]);
+    const night = shade('palette="night"\\]');
+    for (const hour of ["maghrib", "fajr"]) expect(shade(`hour="${hour}"\\]`)).toBeGreaterThan(night);
+    // Clear, yet solid enough for daily reading, as the owner asked.
+    expect(night).toBeGreaterThan(0.6);
+    expect(night).toBeLessThan(0.8);
+    const day = Number(/main \{\s+--u-surface: rgba\(255, 255, 255, ([\d.]+)\)/.exec(clear)?.[1]);
+    expect(day).toBeGreaterThan(0.78);
+    expect(day).toBeLessThan(0.9);
+    expect(clear).toContain("prefers-reduced-transparency: reduce");
+  });
+
+  it("follow the nearer of two hours", () => {
+    expect(nearestHour({ from: "maghrib", to: "night", t: 0.25 })).toBe("maghrib");
+    expect(nearestHour({ from: "maghrib", to: "night", t: 0.75 })).toBe("night");
+    expect(nearestHour({ from: "day", to: "day", t: 0 })).toBe("day");
+  });
+});
+
+describe("the search panel in «أفق»", () => {
+  it("is moved to the middle once, not twice", () => {
+    const rule = css.slice(css.indexOf(".palette-panel[data-state]"), css.indexOf("Clear cards ─"));
+    expect(rule).toContain("animation-name: u-palette-in;");
+    expect(rule).not.toContain("translateX");
+  });
+});
+
+describe("a section's own colours on clear cards", () => {
+  it("are mixed with the ink there, and are exactly themselves everywhere else", () => {
+    // Without a rule of its own a design falls back to 100 % of the colour.
+    expect(clearInk("#f59e0b")).toBe("color-mix(in srgb, #f59e0b var(--clear-ink, 100%), var(--fg))");
+    expect(clearFill("#059669")).toBe("color-mix(in srgb, #059669 var(--clear-fill, 100%), #0b1424)");
+    for (const file of ["globals.css", "livingSky.css", "listen.css"]) expect(readFileSync(`src/styles/${file}`, "utf8")).not.toMatch(/--clear-(ink|fill)/);
+    // On clear cards both are given, by day and at night.
+    expect(clear.match(/--clear-ink: \d+%/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(clear).toMatch(/--clear-fill: \d+%/);
+  });
+
+  it("never leave dark words on a dark picture", () => {
+    const rule = clear.slice(clear.indexOf("main [data-dark-picture] {"));
+    expect(rule.slice(0, rule.indexOf("}"))).toMatch(/--fg: #eaeef7;/);
+    const video = readFileSync("src/pages/VideoLibrary.tsx", "utf8");
+    // Every panel painted nearly black carries the mark.
+    for (const at of [...video.matchAll(/#08090f/g)].map((m) => m.index!)) expect(video.slice(Math.max(0, at - 420), at)).toContain("data-dark-picture");
+  });
+});

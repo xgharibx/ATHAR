@@ -7,9 +7,11 @@
  * the petals open one by one from the outside in. Then the flower stands with
  * the others, in the place it keeps (gardenPlan.ts).
  *
- * Counting fast never makes a queue: at most two flowers are planted this way
- * at once, any others earned meanwhile come up quietly, and every further count
- * sends a small light that makes the growing one open sooner.
+ * Every count plants a flower of its own, and counting fast never makes a queue:
+ * at most two are planted this way at once. Each of the others gets a small light
+ * that flies to its place, where it comes up quickly, and every count makes the
+ * growing ones open sooner. After the first fifty they join the field, out to
+ * the hills (flowerField.ts).
  *
  * The grass, the wind and the flowers are the meadow's (meadow.ts), and the light
  * is the hour's (gardenLight.ts), the same as in the garden behind the pages.
@@ -18,11 +20,14 @@ import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { cancelFrame, context2d, newCanvas, requestFrame, screenContext, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
 import { css, fbm, lerp, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import { paintMosque } from "@/components/ufuq/garden/gardenLand";
+import { paintBostan } from "@/components/ufuq/garden/bostan";
+import { lightModel, type Model } from "@/components/ufuq/garden/gardenModels";
 import { hourKey, plainHour, type HourBlend } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight, type SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { moonLit } from "@/components/ufuq/garden/gardenSky";
 import { FRAME_MS, FramePace, LONGEST_STEP } from "@/components/ufuq/garden/framePace";
-import { gardenPlants, OWN_BLOOMS } from "@/components/ufuq/garden/gardenPlan";
+import { gardenPlants, HEROES, OWN_BLOOMS } from "@/components/ufuq/garden/gardenPlan";
+import type { FieldFlower } from "@/components/ufuq/garden/flowerField";
 import { Meadow, PLANTING, type MeadowLook, type Plant } from "@/components/ufuq/garden/meadow";
 import type { SpriteMode } from "@/components/ufuq/garden/gardenSprites";
 
@@ -43,9 +48,13 @@ export const MAX_PLANTINGS = 2;
 /** What one more count gives a growing flower, in seconds. */
 const FEED_SECONDS = 0.45;
 const MAX_LIGHTS = 7;
+/** Seconds a small light takes from the counter to its flower. */
+const FLIGHT = 0.75;
 /** Time a frame may spend painting new images. */
 const PAINT_MS = 6;
 
+/** How long the first picture may wait for the mosque. Later, it is drawn without its model, which then fades in. */
+const MODEL_MS = 700;
 /** The same when the person has just turned day to night, and how long the old picture then takes to fade. */
 const ASKED_MS = 14;
 const ASKED_FADE = 1.2;
@@ -60,7 +69,8 @@ const THEMES: Record<SpriteMode, Theme> = {
 
 const bedLook = (light: SceneLight): MeadowLook => ({ mode: light.mode, theme: light.bed.field, grade: light.grade, awake: light.awake, dew: light.dew });
 
-type Light = { at: number; to: Plant };
+type Light = { at: number; to: Plant | FieldFlower };
+const isPlant = (to: Plant | FieldFlower): to is Plant => "seeded" in to;
 export class PlantingBed {
   private w = 0;
   private h = 0;
@@ -77,13 +87,23 @@ export class PlantingBed {
   private turn: { light: SceneLight; still: AnyCanvas | null; asked: boolean } | null = null;
   private leaving: { image: AnyCanvas; left: number; seconds: number } | null = null;
   private lights: Light[] = [];
+  /** Where a light has just reached a flower of the field. */
+  private glows: Array<{ x: number; y: number; r: number; left: number }> = [];
+  /** Flowers that came with the last counts and have no seed of light: each is owed a small one. */
+  private sown: Array<Plant | FieldFlower> = [];
   private nudges = 0;
+  /** The mosque beyond the bed, as a model; null while it is drawn instead. */
+  private mosque: Model | null = null;
+  private waiting = false;
+  private gone = false;
   private raf = 0;
   private running = false;
   private last = 0;
   private readonly pace = new FramePace();
   /** Called as pictures are drawn, so the page knows the bed is alive. */
   onFrame: (() => void) | null = null;
+  /** Called once, when the first picture is there. */
+  onShown: (() => void) | null = null;
 
   constructor(private readonly canvas: AnyCanvas, private readonly ctx: Ctx2D, opts: BedOptions) {
     this.opts = { ...opts };
@@ -109,6 +129,26 @@ export class PlantingBed {
   }
 
   // ───────────────────────── From the page ─────────────────────────
+
+  /** Show nothing for a moment, until the mosque's model is here. */
+  expect(coming: Promise<Model | null>) {
+    this.waiting = true;
+    const begin = () => {
+      this.waiting = false;
+      if (this.w && !this.running && !this.gone) this.drawStill();
+    };
+    const timer = setTimeout(begin, MODEL_MS);
+    void coming.then((model) => {
+      clearTimeout(timer);
+      if (this.gone) return;
+      this.mosque = model;
+      if (!this.waiting && model && this.running && this.w) this.beginTurn(false);
+      else {
+        this.still = null;
+        begin();
+      }
+    });
+  }
 
   resize(w: number, h: number, devicePixels?: number) {
     this.w = Math.max(1, w);
@@ -139,7 +179,7 @@ export class PlantingBed {
       this.dpr,
     );
     this.syncPlants(false);
-    this.lights = [];
+    this.forgetLights();
     if (!this.running) this.drawStill();
   }
 
@@ -153,7 +193,7 @@ export class PlantingBed {
     }
     if (this.opts.day !== prev.day) {
       this.meadow.clearPlants();
-      this.lights = [];
+      this.forgetLights();
     }
     if (this.opts.day !== prev.day || this.opts.blooms !== prev.blooms) {
       this.syncPlants(this.opts.day === prev.day && this.opts.blooms > prev.blooms);
@@ -163,7 +203,7 @@ export class PlantingBed {
       else {
         this.stop();
         this.meadow.settle();
-        this.lights = [];
+        this.forgetLights();
       }
     }
     if (!this.running) this.drawStill();
@@ -171,14 +211,30 @@ export class PlantingBed {
 
   /**
    * Counts were made. `blooms` is today's new total; a count that earned no new
-   * flower still gives its light: to the one growing, or to one that stands.
+   * flower («وضع حر») still gives its light: to the one growing, or to one that stands.
    */
   dhikr(blooms: number, counts: number) {
-    const before = this.plantings().length;
-    if (blooms !== this.opts.blooms) this.setOptions({ blooms });
+    const before = this.opts.blooms;
+    this.sown = [];
+    if (blooms !== before) this.setOptions({ blooms });
     if (!this.running || !this.meadow.plants.length) return;
-    const given = counts - (this.plantings().length - before);
+    const growing = this.plantings();
+    if (growing.length) growing[0].fed += this.sown.length * FEED_SECONDS;
+    // The last counts' lights are seen; with too many in the air, a flower opens without one.
+    const room = Math.max(0, MAX_LIGHTS - this.lights.length);
+    for (const to of room ? this.sown.slice(-room) : []) {
+      if (!isPlant(to)) to.age = -FLIGHT;
+      this.lights.push({ at: 0, to });
+    }
+    this.sown = [];
+    const given = counts - Math.max(0, blooms - before);
     for (let i = 0; i < Math.min(given, 3); i++) this.feed();
+  }
+
+  private forgetLights() {
+    this.lights = [];
+    this.glows = [];
+    this.sown = [];
   }
 
   start() {
@@ -210,9 +266,10 @@ export class PlantingBed {
   }
 
   destroy() {
+    this.gone = true;
     this.stop();
     this.meadow.clearPlants();
-    this.lights = [];
+    this.forgetLights();
     this.forgetPaint();
     this.meadow.forgetPaint();
   }
@@ -234,10 +291,12 @@ export class PlantingBed {
   }
 
   private syncPlants(grow: boolean) {
-    const plans = gardenPlants(this.opts.day, Math.max(0, this.opts.blooms - OWN_BLOOMS), 6);
+    const { day, blooms } = this.opts;
+    const planted = Math.max(0, blooms - OWN_BLOOMS);
     const growing = grow && this.running;
-    this.meadow.setPlants(plans, growing, growing ? Math.min(1, MAX_PLANTINGS - this.plantings().length) : 0);
-    this.lights = this.lights.filter((l) => this.meadow.plants.includes(l.to));
+    const quiet = this.meadow.setPlants(gardenPlants(day, Math.min(HEROES, planted), 6), growing, growing ? Math.min(1, MAX_PLANTINGS - this.plantings().length) : 0);
+    this.sown = [...quiet, ...this.meadow.field.set(planted - HEROES, day, growing)];
+    this.lights = this.lights.filter((l) => !isPlant(l.to) || this.meadow.plants.includes(l.to));
   }
 
   private feed() {
@@ -251,19 +310,29 @@ export class PlantingBed {
     const standing = this.meadow.plants.filter((p) => p.plan.planted && p.age === null);
     const pool = growing.length ? growing : standing.length ? standing : this.meadow.plants.filter((p) => p.age === null);
     if (!pool.length) return;
-    this.lights.push({ at: 0, to: pool[(this.nudges++ * 7) % pool.length] });
+    this.nudges += 1;
+    // With a field out there, the lights go all over it.
+    const far = !growing.length && this.nudges % 3 ? this.meadow.field.pick(this.nudges) : null;
+    this.lights.push({ at: 0, to: far ?? pool[(this.nudges * 7) % pool.length] });
   }
 
   private step(dt: number) {
     this.meadow.step(dt);
     for (const l of this.lights) {
-      l.at += dt / 0.75;
+      l.at += dt / FLIGHT;
       if (l.at < 1) continue;
-      if (l.to.age !== null) l.to.fed += FEED_SECONDS;
-      l.to.glow = 1;
-      l.to.v += l.to.side * 0.9;
+      const { to } = l;
+      if (!isPlant(to)) {
+        this.glows.push({ x: to.tx, y: to.ty, r: 7 + 15 * to.k, left: 1 });
+        continue;
+      }
+      if (to.seeded && to.age !== null) to.fed += FEED_SECONDS;
+      to.glow = 1;
+      to.v += to.side * 0.9;
     }
     this.lights = this.lights.filter((l) => l.at < 1);
+    for (const g of this.glows) g.left -= dt / 0.9;
+    this.glows = this.glows.filter((g) => g.left > 0);
   }
 
   /** Slow phone: fewer pixels, then every other row of grass. The planting always stays. */
@@ -368,7 +437,11 @@ export class PlantingBed {
       g.fill();
     };
     ridge(horizon - 1, 16, 0.012, 3.1, T.ridge[0], 0.35);
-    paintMosque(g, w * 0.76, horizon - 7, 0.42, T.mosque, mixRgb(T.mosque, T.fog, 0.18), light.lamp);
+    if (this.mosque) {
+      const { lit, jobs } = lightModel(this.mosque, { ...light.model, airA: light.model.airA + 0.08 }, () => 1);
+      for (const job of jobs) job();
+      paintBostan(g, lit, { x: w * 0.74, y: horizon - 13, k: 0.315 });
+    } else paintMosque(g, w * 0.76, horizon - 7, 0.42, T.mosque, mixRgb(T.mosque, T.fog, 0.18), light.lamp);
     ridge(horizon + 5, 12, 0.017, 9.4, T.ridge[1], 0.12);
     const soil = g.createLinearGradient(0, horizon, 0, h);
     soil.addColorStop(0, css(mixRgb(T.far, T.mid, 0.5)));
@@ -405,7 +478,7 @@ export class PlantingBed {
 
   private draw() {
     const { ctx: g, w, h, dpr } = this;
-    if (!w || !h) return;
+    if (!w || !h || this.waiting) return;
     const T = THEMES[this.opts.mode];
     this.still ??= this.paintStill(this.light);
     this.halo ??= this.paintHalo();
@@ -415,6 +488,8 @@ export class PlantingBed {
     this.meadow.draw(g);
     for (const p of this.meadow.plants) if (p.seeded && p.age !== null) this.drawSeedLight(p, T);
     this.drawFeeds(T);
+    this.onShown?.();
+    this.onShown = null;
   }
 
   private blob(x: number, y: number, r: number, a: number) {
@@ -498,6 +573,7 @@ export class PlantingBed {
       }
     }
     for (const p of this.meadow.plants) if (p.glow > 0.02 && p.tx) this.blob(p.tx, p.ty, 20, p.glow * 0.4);
+    for (const { x, y, r, left } of this.glows) this.blob(x, y, r, left * 0.5);
     g.restore();
     g.globalAlpha = 1;
   }

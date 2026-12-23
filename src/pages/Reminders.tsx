@@ -1324,7 +1324,7 @@ export function RemindersPage() {
       {/* ─── Recommended Templates ──────────────────────── */}
       {recommendedTemplates.length > 0 ? (
         <section className="mt-6">
-          <header className="mb-2 flex items-center justify-between">
+          <header data-on-garden="" className="mb-2 flex items-center justify-between">
             <h2 className="text-[13px] font-bold">اقتراحات لك</h2>
             <span className="text-[10.5px] text-(--muted-2)">٦ تذكيرات منتقاة</span>
           </header>

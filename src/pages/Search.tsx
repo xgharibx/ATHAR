@@ -29,7 +29,7 @@ import { arNum } from "@/lib/formatNumber";
 
 import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearInk, ink } from "@/lib/ink";
 
 // --- Recent searches helpers ---
 const RECENT_KEY = "noor_recent_searches";
@@ -653,7 +653,7 @@ export function SearchPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-base shrink-0">{entry.collectionIcon}</span>
-                      <div className="text-sm font-semibold truncate" style={{ color: entry.collectionAccent }}>
+                      <div className="text-sm font-semibold truncate" style={{ color: clearInk(entry.collectionAccent) }}>
                         {entry.collectionTitle}
                       </div>
                       <span className="text-[11px] opacity-45">{entry.chapterTitle}</span>

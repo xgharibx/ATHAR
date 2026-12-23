@@ -15,6 +15,7 @@ import { shareFileBlob } from "@/lib/shareTargets";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { cn } from "@/lib/utils";
 import { SwipeRow } from "@/components/ui/SwipeRow";
+import { clearInk } from "@/lib/ink";
 
 type Filter = "all" | "bookmarks" | "notes" | "curated" | `folder:${string}`;
 
@@ -168,7 +169,7 @@ export function SavedHadithList({ removable = false, emptyAction }: { removable?
                     </>
                   )}
                 </div>
-                {x.heading && <p className="mb-1 text-[13.5px] font-bold font-arabic leading-snug" style={{ color: x.color }}>{x.heading}</p>}
+                {x.heading && <p className="mb-1 text-[13.5px] font-bold font-arabic leading-snug" style={{ color: clearInk(x.color) }}>{x.heading}</p>}
                 {x.text ? <p className="arabic-text text-[14px] leading-7 text-(--fg) line-clamp-3">{x.text}</p> : null}
                 {x.kind === "book" && x.note ? (
                   <p className="mt-2 rounded-2xl px-3 py-2 text-[12.5px] leading-6 text-(--fg)" style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>

@@ -5,6 +5,7 @@
  */
 import { GardenEngine, type GardenOptions } from "@/components/ufuq/garden/GardenEngine";
 import type { GardenMessage } from "@/components/ufuq/garden/gardenWorker";
+import { loadModels } from "@/components/ufuq/garden/gardenModels";
 import { GardenWatch, drawsInPage, rememberToDrawInPage } from "@/components/ufuq/garden/gardenWatch";
 import { canDrawOffThread, takeGardenWorker } from "@/components/ufuq/garden/gardenWarm";
 
@@ -19,11 +20,20 @@ export type GardenController = {
   destroy(): void;
 };
 
+export type GardenEvents = {
+  /** The worker stands still, and another garden must take its place. */
+  frozen?: () => void;
+  /** The first picture is there. */
+  shown?: () => void;
+  /** The old light begins to fade, over so many seconds. */
+  turned?: (seconds: number) => void;
+};
+
 function dpr(): number {
   return globalThis.devicePixelRatio || 1;
 }
 
-export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElement, opts: GardenOptions, w: number, h: number, onFrozen?: () => void): GardenController | null {
+export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElement, opts: GardenOptions, w: number, h: number, on: GardenEvents = {}): GardenController | null {
   if (canDrawOffThread() && !drawsInPage()) {
     try {
       const worker = takeGardenWorker();
@@ -32,9 +42,13 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
       const send = (m: GardenMessage, transfer: Transferable[] = []) => worker.postMessage(m, transfer);
       const watch = new GardenWatch(() => {
         rememberToDrawInPage();
-        onFrozen?.();
+        on.frozen?.();
       });
-      worker.onmessage = (event: MessageEvent<number>) => watch.beat(event.data);
+      worker.onmessage = ({ data }: MessageEvent<number | "shown" | { turn: number }>) => {
+        if (data === "shown") on.shown?.();
+        else if (typeof data === "number") watch.beat(data);
+        else on.turned?.(data.turn);
+      };
       let started = true;
       let live = opts.live;
       let watching = false;
@@ -87,6 +101,9 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
   }
   const engine = GardenEngine.create(bg, fg, opts);
   if (!engine) return null;
+  engine.onShown = on.shown ?? null;
+  engine.onTurn = on.turned ?? null;
+  engine.expect(loadModels());
   engine.resize(w, h);
   engine.start();
   return {

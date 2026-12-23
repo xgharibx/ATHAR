@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { fetchSharhHadith, type SharhHadith } from "@/lib/hadithSharhAPI";
 import { Expand } from "@/components/ui/Expand";
+import { clearInk } from "@/lib/ink";
 
 export function SharhSection({
   sharhId,
@@ -98,7 +99,7 @@ export function SharhSection({
             {/* غريب الألفاظ */}
             {data.words_meanings && data.words_meanings.length > 0 && (
               <div>
-                <h3 className="mb-1.5 text-xs font-bold" style={{ color: accentColor }}>غريب الألفاظ</h3>
+                <h3 className="mb-1.5 text-xs font-bold" style={{ color: clearInk(accentColor) }}>غريب الألفاظ</h3>
                 <dl className="stack-y-1 text-[13px] leading-7">
                   {data.words_meanings.map((w, i) => (
                     <div key={i} className="flex gap-2">
@@ -113,7 +114,7 @@ export function SharhSection({
             {/* الشرح */}
             {data.explanation && (
               <div>
-                <h3 className="mb-1.5 text-xs font-bold" style={{ color: accentColor }}>الشرح</h3>
+                <h3 className="mb-1.5 text-xs font-bold" style={{ color: clearInk(accentColor) }}>الشرح</h3>
                 <p className="whitespace-pre-wrap text-[14px] leading-8 opacity-90">{data.explanation}</p>
               </div>
             )}
@@ -121,7 +122,7 @@ export function SharhSection({
             {/* الفوائد */}
             {data.hints && data.hints.length > 0 && (
               <div>
-                <h3 className="mb-1.5 text-xs font-bold" style={{ color: accentColor }}>من فوائد الحديث</h3>
+                <h3 className="mb-1.5 text-xs font-bold" style={{ color: clearInk(accentColor) }}>من فوائد الحديث</h3>
                 <ul className="list-inside list-disc stack-y-1 text-[13px] leading-8 opacity-85">
                   {data.hints.map((h, i) => <li key={i}>{h}</li>)}
                 </ul>
@@ -144,7 +145,7 @@ export function SharhSection({
                   `قرأت هذا الحديث وشرحه، ساعدني أن أعيشه عمليًا هذا الأسبوع بخطوات محددة تناسب حالي:\n«${(matn ?? data.hadeeth).slice(0, 500)}»`,
                 )}`)}
                 className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80 min-h-9"
-                style={{ color: accentColor }}
+                style={{ color: clearInk(accentColor) }}
               >
                 <Sparkles size={13} aria-hidden="true" />
                 تدبّر بالذكاء
@@ -152,7 +153,7 @@ export function SharhSection({
               {onAsk && (
                 <button type="button" onClick={onAsk}
                   className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80 min-h-9"
-                  style={{ color: accentColor }}
+                  style={{ color: clearInk(accentColor) }}
                 >
                   <Sparkles size={13} aria-hidden="true" />
                   اسأل عن الحديث

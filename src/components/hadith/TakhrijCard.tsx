@@ -11,6 +11,7 @@ import { GradeChip } from "@/components/hadith/GradeChip";
 import { arNum, westernToArabicDigits as arDigits } from "@/lib/formatNumber";
 import { HADITH_GRADERS } from "@/data/hadithTypes";
 import { Expand } from "@/components/ui/Expand";
+import { clearInk } from "@/lib/ink";
 
 
 export function TakhrijCard({
@@ -58,7 +59,7 @@ export function TakhrijCard({
               {rulings.map(([who, ruling]) => (
                 <div key={`${who}:${ruling}`} className="flex items-baseline justify-between gap-3 text-xs leading-6">
                   <dt className="opacity-70 shrink-0">{HADITH_GRADERS[who] ?? ""}</dt>
-                  <dd className="m-0 font-bold text-left" style={{ color: verdictColor(ruling) }}>{ruling}</dd>
+                  <dd className="m-0 font-bold text-left" style={{ color: clearInk(verdictColor(ruling)) }}>{ruling}</dd>
                 </div>
               ))}
             </dl>
@@ -83,7 +84,7 @@ export function TakhrijCard({
             <div className="flex items-center gap-2 flex-wrap mb-2">
               <span
                 className="text-sm font-bold px-3 py-1 rounded-full"
-                style={{ background: verdictColor(takhrij.exact.verdict) + "22", color: verdictColor(takhrij.exact.verdict) }}
+                style={{ background: verdictColor(takhrij.exact.verdict) + "22", color: clearInk(verdictColor(takhrij.exact.verdict)) }}
               >
                 {cleanVerdict(takhrij.exact.verdict) || "—"}
               </span>
@@ -110,7 +111,7 @@ export function TakhrijCard({
               onClick={() => setShowOtherOpinions((v) => !v)}
               aria-expanded={showOtherOpinions}
               className="w-full flex items-center justify-between gap-2 text-xs font-semibold py-2 opacity-75 hover:opacity-100 transition"
-              style={{ color: accentColor }}
+              style={{ color: clearInk(accentColor) }}
             >
               <span>أحكام علماء آخرين عليه ({arNum(takhrij.others.length)})</span>
               <ChevronDown size={15} aria-hidden="true" style={{ transform: showOtherOpinions ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
@@ -120,7 +121,7 @@ export function TakhrijCard({
                 {takhrij.others.map((o, i) => (
                   <div key={i} className="rounded-2xl p-3 text-xs" style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}>
                     <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                      <span className="font-bold px-2 py-0.5 rounded-full text-[11px]" style={{ background: verdictColor(o.verdict) + "22", color: verdictColor(o.verdict) }}>
+                      <span className="font-bold px-2 py-0.5 rounded-full text-[11px]" style={{ background: verdictColor(o.verdict) + "22", color: clearInk(verdictColor(o.verdict)) }}>
                         {cleanVerdict(o.verdict) || "—"}
                       </span>
                       <span className="opacity-60">قاله {o.muhaddith || "المحدث"}</span>
@@ -141,7 +142,7 @@ export function TakhrijCard({
               <button type="button"
                 onClick={() => onOpenSharh?.(sharhId)}
                 className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80"
-                style={{ color: accentColor }}
+                style={{ color: clearInk(accentColor) }}
               >
                 <Info size={13} aria-hidden="true" />
                 له شرح كامل، اقرأه

@@ -12,6 +12,9 @@
  * only moved. Grass is drawn as one path for each shade of a row. The light of
  * the next hour is painted beside the one that shows (prepare), a little a
  * frame, and put on when it is whole (wearNext).
+ *
+ * The day's first flowers are drawn here, one by one. All those after them are
+ * the field's (flowerField.ts), row by row among the same grass.
  */
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
@@ -20,6 +23,7 @@ import { drawSheetSprite, packSheet, type SheetSprite } from "@/components/ufuq/
 import { gradeSprite, isPlain, type Grade } from "@/components/ufuq/garden/spriteGrade";
 import { MODEL_STAGES, modelFlowerHead, modelLeaf, type LeafKind } from "@/components/ufuq/garden/flowerModel";
 import type { GardenPlant } from "@/components/ufuq/garden/gardenPlan";
+import { FlowerField } from "@/components/ufuq/garden/flowerField";
 import type { FlowerKind, Sprite, SpriteMode } from "@/components/ufuq/garden/gardenSprites";
 
 /** Seconds from the count to each moment of a planting. */
@@ -153,10 +157,13 @@ const COLUMN = 9;
 const EDGE = 14;
 const LEAVES: LeafKind[] = ["rose", "rose2", "young", "blade"];
 const SHADES = 5;
+/** One planted with a seed of light opens in every painted step; one that comes up quietly, in every fourth. */
+const QUIET_STEPS = 4;
 
 export class Meadow {
   time = 0;
   plants: Plant[] = [];
+  readonly field = new FlowerField();
   readonly rows: Row[] = [];
   private layout: MeadowLayout | null = null;
   private paint: Paint = freshPaint(plainLook("night"));
@@ -205,6 +212,7 @@ export class Meadow {
       }
       this.rows.push({ z, y, h, blades, pos: new Float32Array(columns), vel: new Float32Array(columns), gust: new Float32Array(columns) });
     }
+    this.field.arrange(layout, this.rows, dpr);
     // A turned phone does not restart a flower that is growing.
     this.plants = this.plants.map((p) => ({ ...this.place(p.plan), age: p.age, seeded: p.seeded, fed: p.fed }));
     this.sortPlants();
@@ -214,28 +222,32 @@ export class Meadow {
   light(look: MeadowLook) {
     this.next = null;
     this.paint = freshPaint(look);
+    this.field.light(look);
     for (const p of this.plants) p.body = p.head = null;
   }
 
   /** Begin painting the meadow under another light, while this one shows. */
   prepare(look: MeadowLook) {
     this.next = freshPaint(look);
+    this.field.prepare(look);
   }
 
   /** Paint the coming light for `ms` milliseconds. True when it is whole. */
   paintNext(ms: number): boolean {
     const { next, paint } = this;
     if (!next) return true;
+    const until = performance.now() + ms;
     this.wear(next);
-    const whole = this.paintAhead(ms);
+    const whole = this.paintPlants(ms);
     this.wear(paint);
-    return whole;
+    return whole && this.field.paintNext(until - performance.now());
   }
 
   /** The coming light takes over. */
   wearNext() {
     if (!this.next) return;
     this.wear(this.next);
+    this.field.wearNext();
     this.paint.worn.clear();
     this.next = null;
   }
@@ -255,8 +267,12 @@ export class Meadow {
     this.thin = 2;
   }
 
-  /** Today's flowers. Those already here stay as they are; new ones grow if `grow`, the first `seeds` from a seed of light. */
-  setPlants(plans: GardenPlant[], grow: boolean, seeds = 0) {
+  /**
+   * The day's first flowers. Those already here stay as they are; new ones grow if `grow`, the first `seeds`
+   * from a seed of light. Returns those that come up quietly.
+   */
+  setPlants(plans: GardenPlant[], grow: boolean, seeds = 0): Plant[] {
+    const quiet: Plant[] = [];
     const have = new Map(this.plants.map((p) => [p.plan.id, p]));
     let left = seeds;
     this.plants = plans.map((plan) => {
@@ -268,19 +284,23 @@ export class Meadow {
         p.fade = 1;
         p.seeded = left > 0;
         left -= 1;
+        if (!p.seeded) quiet.push(p);
       }
       return p;
     });
     this.sortPlants();
+    return quiet;
   }
 
   /** Everything still growing stands. */
   settle() {
     for (const p of this.plants) p.age = null;
+    this.field.settle();
   }
 
   clearPlants() {
     this.plants = [];
+    this.field.clear();
   }
 
   /** A finger over the grass, moving at `v` pixels a millisecond. */
@@ -387,13 +407,15 @@ export class Meadow {
         if (p.body) p.fade = Math.min(1, p.fade + d * 2.5);
       }
     }
+    this.field.step(dt, (x, y, z) => this.wind(x, z) + (this.touching ? this.part(x, y) : 0));
     for (const p of this.plants) {
       if (p.age === null) continue;
       // Growth given by further counts is spent smoothly, never as a jump.
       const extra = Math.min(p.fed, dt * 1.6);
       p.fed -= extra;
       p.age += dt * (p.seeded ? 1 : 1.5) + extra;
-      if (p.age > PLANTING.settled) p.age = null;
+      // Nothing more is seen of a quiet one once it is open.
+      if (p.age > (p.seeded ? PLANTING.settled : PLANTING.bloom + 0.1)) p.age = null;
     }
   }
 
@@ -403,6 +425,7 @@ export class Meadow {
   forgetPaint() {
     this.models.clear();
     this.modelBytes = 0;
+    this.field.forgetPaint();
     this.light(this.paint.look);
   }
 
@@ -446,7 +469,7 @@ export class Meadow {
     const used = new Set<string>();
     for (const p of this.plants) {
       if (p.age === null) used.add(this.headKey(p, this.standingStep(p)));
-      else for (let i = 0; i < MODEL_STAGES; i++) used.add(this.headKey(p, i));
+      else for (const i of this.stepsFrom(p, 0)) used.add(this.headKey(p, i));
     }
     for (const [key, sprite] of this.models) {
       if (used.has(key) || key.startsWith("leaf:")) continue;
@@ -468,6 +491,16 @@ export class Meadow {
   private standingStep(p: Plant): number {
     // Few distinct steps, so few images: half open, or open.
     return Math.round((Math.round(this.fullyOpen(p) * 8) / 8) * (MODEL_STAGES - 1));
+  }
+
+  /** The painted steps a flower still goes through, from `at`. One that is open has only its last. */
+  private stepsFrom(p: Plant, at: number): number[] {
+    const by = p.seeded ? 1 : QUIET_STEPS;
+    const top = this.standingStep(p);
+    const steps: number[] = [];
+    if (at < top) for (let i = Math.floor(at / by) * by; i < top; i += by) steps.push(i);
+    steps.push(top);
+    return steps;
   }
 
   private leafImage(kind: LeafKind): Sprite | null {
@@ -495,20 +528,26 @@ export class Meadow {
   /** Paint what will soon be needed for `ms` milliseconds (Infinity: all of it). True when nothing is left. */
   paintAhead(ms: number): boolean {
     const until = performance.now() + ms;
+    return this.paintPlants(ms) && this.field.paintAhead(until - performance.now());
+  }
+
+  private paintPlants(ms: number): boolean {
+    const until = performance.now() + ms;
     const over = () => performance.now() >= until;
     for (const kind of LEAVES) {
       if (this.models.has(this.leafKey(kind))) continue;
       this.leafImage(kind);
       if (over()) return false;
     }
-    // The next steps of the flowers that are growing come first.
-    for (const p of this.plants) {
-      if (p.age === null) continue;
-      const top = this.standingStep(p);
-      for (let i = Math.floor(this.stagePosition(p)); i <= top; i++) {
-        if (this.models.has(this.headKey(p, i))) continue;
-        this.paintHead(p, i);
-        if (over()) return false;
+    // The next steps of the flowers that are growing come first, and before all those with a seed of light.
+    for (const seeded of [true, false]) {
+      for (const p of this.plants) {
+        if (p.age === null || p.seeded !== seeded) continue;
+        for (const i of this.stepsFrom(p, this.stagePosition(p))) {
+          if (this.models.has(this.headKey(p, i))) continue;
+          this.paintHead(p, i);
+          if (over()) return false;
+        }
       }
     }
     for (const p of this.plants) {
@@ -553,7 +592,8 @@ export class Meadow {
 
   /** Show everything finished, for a still picture. */
   finish() {
-    this.paintAhead(Infinity);
+    this.paintPlants(Infinity);
+    this.field.finish();
     for (const p of this.plants) p.fade = 1;
   }
 
@@ -591,6 +631,7 @@ export class Meadow {
     for (let r = from; r < to; r++) {
       const row = this.rows[r];
       while (next < this.plants.length && this.plants[next].y < row.y) this.drawPlant(g, this.plants[next++]);
+      this.field.drawRow(g, r);
       if (r % this.thin === 0 || r === this.rows.length - 1) this.drawRow(g, row, r, seeded);
     }
     if (to === this.rows.length) while (next < this.plants.length) this.drawPlant(g, this.plants[next++]);
@@ -794,9 +835,10 @@ export class Meadow {
     const bud = smooth(0.42, 0.7, G);
     if (bud < 0.02) return;
     const at = this.stagePosition(p);
-    // Not painted yet on a slow phone: the last step that is.
-    let low = Math.floor(at);
     const open = p.age === null ? p.head : null;
+    const [step, then = step] = open ? [at] : this.stepsFrom(p, at);
+    // Not painted yet on a slow phone: the last step that is.
+    let low = step;
     while (!open && low > 0 && !this.seen(this.headKey(p, low))) low -= 1;
     const base: SheetSprite | null | undefined = open ?? this.seen(this.headKey(p, low));
     if (!base) return;
@@ -808,8 +850,8 @@ export class Meadow {
     g.globalAlpha = p.age === null ? p.fade : 1;
     drawSheetSprite(g, base, -base.ax, -base.ay, base.w, base.h);
     // The next step over it, so the petals move and never jump.
-    const above = at - low;
-    const next = above > 0.02 && above <= 1 ? this.seen(this.headKey(p, low + 1)) : null;
+    const above = low === step && then > step ? (at - step) / (then - step) : 0;
+    const next = above > 0.02 ? this.seen(this.headKey(p, then)) : null;
     if (next) {
       g.globalAlpha = above;
       g.drawImage(next.canvas, -next.ax, -next.ay, next.w, next.h);

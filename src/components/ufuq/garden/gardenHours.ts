@@ -22,6 +22,8 @@ export const TURN = 20;
 const STEPS = 8;
 
 export const plainHour = (mode: SpriteMode): HourBlend => ({ from: mode, to: mode, t: 0 });
+/** The one of the two that is nearer: what the page's own colours follow. */
+export const nearestHour = (h: HourBlend): Hour => (h.t > 0.5 ? h.to : h.from);
 export const hourKey = (h: HourBlend) => (h.t ? `${h.from}>${h.to}:${h.t}` : h.from);
 
 function keyframes(times: SkyTimes, side: SpriteMode): Array<[number, Hour]> {

@@ -11,7 +11,7 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
-import { ink } from "@/lib/ink";
+import { clearFill, ink } from "@/lib/ink";
 
 export function DuasPage() {
   const navigate = useNavigate();
@@ -153,7 +153,7 @@ export function DuasPage() {
                   onClick={(e) => selectTab(cat.id, e.currentTarget)}
                   className="shrink-0 px-3 min-h-[40px] rounded-full text-sm font-medium transition-all"
                   style={{
-                    background: activeTab === cat.id ? "#059669" : "var(--card)",
+                    background: activeTab === cat.id ? clearFill("#059669") : "var(--card)",
                     color: activeTab === cat.id ? "#fff" : "var(--fg)",
                     border: "1px solid var(--stroke)",
                   }}
@@ -169,7 +169,7 @@ export function DuasPage() {
                 onClick={(e) => selectTab("__favorites__", e.currentTarget)}
                 className="shrink-0 px-3 min-h-[40px] rounded-full text-sm font-medium transition-all"
                 style={{
-                  background: activeTab === "__favorites__" ? "#ef4444" : "var(--card)",
+                  background: activeTab === "__favorites__" ? clearFill("#ef4444") : "var(--card)",
                   color: activeTab === "__favorites__" ? "#fff" : "var(--fg)",
                   border: "1px solid var(--stroke)",
                 }}
@@ -189,7 +189,7 @@ export function DuasPage() {
       <div id="duas-list-panel" className="px-4 pt-4 stack-y-4" role="list" aria-label="قائمة الأدعية">
         {/* Category stats row */}
         {!showFavorites && !query && (
-          <div className="flex items-center justify-between pb-1">
+          <div data-on-garden="" className="flex items-center justify-between pb-1">
             <span className="text-xs opacity-50" style={{ color: "var(--fg)" }}>
               {arNum(displayedDuas.length)} دعاء
             </span>

@@ -67,6 +67,7 @@ import { arNum } from "@/lib/formatNumber";
 import { PremiumShareComposer } from "@/components/share/PremiumShareComposer";
 import type { PosterContent } from "@/lib/premiumPoster";
 import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
+import { clearInk } from "@/lib/ink";
 
 
 /* ------------------------------------------------------------------ */
@@ -360,7 +361,7 @@ export function HadithReaderPage() {
                 {meta?.title ?? bookKey}
               </h1>
               <button type="button" onClick={() => navigate(`/hadith/${bookKey}`)} className="flex max-w-full min-h-8 items-center gap-1.5 text-[12px] text-(--muted) text-right">
-                <BookOpenText size={13} aria-hidden="true" className="shrink-0" style={{ color: accentColor }} />
+                <BookOpenText size={13} aria-hidden="true" className="shrink-0" style={{ color: clearInk(accentColor) }} />
                 <span className="truncate">
                   {sectionTitle ? `${sectionTitle}، ` : ""}{hadith ? hadithPlaceLabel(hadith) : `الحديث ${Number.isFinite(n) ? arNum(n) : "—"}`}
                 </span>
@@ -453,7 +454,7 @@ export function HadithReaderPage() {
               <div className="relative pr-2">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   {hadith.ti ? (
-                    <h2 className="text-[15px] font-bold font-arabic leading-snug" style={{ color: accentColor }}>{hadith.ti}</h2>
+                    <h2 className="text-[15px] font-bold font-arabic leading-snug" style={{ color: clearInk(accentColor) }}>{hadith.ti}</h2>
                   ) : (
                     <p className="text-[11px] font-semibold opacity-55 font-arabic">المتن</p>
                   )}
@@ -478,7 +479,7 @@ export function HadithReaderPage() {
                 {openWord != null && matnParts[openWord]?.meaning && (
                   <div role="status" className="mt-3 rounded-2xl px-4 py-3 text-[13.5px] leading-7"
                     style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)" }}>
-                    <span className="font-bold" style={{ color: accentColor }}>{show(matnParts[openWord]!.word ?? "")}: </span>
+                    <span className="font-bold" style={{ color: clearInk(accentColor) }}>{show(matnParts[openWord]!.word ?? "")}: </span>
                     {matnParts[openWord]!.meaning}
                   </div>
                 )}
@@ -521,7 +522,7 @@ export function HadithReaderPage() {
                                 background: narratorPopup?.name === link.name ? "color-mix(in srgb, var(--accent) 18%, transparent)" : "var(--card)",
                               }}
                             >
-                              <User size={11} aria-hidden="true" style={{ color: accentColor }} />
+                              <User size={11} aria-hidden="true" style={{ color: clearInk(accentColor) }} />
                               {show(link.name)}
                             </button>
                             {i < isnadChain.length - 1 && (
@@ -547,7 +548,7 @@ export function HadithReaderPage() {
                 <div className="relative pr-2">
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <User size={16} aria-hidden="true" style={{ color: accentColor }} className="shrink-0" />
+                      <User size={16} aria-hidden="true" style={{ color: clearInk(accentColor) }} className="shrink-0" />
                       <h2 className="text-sm font-bold font-arabic truncate">{narratorPopup.bio?.name ?? narratorPopup.name}</h2>
                     </div>
                     <IconButton aria-label="إغلاق" onClick={() => setNarratorPopup(null)}><X size={14} aria-hidden="true" /></IconButton>
@@ -577,14 +578,14 @@ export function HadithReaderPage() {
                           <button type="button"
                             onClick={() => navigate(`/companions?open=${narratorPopup.bio!.companionId}`)}
                             className="text-[11px] font-semibold flex items-center gap-1"
-                            style={{ color: accentColor }}
+                            style={{ color: clearInk(accentColor) }}
                           >
                             السيرة الكاملة <ChevronLeft size={11} aria-hidden="true" />
                           </button>
                         )}
                         {narratorPopup.bio.url && (
                           <a href={narratorPopup.bio.url} target="_blank" rel="noopener noreferrer"
-                            className="text-[11px] font-semibold flex items-center gap-1" style={{ color: accentColor }}
+                            className="text-[11px] font-semibold flex items-center gap-1" style={{ color: clearInk(accentColor) }}
                           >
                             ويكيبيديا <ExternalLink size={11} aria-hidden="true" />
                           </a>

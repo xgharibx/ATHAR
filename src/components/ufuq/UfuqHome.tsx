@@ -320,7 +320,7 @@ function GardenGrowthCard() {
         <span className="u-growth-count u-num">{arNum(planted)}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-[15px] font-semibold">
-            {planted === 0 ? "حديقتك تنتظر غرسك" : planted === 1 ? "زهرة غرستها اليوم" : planted === 2 ? "زهرتان غرستهما اليوم" : planted <= 10 ? "زهرات غرستها اليوم" : "زهرة غرستها اليوم"}
+            {planted === 0 ? "حديقتك تنتظر غرسك" : planted === 2 ? "زهرتان غرستهما اليوم" : planted % 100 >= 3 && planted % 100 <= 10 ? "زهرات غرستها اليوم" : "زهرة غرستها اليوم"}
           </span>
           <span className="block text-[12.5px] text-(--muted) mt-0.5">كل تسبيحة وذكر تُنبت زهرة في الحديقة خلفك</span>
         </span>

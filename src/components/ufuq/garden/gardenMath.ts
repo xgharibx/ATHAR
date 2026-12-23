@@ -18,6 +18,9 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
+/** How far down a screen this high the hills have their feet: above it is sky, below it the meadow. */
+export const groundOf = (h: number) => h - Math.min(200, Math.max(120, h * 0.2));
+
 /** Mean synodic month, new moon to new moon, in days. */
 export const SYNODIC_MONTH = 29.530588853;
 /** A known new moon: 2000-01-06 18:14 UTC. */
@@ -44,14 +47,18 @@ export function eveningFigures(month: number): { pleiades: boolean; orion: boole
   return { pleiades: month >= 9 || month <= 3, orion: month === 11 || month <= 3 };
 }
 
+/** Flowers a garden has before any remembrance. */
+const BASE_BLOOMS = 14;
+
 /**
  * Flowers in today's garden. A garden always blooms (the base), and every
- * remembrance plants more: «غِراسها سبحان الله…». It grows quickly at first
- * and gently after, up to what fits on a phone.
+ * remembrance plants one more: «غِراسها سبحان الله…». There is no most.
+ *
+ * Every tasbeeh is counted among the day's dhikr too, so the larger of the two
+ * is the day's number; adding them would count it twice.
  */
 export function bloomTarget(tasbeehToday: number, dhikrToday: number): number {
-  const deeds = Math.max(0, tasbeehToday) + Math.max(0, dhikrToday) * 3;
-  return Math.min(64, 14 + Math.floor(Math.sqrt(deeds) * 2.2));
+  return BASE_BLOOMS + Math.floor(Math.max(0, tasbeehToday || 0, dhikrToday || 0));
 }
 
 /** Night in the garden: after Maghrib (or Isha) until Fajr. */
