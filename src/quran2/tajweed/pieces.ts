@@ -3,19 +3,10 @@
  * tajweed/NNN.json.gz, from tools/quran2/tajweed-pieces.py): fetched when a
  * surah is first checked, gunzipped on the device.
  */
+import { fetchGzJson } from "../data/gzJson";
 import type { AyahPieces } from "./imam";
 
 const loads = new Map<number, Promise<AyahPieces[]>>();
-
-async function gunzipJson<T>(res: Response): Promise<T> {
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  // Served as it is (a .gz file), or already decoded by a server that set its encoding.
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text()) as T;
-  }
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
-}
 
 /** The file of surah s (1–114), on the app's own origin. */
 export function piecesUrl(s: number): string {
@@ -26,15 +17,10 @@ export function piecesUrl(s: number): string {
 export function loadSurahPieces(s: number): Promise<AyahPieces[]> {
   let p = loads.get(s);
   if (!p) {
-    p = fetch(piecesUrl(s))
-      .then((res) => {
-        if (!res.ok) throw new Error(`tajweed pieces ${s}: HTTP ${res.status}`);
-        return gunzipJson<AyahPieces[]>(res);
-      })
-      .catch((error) => {
-        loads.delete(s);
-        throw error;
-      });
+    p = fetchGzJson<AyahPieces[]>(piecesUrl(s)).catch((error) => {
+      loads.delete(s);
+      throw error;
+    });
     loads.set(s, p);
   }
   return p;

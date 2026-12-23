@@ -29,7 +29,7 @@
   --z-chrome: 60; /* bars that float over the page */
   --z-sheet: 70; /* sheets and side panels (the bars step aside while one is open) */
   --z-page-top: 100; /* the skip link, a reading-progress line, the adhkar list's chrome */
-  --z-banner: 200; /* the offline banner, pull-to-refresh */
+  --z-banner: 200; /* pull-to-refresh */
   --z-fab: 9990; /* the floating buttons */
   --z-fab-over: 9991; /* the adhkar list's own floating button */
   --z-install: 9995; /* «install the app» */
@@ -4792,21 +4792,36 @@ body:has([role="dialog"][data-state="open"]) .floating-nav-row {
   }
 
   /* -------------------------------------------------------
-   OfflineBanner top-slide-in animation
+   No internet: the top bar's own line (OfflineBanner.tsx)
    ------------------------------------------------------- */
-  @keyframes bannerSlideDown {
-    from {
-      transform: translateY(-100%);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
+  /* The words are the theme's own ink on the theme's own page, so they are
+     read in every theme by day and night; red, or green when the internet is
+     back, is only a tint, the edge and the sign. Solid: the page goes under it. */
+  .net-line {
+    --net: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 8px auto 0;
+    padding: 5px 14px;
+    border: 1px solid color-mix(in srgb, var(--net) 45%, var(--bg));
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--net) 14%, var(--bg));
+    color: var(--fg);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+    text-wrap: balance;
   }
-
-  .banner-enter {
-    animation: bannerSlideDown var(--dur-close) var(--ease-out) forwards;
+  .net-line[data-back] {
+    --net: var(--ok);
+  }
+  .net-line svg {
+    flex: none;
+    color: color-mix(in srgb, var(--net) 75%, var(--fg));
   }
 
   /* -------------------------------------------------------

@@ -164,6 +164,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
           </NavLink>
         </div>
       </div>
+      <OfflineBanner />
     </header>
   );
 }
@@ -298,7 +299,6 @@ export function UfuqShell() {
       ) : (
         <div className="u-horizon" aria-hidden="true" />
       )}
-      <OfflineBanner />
       {paletteOpen ? (
         <React.Suspense fallback={null}>
           <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />

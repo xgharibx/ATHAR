@@ -30,7 +30,7 @@ import { AyahSheet } from "../reader/AyahSheet";
 import { PagePicker } from "../reader/PagePicker";
 import { learnPage } from "../hifz/actions";
 import { ayahText, type Q2Text } from "../data/text";
-import { dayKey, useQ2Meta, useQ2Text } from "../hooks";
+import { dayKey, forever, useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store, type Q2MarkColor, type Q2NightTone } from "../store";
 import { juzOf, pageOf, pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { arDigits } from "../data/arabic";
@@ -38,8 +38,6 @@ import { countAyahsRead } from "../bridge";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { EASE_OUT } from "@/lib/motion";
-
-const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1 } as const;
 
 /** The page's colour: the day's paper, the mushaf's night green, or black. */
 type PageTone = "light" | Q2NightTone;

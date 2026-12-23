@@ -17,9 +17,8 @@ import { arDigits } from "../data/arabic";
 import { MadinaPageView } from "../reader/MadinaPageView";
 import type { Q2Text } from "../data/text";
 import { Q2Error } from "../components/ui";
+import { forever } from "../hooks";
 import { ourN } from "./glyphWords";
-
-const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1 } as const;
 
 /** How a word of the passage looks now. */
 export type WordLook = "hidden" | "cue" | "shown" | "said" | "missed" | "jali" | "khafi" | "ok";

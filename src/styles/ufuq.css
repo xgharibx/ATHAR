@@ -318,6 +318,11 @@
   gap: 8px;
 }
 
+/* No internet: the bar's second line (OfflineBanner.tsx). */
+.u-topbar .net-line {
+  margin-block: 0 8px;
+}
+
 .u-topbar-title {
   font-size: 15px;
   font-weight: 600;
