@@ -141,7 +141,7 @@ export function SharhSection({
             <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-(--stroke)">
               <button
                 type="button"
-                onClick={() => navigate(`/companion?ask=${encodeURIComponent(
+                onClick={() => navigate(`/ask?straight=1&ask=${encodeURIComponent(
                   `قرأت هذا الحديث وشرحه، ساعدني أن أعيشه عمليًا هذا الأسبوع بخطوات محددة تناسب حالي:\n«${(matn ?? data.hadeeth).slice(0, 500)}»`,
                 )}`)}
                 className="flex items-center gap-1.5 text-xs font-semibold transition hover:opacity-80 min-h-9"

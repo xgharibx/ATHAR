@@ -54,8 +54,8 @@ describe("iOS privacy manifest", () => {
     expect(widgetSwift).toMatch(/UserDefaults\(suiteName:/);
     expect(widgetManifest).toContain("<string>NSPrivacyAccessedAPICategoryUserDefaults</string>");
     expect(widgetManifest).toContain("<string>1C8F.1</string>");
-    // One copy each in the app, the widget extension, the watch app and its complications.
-    expect(project.match(/PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile/g)?.length).toBe(4);
+    // One copy each in the app, the widget extension, the share sheet's part, the watch app and its complications.
+    expect(project.match(/PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile/g)?.length).toBe(5);
   });
 
   it("gives the watch app and its complications manifests for their App Group reads", () => {

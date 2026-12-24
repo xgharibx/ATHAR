@@ -48,6 +48,20 @@ struct AtharMushafControl: ControlWidget {
     }
 }
 
+/// «اسأل أثر», for Control Center, the Lock Screen and the Action button.
+@available(iOS 18.0, *)
+struct AtharAskControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.athar.adhkar.control.ask") {
+            ControlWidgetButton(action: OpenAtharScreenIntent(route: "/ask")) {
+                Label("اسأل أثر", systemImage: "questionmark.bubble")
+            }
+        }
+        .displayName("اسأل أثر")
+        .description("اسأل، أو اطلب، بلمسة")
+    }
+}
+
 @available(iOS 18.0, *)
 struct AtharQiblaControl: ControlWidget {
     var body: some ControlWidgetConfiguration {

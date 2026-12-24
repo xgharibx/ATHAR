@@ -170,12 +170,12 @@ export function deleteCustomReminder(id: string): void {
   });
 }
 
-/** Put back a reminder that was just deleted (the «تراجع» of the delete toast). */
-export function restoreCustomReminder(reminder: CustomReminder): void {
+/** Put back a reminder that was just deleted (the «تراجع» of the delete toast), at the place it had when that is known. */
+export function restoreCustomReminder(reminder: CustomReminder, place = 0): void {
   useNoorStore.setState((s) => {
     const list = s.customReminders ?? [];
     if (list.some((r) => r.id === reminder.id)) return {};
-    const next = [reminder, ...list];
+    const next = [...list.slice(0, place), reminder, ...list.slice(place)];
     scheduleRemindersSave(next);
     return { customReminders: next };
   });

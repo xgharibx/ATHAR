@@ -30,6 +30,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         guard activationState == .activated else { return }
         take(session.receivedApplicationContext)
         flushTasbeeh()
+        flushPrayers()
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
@@ -42,10 +43,36 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func take(_ message: [String: Any]) {
+        if let log = message[WatchPrayerLog.key] as? String {
+            WatchPrayerLog.save(json: log)
+            DispatchQueue.main.async { self.prayersUpdated = Date() }
+        }
         guard let json = message[WatchPrayer.key] as? String, !json.isEmpty else { return }
         WatchPrayer.save(json: json)
         WidgetCenter.shared.reloadAllTimelines()
         DispatchQueue.main.async { self.prayersUpdated = Date() }
+    }
+
+    // MARK: Prayers recorded here, to the iPhone
+
+    private static let prayedKey = "athar_watch_prayed_pending"
+
+    /// Records a prayer, or takes it back. It shows at once, and goes to the iPhone even if that is out of reach now.
+    func recordPrayer(_ prayer: String, day: String, done: Bool) {
+        WatchPrayerLog.mark(prayer, day: day, done: done)
+        prayersUpdated = Date()
+        var waiting = UserDefaults.standard.array(forKey: Self.prayedKey) as? [[String: Any]] ?? []
+        waiting.append(["day": day, "prayer": prayer, "done": done])
+        UserDefaults.standard.set(waiting, forKey: Self.prayedKey)
+        flushPrayers()
+    }
+
+    func flushPrayers() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        for press in UserDefaults.standard.array(forKey: Self.prayedKey) as? [[String: Any]] ?? [] {
+            WCSession.default.transferUserInfo(["prayed": press])
+        }
+        UserDefaults.standard.removeObject(forKey: Self.prayedKey)
     }
 
     // MARK: Tasbeeh counts to the iPhone

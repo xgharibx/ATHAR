@@ -20,6 +20,13 @@ public class NotificationActionsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static let queueKey = "athar_notification_actions_v1"
 
+    /// Recorded by Siri or on the watch while Athar is open: applied at once.
+    override public func load() {
+        NotificationCenter.default.addObserver(forName: PrayerLogStore.queued, object: nil, queue: .main) { [weak self] _ in
+            self?.notifyListeners("queued", data: [:])
+        }
+    }
+
     @objc func drain(_ call: CAPPluginCall) {
         let defaults = UserDefaults.standard
         let raw = defaults.stringArray(forKey: Self.queueKey) ?? []

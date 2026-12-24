@@ -49,8 +49,10 @@ export type SkyMoment = {
   hour: number;
   /** How cloudy it is, 0 to 1. */
   weather: number;
-  /** How far up the Moon and the sun have gone with the page. */
+  /** How far above their own place this page has the Moon and the sun. */
   gone: number;
+  /** How much of the Moon shows, with its light on the clouds round it: 0 to 1. */
+  moon: number;
 };
 
 /** The Moon's radius. */
@@ -343,7 +345,7 @@ export class HorizonGl {
     const moonPx = place("moonAt");
     const own: SkyLook = {
       res: [w, high], ground: [ground], high: [high], ring: ringOf(w, ground), sunPx, moonPx, turn: [t * TURN], t: [t], dpr: [dpr], moonR: [moonSize(w)],
-      glowR: [clamp(w * one("reach"), 260, 620)], unrolled: [this.unrolled ? 1 : 0],
+      glowR: [clamp(w * one("reach"), 260, 620)], unrolled: [this.unrolled ? 1 : 0], moonlit: [one("moonlit") * m.moon],
       middle: [1 - this.bandOf.middle],
     };
     // Clouds are lit from between the two while one gives way to the other.
@@ -372,7 +374,8 @@ export class HorizonGl {
       gl.drawArrays(gl.POINTS, 0, this.count);
     }
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (this.moon && one("moon") > 0.01) this.plate(this.moon, one("moon"), moonPx[0], moonPx[1], moonSize(w));
+    const moon = one("moon") * m.moon;
+    if (this.moon && moon > 0.01) this.plate(this.moon, moon, moonPx[0], moonPx[1], moonSize(w));
     this.plate(this.veil.picture, 1, w / 2, high / 2, w / 2, high / 2);
   }
 

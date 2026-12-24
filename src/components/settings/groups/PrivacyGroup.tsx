@@ -1,20 +1,22 @@
 import * as React from "react";
 import toast from "react-hot-toast";
-import { Fingerprint, Sparkles, ShieldCheck } from "lucide-react";
+import { Brain, Fingerprint, Sparkles, ShieldCheck } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
 import { appLockMethodLabel, appLockStatus, appLockSupported, confirmOwner, type AppLockStatus } from "@/lib/appLock";
-import { hasCompanionAiConsent, revokeCompanionAiConsent } from "@/lib/companionConsent";
+import { mayAsk, withdrawAsking } from "@/athar2/consent";
+import { useNavigate } from "react-router-dom";
 import { openInApp } from "@/lib/inAppBrowser";
 import { SettingsRow, SettingsSection, ToggleRow } from "@/components/settings/SettingsUI";
 
 export function PrivacyGroup() {
+  const navigate = useNavigate();
   const prefs = useNoorStore((s) => s.prefs);
   const setPrefs = useNoorStore((s) => s.setPrefs);
   const [available, setAvailable] = React.useState<boolean | null>(null);
   const [kind, setKind] = React.useState<AppLockStatus["kind"]>("passcode");
   const [busy, setBusy] = React.useState(false);
   const [, refresh] = React.useReducer((n: number) => n + 1, 0);
-  const aiAllowed = hasCompanionAiConsent();
+  const aiAllowed = mayAsk();
 
   React.useEffect(() => {
     if (!appLockSupported()) return;
@@ -64,27 +66,28 @@ export function PrivacyGroup() {
 
       <SettingsSection
         title="الذكاء الاصطناعي"
-        footer="حين تسأل «أثر»، تُرسل رسالتك وسياق المحادثة عبر خادم أثر إلى خدمة OpenAI للذكاء الاصطناعي (GPT-6 Luna) لكتابة الرد. يُطلب إذنك قبل أول رسالة، ويمكنك سحبه هنا متى شئت."
+        footer="حين تسأل، يُرسل سؤالك وما سبقه في المحادثة وما طلبت أن يتذكّره عنك إلى خدمة OpenAI للذكاء الاصطناعي (GPT-6 Luna) لكتابة الجواب، وكلمات البحث وحدها إلى المكتبة الشاملة. ولا يخرج شيء من سجلّك إلا بعد أن ترى نصّه وتأذن. يمكنك سحب الإذن هنا متى شئت."
       >
         <SettingsRow
           id="ai"
           icon={<Sparkles size={17} />}
-          title="إذن مشاركة الرسائل"
-          hint={aiAllowed ? "مسموح — ستُطلب موافقتك من جديد إن سحبته" : "سيطلب أثر إذنك قبل أول رسالة"}
+          title="إذن «اسأل أثر»"
+          hint={aiAllowed ? "مسموح — ستُطلب موافقتك من جديد إن سحبته" : "سيطلب أثر إذنك قبل أول سؤال"}
           control={aiAllowed ? (
             <button
               type="button"
               className="settings-choice-preview"
               onClick={() => {
-                revokeCompanionAiConsent();
+                withdrawAsking();
                 refresh();
-                toast.success("سُحب الإذن، وسيُطلب قبل الرسالة التالية");
+                toast.success("سُحب الإذن، وسيُطلب قبل السؤال التالي");
               }}
             >
               سحب الإذن
             </button>
           ) : undefined}
         />
+        <SettingsRow id="ai-about" icon={<Brain size={17} />} title="ما يعرفه أثر عنك" hint="ما طلبت أن يتذكّره، وما يراه من يومك" onClick={() => navigate("/ask?about=1")} />
       </SettingsSection>
 
       <SettingsSection>

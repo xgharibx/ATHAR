@@ -3,6 +3,7 @@ package com.athar.adhkar;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.Manifest;
 import android.net.Uri;
@@ -95,7 +96,7 @@ public class ShareBridgePlugin extends Plugin {
             // Without this the receiving app cannot open the URI we just handed it.
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            Intent chooser = Intent.createChooser(send, title);
+            Intent chooser = chooser(send, title);
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(chooser);
             call.resolve();
@@ -158,7 +159,7 @@ public class ShareBridgePlugin extends Plugin {
             send.setClipData(ClipData.newUri(getContext().getContentResolver(), filename, uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            Intent chooser = Intent.createChooser(send, title);
+            Intent chooser = chooser(send, title);
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(chooser);
             call.resolve();
@@ -289,12 +290,18 @@ public class ShareBridgePlugin extends Plugin {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(Intent.EXTRA_TEXT, text);
-            Intent chooser = Intent.createChooser(send, title);
+            Intent chooser = chooser(send, title);
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(chooser);
             call.resolve();
         } catch (Throwable t) {
             call.reject("share failed: " + t.getMessage());
         }
+    }
+
+    /** The phone's own share menu, without Athar in it: «تحقّق في أثر» is for what comes from other apps. */
+    private Intent chooser(Intent send, String title) {
+        return Intent.createChooser(send, title)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] { new ComponentName(getContext(), AskEntryActivity.class) });
     }
 }

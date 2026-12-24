@@ -15,11 +15,14 @@ final class NextPrayer {
 
     /** One prayer of the day: its Arabic name and "HH:mm" time. */
     static final class Slot {
+        /** "Fajr", "Dhuhr"…, as the phone keeps it. */
+        final String name;
         final String nameAr;
         final String time;
         final int minutes;
 
-        Slot(String nameAr, String time, int minutes) {
+        Slot(String name, String nameAr, String time, int minutes) {
+            this.name = name;
             this.nameAr = nameAr;
             this.time = time;
             this.minutes = minutes;
@@ -36,7 +39,7 @@ final class NextPrayer {
                 JSONObject prayer = prayers.getJSONObject(i);
                 String time = prayer.optString("time", "");
                 int minutes = minutes(time);
-                if (minutes >= 0) out.add(new Slot(prayer.optString("nameAr", ""), time, minutes));
+                if (minutes >= 0) out.add(new Slot(prayer.optString("name", ""), prayer.optString("nameAr", ""), time, minutes));
             }
         } catch (Exception e) {
             return new ArrayList<>();

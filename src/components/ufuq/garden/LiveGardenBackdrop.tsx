@@ -2,7 +2,7 @@
  * «الحديقة الحيّة»: the drawn garden (GardenEngine) behind every page of
  * «أفق» — palms, cypresses, a blossoming tree, grass and flowers in the wind,
  * that gains new flowers with every tasbeeh — kept in step with the palette,
- * today's growth, the scroll position and the person's finger.
+ * today's growth and the person's finger. It stands still while the page scrolls.
  */
 import * as React from "react";
 import { useLocation } from "react-router-dom";
@@ -19,9 +19,14 @@ import { OpenSky } from "@/components/ufuq/garden/sky/OpenSky";
 import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
 import { cardsOf } from "@/components/ufuq/ufuqNav";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
+import { onPageMoving } from "@/lib/pageMoving";
 
-/** Only «اليوم» opens onto the top of the sky. On every other page the Moon and the sun stand above the screen, and no word is read off them. */
-const ABOVE = 340;
+/** Only «اليوم» opens onto the top of the sky. On every other page the Moon and the sun stand this far above their place, off the screen, and no word is read off them. */
+const ABOVE = 211;
+/** Scrolled this far, words come over the Moon, and it goes out. */
+const AWAY = 24;
+/** So long the garden leaves the chip to a page that is opening. */
+const OPENING_MS = 450;
 
 /**
  * `stage`: drawn behind a full-screen view of its own (the player), with no
@@ -64,6 +69,23 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
 
   /** The graphics chip draws the sky; the garden draws it only where the chip cannot. */
   const skyRef = React.useRef<OpenSky | null>(null);
+
+  // While the page moves under a finger, and while another one opens, both stand still and the chip is the page's alone.
+  const still = React.useRef({ moving: false, opening: false });
+  const hold = React.useCallback((why: Partial<typeof still.current>) => {
+    const { moving, opening } = Object.assign(still.current, why);
+    skyRef.current?.setHeld(moving || opening);
+    engineRef.current?.setHeld(moving || opening);
+  }, []);
+  React.useEffect(() => onPageMoving((moving) => hold({ moving })), [hold]);
+  const opened = React.useRef(location.pathname);
+  React.useEffect(() => {
+    if (opened.current === location.pathname) return;
+    opened.current = location.pathname;
+    hold({ opening: true });
+    const timer = window.setTimeout(() => hold({ opening: false }), OPENING_MS);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, hold]);
   const [openSky, setOpenSky] = React.useState(skyWorthTrying);
 
   const initial = React.useRef({ mode, hour, live, stage, openSky, above, light: lightNow, ...growth });
@@ -79,9 +101,10 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     const sky = new OpenSky(host, { light: light(), live, above, date: new Date(), onGone: () => setOpenSky(false) }, window.innerWidth, window.innerHeight);
     skyRef.current = sky;
     const onVisible = () => sky.setResting(document.hidden || (!isStage && isGardenCovered()));
-    const onScroll = () => sky.setScroll(window.scrollY);
+    const onScroll = () => sky.setAway(!isStage && window.scrollY > AWAY);
     const offCover = isStage ? null : onGardenCover(onVisible);
     onVisible();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -164,7 +187,6 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       engine.resize(w, h);
       skyRef.current?.resize(w, h);
     };
-    engine.setScroll(window.scrollY);
 
     const isStage = initial.current.stage;
     const resting = () => document.hidden || (!isStage && isGardenCovered());
@@ -172,14 +194,11 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     const uncover = isStage ? coverGarden() : null;
     const offCover = isStage ? null : onGardenCover(onVisible);
     if (resting()) engine.stop();
-    const onScroll = () => engine.setScroll(window.scrollY);
     const offTouch = onGardenTouch((x, y, v) => engine.touch(x, y, v));
     window.addEventListener("resize", resize);
-    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", onScroll);
       offTouch();
       document.removeEventListener("visibilitychange", onVisible);
       uncover?.();

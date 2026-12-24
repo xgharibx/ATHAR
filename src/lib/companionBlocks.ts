@@ -25,7 +25,7 @@
  * react-markdown. Callouts and actions get their own purpose-built components
  * so they render reliably regardless of how the model phrased the block.
  */
-import { ROUTE_LABELS } from "@/lib/companionAI";
+import { ROUTE_LABELS } from "@/lib/companionRoutes";
 
 export type CalloutKind = "verse" | "hadith" | "dua" | "tip" | "warn" | "info" | "cite";
 

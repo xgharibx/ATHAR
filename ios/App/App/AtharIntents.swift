@@ -212,5 +212,20 @@ struct AtharShortcuts: AppShortcutsProvider {
                 "Qibla in \(.applicationName)",
             ]
         )
+        // Apple allows ten for each app: these are the ninth and the tenth.
+        AppShortcut(
+            intent: AskAtharIntent(),
+            phrases: [
+                "Ask \(.applicationName)",
+                "Ask \(.applicationName) a question",
+            ]
+        )
+        AppShortcut(
+            intent: LogPrayerIntent(),
+            phrases: [
+                "Log \(\.$prayer) in \(.applicationName)",
+                "Log a prayer in \(.applicationName)",
+            ]
+        )
     }
 }

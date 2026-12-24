@@ -29,6 +29,7 @@ public final class WidgetUpdater {
         NoorQadaaWidgetProvider.class,
         NoorQ2HifzWidgetProvider.class,
         NoorQadaaBoardWidgetProvider.class,
+        NoorPrayerLogWidgetProvider.class,
         NoorWirdTableWidgetProvider.class,
         NoorListenWidgetProvider.class,
     };

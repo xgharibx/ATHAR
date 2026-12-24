@@ -147,6 +147,37 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <!-- «اسأل أثر» from outside the app: the share menu, words selected in any
+             app, and the icon's long press. It hands the text to its page and shows
+             nothing itself. -->
+        <activity
+            android:name=".AskEntryActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/ask_entry_label"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:label="@string/ask_entry_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter android:label="@string/ask_entry_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- «تكلّم مع أثر», from the icon's long press. The page listens at once,
+             so no other app may open it. -->
+        <activity-alias
+            android:name=".AskTalk"
+            android:exported="false"
+            android:targetActivity=".AskEntryActivity" />
+
         <!-- Widget theme picker — shown when any Athar widget is placed
              (referenced by android:configure in every widget info.xml). -->
         <activity
@@ -377,6 +408,19 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_qadaa_board_info" />
         </receiver>
+        <!-- «صلواتي اليوم» (4×1, interactive). -->
+        <receiver
+            android:name=".NoorPrayerLogWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_prayer_log_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_prayer_log_info" />
+        </receiver>
+
         <!-- Wird Table Widget (4×2) -->
         <receiver
             android:name=".NoorWirdTableWidgetProvider"
@@ -428,8 +472,24 @@
                     android:host="*"
                     android:pathPrefix="/athar/tasbeeh"
                     android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/athar/prayed"
+                    android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- «اسأل أثر» as a Quick Settings tile. -->
+        <service
+            android:name=".AskTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_ask"
+            android:label="@string/tile_ask_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Quick Settings tiles: the next prayer, and the tasbeeh counter. -->
         <service
             android:name=".PrayerTileService"
@@ -478,7 +538,7 @@
     <!-- The Adhan alarm's Stop screen over the lock screen. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
-    <!-- Android 11+: lets the app find the phone's speech recogniser for voice tasbeeh. -->
+    <!-- Android 11+: lets the app find the phone's speech recogniser, for voice tasbeeh and «اسأل أثر». -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />

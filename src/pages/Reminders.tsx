@@ -38,6 +38,7 @@ import {
   Clock,
   CalendarDays,
   ExternalLink,
+  AlarmClock,
   Timer,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -331,6 +332,7 @@ function reminderFromForm(state: FormState, base?: CustomReminder): Partial<Cust
       soundId: state.soundId,
       vibration: state.vibration,
       snoozeMinutes: base?.notification?.snoozeMinutes ?? 10,
+      ...(base?.notification?.wake ? { wake: true } : {}),
     },
     updatedAt,
   };
@@ -485,6 +487,11 @@ function ReminderRow(props: {
               >
                 <ExternalLink className="h-3 w-3" aria-hidden="true" /> افتح الصفحة المقترحة ↗
               </button>
+            ) : null}
+            {r.notification?.wake ? (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-accent-15 border border-accent-35 px-2.5 py-1.5 text-[11px] font-semibold text-(--accent)">
+                <AlarmClock className="h-3 w-3" aria-hidden="true" /> يرنّ كالمنبّه
+              </span>
             ) : null}
             {r.notification?.snoozeMinutes ? (
               <span className="inline-flex items-center gap-1 rounded-xl bg-(--card) border border-(--stroke) px-2.5 py-1.5 text-[11px] text-(--muted-2)">
@@ -909,6 +916,20 @@ function ReminderSettingsSheet(props: {
             </span>
           </div>
         </Field>
+        {r.notification?.wake !== undefined ? (
+          <Field label="يوقظك">
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={r.notification.wake}
+                onCheckedChange={(v) => props.onPatch(r.id, { notification: { ...r.notification, wake: v } })}
+              />
+              <span className="inline-flex items-center gap-1 text-[12px] text-(--muted-2)">
+                <AlarmClock className="h-3.5 w-3.5" aria-hidden="true" />
+                {r.notification.wake ? "يرنّ كالمنبّه، ولو كان الهاتف صامتًا" : "تنبيه عادي"}
+              </span>
+            </div>
+          </Field>
+        ) : null}
         <p className="text-[10.5px] leading-5 text-(--muted-2)">
           {REMINDER_NOTIFICATION_PLATFORM_NOTE}
         </p>
@@ -1183,12 +1204,12 @@ export function RemindersPage() {
         </div>
         <div className="ms-auto flex items-center gap-2">
           <Link
-            to="/companion"
+            to="/ask"
             className="flex items-center gap-1 whitespace-nowrap rounded-xl border border-(--stroke) bg-(--card) px-2.5 min-h-[40px] text-[11px] font-semibold hover:bg-(--card-2) transition"
-            aria-label="افتح الرفيق"
+            aria-label="افتح «اسأل أثر»"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            افتح الرفيق
+            اسأل أثر
           </Link>
           <button
             type="button"
@@ -1215,7 +1236,7 @@ export function RemindersPage() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => navigate("/companion")}
+              onClick={() => navigate("/ask")}
               className="inline-flex items-center gap-1.5 rounded-xl bg-(--accent) px-3.5 py-2 text-[12px] font-bold text-black/85 active:scale-95 transition"
             >
               <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />

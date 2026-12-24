@@ -38,10 +38,14 @@ export type AdhanAlarmStatus = {
   fullScreen?: boolean;
 };
 
+/** A reminder that wakes (src/lib/wakeAlarm.ts): at an hour the phone counts by itself, or at known moments. Sunday is 0. */
+export type NativeWake = { id: string; title: string } & ({ clock: string; days?: number[]; date?: string } | { at: number[]; zone: string });
+
 type AdhanAlarmPlugin = {
   status(): Promise<AdhanAlarmStatus>;
   requestPermission(): Promise<AdhanAlarmStatus>;
   test(options: { title: string }): Promise<void>;
+  setWakes(options: { wakes: NativeWake[] }): Promise<void>;
   /** Android: plays a sound the app carries (res/raw) once; "previewEnded" when it ends. */
   preview(options: { sound: string; volume: number }): Promise<void>;
   stopPreview(): Promise<void>;
@@ -71,6 +75,25 @@ export async function requestAdhanAlarmPermission(): Promise<AdhanAlarmStatus> {
     return (await native()?.requestPermission()) ?? UNAVAILABLE;
   } catch {
     return UNAVAILABLE;
+  }
+}
+
+/** Whether this app was built with the part that rings them: an older one was not. */
+export function ringsWakes(): boolean {
+  if (!Capacitor.isNativePlatform()) return false;
+  const headers = (Capacitor as unknown as { PluginHeaders?: Array<{ name: string; methods?: Array<{ name: string }> }> }).PluginHeaders;
+  return !headers || headers.some((h) => h.name === "AdhanAlarm" && h.methods?.some((m) => m.name === "setWakes"));
+}
+
+/** The reminders that wake, all of them, in place of those the phone had. */
+export async function setNativeWakes(wakes: NativeWake[]): Promise<boolean> {
+  try {
+    const target = native();
+    if (!target) return false;
+    await target.setWakes({ wakes });
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -13,7 +13,8 @@ export type GardenController = {
   readonly offThread: boolean;
   resize(w: number, h: number): void;
   setOptions(opts: Partial<GardenOptions>): void;
-  setScroll(y: number): void;
+  /** The page is on the move, or has come to rest (GardenEngine.setHeld). */
+  setHeld(held: boolean): void;
   touch(x: number, y: number, v: number): void;
   start(): void;
   stop(): void;
@@ -51,15 +52,14 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
       };
       let started = true;
       let live = opts.live;
+      let held = false;
       let watching = false;
       const pulse = () => {
-        if (watching === (started && live)) return;
-        watching = started && live;
+        if (watching === (started && live && !held)) return;
+        watching = !watching;
         watch.moving(watching);
       };
       send({ type: "init", bg: bgOff, fg: fgOff, opts, w, h, dpr: dpr() }, [bgOff, fgOff]);
-      // Scroll arrives often; one message a frame is plenty.
-      let pendingScroll: number | null = null;
       pulse();
       return {
         offThread: true,
@@ -69,14 +69,10 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
           live = o.live ?? live;
           pulse();
         },
-        setScroll: (y) => {
-          if (pendingScroll === null) {
-            requestAnimationFrame(() => {
-              if (pendingScroll !== null) send({ type: "scroll", y: pendingScroll });
-              pendingScroll = null;
-            });
-          }
-          pendingScroll = y;
+        setHeld: (on) => {
+          send({ type: "held", on });
+          held = on;
+          pulse();
         },
         touch: (x, y, v) => send({ type: "touch", x, y, v }),
         start: () => {
@@ -110,7 +106,7 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
     offThread: false,
     resize: (nw, nh) => engine.resize(nw, nh),
     setOptions: (o) => engine.setOptions(o),
-    setScroll: (y) => engine.setScroll(y),
+    setHeld: (on) => engine.setHeld(on),
     touch: (x, y, v) => engine.touch(x, y, v),
     start: () => engine.start(),
     stop: () => engine.stop(),

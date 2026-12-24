@@ -111,7 +111,7 @@ describe("adjusting the Hijri date", () => {
     expect(forHijri(day).getDate()).toBe(19);
     setHijriOffsetDays(-5);
     expect(getHijriOffsetDays()).toBe(-2);
-    for (const file of ["src/lib/ramadan.ts", "src/lib/qadaa.ts", "src/lib/reminderRecurrence.ts", "src/data/islamicCalendar.ts", "src/pages/Home.tsx", "src/hooks/usePrayerTimes.ts", "src/lib/companionAI.ts", "src/lib/prayerWidget.ts"]) {
+    for (const file of ["src/lib/ramadan.ts", "src/lib/qadaa.ts", "src/lib/reminderRecurrence.ts", "src/data/islamicCalendar.ts", "src/pages/Home.tsx", "src/hooks/usePrayerTimes.ts", "src/lib/prayerWidget.ts"]) {
       expect(read(file), file).toContain("forHijri(");
     }
   });

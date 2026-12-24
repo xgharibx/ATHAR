@@ -11,7 +11,7 @@ export type GardenMessage =
   | { type: "init"; bg: OffscreenCanvas; fg: OffscreenCanvas; opts: GardenOptions; w: number; h: number; dpr: number }
   | { type: "resize"; w: number; h: number; dpr: number }
   | { type: "options"; opts: Partial<GardenOptions> }
-  | { type: "scroll"; y: number }
+  | { type: "held"; on: boolean }
   | { type: "touch"; x: number; y: number; v: number }
   | { type: "start" }
   | { type: "stop" }
@@ -44,8 +44,9 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
     case "options":
       engine?.setOptions(m.opts);
       break;
-    case "scroll":
-      engine?.setScroll(m.y);
+    case "held":
+      if (!m.on) heart.rest();
+      engine?.setHeld(m.on);
       break;
     case "touch":
       engine?.touch(m.x, m.y, m.v);

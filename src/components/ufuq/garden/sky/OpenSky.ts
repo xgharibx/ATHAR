@@ -4,8 +4,11 @@
  * whenever nobody can see it. It passes from one light to the next in step with the
  * garden in front of it.
  *
- * At rest its pictures come at an even pace, and a frame is asked for only when one is
- * due. While the page scrolls there is one for every frame: the Moon goes with it.
+ * Its pictures come at an even pace, and a frame is asked for only when one is due.
+ * Nothing in it follows the page as it scrolls: a page moves on a thread of its own, and
+ * what is drawn after it always comes a little late, so a Moon that went along with it
+ * shook. The sky stands still while the page moves (setHeld), and the Moon, which no
+ * word can be read over, goes out softly as soon as the page leaves its top.
  *
  * Where the phone cannot do this, `onGone` is called once and the garden draws the sky
  * itself, as it always did.
@@ -21,17 +24,16 @@ import { skyFailed, skyTried, skyTrying } from "@/components/ufuq/garden/sky/sky
 
 /** The least time between two pictures at rest, in milliseconds: 30 a second, then what a slow phone is asked for. */
 const PACES = [33, 50, 66];
-/** While the page scrolls: 60 a second, also where the screen shows 120. */
+/** While the Moon goes up to another page's place: 60 a second, also where the screen shows 120. */
 const QUICKEST = 12;
 /** A timer wakes this long before a picture is due, and the screen's own beat does the rest. */
 const EARLY = 8;
-/** The page is on the move for this long after its last step. */
-const ON_THE_MOVE = 160;
 /** More than this and a big screen would draw more than anyone can see. */
 const MOST_PIXELS = 2_600_000;
-/** The Moon and the sun go up this share of what the page scrolls, and no further than out of sight. */
-const RISE = 0.62;
-const HIGHEST = 520;
+/** The Moon goes out, or comes back, by this much of what is left in a second. */
+const FADE = 7;
+/** Under everything until the moving sky has come over it. */
+const COME_IN = 1000;
 
 /** Seconds of working after which an old loss of the chip is forgotten. */
 const GOOD_WHILE = 30;
@@ -45,7 +47,7 @@ export type OpenSkyOptions = {
   light: SceneLight;
   /** Motion is wanted. Without it the chip paints one picture, and another only when something changes. */
   live: boolean;
-  /** How far the page starts from the top of the sky. */
+  /** How far above the screen the Moon and the sun stand on this page. */
   above: number;
   date: Date;
   /** This phone cannot draw it, or can no longer. */
@@ -65,8 +67,13 @@ export class OpenSky {
   private h = 1;
   private t = 0;
   private gone = 0;
-  private scroll = window.scrollY;
-  private movedAt = -1e9;
+  /** The page has left its top, and how much of the Moon still shows. */
+  private away = false;
+  private moon = 1;
+  /** The page is on the move. */
+  private held = false;
+  /** Something other than time has changed the picture. */
+  private stale = true;
   private drawnAt = 0;
   private raf = 0;
   private timer = 0;
@@ -93,7 +100,7 @@ export class OpenSky {
     this.under.setAttribute("aria-hidden", "true");
     host.prepend(this.under);
     this.measure(w, h);
-    this.gone = this.goal;
+    this.gone = options.above;
     this.wake();
   }
 
@@ -198,6 +205,7 @@ export class OpenSky {
 
   /** The chip was taken away: the plain colours are back. */
   private letGo() {
+    this.under.style.visibility = "";
     this.canvas?.remove();
     this.canvas = null;
     this.gl = null;
@@ -207,6 +215,7 @@ export class OpenSky {
 
   /** The garden draws the sky from now on. The last picture stays under it until that is there. */
   private giveUp() {
+    this.under.style.visibility = "";
     const { canvas, gl } = this;
     this.canvas = null;
     this.gl = null;
@@ -225,22 +234,31 @@ export class OpenSky {
   resize(w: number, h: number) {
     this.measure(w, h);
     this.reshape();
+    this.stale = true;
     this.ask();
   }
 
-  setScroll(y: number) {
-    if (y === this.scroll) return;
-    this.scroll = y;
-    if (this.resting) return;
-    this.movedAt = performance.now();
+  /** The page is on the move, or has come to rest. */
+  setHeld(held: boolean) {
+    if (held === this.held) return;
+    this.held = held;
+    // The time it stood still is not counted.
+    this.drawnAt = Math.max(this.drawnAt, performance.now() - PACES[this.pace]!);
+    if (held && !this.changing) window.clearTimeout(this.timer);
+    else this.ask();
+  }
+
+  /** The page has left its top, or is back there. */
+  setAway(away: boolean) {
+    if (away === this.away) return;
+    this.away = away;
     this.ask();
   }
 
-  /** The page is another one: how far it starts from the top of the sky. */
+  /** The page is another one, with the Moon and the sun in another place. */
   setAbove(above: number) {
     if (above === this.options.above) return;
     this.options.above = above;
-    this.movedAt = performance.now();
     this.ask();
   }
 
@@ -276,18 +294,21 @@ export class OpenSky {
     if (!this.passing) {
       this.shown = look;
       this.gl?.freshen();
+      this.stale = true;
     }
     this.ask();
   }
 
   /* ── Each picture ───────────────────────────────────────────────── */
 
-  private get goal() {
-    return Math.min(HIGHEST, Math.max(0, this.scroll + this.options.above) * RISE);
+  /** On its way to where another page has the Moon. */
+  private get moving() {
+    return Math.abs(this.options.above - this.gone) > 0.5;
   }
 
-  private get moving() {
-    return performance.now() - this.movedAt < ON_THE_MOVE || Math.abs(this.goal - this.gone) > 0.5;
+  /** What is seen through, also while the page moves. */
+  private get changing() {
+    return this.stale || this.moving || this.passing !== null || this.moon !== (this.away ? 0 : 1);
   }
 
   private ask() {
@@ -304,14 +325,14 @@ export class OpenSky {
   /** The next picture, an even step after the last one; or none, unless something asks. */
   private beat() {
     window.clearTimeout(this.timer);
-    if (this.resting && !this.passing) return;
+    if ((this.resting && !this.passing) || (this.held && !this.changing)) return;
     this.timer = window.setTimeout(() => this.ask(), Math.max(0, this.drawnAt + PACES[this.pace]! - EARLY - performance.now()));
   }
 
   private frame(now: number) {
     this.raf = 0;
-    if (this.dead || !this.gl) return;
-    const { live } = this.options;
+    if (this.dead || !this.gl || (this.held && !this.changing)) return;
+    const { live, above } = this.options;
     const quick = this.moving || (!live && this.passing !== null);
     const since = now - this.drawnAt;
     if (this.painted && since < (quick ? QUICKEST : PACES[this.pace]! - EARLY)) {
@@ -326,14 +347,22 @@ export class OpenSky {
       this.t += step;
       if (!quick && this.tooSlow(since)) return;
     } else if (this.passing) this.t += step;
-    // It follows the page softly, so another page never makes the Moon jump.
-    this.gone += (this.goal - this.gone) * (this.painted && live ? 1 - Math.exp(-step * 26) : 1);
-    if (Math.abs(this.goal - this.gone) < 0.5) this.gone = this.goal;
+    // Softly, so another page never makes the Moon jump.
+    const soft = (speed: number) => (this.painted && live ? 1 - Math.exp(-step * speed) : 1);
+    this.gone += (above - this.gone) * soft(26);
+    if (!this.moving) this.gone = above;
+    const wanted = this.away ? 0 : 1;
+    this.moon += (wanted - this.moon) * soft(FADE);
+    if (Math.abs(wanted - this.moon) < 0.01) this.moon = wanted;
     this.pass();
-    this.gl.draw({ look: this.shown, t: this.t, hour: this.hour, weather: this.weather, gone: this.gone });
+    this.stale = false;
+    this.gl.draw({ look: this.shown, t: this.t, hour: this.hour, weather: this.weather, gone: this.gone, moon: this.moon });
     if (!this.painted) {
       this.painted = true;
-      this.canvas!.classList.add("is-here");
+      const { canvas } = this;
+      canvas!.classList.add("is-here");
+      // One layer less for the chip to put together, for as long as the moving sky covers it.
+      window.setTimeout(() => { if (this.canvas === canvas) this.under.style.visibility = "hidden"; }, COME_IN);
     }
     if (this.moving || this.passing) this.ask();
     else if (live) this.beat();

@@ -51,6 +51,8 @@ public class AtharActivity extends BridgeActivity {
         registerPlugin(PrayerTopUpPlugin.class);
         registerPlugin(VoiceTasbeehPlugin.class);
         registerPlugin(AppShortcutsPlugin.class);
+        registerPlugin(AskDoorsPlugin.class);
+        registerPlugin(AskVoicePlugin.class);
         registerPlugin(AdhanAlarmPlugin.class);
         registerPlugin(PrayerSilencePlugin.class);
         registerPlugin(LocationAccessPlugin.class);

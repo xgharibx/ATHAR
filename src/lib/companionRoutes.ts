@@ -1,0 +1,21 @@
+/** The app's pages by their names, for the links inside the replies of the first «أثر». */
+export const ROUTE_LABELS: Record<string, string> = {
+  "/c/morning": "أذكار الصباح",
+  "/c/evening": "أذكار المساء",
+  "/quran": "القرآن",
+  "/quran/plans": "خطة الختمة",
+  "/quran/khatma": "الختمة وخطتها",
+  "/mushaf": "المصحف",
+  "/quran/page": "المصحف",
+  "/quran/tasmee": "التسميع",
+  "/quran/hifz": "الحفظ",
+  "/quran/tafsir": "التفسير",
+  "/sebha": "السبحة",
+  "/prayer-times": "مواقيت الصلاة",
+  "/duas": "الأدعية",
+  "/asma": "أسماء الله الحسنى",
+  "/prayer-guide": "طريقة الصلاة",
+  "/library": "المكتبة",
+  "/library/sharh": "شروح الأحاديث",
+  "/companion": "اسأل أثر",
+};

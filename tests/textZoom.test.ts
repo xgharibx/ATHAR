@@ -126,7 +126,6 @@ describe("narrow screens and big text: things give way instead of breaking", () 
   it("lets rows of buttons wrap instead of cutting their words", () => {
     expect(read("src/pages/HadithReader.tsx")).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,calc(2.9*var(--zrem))),1fr))]");
     expect(read("src/components/video/YouTubeCoursePlayer.tsx")).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,calc(4.5*var(--zrem))),1fr))]");
-    expect(read("src/pages/Companion.tsx")).toContain('className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"');
   });
 
   it("fits the miracles section's six tabs and lets the search box shrink", () => {

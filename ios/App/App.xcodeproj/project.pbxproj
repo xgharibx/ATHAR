@@ -73,6 +73,15 @@
 		F491CCCC8090B87D58333159 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D35E8517ED2EE5CEFFD7369 /* PrivacyInfo.xcprivacy */; };
 		8C3E9560F690A639D47E67DD /* AtharWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 079BE02A83CCA44304E2838C /* AtharWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8FCF1A0712F6E6B103E1C2BC /* AtharWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AC36F78088199BB762D11A46 /* AtharWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA2A00000000000000000002 /* AskDoors.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A00000000000000000001 /* AskDoors.swift */; };
+		AA2A00000000000000000004 /* AskIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A00000000000000000003 /* AskIntents.swift */; };
+		AA2A0000000000000000000C /* AskVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A0000000000000000000B /* AskVoice.swift */; };
+		AA2A00000000000000000006 /* PrayerLogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A00000000000000000005 /* PrayerLogStore.swift */; };
+		AA2A00000000000000000008 /* WakeAlarmKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A00000000000000000007 /* WakeAlarmKit.swift */; };
+		AA2A0000000000000000000A /* WatchPrayerLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2A00000000000000000009 /* WatchPrayerLog.swift */; };
+		AA2B00000000000000000002 /* AtharShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA2B00000000000000000001 /* AtharShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA2B00000000000000000003 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2B00000000000000000004 /* ShareViewController.swift */; };
+		AA2B00000000000000000012 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA2B00000000000000000011 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +106,13 @@
 			remoteGlobalIDString = FDE471F16D76374C90F85C79;
 			remoteInfo = AtharWatchWidgets;
 		};
+		AA2B0000000000000000000C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA2B00000000000000000008;
+			remoteInfo = AtharShare;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -107,6 +123,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				50D0FF26EC625D95099D470B /* AtharWidgets.appex in Embed Foundation Extensions */,
+				AA2B00000000000000000002 /* AtharShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -207,6 +224,17 @@
 		0D35E8517ED2EE5CEFFD7369 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		079BE02A83CCA44304E2838C /* AtharWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AtharWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC36F78088199BB762D11A46 /* AtharWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AtharWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA2A00000000000000000001 /* AskDoors.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AskDoors.swift; sourceTree = "<group>"; };
+		AA2A00000000000000000003 /* AskIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AskIntents.swift; sourceTree = "<group>"; };
+		AA2A0000000000000000000B /* AskVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AskVoice.swift; sourceTree = "<group>"; };
+		AA2A00000000000000000005 /* PrayerLogStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrayerLogStore.swift; sourceTree = "<group>"; };
+		AA2A00000000000000000007 /* WakeAlarmKit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WakeAlarmKit.swift; sourceTree = "<group>"; };
+		AA2A00000000000000000009 /* WatchPrayerLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPrayerLog.swift; sourceTree = "<group>"; };
+		AA2B00000000000000000001 /* AtharShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AtharShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA2B00000000000000000004 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		AA2B00000000000000000005 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA2B00000000000000000006 /* AtharShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AtharShare.entitlements; sourceTree = "<group>"; };
+		AA2B00000000000000000011 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -234,6 +262,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F8C6BE170CA5B0DE05B1C621 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA2B0000000000000000000A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -269,6 +304,7 @@
 				17B10A020A6515A15E2717EF /* debug.xcconfig */,
 				2D3950C38D16CB8BFB51AA1E /* Frameworks */,
 				9B80049D9D5A8E0D01DB3E35 /* AtharWidgets */,
+				AA2B00000000000000000007 /* AtharShare */,
 				0C30020F28769FC5FE977C74 /* Shared */,
 				DC089E32CD3DA1C5E6BB520E /* AtharWatch */,
 				0BEF1CD343884C1B9007CBB9 /* AtharWatchWidgets */,
@@ -280,6 +316,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				381C3C0056E75304760BD959 /* AtharWidgets.appex */,
+				AA2B00000000000000000001 /* AtharShare.appex */,
 				079BE02A83CCA44304E2838C /* AtharWatch.app */,
 				AC36F78088199BB762D11A46 /* AtharWatchWidgets.appex */,
 			);
@@ -311,6 +348,11 @@
 				DCEBF9CF003CBE36CAA7B5C3 /* QuranAudioPlugin.swift */,
 				38645E93D64FA1A0A51C79E1 /* StoreReviewPlugin.swift */,
 				6CB96746C8E03216F364AA49 /* AppLockPlugin.swift */,
+				AA2A00000000000000000001 /* AskDoors.swift */,
+				AA2A00000000000000000003 /* AskIntents.swift */,
+				AA2A0000000000000000000B /* AskVoice.swift */,
+				AA2A00000000000000000005 /* PrayerLogStore.swift */,
+				AA2A00000000000000000007 /* WakeAlarmKit.swift */,
 				D7D17B7713167EB479302556 /* NextPrayerIntent.swift */,
 				B860B345560F1E6A23920DF9 /* AppShortcuts.strings */,
 				F2F429EA92187EC97F74964E /* AppIconPlugin.swift */,
@@ -373,6 +415,7 @@
 			isa = PBXGroup;
 			children = (
 				4DE72AB4B3699BC28F3A45A6 /* AtharWatchApp.swift */,
+				AA2A00000000000000000009 /* WatchPrayerLog.swift */,
 				521F7ED3B5212CBA542F1F5A /* PhoneLink.swift */,
 				BA1DC2EA98D19485495D9342 /* WatchPrayer.swift */,
 				A2779AF29269199EE1370F68 /* WatchTasbeeh.swift */,
@@ -394,6 +437,18 @@
 			path = AtharWatchWidgets;
 			sourceTree = "<group>";
 		};
+		AA2B00000000000000000007 /* AtharShare */ = {
+			isa = PBXGroup;
+			children = (
+				AA2B00000000000000000004 /* ShareViewController.swift */,
+				AA2B00000000000000000005 /* Info.plist */,
+				AA2B00000000000000000006 /* AtharShare.entitlements */,
+				AA2B00000000000000000011 /* PrivacyInfo.xcprivacy */,
+			);
+			name = AtharShare;
+			path = AtharShare;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -411,6 +466,7 @@
 			);
 			dependencies = (
 				BB7D11292A10BFA69FF190C3 /* PBXTargetDependency */,
+				AA2B0000000000000000000D /* PBXTargetDependency */,
 				590C0535BCF2123FA0B63F1D /* PBXTargetDependency */,
 			);
 			name = App;
@@ -474,6 +530,23 @@
 			productReference = AC36F78088199BB762D11A46 /* AtharWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AA2B00000000000000000008 /* AtharShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA2B0000000000000000000E /* Build configuration list for PBXNativeTarget "AtharShare" */;
+			buildPhases = (
+				AA2B00000000000000000009 /* Sources */,
+				AA2B0000000000000000000A /* Frameworks */,
+				AA2B0000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AtharShare;
+			productName = AtharShare;
+			productReference = AA2B00000000000000000001 /* AtharShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -508,6 +581,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				AA2B00000000000000000008 /* AtharShare */,
 				DED54F5F2E54B378395C4EDA /* AtharWidgets */,
 				8F5994C49A57EE99E713F5FE /* AtharWatch */,
 				FDE471F16D76374C90F85C79 /* AtharWatchWidgets */,
@@ -559,6 +633,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA2B0000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA2B00000000000000000012 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -578,6 +660,11 @@
 				86E19F44582074A545E5E539 /* QuranAudioPlugin.swift in Sources */,
 				96D08E045BF778DEA8707BAB /* StoreReviewPlugin.swift in Sources */,
 				5A628D1081EBBCB0C0535485 /* AppLockPlugin.swift in Sources */,
+				AA2A00000000000000000002 /* AskDoors.swift in Sources */,
+				AA2A00000000000000000004 /* AskIntents.swift in Sources */,
+				AA2A0000000000000000000C /* AskVoice.swift in Sources */,
+				AA2A00000000000000000006 /* PrayerLogStore.swift in Sources */,
+				AA2A00000000000000000008 /* WakeAlarmKit.swift in Sources */,
 				89B1CF4A05AC110CF228A7DA /* NextPrayerIntent.swift in Sources */,
 				63D2ADCEAC8447FB0DC0AB77 /* AppIconPlugin.swift in Sources */,
 				A1CBE00D3AC331902703D6FB /* PrayerTopUp.swift in Sources */,
@@ -621,6 +708,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5777E44F1EE2046E3BF5EEFA /* AtharWatchApp.swift in Sources */,
+				AA2A0000000000000000000A /* WatchPrayerLog.swift in Sources */,
 				A0C83BD2FCCF26C312DF837B /* PhoneLink.swift in Sources */,
 				DA05EF207FD8083C6D5930A1 /* WatchPrayer.swift in Sources */,
 				253149E2FE9948367B036EED /* WatchTasbeeh.swift in Sources */,
@@ -633,6 +721,14 @@
 			files = (
 				14792BA0A447527CE9260389 /* AtharWatchWidgets.swift in Sources */,
 				11E58D7003DCF6E7E7444004 /* WatchPrayer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA2B00000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA2B00000000000000000003 /* ShareViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -656,6 +752,12 @@
 			name = AtharWatchWidgets;
 			target = FDE471F16D76374C90F85C79 /* AtharWatchWidgets */;
 			targetProxy = EE13385246BE1D9C7AFA5AE5 /* PBXContainerItemProxy */;
+		};
+		AA2B0000000000000000000D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AtharShare;
+			target = AA2B00000000000000000008 /* AtharShare */;
+			targetProxy = AA2B0000000000000000000C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1006,6 +1108,57 @@
 			};
 			name = Release;
 		};
+		AA2B0000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AtharShare/AtharShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 167;
+				INFOPLIST_FILE = AtharShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.154;
+				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar.AtharShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA2B00000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = AtharShare/AtharShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 167;
+				INFOPLIST_FILE = AtharShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.154;
+				PRODUCT_BUNDLE_IDENTIFIER = com.athar.adhkar.AtharShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1050,6 +1203,15 @@
 			buildConfigurations = (
 				BD96D47D440E39B1FC8BCC66 /* Debug */,
 				ADDC792D4261DC4B330FB983 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA2B0000000000000000000E /* Build configuration list for PBXNativeTarget "AtharShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA2B00000000000000000010 /* Release */,
+				AA2B0000000000000000000F /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

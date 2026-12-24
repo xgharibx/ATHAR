@@ -32,6 +32,8 @@ final class AtharBridgeViewController: CAPBridgeViewController {
         bridge.registerPluginInstance(ScreenAwakePlugin())
         bridge.registerPluginInstance(InAppBrowserPlugin())
         bridge.registerPluginInstance(NotificationActionsPlugin())
+        bridge.registerPluginInstance(AskDoorsPlugin())
+        bridge.registerPluginInstance(AskVoicePlugin())
         bridge.registerPluginInstance(SystemSettingsPlugin())
         bridge.registerPluginInstance(NativeUIPlugin())
         bridge.registerPluginInstance(AtharHapticsPlugin())

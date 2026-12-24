@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
+/** The website, and the app itself on Android and iPhone (its pages are served from these addresses). */
+const ALLOWED_ORIGINS = new Set(["https://www.athark.org", "https://athark.org", "https://localhost", "capacitor://localhost"]);
 const cors = {
   "Access-Control-Allow-Origin": "https://www.athark.org",
   "Access-Control-Allow-Headers": "content-type, apikey, authorization",
@@ -10,7 +12,7 @@ const encoder = new TextEncoder();
 
 function corsFor(request: Request) {
   const origin = request.headers.get("origin");
-  return { ...cors, "Access-Control-Allow-Origin": origin === "https://athark.org" ? origin : "https://www.athark.org" };
+  return { ...cors, "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://www.athark.org" };
 }
 
 function reply(status: number, body: Record<string, unknown>, request: Request) {
@@ -38,7 +40,7 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsFor(request) });
   if (request.method !== "POST") return reply(405, { error: "METHOD_NOT_ALLOWED" }, request);
   const origin = request.headers.get("origin");
-  if (origin && origin !== "https://www.athark.org" && origin !== "https://athark.org") {
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
     return reply(403, { error: "ORIGIN_NOT_ALLOWED" }, request);
   }
   const length = Number(request.headers.get("content-length") || "0");
@@ -96,14 +98,16 @@ Deno.serve(async (request) => {
           problem: "مشكلة", feature: "طلب ميزة", suggestion: "اقتراح",
           content: "ملاحظة على المحتوى", other: "رسالة أخرى",
         };
+        // A report about an answer of «اسأل أثر» (src/lib/companionReport.ts) says so in the alert.
+        const label = message.trim().startsWith("[بلاغ عن جواب") ? "بلاغ عن جواب «اسأل أثر»" : labels[String(category)] || "ملاحظة";
         const outgoing = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
           body: JSON.stringify({
             from,
             to: [to],
-            subject: `[أثر] رسالة جديدة: ${labels[String(category)] || "ملاحظة"}`,
-            text: `وصلت رسالة جديدة إلى صندوق ملاحظات أثر.\n\nالتصنيف: ${labels[String(category)] || "أخرى"}\nموافقة على مشاركة النص دون هوية: ${shareConsent ? "نعم" : "لا"}\n\nراجع الرسالة داخل لوحة إدارة قاعدة البيانات:\nhttps://supabase.com/dashboard/project/ojstudhmcypoqfnwugbf/editor\n\nمعرّف الرسالة: ${feedbackId}\n\nهذه رسالة تنبيه فقط. لا تحتوي على نص الملاحظة أو بيانات صاحبها حفاظًا على الخصوصية.`,
+            subject: `[أثر] رسالة جديدة: ${label}`,
+            text: `وصلت رسالة جديدة إلى صندوق ملاحظات أثر.\n\nالتصنيف: ${label}\nموافقة على مشاركة النص دون هوية: ${shareConsent ? "نعم" : "لا"}\n\nراجع الرسالة داخل لوحة إدارة قاعدة البيانات:\nhttps://supabase.com/dashboard/project/ojstudhmcypoqfnwugbf/editor\n\nمعرّف الرسالة: ${feedbackId}\n\nهذه رسالة تنبيه فقط. لا تحتوي على نص الملاحظة أو بيانات صاحبها حفاظًا على الخصوصية.`,
           }),
           signal: AbortSignal.timeout(8000),
         });

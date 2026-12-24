@@ -7,8 +7,8 @@
  */
 import type { LucideIcon } from "lucide-react";
 import {
-  BarChart3, BookMarked, Brain, Headphones, BookOpen, BookOpenText, Bookmark, Clapperboard, Compass, Droplets, Feather, GraduationCap,
-  HandHeart, Heart, History, Landmark, Library, ListChecks, MapPin, MessageCircle, Mic, MoonStar, NotebookPen,
+  BarChart3, BookMarked, Brain, Headphones, BookOpen, BookOpenText, Bookmark, Clapperboard, Compass, Droplets, Feather, Fingerprint, GraduationCap,
+  HandHeart, Heart, History, Landmark, Library, ListChecks, MapPin, Mic, MoonStar, NotebookPen,
   ScrollText, Settings2, Shield, Sparkles, Star, Sun, TimerReset, Trophy, Users, Zap, Atom, BellRing, Scale, Gem,
 } from "lucide-react";
 
@@ -36,7 +36,7 @@ export function ufuqTabFor(pathname: string): UfuqTabId {
 const OWN_PAPER = /^\/(quran|mushaf|q2|tafsir|tasmee|ijaz|shorts)(\/|$)/;
 /** Where people stop to read: a hadith, a dua, a story, a chapter of adhkar. */
 const FOR_READING =
-  /^\/(c|hadith|duas|asma|stories|seerah|companions|companion|angels|divine-books|islam-pillars|faith-pillars|faith-branches|major-sins|prayer-guide|wudu|ruqyah|library\/.+|adhkar\/custom|sources)(\/|$)/;
+  /^\/(c|hadith|duas|asma|stories|seerah|companions|companion|ask|angels|divine-books|islam-pillars|faith-pillars|faith-branches|major-sins|prayer-guide|wudu|ruqyah|library\/.+|adhkar\/custom|sources)(\/|$)/;
 
 /**
  * How much of the garden the cards of a page let through (src/styles/ufuq.css): some of it, less
@@ -125,7 +125,7 @@ export const UFUQ_EXPLORE_GROUPS: readonly UfuqGroup[] = [
     id: "you",
     title: "أنت",
     items: [
-      { path: "/companion", title: "أثر — رفيقك", sub: "اسأل عن دينك بهدوء", icon: MessageCircle },
+      { path: "/ask", title: "اسأل أثر", sub: "لكل جملة أثر: مصدرها تحت إصبعك", icon: Fingerprint },
       { path: "/insights", title: "الإحصاءات", sub: "تقدّمك على مدى الأيام", icon: BarChart3 },
       { path: "/favorites", title: "المفضلة", sub: "ما حفظته لتعود إليه", icon: Heart },
       { path: "/leaderboard", title: "المتصدرون", sub: "تنافس في الخير", icon: Trophy },
@@ -151,7 +151,7 @@ const TITLES: Record<string, string> = {
   "/quran/tafsir": "التفسير",
   "/quran/downloads": "التنزيلات",
   "/sebha": "السبحة",
-  "/companion": "أثر",
+  "/ask": "اسأل أثر",
   "/library/sharh": "شروح الأحاديث",
   "/tasmee": "التسميع",
   "/prayer-times": "الصلاة",

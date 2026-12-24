@@ -7,6 +7,8 @@ import {
 import { copyHadithUserState } from "@/lib/hadithIDB";
 import { copyReminderDataBetweenOwners } from "@/lib/reminderStorage";
 import { copyConversationsBetweenOwners, listConversations, listPins } from "@/lib/companionHistory";
+import { copyKeepsBetweenOwners, listKeeps } from "@/athar2/keeps";
+import { copyTalksBetweenOwners, listTalks } from "@/athar2/talks";
 import { hydrateAccountStorageOwner } from "@/store/noorStore";
 import { useNoorStore } from "@/store/noorStore";
 import { bucketize, debucketize, emptyBuckets, mergeDoc, SYNC_KINDS, type SyncBlob } from "@/lib/syncMerge";
@@ -20,7 +22,10 @@ const COMPANION_LOCAL_KEYS = [
   "noor_companion_pins_v1",
   "noor_companion_partial_v1",
   "noor_companion_bookmarks",
+  "athar2_about_v1",
 ] as const;
+/** What they chose about Athar's reminders: it goes with the rest, but is no reason to ask about copying. */
+const COMPANION_LOCAL_CHOICES = ["athar2_revise_v1", "athar2_friday_v1"] as const;
 
 export async function hasLocalDataToImport(): Promise<boolean> {
   const state = useNoorStore.getState().exportState() as unknown as Record<string, unknown>;
@@ -60,7 +65,7 @@ export async function hasLocalDataToImport(): Promise<boolean> {
 /** Companion text/profile data gets a separate, unchecked import option. */
 export async function hasLocalCompanionData(): Promise<boolean> {
   const conversations = await listConversations("local");
-  if (conversations.length > 0 || listPins("local").length > 0) return true;
+  if (conversations.length > 0 || listPins("local").length > 0 || (await listTalks("local")).length > 0 || (await listKeeps("local")).length > 0) return true;
   try {
     for (const key of COMPANION_LOCAL_KEYS) {
       const raw = localStorage.getItem(key);
@@ -78,7 +83,7 @@ function shouldCopyLegacyKey(key: string): boolean {
   if (key.includes("::")) return false;
   if (key.startsWith("sb-")) return false; // Supabase session tokens are credentials, never app data.
   if (key.startsWith("noor_sharh_v1:")) return false; // Public provider-response cache.
-  if (key.startsWith("noor_companion_")) return false; // Requires its own explicit, unchecked choice.
+  if (key.startsWith("noor_companion_") || key.startsWith("athar2_")) return false; // Requires its own explicit, unchecked choice.
   if (key === "noor_store_v1" || key === "noor_data_packs_v1" || key.startsWith("noor_lb_")) return false;
   return !new Set([
     "athar_device_id_v1",
@@ -151,7 +156,7 @@ export async function copyLocalDataIntoAccount(
   }
 
   if (options.includeCompanionData) {
-    for (const key of COMPANION_LOCAL_KEYS) {
+    for (const key of [...COMPANION_LOCAL_KEYS, ...COMPANION_LOCAL_CHOICES]) {
       if (!shouldContinue()) return;
       const sourceValue = localStorage.getItem(key);
       if (sourceValue === null) continue;
@@ -171,6 +176,10 @@ export async function copyLocalDataIntoAccount(
   if (!shouldContinue()) return;
   if (options.includeCompanionData) {
     await copyConversationsBetweenOwners("local", targetOwner);
+    if (!shouldContinue()) return;
+    await copyTalksBetweenOwners("local", targetOwner);
+    if (!shouldContinue()) return;
+    await copyKeepsBetweenOwners("local", targetOwner);
     if (!shouldContinue()) return;
   }
 

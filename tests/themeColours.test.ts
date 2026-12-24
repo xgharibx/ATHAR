@@ -25,7 +25,7 @@ describe("success, caution and error follow the theme", () => {
         if (e.isDirectory()) {
           // The miracles section keeps its own always-dark palette and illustrations.
           if (!p.endsWith(path.join("src", "ijaz"))) walk(p);
-        } else if (e.name.endsWith(".tsx") && !/CompanionModal|FloatingAthar/.test(e.name) && fixed.test(fs.readFileSync(p, "utf8"))) found.push(p);
+        } else if (e.name.endsWith(".tsx") && fixed.test(fs.readFileSync(p, "utf8"))) found.push(p);
       }
     };
     walk(path.join(process.cwd(), "src"));

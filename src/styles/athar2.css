@@ -1,0 +1,331 @@
+/* «اسأل أثر». Cards, words and one gold mark: the fingerprint that opens a
+   sentence's source. It takes each theme's own colours; nothing here blurs or
+   carries a pattern. Sizes are in rem, which follow the reader's own text size;
+   a phone enlarges letters by itself, so nothing here may do it again. */
+.a2, .a2-top-tools {
+  /* iPhones before iOS 17.5 don't know light-dark(): there the gold takes from the page's own text, darker on a light theme and lighter on a dark one. */
+  --a2-gold: color-mix(in srgb, #b0831f 45%, var(--fg));
+}
+/* Sound and weak, and the three calm colours of the map: a view is a place on it, and none is «wrong». */
+.a2 {
+  --a2-ok: color-mix(in srgb, #2f9e6c 45%, var(--fg)); --a2-no: color-mix(in srgb, #d0543c 50%, var(--fg));
+  --a2-one: color-mix(in srgb, #3d7fd6 60%, var(--fg)); --a2-two: var(--a2-gold); --a2-three: color-mix(in srgb, #2f9e6c 60%, var(--fg));
+  --a2-soft: color-mix(in srgb, var(--a2-gold) 14%, transparent);
+  --a2-line: color-mix(in srgb, var(--a2-gold) 40%, transparent);
+  color: var(--fg);
+}
+@supports (color: light-dark(#000, #fff)) {
+  .a2, .a2-top-tools { --a2-gold: light-dark(#6b4a08, #e3cf9c); }
+}
+
+/* In «أفق» the card is the garden's own (.u-card); elsewhere it is the page's colour, all but solid. */
+:root:not([data-design="ufuq"]) .a2-card { background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--stroke); border-radius: 22px; box-shadow: none; }
+
+/* Athar's buttons in the app's own top bar, where its search and theme stand on other pages. */
+.a2-top-tools { display: contents; }
+.a2-top-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; min-height: 44px; padding: 10px; border-radius: 16px;
+  background: var(--card); border: 1px solid var(--stroke); color: inherit;
+}
+.a2-top-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-app-topbar]:has(.a2-top-tools) :is([data-app-search], [data-app-theme]) { display: none !important; }
+[data-app-topbar] .glass:has(.a2-top-tools) [data-app-tools] { gap: 6px; }
+@media (max-width: 429px) { [data-app-topbar] .glass:has(.a2-top-back) .ds-switch { display: none; } }
+@media (max-width: 459px) { .u-topbar:has(.a2-top-tools) .u-brand-slogan { display: none; } }
+
+.a2-title { font-size: 1.5rem; line-height: 1.6; font-weight: 700; }
+.a2-title.is-small { font-size: 0.95rem; }
+.a2-title .a2-v2 { display: inline-block; vertical-align: middle; margin-inline-start: 2px; }
+/* A question stops just under the app's bar («أفق»'s is 52 px; the classic one tells its height). */
+.a2-turn { scroll-margin-top: calc(var(--topbar-h, calc(var(--sat, 0px) + 52px)) + 10px); }
+.a2-turn.is-last { min-height: calc(100dvh - var(--topbar-h, calc(var(--sat, 0px) + 52px)) - 140px); }
+.a2-asked { font-size: 1.0625rem; line-height: 1.7; font-weight: 600; }
+
+/* what it is doing, while it does it */
+.a2-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.a2-step {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 4px 11px; border-radius: 999px; border: 1px solid var(--stroke);
+  font-size: 0.78rem; line-height: 1.7; color: var(--fg);
+}
+.a2-step svg { width: 13px; height: 13px; flex: none; color: var(--a2-gold); }
+.a2-step > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a2-step.is-going svg { animation: a2-breathe 1.1s ease-in-out infinite alternate; }
+@keyframes a2-breathe { to { opacity: 0.3; } }
+
+/* the answer, piece by piece */
+.a2-pieces > * + * { margin-top: 14px; }
+.a2-piece { animation: a2-rise var(--dur-open, 340ms) var(--ease-out, ease) both; }
+@keyframes a2-rise { from { opacity: 0; transform: translateY(8px); } }
+.a2-words { font-size: 0.98rem; line-height: 1.95; }
+.a2-lead { font-size: 1.09rem; line-height: 1.9; font-weight: 600; }
+.a2-unknown { padding-inline-start: 12px; border-inline-start: 3px solid var(--a2-line); color: var(--muted); font-size: 0.92rem; line-height: 1.85; }
+
+/* the mark: small to the eye, 44 px to the finger, and it never stands alone on a line */
+.a2-mark {
+  position: relative; display: inline-grid; place-items: center; width: 27px; height: 27px; margin: -5px 4px -7px;
+  border-radius: 50%; border: 1px solid var(--a2-line); background: var(--a2-soft); color: var(--a2-gold); vertical-align: middle;
+}
+.a2-mark::before { content: ""; position: absolute; inset: -9px; }
+.a2-mark svg { width: 17px; height: 17px; }
+.a2-nb { white-space: nowrap; }
+
+.a2-box { border-radius: 18px; border: 1px solid var(--stroke); padding: 14px 14px 10px; background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.a2-verse { font-family: var(--font-quran, "Amiri Quran", Amiri, serif); font-size: 1.42rem; line-height: 2.2; text-align: center; }
+.a2-hadith { font-family: "Noto Naskh Arabic Variable", "Noto Naskh Arabic", Amiri, serif; font-size: 1.13rem; line-height: 2.1; }
+.a2-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--stroke); }
+.a2-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--stroke);
+  font-size: 0.79rem; line-height: 1.6; font-weight: 600; color: var(--fg); text-align: start;
+}
+button.a2-chip, a.a2-chip { min-height: 36px; min-width: 44px; justify-content: center; }
+.a2-chip svg { width: 14px; height: 14px; flex: none; }
+.a2-chip.is-gold { color: var(--a2-gold); border-color: var(--a2-line); background: color-mix(in srgb, var(--a2-gold) 9%, transparent); }
+.a2-note { font-size: 0.82rem; line-height: 1.8; color: var(--muted); }
+.a2-label { font-size: 0.82rem; line-height: 1.7; font-weight: 700; color: var(--a2-gold); }
+
+/* views side by side */
+.a2-row { padding: 12px 0; }
+.a2-row + .a2-row { border-top: 1px solid var(--stroke); }
+
+/* sums */
+.a2-sum { width: 100%; font-size: 0.92rem; line-height: 1.75; }
+.a2-sum th, .a2-sum td { padding: 8px 2px; text-align: start; vertical-align: top; border-top: 1px solid var(--stroke); }
+.a2-sum tr:first-child > * { border-top: 0; }
+.a2-sum th { min-width: 5.8rem; font-weight: 600; padding-inline-end: 14px; color: var(--muted); }
+.a2-sum td { font-weight: 600; }
+
+.a2-scale {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 9px 13px; border-radius: 16px; text-align: start;
+  border: 1px solid var(--a2-line); background: var(--a2-soft); font-size: 0.84rem; line-height: 1.6; font-weight: 600;
+}
+.a2-scale svg { width: 20px; height: 20px; flex: none; color: var(--a2-gold); }
+
+/* the source, with its words lit */
+.a2-source { white-space: pre-line; }
+.a2-source mark { background: color-mix(in srgb, var(--a2-gold) 26%, transparent); color: inherit; border-radius: 4px; padding: 2px 2px; box-shadow: 0 2px 0 var(--a2-gold); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+.a2-v2 { font-size: 11px; line-height: 1; font-weight: 700; letter-spacing: 0.3px; padding: 5px 8px; border-radius: 999px; color: var(--bg); background: var(--a2-gold); text-shadow: none; }
+@supports (color: light-dark(#000, #fff)) { .a2-v2 { color: light-dark(#fff, #17130a); } }
+
+/* the bar to write in: solid, so that words under it never show through */
+.a2-bar { border: 1px solid var(--stroke); background: var(--bg); border-radius: 26px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+
+:root.reduce-motion .a2 *, .a2.is-still * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .a2 * { animation: none !important; transition: none !important; } }
+.a2 textarea.a2-write { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--fg); }
+.a2 textarea.a2-write::placeholder { color: var(--muted); opacity: 1; }
+/* the whole pill lights when it is ready to be written in, not a second box inside it */
+.a2-bar:focus-within { border-color: var(--a2-line); outline: 2px solid var(--a2-line); outline-offset: 0; }
+.a2 textarea.a2-write:focus-visible { outline: none !important; }
+
+/* what was done in the app: its mark, its words, and the way back */
+.a2-deed { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 18px; border: 1px solid var(--a2-line); background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.a2-deed.is-undone { border-color: var(--stroke); }
+.a2-deed.is-undone .a2-words { text-decoration: line-through; text-decoration-color: var(--muted); font-weight: 500; }
+.a2-deed-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--a2-line); background: var(--a2-soft); color: var(--a2-gold); }
+.a2-deed-icon svg { width: 19px; height: 19px; }
+.a2-deed-icon.is-live { width: 46px; height: 46px; background: var(--a2-gold); color: var(--bg); border-color: transparent; }
+@supports (color: light-dark(#000, #fff)) { .a2-deed-icon.is-live { color: light-dark(#fff, #17130a); } }
+.a2-check { flex: none; width: 20px; height: 20px; accent-color: var(--a2-gold); }
+.a2-field { min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--stroke); background: color-mix(in srgb, var(--fg) 4%, transparent); color: var(--fg); line-height: 1.7; }
+/* a text that came from another app: tall enough to read, never taller than half the screen */
+.a2-received { min-height: 6.6rem; max-height: 38vh; resize: none; overflow-y: auto; line-height: 1.9; }
+.a2-field:focus { outline: 2px solid var(--a2-line); outline-offset: 0; }
+.a2-field::placeholder { color: var(--muted); opacity: 1; }
+.a2 q { quotes: "«" "»"; }
+.a2-sent { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; margin-top: 4px; text-align: start; font-size: 0.8rem; line-height: 1.7; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.a2-btn { font-size: 0.95rem; line-height: 1.6; }
+
+/* What stands on no card: steps, next questions, the promise under the box. Clear enough to be read over leaves. */
+.a2-float { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+:root[data-design="ufuq"] .a2-float { background: var(--u-label, color-mix(in srgb, var(--bg) 90%, transparent)); border-color: var(--u-edge, var(--stroke)); }
+.a2-float.a2-chip.is-gold { background: color-mix(in srgb, var(--bg) 92%, var(--a2-gold)); }
+.a2-step svg.is-ok { color: var(--a2-ok); }
+.a2-chip.is-ok { color: var(--a2-ok); border-color: color-mix(in srgb, var(--a2-ok) 40%, transparent); background: color-mix(in srgb, var(--a2-ok) 10%, transparent); }
+.a2-chip.is-no { color: var(--a2-no); border-color: color-mix(in srgb, var(--a2-no) 40%, transparent); background: color-mix(in srgb, var(--a2-no) 9%, transparent); }
+.a2-next { display: flex; width: 100%; min-height: 46px; align-items: center; gap: 10px; padding: 9px 15px; border-radius: 16px; border: 1px solid var(--stroke); text-align: start; font-size: 0.92rem; line-height: 1.7; font-weight: 500; }
+.a2-next svg { width: 16px; height: 16px; flex: none; color: var(--a2-gold); }
+/* Under the box the page goes into mist, so that no words show around it. */
+.a2-dock::before { content: ""; position: absolute; z-index: -1; inset: -40px 0 -60px; pointer-events: none; background: linear-gradient(to top, var(--bg) 0, var(--bg) 62%, transparent); }
+.a2-promise { width: fit-content; margin: 6px auto 0; padding: 1px 12px; border-radius: 999px; font-size: 0.74rem; line-height: 1.7; color: var(--fg); }
+
+/* the welcome: in «أفق» its words stand on the open sky, as the garden's own greeting does */
+/* the mark of Athar is gold, here as after each sentence */
+.a2-hero .athar-logo-print { background: var(--a2-gold); }
+.a2-greet { margin-top: 2px; font-size: 1.7rem; line-height: 1.5; font-weight: 700; }
+.a2-title.is-under { font-size: 1.05rem; }
+:root[data-design="ufuq"] .a2-hero { border: 0; background: none; box-shadow: none; text-shadow: var(--u-halo-open); }
+:root[data-design="ufuq"] .a2-hero .a2-words { width: fit-content; margin-inline: auto; padding: 4px 16px; border-radius: 18px; background: var(--u-label); text-shadow: none; font-size: 0.92rem; line-height: 1.75; }
+.a2-offer { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 16px; text-align: start; }
+.a2-offer:active { background: var(--a2-soft); }
+.a2-offer + .a2-offer { border-top: 1px solid var(--stroke); border-radius: 0 0 16px 16px; }
+.a2-offer .a2-words, .a2-offer .a2-note { line-height: 1.6; }
+.a2-tile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--a2-soft); color: var(--a2-gold); }
+.a2-tile svg { width: 19px; height: 19px; }
+
+/* the zakat: two numbers in the person's hands, and where the money stands from the threshold */
+.a2-zrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 0.94rem; line-height: 1.6; font-weight: 600; }
+.a2-zrow + .a2-zrow { border-top: 1px solid var(--stroke); }
+.a2-zrow label { flex: 1; min-width: 0; }
+.a2-zrow .a2-note { font-weight: 400; line-height: 1.6; }
+.a2 input.a2-number { width: 8.2rem; flex: none; background: color-mix(in srgb, var(--bg) 82%, transparent); text-align: center; font-size: max(16px, 1rem); font-weight: 700; }
+.a2-gauge { position: relative; height: 12px; margin: 36px 0 32px; border-radius: 99px; background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.a2-gauge > b { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 99px; background: var(--a2-gold); transition: width var(--dur-open, 340ms) var(--ease-out, ease); }
+.a2-gauge > i { position: absolute; inset-block: -5px; inset-inline-start: 75%; width: 2px; background: var(--fg); }
+.a2-gauge > span { position: absolute; white-space: nowrap; font-size: 0.78rem; line-height: 1.6; font-weight: 600; }
+.a2-gauge > .is-least { top: -28px; inset-inline-start: 75%; transform: translateX(50%); }
+.a2-gauge > .is-have { top: 17px; inset-inline-start: 0; }
+[dir="ltr"] .a2-gauge > .is-least { transform: translateX(-50%); }
+.a2-result { padding: 4px 0 6px; text-align: center; }
+.a2-result strong { display: block; font-size: 1.12rem; line-height: 1.7; }
+
+/* the map of opinions */
+.a2-map { padding: 6px 0 2px; }
+.a2-map ol { position: relative; display: grid; gap: 6px; }
+.a2-map ol::before { content: ""; position: absolute; top: 17px; inset-inline: 15%; height: 3px; border-radius: 9px; background: linear-gradient(to left, var(--a2-one), var(--a2-two), var(--a2-three)); }
+.a2-map li { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; font-size: 0.82rem; line-height: 1.6; color: var(--muted); }
+.a2-map li > i { width: 22px; height: 22px; margin: 7px 0 8px; border-radius: 50%; border: 4px solid var(--bg); background: var(--a2-two); }
+.a2-map li:first-child > i { background: var(--a2-one); }
+.a2-map li:last-child > i { background: var(--a2-three); }
+.a2-map li > strong { font-size: 0.95rem; line-height: 1.55; color: var(--fg); }
+.a2-map li.is-mine > i { outline: 2px solid var(--a2-gold); outline-offset: 1px; }
+.a2-map li > em { margin-top: 3px; padding: 0 9px; border-radius: 99px; font-size: 0.74rem; font-style: normal; font-weight: 700; color: var(--a2-gold); background: var(--a2-soft); }
+.a2-map + .a2-row { border-top: 1px solid var(--stroke); margin-top: 10px; }
+
+/* who authenticated it, and who weakened it */
+.a2-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.a2-split p { padding: 9px 12px; border-radius: 14px; font-size: 0.82rem; line-height: 1.75; }
+.a2-split strong { display: block; }
+.a2-split .is-ok { background: color-mix(in srgb, var(--a2-ok) 11%, transparent); } .a2-split .is-ok strong { color: var(--a2-ok); }
+.a2-split .is-no { background: color-mix(in srgb, var(--a2-no) 10%, transparent); } .a2-split .is-no strong { color: var(--a2-no); }
+.a2-split .is-both { grid-column: 1 / -1; background: color-mix(in srgb, var(--fg) 5%, transparent); }
+
+/* the week, a dot for each prayer */
+.a2-week { width: 100%; margin-top: 6px; border-collapse: separate; border-spacing: 0 7px; font-size: 0.8rem; line-height: 1.4; text-align: center; }
+.a2-week th { font-weight: 500; color: var(--muted); }
+.a2-week tbody th { width: 3.4rem; text-align: start; }
+.a2-dot { display: block; width: 23px; height: 23px; margin: auto; border-radius: 50%; }
+.a2-dot.is-small { width: 13px; height: 13px; margin: 0; }
+.a2-dot.is-done { background: var(--a2-gold); }
+.a2-dot.is-open { border: 2px dashed color-mix(in srgb, var(--fg) 62%, transparent); } .a2-dot.is-open.is-small { border: 1.5px solid color-mix(in srgb, var(--fg) 62%, transparent); }
+.a2-dot.is-silent { background: color-mix(in srgb, var(--fg) 13%, transparent); }
+.a2-dot.is-later { width: 7px; height: 7px; background: color-mix(in srgb, var(--fg) 30%, transparent); }
+.a2-share { height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.a2-share > b { display: block; height: 100%; border-radius: 99px; background: var(--a2-gold); transition: width var(--dur-slow) linear; }
+.a2-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px 0 4px; }
+.a2-strip li { padding: 7px 2px; border-radius: 13px; text-align: center; font-size: 0.78rem; line-height: 1.6; border: 1px solid transparent; }
+.a2-strip li strong { display: block; font-size: 0.82rem; }
+.a2-strip li.is-next { background: var(--a2-soft); border-color: var(--a2-line); }
+
+/* what plays */
+.a2-deed.is-player { display: block; }
+.a2-art { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(150deg, #2c6e63, #153a4a); color: #f4ead0; font-family: "Noto Naskh Arabic Variable", "Noto Naskh Arabic", Amiri, serif; font-size: 1.6rem; font-weight: 700; text-shadow: none; }
+.a2-play { display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.a2-play svg { width: 23px; height: 23px; fill: currentColor; }
+
+/* someone to reach, within one touch */
+.a2-care { display: flex; min-height: 54px; align-items: center; justify-content: center; gap: 9px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--stroke); font-size: 0.94rem; line-height: 1.6; font-weight: 600; text-align: center; }
+.a2-care svg { width: 18px; height: 18px; flex: none; }
+.a2-care.is-first, .a2-play, .a2-art { text-shadow: none !important; }
+.a2-care.is-first { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+/* The mushaf's letters stand tall: the light keeps to its own line, and does not climb onto the one above. */
+.a2-verse mark { padding-inline: 2px; background: linear-gradient(to bottom, transparent 32%, color-mix(in srgb, var(--a2-gold) 26%, transparent) 32% 84%, var(--a2-gold) 84% 87%, transparent 87%); box-shadow: none; }
+
+/* the verdict on a message: a sign, words that say the same, and the text of the book with the matching words lit */
+.a2-verdict { display: flex; align-items: center; gap: 12px; font-size: 1.12rem; line-height: 1.75; font-weight: 700; }
+.a2-sign { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid currentColor; color: var(--a2-gold); background: color-mix(in srgb, currentColor 12%, transparent); }
+.a2-sign svg { width: 17px; height: 17px; stroke-width: 2.6; }
+.a2-verdict .a2-sign { width: 40px; height: 40px; }
+.a2-verdict .a2-sign svg { width: 22px; height: 22px; }
+.a2-sign.is-ok { color: var(--a2-ok); }
+.a2-sign.is-no { color: var(--a2-no); }
+.a2-sign.is-unknown { color: var(--fg); border-style: dashed; }
+.a2-found-head { display: flex; align-items: center; gap: 10px; font-size: 1rem; line-height: 1.7; font-weight: 700; }
+.a2-odd { background: color-mix(in srgb, var(--a2-no) 13%, transparent); color: inherit; border-radius: 4px; padding: 2px; box-shadow: 0 2px 0 var(--a2-no); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.a2-looking { animation: a2-breathe 1.1s ease-in-out infinite alternate; }
+
+/* the reply that goes back: the same card by day and by night, for it leaves the app as a picture */
+.a2-reply { display: grid; justify-items: center; gap: 4px; padding: 18px 16px 14px; border-radius: 20px; background: linear-gradient(160deg, #143a33, #0c2430); color: #f5efdc; text-align: center; text-shadow: none; }
+.a2-reply-print { width: 30px; height: 30px; color: #e3cf9c; }
+.a2-reply-open { font-size: 0.88rem; line-height: 1.8; }
+.a2-reply-line { width: 100%; padding: 12px 2px 10px; }
+.a2-reply-line + .a2-reply-line { border-top: 1px solid rgba(245, 239, 220, 0.24); }
+.a2-reply-said { font-family: "Noto Naskh Arabic Variable", "Noto Naskh Arabic", Amiri, serif; font-size: 1.06rem; line-height: 2; }
+.a2-reply-says { margin-top: 4px; font-size: 0.98rem; line-height: 1.8; font-weight: 700; color: #f0ddab; }
+.a2-reply .a2-hadith, .a2-reply .a2-verse { margin-top: 6px; }
+.a2-reply .a2-verse { font-size: 1.32rem; }
+.a2-reply-name { margin-top: 4px; font-size: 0.8rem; line-height: 1.8; color: #d9d2bd; }
+.a2-reply-foot { font-size: 0.76rem; line-height: 1.7; color: #d9d2bd; }
+
+/* the frame over a picture: what is outside it is shaded, and is not sent */
+.a2-cut { position: relative; margin: 22px auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.a2-cut-view { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: #fff; }
+.a2-cut img { display: block; width: 100%; height: 100%; }
+.a2-cut-in { position: absolute; border: 2px solid #e3cf9c; box-shadow: 0 0 0 9999px rgba(8, 12, 22, 0.66); pointer-events: none; }
+.a2-cut-side { position: absolute; display: grid; place-items: center; width: 56px; height: 44px; touch-action: none; cursor: grab; }
+.a2-cut-side::before { content: ""; width: 40px; height: 9px; border-radius: 9px; background: #e3cf9c; border: 1.5px solid #17130a; }
+.a2-cut-side.is-left, .a2-cut-side.is-right { width: 44px; height: 56px; }
+.a2-cut-side.is-left::before, .a2-cut-side.is-right::before { width: 9px; height: 40px; }
+.a2-cut-side.is-top { transform: translate(-50%, -22px); } .a2-cut-side.is-bottom { transform: translate(-50%, 22px); }
+.a2-cut-side.is-left { transform: translate(-22px, -50%); } .a2-cut-side.is-right { transform: translate(22px, -50%); }
+.a2-read-from { display: block; max-width: 100%; max-height: 30vh; margin: 12px auto 0; border-radius: 12px; border: 1px solid var(--stroke); }
+
+/* «تكلّم مع أثر»: the mark that hears, what it made of the words, and the page's own living scene behind them */
+body.a2-voice-on :is(#root main, [data-app-topbar], .u-topbar) { visibility: hidden; }
+.a2-voice { position: fixed; inset: 0; z-index: var(--z-cover); display: flex; flex-direction: column; gap: 12px; padding: calc(var(--sat, 0px) + 14px) 16px calc(var(--sab, 0px) + 16px); overflow: hidden auto; overscroll-behavior: contain; outline: none; background: color-mix(in srgb, var(--bg) 34%, transparent); animation: a2-come var(--dur-open, 340ms) var(--ease-out, ease) both; }
+@keyframes a2-come { from { opacity: 0; } }
+.a2-voice > * { width: 100%; max-width: 27rem; margin-inline: auto; }
+/* It never shrinks under what it holds: a long line, or large letters, is scrolled to. */
+.a2-voice-mid { flex: 1 0 auto; display: grid; align-content: center; justify-items: center; gap: 14px; }
+.a2-orb { --a2-loud: 0; --a2-orb: 164px; position: relative; display: grid; place-items: center; width: var(--a2-orb); height: var(--a2-orb); margin: calc(var(--a2-orb) * 0.16) 0 calc(var(--a2-orb) * 0.1); border-radius: 50%; border: 1px solid var(--a2-line); background: color-mix(in srgb, var(--bg) 90%, transparent); }
+.a2-orb:focus-visible { outline: 3px solid var(--a2-gold); outline-offset: 4px; }
+.a2-orb::before, .a2-orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--a2-gold); opacity: 0; pointer-events: none; }
+/* they are as wide as the voice is loud */
+.a2-orb.is-hearing::before { opacity: 0.85; transform: scale(calc(1.02 + var(--a2-loud) * 0.3)); transition: transform var(--dur-instant) linear; }
+.a2-orb.is-hearing::after { opacity: 0.45; transform: scale(calc(1.05 + var(--a2-loud) * 0.62)); transition: transform var(--dur-quick) linear; }
+@media (max-height: 700px) { .a2-orb { --a2-orb: 124px; } }
+.a2-orb .athar-logo.a2-orb-print { width: calc(var(--a2-orb) * 0.75); height: calc(var(--a2-orb) * 0.75); filter: none; }
+.a2-orb .athar-logo-print { background: var(--a2-gold); }
+.a2-orb:is(.is-waiting, .is-writing) .a2-orb-print { animation: a2-breathe 1.1s ease-in-out infinite alternate; }
+.a2-orb-mic { position: absolute; bottom: -6px; width: 42px; height: 42px; padding: 11px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.a2-voice-doing { padding: 3px 16px; border-radius: 999px; border: 1px solid var(--stroke); font-size: 0.92rem; line-height: 1.8; font-weight: 700; color: var(--a2-gold); text-align: center; }
+.a2-voice-card { display: grid; justify-items: center; align-content: center; width: 100%; min-height: 7rem; padding: 14px 18px; text-align: center; }
+.a2-voice-words { font-size: 1.22rem; line-height: 1.9; font-weight: 500; }
+.a2-voice .a2-verse { font-size: 1.6rem; }
+.a2-voice .a2-hadith { font-size: 1.24rem; }
+.a2-voice-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 14px; }
+.a2-voice-pair > button { display: flex; min-height: 50px; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 1px solid var(--stroke); font-weight: 700; }
+.a2-voice-pair svg, .a2-voice-btn svg { width: 19px; height: 19px; }
+.a2-voice-pair > .is-yes { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+/* The way out stays in sight, whatever is above it. */
+.a2-voice-end { position: sticky; bottom: 0; z-index: 1; flex: none; display: flex; justify-content: center; gap: 12px; }
+/* Only where the words reach it does the bottom go into mist, as it does under the box. */
+.a2-voice[data-full] .a2-voice-end::before { content: ""; position: absolute; z-index: -1; inset: -26px -40px -40px; pointer-events: none; background: linear-gradient(to top, var(--bg) 0, var(--bg) calc(100% - 30px), transparent); }
+.a2-voice[data-full] .a2-voice-btn { background: var(--bg); }
+.a2-voice-btn { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 9px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--stroke); font-size: 1rem; line-height: 1.6; font-weight: 600; }
+
+/* «راجعها لاحقًا»: the question first, then its answer, and how well it was known */
+.a2-review-top { flex: none; display: grid; justify-items: center; gap: 10px; }
+.a2-review-top .a2-share { width: 100%; }
+.a2-review .a2-voice-mid { align-content: safe center; }
+.a2-review-asked { font-size: 1.28rem; line-height: 1.85; font-weight: 600; }
+.a2-review-show { display: inline-flex; min-height: 56px; align-items: center; justify-content: center; gap: 10px; padding: 0 30px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 1.05rem; font-weight: 700; }
+.a2-review-show svg { width: 20px; height: 20px; }
+.a2-review-end { flex-direction: column; gap: 10px; }
+.a2-review-how { grid-column: 1 / -1; width: fit-content; margin-inline: auto; padding: 2px 14px; border-radius: 999px; font-size: 0.86rem; line-height: 1.8; font-weight: 600; }
+.a2-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.a2-grade { display: grid; align-content: center; justify-items: center; min-height: 58px; padding: 6px 4px; border-radius: 16px; border: 1px solid var(--stroke); background: var(--bg); line-height: 1.55; text-align: center; }
+.a2-grade strong { font-size: 0.92rem; }
+.a2-grade span { font-size: 0.74rem; color: var(--muted); }
+.a2-grade.is-good { border-color: var(--a2-line); background: color-mix(in srgb, var(--bg) 88%, var(--a2-gold)); }
+@media (max-width: 379px) { .a2-grades { grid-template-columns: 1fr 1fr; } }
+.a2-asks { display: flex; flex-wrap: wrap; width: 100%; align-items: center; gap: 8px; }
+.a2-offer.is-today .a2-tile { background: var(--a2-gold); color: var(--bg); }
+@supports (color: light-dark(#000, #fff)) { .a2-offer.is-today .a2-tile { color: light-dark(#fff, #17130a); } }
+
+/* An ayah while its reciter is heard */
+.a2-box.is-heard { border-color: var(--a2-gold); }
+.a2-heard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 0.92rem; font-weight: 600; color: var(--a2-gold); }
+.a2-verse > .is-now { border-radius: 8px; padding-inline: 4px; background: color-mix(in srgb, var(--a2-gold) 16%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }

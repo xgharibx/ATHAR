@@ -284,6 +284,51 @@ describe("the garden changes its light", () => {
     e.destroy();
   });
 
+  it("stands still while the page moves under a finger, and goes on from the same moment", () => {
+    const { e, inner } = garden();
+    const draws = vi.spyOn(e as unknown as { drawFrame(t: number): void }, "drawFrame");
+    run(() => inner.meadow.plants.every((p) => p.body));
+    const at = () => draws.mock.lastCall![0];
+    const before = at();
+    e.setHeld(true);
+    run(() => false, 2);
+    const count = draws.mock.calls.length;
+    // Three seconds of scrolling: no picture, and no frame asked for.
+    run(() => false, 75);
+    expect(draws.mock.calls.length).toBe(count);
+    expect(inner.awake).toBe(false);
+    e.setHeld(false);
+    run(() => false, 3);
+    expect(draws.mock.calls.length).toBeGreaterThan(count);
+    expect(at() - before).toBeLessThan(0.4);
+    e.destroy();
+  });
+
+  it("sees a change of light through first, also while the page moves", () => {
+    const { e, inner } = garden();
+    run(() => inner.meadow.plants.every((p) => p.body));
+    e.setHeld(true);
+    run(() => !inner.awake);
+    e.setOptions({ mode: "night", hour: plainHour("night") });
+    run(() => !inner.turn && !inner.leaving);
+    expect(inner.light.mode).toBe("night");
+    expect(inner.leaving).toBeNull();
+    run(() => !inner.awake, 5);
+    expect(inner.awake).toBe(false);
+    e.destroy();
+  });
+
+  it("is never left empty by a new size while the page moves", () => {
+    const { e, inner } = garden();
+    run(() => inner.meadow.plants.every((p) => p.body));
+    e.setHeld(true);
+    run(() => !inner.awake);
+    const draws = vi.spyOn(e as unknown as { drawFrame(t: number): void }, "drawFrame");
+    e.resize(390, 900, 1);
+    expect(draws).toHaveBeenCalled();
+    e.destroy();
+  });
+
   it("does not disturb a rose that is opening on «السبحة»", () => {
     const b = PlantingBed.create(canvas(), { mode: "day", hour: plainHour("day"), day: DAY, blooms: 14, live: true })!;
     b.resize(350, 140, 1);

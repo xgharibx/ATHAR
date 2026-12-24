@@ -105,6 +105,7 @@ enum PrayerTopUp {
         // The Adhan alarm, when chosen, follows the same plan.
         let alarmPlan = loadPlan()
         Task { await AdhanAlarmKit.sync(plan: alarmPlan) }
+        Task { await WakeAlarmKit.renew() }
         guard let plan = loadPlan() else {
             completion?(0)
             return

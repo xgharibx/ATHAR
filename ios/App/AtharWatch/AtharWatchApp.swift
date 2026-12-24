@@ -178,7 +178,7 @@ struct PrayerScreen: View {
                             .font(.title3.monospacedDigit())
                         Divider().padding(.vertical, 2)
                         ForEach(slots) { slot in
-                            HStack {
+                            let row = HStack {
                                 Text(slot.nameAr)
                                 Spacer()
                                 Text(slot.date, format: .dateTime.hour().minute())
@@ -186,6 +186,7 @@ struct PrayerScreen: View {
                             }
                             .font(.footnote)
                             .foregroundStyle(slot.date == next.date ? gold : (slot.date < now ? Color.secondary : Color.primary))
+                            PrayerLogRow(slot: slot, slots: slots, now: now) { row }
                         }
                     } else {
                         Image(systemName: "iphone")
@@ -201,6 +202,42 @@ struct PrayerScreen: View {
                 .id(link.prayersUpdated)
             }
             }
+        }
+    }
+}
+
+/// A prayer of the day that a touch records and a second touch takes back, once the iPhone has said which are recorded. Before that, only its time.
+struct PrayerLogRow<Row: View>: View {
+    @EnvironmentObject private var link: PhoneLink
+    let slot: WatchPrayer.Slot
+    let slots: [WatchPrayer.Slot]
+    let now: Date
+    @ViewBuilder let row: () -> Row
+
+    var body: some View {
+        if let log = WatchPrayerLog.load(), log.on {
+            let day = WatchPrayerLog.day(slots, now: now)
+            let done = log.day == day && log.done.contains(slot.name)
+            let come = WatchPrayerLog.hasCome(slot, in: slots, now: now)
+            Button {
+                link.recordPrayer(slot.name, day: day, done: !done)
+                WKInterfaceDevice.current().play(done ? .click : .success)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(done || come ? gold : Color.secondary)
+                        .opacity(done || come ? 1 : 0.4)
+                    row()
+                }
+                .frame(minHeight: 38)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!done && !come)
+            .accessibilityLabel(Text(slot.nameAr))
+            .accessibilityValue(Text(done ? "سُجّلت" : come ? "لم تُسجَّل" : "لم يحن وقتها"))
+        } else {
+            row()
         }
     }
 }

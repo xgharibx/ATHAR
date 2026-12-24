@@ -19,6 +19,10 @@ describe("Supabase Edge Function gateway authentication", () => {
     expect(readFunctionAuthConfig("companion")).toBe(false);
     expect(readFunctionAuthConfig("dorar")).toBe(false);
     expect(readFunctionAuthConfig("leaderboard")).toBe(false);
+    // Readers send notes and reports without an account.
+    expect(readFunctionAuthConfig("athar-feedback")).toBe(false);
+    // «اسأل أثر» reads the sign-in itself, and keeps its own limits for guests.
+    expect(readFunctionAuthConfig("athar2")).toBe(false);
   });
 
   it("keeps sensitive functions on the secure JWT-verification default", () => {

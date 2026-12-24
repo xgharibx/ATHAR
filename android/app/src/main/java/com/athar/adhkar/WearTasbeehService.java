@@ -16,8 +16,24 @@ import java.nio.charset.StandardCharsets;
  * Message from the watch: { "YYYY-MM-DD|phrase": count, ... }.
  */
 public class WearTasbeehService extends WearableListenerService {
+    /** Recorded on the watch: into the same record as the widget's, and the watch is told how it stands now. */
+    private void prayed(byte[] data) {
+        try {
+            JSONObject said = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            PrayerLog.set(this, said.optString("day"), said.optString("prayer"), said.optBoolean("done"), "watch");
+        } catch (Exception ignored) {
+            // A malformed message is dropped.
+        }
+        NoorPrayerLogWidgetProvider.refresh(this);
+        WearSync.sendLog(this);
+    }
+
     @Override
     public void onMessageReceived(MessageEvent event) {
+        if (WearSync.PRAYED_PATH.equals(event.getPath())) {
+            prayed(event.getData());
+            return;
+        }
         if (!WearSync.TASBEEH_PATH.equals(event.getPath())) return;
         try {
             JSONObject counts = new JSONObject(new String(event.getData(), StandardCharsets.UTF_8));

@@ -547,7 +547,7 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
                     <Button
                       className="press-effect text-xs h-7 px-3"
                       variant="secondary"
-                      onClick={() => navigate(`/companion?ask=${encodeURIComponent(
+                      onClick={() => navigate(`/ask?straight=1&ask=${encodeURIComponent(
                         `تدبّر معي هذه الآية: اشرحها شرحًا ميسرًا مع سبب النزول إن صحّ، وثلاث فوائد عملية ليومي:\n﴿${verse.arabic.slice(0, 500)}﴾ — ${verse.surahName} (${verse.ayahIndex})`
                       )}`)}
                     >

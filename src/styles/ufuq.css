@@ -543,7 +543,6 @@
 body:has([role="dialog"][data-state="open"]) .u-tabbar-wrap,
 body.quran-focus-mode .u-tabbar-wrap,
 body.focus-mode .u-tabbar-wrap,
-body.companion-sheet-open .u-tabbar-wrap,
 body.companion-focus .u-tabbar-wrap,
 body.shorts-open .u-tabbar-wrap,
 body:has(.sebha-focus) .u-tabbar-wrap {

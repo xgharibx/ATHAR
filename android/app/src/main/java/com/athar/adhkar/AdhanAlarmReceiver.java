@@ -22,10 +22,13 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
                 // Android refused (no exact-alarm permission): nothing can ring now.
             }
         }
+        boolean wake = WakeAlarms.ACTION_RING.equals(intent.getAction());
+        if (wake) WakeAlarms.ring(context, intent.getStringExtra(AdhanAlarm.EXTRA_TITLE));
+        WakeAlarms.sync(context);
         // The next prayer's alarm, also after boot, clock or time-zone changes and app updates;
         // the prayer silence re-arms on the same events.
         AdhanAlarm.sync(context);
-        if (!AdhanAlarm.ACTION_RING.equals(intent.getAction())) {
+        if (!wake && !AdhanAlarm.ACTION_RING.equals(intent.getAction())) {
             PrayerSilence.sync(context);
             // A new time zone: check the plan now (TravelNotice).
             PrayerTopUp.runSoon(context);

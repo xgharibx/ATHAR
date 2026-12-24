@@ -40,12 +40,22 @@ final class PrayerStore {
     /** Ask the watch's copy of the phone's data for the latest times (WearSync on the phone). */
     static void fetchFromPhone(Context context) {
         Context app = context.getApplicationContext();
+        fetch(app, TasbeehActivity.PRAYER_PATH, json -> save(app, json));
+        fetch(app, PrayerLog.LOG_PATH, json -> PrayerLog.save(app, json));
+        PrayerLog.flush(app);
+    }
+
+    private interface Heard {
+        void json(String json);
+    }
+
+    private static void fetch(Context app, String path, Heard heard) {
         try {
-            Uri uri = new Uri.Builder().scheme("wear").path(TasbeehActivity.PRAYER_PATH).build();
+            Uri uri = new Uri.Builder().scheme("wear").path(path).build();
             Wearable.getDataClient(app).getDataItems(uri).addOnSuccessListener(items -> {
                 for (DataItem item : items) {
                     String json = DataMapItem.fromDataItem(item).getDataMap().getString("json");
-                    if (json != null) save(app, json);
+                    if (json != null) heard.json(json);
                 }
                 items.release();
             });

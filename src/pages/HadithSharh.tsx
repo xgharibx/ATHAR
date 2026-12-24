@@ -304,7 +304,7 @@ export function HadithSharhPage() {
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button type="button" aria-label="تدبر بالذكاء"
-                  onClick={() => navigate(`/companion?ask=${encodeURIComponent(
+                  onClick={() => navigate(`/ask?straight=1&ask=${encodeURIComponent(
                     `قرأت هذا الحديث وشرحه في الموسوعة، ساعدني أن أعيشه عمليًا هذا الأسبوع بخطوات محددة تناسب حالي:\n«${hadith.hadeeth.slice(0, 500)}» — ${hadith.attribution}`
                   )}`)}
                   className="rounded-lg p-1.5 text-(--accent) opacity-80 transition hover:opacity-100">

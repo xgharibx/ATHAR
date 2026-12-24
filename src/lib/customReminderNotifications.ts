@@ -508,6 +508,7 @@ export async function cancelAllCustomNotifications(
   if (Capacitor.isNativePlatform()) {
     await waitForNativeScheduleOperations();
     if (!await stillCurrent()) return;
+    await (await import("./wakeAlarm")).clearWakes();
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     const pending = await LocalNotifications.getPending();
     const custom = pending.notifications.filter((notification) => {
