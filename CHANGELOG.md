@@ -4,6 +4,16 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.156 (build 169): the iPhone's widgets and share sheet reach the app
+
+- **On a real iPhone, the app and its parts share what they know.** The widgets, the share
+  sheet and the watch had no right to the place where the app leaves their data, so they had
+  nothing to show or to hand over. A simulator does not mind, which is why it went unseen.
+- **Sign in with Apple, links to athark.org and timely alerts** have their rights in the
+  iPhone app too.
+- An iPhone build that has lost one of these rights now stops, and is not sent.
+- Nothing changes on Android or on the website.
+
 ## 1.2.155 (build 168): «اسأل أثر», made anew
 
 - **A new AI takes the place of the first one, everywhere.** Under each sentence about
