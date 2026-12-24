@@ -4,7 +4,7 @@
  * Browse: sections → hadith titles → the full hadith with grade, الشرح,
  * الفوائد, and غريب الألفاظ — served verbatim from the Encyclopedia of
  * Translated Prophetic Hadiths (hadeethenc.com) with attribution, cached
- * for offline revisits, plus an AI-tadabbur handoff to رفيق أثر.
+ * for offline revisits, plus a way to «اسأل أثر».
  */
 import * as React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";

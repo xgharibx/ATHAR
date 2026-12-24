@@ -20,7 +20,6 @@ jobs:
         env:
           VITE_LEADERBOARD_ENDPOINT: ${{ secrets.VITE_LEADERBOARD_ENDPOINT }}
           VITE_LEADERBOARD_ANON_KEY: ${{ secrets.VITE_LEADERBOARD_ANON_KEY }}
-          VITE_COMPANION_PROXY_URL: ${{ secrets.VITE_COMPANION_PROXY_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ojstudhmcypoqfnwugbf.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
@@ -46,14 +45,13 @@ jobs:
           cp "$index" "$RUNNER_TEMP/athar-index-original.html"
           /usr/libexec/PlistBuddy -c 'Add :UIStatusBarHidden bool YES' "$app/Info.plist" || /usr/libexec/PlistBuddy -c 'Set :UIStatusBarHidden YES' "$app/Info.plist"
           mkdir -p "$RUNNER_TEMP/athar-captures"
-          for page in companion ijaz; do
+          for page in ask ijaz; do
             PAGE="$page" INDEX="$index" ORIGINAL="$RUNNER_TEMP/athar-index-original.html" python3 - <<'PY'
           import os
           html = open(os.environ['ORIGINAL'], encoding='utf-8').read()
           page = os.environ['PAGE']
           setup = '''<script>
           localStorage.setItem("noor_store_v1", JSON.stringify({state:{onboardingDone:true},version:38}));
-          localStorage.setItem("noor_companion_profile_v1", JSON.stringify({level:"regular",goals:["consistency"],concerns:["none"],greetingName:"",onboarded:true,createdAt:1,includePersonalContext:false}));
           history.replaceState(null,"","/''' + page + '''");
           </script>'''
           assert '</head>' in html
