@@ -31,4 +31,24 @@ describe("success, caution and error follow the theme", () => {
     walk(path.join(process.cwd(), "src"));
     expect(found).toEqual([]);
   });
+
+  it("no words in the same colour as what they stand on (red on red: the offline banner, 1.2.140 to 1.2.152)", () => {
+    const found: string[] = [];
+    const walk = (d: string) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith(".tsx")) {
+          for (const [classes] of fs.readFileSync(p, "utf8").matchAll(/"[^"\n]*"|`[^`]*`/g)) {
+            // A faint tint of the colour under words in it can be read; from half of it up, they sink into it.
+            for (const [, colour, share] of classes.matchAll(/(?<![\w:-])bg-\(--([a-z]+)\)(?:\/(\d+))?(?![\w/])/g)) {
+              if (Number(share ?? 100) >= 50 && new RegExp(`(?<![\\w:-])text-\\(--${colour}\\)(?![\\w/])`).test(classes)) found.push(`${e.name}: ${colour}`);
+            }
+          }
+        }
+      }
+    };
+    walk(path.join(process.cwd(), "src"));
+    expect(found).toEqual([]);
+  });
 });

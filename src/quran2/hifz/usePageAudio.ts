@@ -10,6 +10,7 @@ import { useQueries } from "@tanstack/react-query";
 import { loadSurahTiming, type Q2SurahTiming } from "../data/timings";
 import { hasNativeRecitation, nativePlaybackPosition, nativeSeek, startNativeRecitation, type NativeRecitationSession } from "@/lib/nativeRecitation";
 import type { PageAyah } from "../data/pages";
+import { forever } from "../hooks";
 
 export type Part = { url: string; from: number; to: number; key: string };
 
@@ -60,8 +61,7 @@ export function usePageAudio(
     queries: surahs.map((s) => ({
       queryKey: ["q2", "timing", reciter, s],
       queryFn: () => loadSurahTiming(reciter, s),
-      staleTime: Infinity,
-      gcTime: Infinity,
+      ...forever,
     })),
   });
   const ready = queries.every((q) => q.data);

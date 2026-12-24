@@ -599,7 +599,6 @@ function ClassicAppShell() {
         <NoorBackground home={location.pathname === "/"} />
       )}
       <GardenOrnaments />
-      <OfflineBanner />
 
       {paletteOpen ? (
         <React.Suspense fallback={null}>
@@ -697,6 +696,7 @@ function ClassicAppShell() {
             </div>
           </div>
         </div>
+        <OfflineBanner />
       </header>
 
       {/* Layout */}

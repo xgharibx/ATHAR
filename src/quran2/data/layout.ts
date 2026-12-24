@@ -5,6 +5,7 @@
  * so the printed page opens with no connection. Both page views use it: the
  * Madina page with its own fonts, and the page in the section's Tanzil text.
  */
+import { fetchGzJson } from "./gzJson";
 
 /** [position in the ayah (0: the ayah's end marker), line 1–15, glyph code]. */
 type LayoutWord = [number, number, string];
@@ -19,21 +20,9 @@ export type LayoutVerse = {
 
 let loading: Promise<{ pages: LayoutVerse[][]; bySurah: Map<number, LayoutVerse[]> }> | null = null;
 
-async function gunzipJson<T>(res: Response): Promise<T> {
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  // Served as it is (a .gz file), or already decoded by a server that set its encoding.
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text()) as T;
-  }
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
-}
-
 function load() {
   loading ??= (async () => {
-    const res = await fetch(`${import.meta.env.BASE_URL ?? "/"}data/quran2/madina-layout.json.gz`);
-    if (!res.ok) throw new Error(`layout: HTTP ${res.status}`);
-    const raw = await gunzipJson<LayoutPage[]>(res);
+    const raw = await fetchGzJson<LayoutPage[]>(`${import.meta.env.BASE_URL ?? "/"}data/quran2/madina-layout.json.gz`);
     const bySurah = new Map<number, LayoutVerse[]>();
     const pages = raw.map((page) =>
       page.map(([key, words]) => {

@@ -1,57 +1,51 @@
+/**
+ * «لا يوجد اتصال بالإنترنت»: a line of the top bar's own, under its buttons.
+ * (It used to lie over them for as long as there was no internet.) The bar
+ * grows by the line and closes again, so nothing is ever covered, and where the
+ * bar steps aside (focus mode, the short videos) the line goes with it.
+ * Its colours: `.net-line` in globals.css.
+ */
 import * as React from "react";
 import { WifiOff, Wifi } from "lucide-react";
+import { Expand } from "@/components/ui/Expand";
+
+/** A phone changing from Wi-Fi to mobile data is offline for a moment: that is not worth a line. */
+const WAIT_MS = 1200;
+/** How long «عاد الاتصال» stays. */
+const BACK_MS = 2800;
 
 export function OfflineBanner() {
-  const [offline, setOffline] = React.useState(() => !navigator.onLine);
-  const [justBack, setJustBack] = React.useState(false);
-  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [net, setNet] = React.useState<"on" | "off" | "back">(() => (navigator.onLine ? "on" : "off"));
 
   React.useEffect(() => {
-    const goOffline = () => setOffline(true);
-    const goOnline = () => {
-      setOffline(false);
-      setJustBack(true);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setJustBack(false), 2800);
+    let timer = 0;
+    const goOffline = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setNet("off"), WAIT_MS);
     };
-
+    const goOnline = () => {
+      window.clearTimeout(timer);
+      setNet((was) => (was === "off" ? "back" : was));
+      timer = window.setTimeout(() => setNet("on"), BACK_MS);
+    };
     window.addEventListener("offline", goOffline);
     window.addEventListener("online", goOnline);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("offline", goOffline);
       window.removeEventListener("online", goOnline);
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
-  const visible = offline || justBack;
-  if (!visible) return null;
-
   return (
-    <div
-      role="status"
-      aria-live="polite" aria-atomic="true"
-      dir="rtl"
-      className={[
-        "fixed top-0 inset-x-0 z-(--z-banner) flex items-center justify-center gap-2 px-4 py-2",
-        "text-xs font-medium banner-enter",
-        offline
-          ? "bg-(--danger)/90 text-(--danger) border-b border-(--danger)/40 backdrop-blur-md"
-          : "bg-(--ok)/90 text-(--ok) border-b border-(--ok)/40 backdrop-blur-md",
-      ].join(" ")}
-      style={{ paddingTop: `calc(0.5rem + env(safe-area-inset-top, 0px))` }}
-    >
-      {offline ? (
-        <>
-          <WifiOff size={13} aria-hidden="true" />
-          <span>لا يوجد اتصال بالإنترنت — التطبيق يعمل بوضع التصفح دون اتصال</span>
-        </>
-      ) : (
-        <>
-          <Wifi size={13} aria-hidden="true" />
-          <span>عاد الاتصال بالإنترنت ✓</span>
-        </>
-      )}
+    // Always there, so a screen reader hears what comes into it.
+    <div role="status" aria-live="polite" aria-atomic="true" dir="rtl">
+      <Expand open={net !== "on"}>
+        <div className="net-line" data-back={net === "off" ? undefined : ""}>
+          {net === "off" ? <WifiOff size={14} aria-hidden="true" /> : <Wifi size={14} aria-hidden="true" />}
+          <span>{net === "off" ? "لا يوجد اتصال بالإنترنت — التطبيق يعمل دون اتصال" : "عاد الاتصال بالإنترنت ✓"}</span>
+        </div>
+      </Expand>
     </div>
   );
 }

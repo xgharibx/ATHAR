@@ -18,6 +18,25 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   other two prayer widgets do.
 - Otherwise the two dark themes look exactly as before, compared in every pixel.
 
+## 1.2.153 (build 166): the Quran with no internet, on Android too
+
+- **A page of «مصحف المدينة» opens with no internet, even one never opened before.** On
+  Android each page needed the internet the first time. Android's build unpacks the app's
+  `.gz` files and drops the suffix, so the file that says where every word stands was
+  in the app under another name and was never found. It is now looked for under both.
+- **«التسميع» checks tajweed on Android.** It could not, even online: the sounds it judges
+  by were lost the same way. It said «تعذّر فحص التجويد هذه المرة» and counted every word
+  as missed.
+- **The Quran no longer waits for an internet that has gone,** on any phone or on the
+  website. When the connection dropped while the app was open, its pages stayed on
+  «لحظات…», though all of it is on the phone. What truly needs the internet now says so,
+  and loads by itself when the connection is back.
+- **The «no internet» line can be read, and covers nothing.** It was red on red and lay over
+  the top bar's buttons. It is a line of its own under them now, in the theme's own ink:
+  a contrast of 8.5 to 1 at the least in all 27 themes, at every hour of «سما», and in
+  «أفق» by day and night (4.5 is enough to read). A connection lost for about a second is
+  not announced.
+
 ## 1.2.152 (build 165): the open garden of «أفق»
 
 - **Every dhikr plants a flower, with no limit.** The garden stopped at 50, which a day
