@@ -201,10 +201,7 @@ public class NoorPrayerFullWidgetProvider extends AtharWidgetProvider {
 
                 // Fill remaining rows with placeholders if fewer than 5 prayers returned
                 for (int i = count; i < ROW_IDS.length; i++) {
-                    views.setTextViewText(NAME_IDS[i], FALLBACK_NAMES[i]);
-                    views.setTextViewText(TIME_IDS[i], "--:--");
-                    views.setTextViewText(STATUS_IDS[i], "");
-                    views.setInt(ROW_IDS[i], "setBackgroundColor", Color.TRANSPARENT);
+                    showPlaceholderRow(context, views, theme, i);
                 }
 
                 if (nextNameAr == null) {
@@ -230,7 +227,7 @@ public class NoorPrayerFullWidgetProvider extends AtharWidgetProvider {
 
             } else {
                 // No current schedule is available for this local date/timezone.
-                showPlaceholders(views);
+                showPlaceholders(context, views, theme);
                 views.setViewVisibility(R.id.prayer_full_countdown,
                     android.view.View.GONE);
                 views.setViewVisibility(R.id.prayer_full_countdown_static,
@@ -242,7 +239,7 @@ public class NoorPrayerFullWidgetProvider extends AtharWidgetProvider {
             }
 
         } catch (Exception e) {
-            showPlaceholders(views);
+            showPlaceholders(context, views, theme);
             views.setViewVisibility(R.id.prayer_full_countdown,
                 android.view.View.GONE);
             views.setViewVisibility(R.id.prayer_full_countdown_static,
@@ -275,14 +272,18 @@ public class NoorPrayerFullWidgetProvider extends AtharWidgetProvider {
         PendingIntent pi = openApp(context, appWidgetId * 23, "/prayer-times");
         views.setOnClickPendingIntent(R.id.prayer_full_root, pi);
 
-        // LIGHT theme needs dark ink for the header/Ramadan text (the five
-        // prayer rows already pick their own colours by theme above).
-        WidgetInk.applyLight(context, views, theme, null,
-            new int[]{ R.id.prayer_full_date, R.id.prayer_full_countdown,
-                       R.id.prayer_full_countdown_static },
-            new int[]{ R.id.prayer_full_title, R.id.prayer_full_ring_label,
-                       R.id.label_iftar, R.id.time_iftar });
-        WidgetInk.applyLightAccents(context, views, theme,
+        // The ink of the header and the Ramadan rows for the chosen theme, set in
+        // every one of them (see WidgetInk); the five prayer rows have theirs above.
+        // The title, the ring and the countdown share the rows' colours in the dark
+        // themes, not the usual roles'.
+        WidgetInk.set(context, views, theme, R.color.widget_row_active, R.color.widget_l_text_accent,
+            R.id.prayer_full_title, R.id.prayer_full_ring_label);
+        WidgetInk.set(context, views, theme, R.color.widget_row_future, R.color.widget_l_text_secondary,
+            R.id.prayer_full_countdown, R.id.prayer_full_countdown_static);
+        WidgetInk.apply(context, views, theme, null,
+            new int[]{ R.id.prayer_full_date },
+            new int[]{ R.id.label_iftar, R.id.time_iftar });
+        WidgetInk.applyAccents(context, views, theme,
             new int[]{ R.id.label_suhoor, R.id.time_suhoor }, null);
 
         manager.updateAppWidget(appWidgetId, views);
@@ -313,18 +314,26 @@ public class NoorPrayerFullWidgetProvider extends AtharWidgetProvider {
         views.setChronometer(R.id.prayer_full_countdown, base, "بعد %s", true);
     }
 
-    private void showPlaceholders(RemoteViews views) {
+    private static void showPlaceholders(Context context, RemoteViews views, int theme) {
         views.setViewVisibility(R.id.prayer_full_countdown, android.view.View.GONE);
         views.setViewVisibility(R.id.prayer_full_countdown_static, android.view.View.VISIBLE);
         views.setViewVisibility(R.id.row_suhoor, android.view.View.GONE);
         views.setViewVisibility(R.id.row_iftar, android.view.View.GONE);
         views.setTextViewText(R.id.prayer_full_ring_label, "");
         for (int i = 0; i < ROW_IDS.length; i++) {
-            views.setTextViewText(NAME_IDS[i], FALLBACK_NAMES[i]);
-            views.setTextViewText(TIME_IDS[i], "--:--");
-            views.setTextViewText(STATUS_IDS[i], "");
-            views.setInt(ROW_IDS[i], "setBackgroundColor", Color.TRANSPARENT);
+            showPlaceholderRow(context, views, theme, i);
         }
+    }
+
+    /** A prayer whose time is not known, in the ink of one still to come: a row
+     *  keeps the colours of its last update otherwise, whatever the theme now. */
+    private static void showPlaceholderRow(Context context, RemoteViews views, int theme, int i) {
+        views.setTextViewText(NAME_IDS[i], FALLBACK_NAMES[i]);
+        views.setTextViewText(TIME_IDS[i], "--:--");
+        views.setTextViewText(STATUS_IDS[i], "");
+        views.setInt(ROW_IDS[i], "setBackgroundColor", Color.TRANSPARENT);
+        views.setTextColor(NAME_IDS[i], WidgetInk.pick(context, theme, R.color.widget_row_future, R.color.widget_l_row_future));
+        views.setTextColor(TIME_IDS[i], WidgetInk.pick(context, theme, R.color.widget_row_future_time, R.color.widget_l_row_future_time));
     }
 
     /** Convert "HH:MM" 24-hour time to Arabic 12-hour display. */

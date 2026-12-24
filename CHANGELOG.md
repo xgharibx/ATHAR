@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.154 (build 167): Android widgets keep their shape and their ink
+
+- **A widget pulled to a new size is drawn for it at once.** Its sky used to stay
+  stretched, with long stars and wrong corners, until the next refresh, up to half an
+  hour later. All 15 widgets do this now.
+- **Words stay readable after a change of theme.** Going from «النهار» back to «الفضاء» or
+  «الحديقة» left dark words on a dark sky: 67 to 95 of the widgets' 115 words could not
+  be read. Every theme now sets the colour of its own words.
+- **The prayer widgets on a new day, before the app is opened.** In «النهار» their words
+  were lost in the background. And the countdown widget, once the phone had drawn it
+  afresh, was a green panel whatever its theme. It now shows its own theme's sky, as the
+  other two prayer widgets do.
+- Otherwise the two dark themes look exactly as before, compared in every pixel.
+
 ## 1.2.153 (build 166): the Quran with no internet, on Android too
 
 - **A page of «مصحف المدينة» opens with no internet, even one never opened before.** On

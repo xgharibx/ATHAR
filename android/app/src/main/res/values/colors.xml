@@ -21,12 +21,13 @@
       light/dark setting: a user who picks COSMIC gets the deep-space widget
       whether their phone is in light or dark mode. Since COSMIC and EMERALD
       are both dark backgrounds and are the default, these text tokens are
-      light-on-dark and identical in values/ and (implicitly) night mode, so
-      those two themes stay readable in either system mode with no Java. The
-      opt-in LIGHT theme needs dark ink instead, which its provider path sets
-      programmatically (it can't be a system-mode resource qualifier, because
-      the theme is independent of system mode). Tones mirror the in-app dark
-      theme so widgets read as the same product.
+      light-on-dark and identical in values/ and (implicitly) night mode. The
+      opt-in LIGHT theme needs dark ink instead (it can't be a system-mode
+      resource qualifier, because the theme is independent of system mode).
+      WidgetInk sets the ink of every theme on each update, the dark ones too:
+      a launcher keeps the last colour an update set, so a layout's own colour
+      only holds until the widget has been LIGHT once. Tones mirror the in-app
+      dark theme so widgets read as the same product.
     -->
     <color name="widget_text_primary">#FFFFFF</color>
     <color name="widget_text_secondary">#C9DCC9</color>

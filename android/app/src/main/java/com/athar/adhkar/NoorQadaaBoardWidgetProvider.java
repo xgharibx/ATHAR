@@ -274,7 +274,7 @@ public class NoorQadaaBoardWidgetProvider extends AtharWidgetProvider {
         views.setOnClickPendingIntent(R.id.qb_title, openApp(context, appWidgetId * 27, "/qadaa"));
         views.setOnClickPendingIntent(R.id.qb_sub, openApp(context, appWidgetId * 27 + 1, "/qadaa"));
 
-        WidgetInk.applyLight(context, views, theme,
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.qb_name_0, R.id.qb_name_1, R.id.qb_name_2, R.id.qb_name_3, R.id.qb_name_4, R.id.qb_name_5 },
             new int[]{ R.id.qb_sub, R.id.qb_info_0, R.id.qb_info_1, R.id.qb_info_2, R.id.qb_info_3, R.id.qb_info_4, R.id.qb_info_5 },
             new int[]{ R.id.qb_title });

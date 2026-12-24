@@ -137,7 +137,7 @@ public class NoorQ2HifzWidgetProvider extends AtharWidgetProvider {
         PendingIntent session = openApp(context, appWidgetId * 29 + 1, sessionRoute);
         views.setOnClickPendingIntent(R.id.q2hifz_open_btn, session);
 
-        WidgetInk.applyLight(context, views, theme,
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.q2hifz_ayahs_read },
             new int[]{ R.id.q2hifz_date, R.id.q2hifz_goal_label, R.id.q2hifz_ayah_ref, R.id.q2hifz_progress_label },
             new int[]{ R.id.q2hifz_title, R.id.q2hifz_surah_name });

@@ -156,10 +156,10 @@ public class NoorDashboardWidgetProvider extends AtharWidgetProvider {
         }
         views.setOnClickPendingIntent(R.id.dash_wird_row, openApp(context, appWidgetId * 24 + 4, "/quran/page"));
 
-        // LIGHT theme needs dark ink (the prayer dots pick their own colour
-        // by theme above; dash_open_btn keeps fixed light text on its fixed
-        // dark-green ghost background).
-        WidgetInk.applyLight(context, views, theme,
+        // The text's ink for the chosen theme, set in every one of them (see
+        // WidgetInk). The prayer dots pick their own colour above; dash_open_btn
+        // keeps fixed light text on its fixed dark-green ghost background.
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.dash_greeting },
             new int[]{ R.id.dash_date, R.id.dash_prayers_label, R.id.dash_adhkar_label,
                        R.id.dash_wird_label, R.id.dash_level, R.id.dash_morning_word,
@@ -169,7 +169,7 @@ public class NoorDashboardWidgetProvider extends AtharWidgetProvider {
             new int[]{ R.id.dash_next_countdown, R.id.dash_morning_icon,
                        R.id.dash_morning_count, R.id.dash_wird_count,
                        R.id.dash_streak_days });
-        WidgetInk.applyLightAccents(context, views, theme,
+        WidgetInk.applyAccents(context, views, theme,
             new int[]{ R.id.dash_evening_icon, R.id.dash_evening_count, R.id.dash_wird_surah },
             null);
 

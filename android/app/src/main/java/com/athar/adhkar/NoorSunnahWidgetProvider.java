@@ -129,8 +129,8 @@ public class NoorSunnahWidgetProvider extends AtharWidgetProvider {
         views.setOnClickPendingIntent(R.id.noor_widget_root, pi);
         views.setOnClickPendingIntent(R.id.noor_widget_action, pi);
 
-        // LIGHT theme needs dark ink (dark themes keep the light XML tokens).
-        WidgetInk.applyLight(context, views, theme,
+        // The text's ink for the chosen theme, set in every one of them (see WidgetInk).
+        WidgetInk.apply(context, views, theme,
             new int[]{ R.id.noor_widget_phrase },
             new int[]{ R.id.sunnah_attribution, R.id.noor_widget_date },
             new int[]{ R.id.noor_widget_title });
