@@ -311,7 +311,7 @@ async function compare(library: Library, text: string, as: Finding["as"], says: 
     if (found === "part" && elsewhere(said, laid, books).mostly) found = "close";
     if (!found) continue;
     // A narration that says it to the end, with nothing left out, speaks before one that says more.
-    const standing = standingOf(h), cut = found !== "part" && gapsOf(laid.at, (i) => books[i]).length > 0, score = (found === "whole" ? (cut ? 230 : 300) : found === "close" ? 200 : 100) + (found === "part" ? laid.held * 2 : 0) + RANK[standing] * 20 + share * 10 - (speakerOf(h) ? 15 : 0) + (named.includes(h.id) ? 5 : 0);
+    const standing = standingOf(h), cut = found !== "part" && gapsOf(laid.at, (i) => books[i]).length > 0, score = (found === "whole" ? (cut ? 230 : 300) : found === "close" ? 200 : 100) + (found === "part" ? laid.held * 2 : 0) + RANK[standing] * 20 + share * 10 - (speakerOf(h) ? 15 : 0) + (named.includes(h.id) ? 5 : says.books?.includes(h.book) ? 3 : 0);
     if (!best || score > best.score) best = { h, found, standing, score };
   }
   // «رواه البخاري»: the whole of that book is here, and is looked through for these words before it is said that they are not in it.
