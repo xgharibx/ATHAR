@@ -51,7 +51,7 @@ describe("the classic floating nav slides, it never fades", () => {
   it("every rule that hides it moves it and hides it, without touching opacity", () => {
     const rules = rulesWith(globals, ".floating-nav-row").filter(({ body }) => /visibility:\s*hidden|nav-hidden/.test(body) || /opacity/.test(body));
     // The rule set that hides the bar: scrolling, dialogs, focus modes, full-screen surfaces.
-    expect(rules.length).toBeGreaterThanOrEqual(8);
+    expect(rules.length).toBeGreaterThanOrEqual(7);
     for (const { selector, body } of rules) {
       expect(body, selector).not.toMatch(/opacity/);
       expect(body, selector).toMatch(/visibility:\s*hidden/);

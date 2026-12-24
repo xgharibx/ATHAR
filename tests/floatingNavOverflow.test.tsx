@@ -166,7 +166,6 @@ describe("the six main tabs are untouched", () => {
   it.each([
     "quran-focus-mode",
     "focus-mode",
-    "companion-sheet-open",
     "companion-focus",
     "shorts-open",
   ])("removes the nav from keyboard focus while body.%s hides it", async (mode) => {

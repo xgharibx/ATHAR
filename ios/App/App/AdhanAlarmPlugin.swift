@@ -17,10 +17,9 @@ public class AdhanAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "test", returnType: CAPPluginReturnPromise),
-    ] + AdhanAlarmPlugin.wakeMethods
-
-    /// The app asks whether this method is here before it trusts a reminder to it (ringsWakes in src/lib/adhanAlarm.ts).
-    private static let wakeMethods = [CAPPluginMethod(name: "setWakes", returnType: CAPPluginReturnPromise)]
+        // The app asks whether this method is here before it trusts a reminder to it (ringsWakes in src/lib/adhanAlarm.ts).
+        CAPPluginMethod(name: "setWakes", returnType: CAPPluginReturnPromise),
+    ]
 
     @objc func setWakes(_ call: CAPPluginCall) {
         let wakes = (call.getArray("wakes") ?? []).compactMap { $0 as? [String: Any] }
