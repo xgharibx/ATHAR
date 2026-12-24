@@ -470,17 +470,17 @@ export class GardenSky {
 
   // ───────────────────────── One frame ─────────────────────────
 
-  /** Stars, Moon, clouds: everything behind the hills' mist. `lift`: the page's scroll moves them a little. */
-  draw(g: Ctx2D, t: number, lift: number, live: boolean, dt: number) {
+  /** Stars, Moon, clouds: everything behind the hills' mist. They stand still as the page scrolls. */
+  draw(g: Ctx2D, t: number, live: boolean, dt: number) {
     if (this.light.stars) {
-      this.drawStars(g, t, lift);
-      if (!this.clear) this.drawMoon(g, lift);
+      this.drawStars(g, t);
+      if (!this.clear) this.drawMoon(g);
       if (live) this.drawShootingStar(g, t);
     }
-    this.drawClouds(g, t, lift, dt);
+    this.drawClouds(g, t, dt);
   }
 
-  private drawStars(g: Ctx2D, t: number, lift: number) {
+  private drawStars(g: Ctx2D, t: number) {
     const { groundY } = this;
     for (const s of this.bright) {
       const image = this.dot(s.c);
@@ -490,34 +490,34 @@ export class GardenSky {
       const a = s.a * Math.min(1, this.light.stars) * (1 - (0.16 + 0.5 * low) * (0.5 + 0.5 * Math.sin(t * s.f * 2.1 + s.ph) * Math.sin(t * s.f * 1.27 + s.ph * 2.3)));
       const r = s.r * 3.5;
       g.globalAlpha = a;
-      g.drawImage(image, s.x - r, s.y + lift - r, r * 2, r * 2);
+      g.drawImage(image, s.x - r, s.y - r, r * 2, r * 2);
       if (s.r > 0.92) {
         g.globalAlpha = a * 0.24;
-        g.drawImage(image, s.x - r * 3, s.y + lift - r * 3, r * 6, r * 6);
+        g.drawImage(image, s.x - r * 3, s.y - r * 3, r * 6, r * 6);
       }
     }
     g.globalAlpha = 1;
   }
 
-  private drawMoon(g: Ctx2D, lift: number) {
+  private drawMoon(g: Ctx2D) {
     const { x, y, r } = this.moonAt;
     this.halo ??= this.paintHalo();
     const reach = r * 5.6;
     g.globalCompositeOperation = "lighter";
-    g.drawImage(this.halo, x - reach, y + lift - reach, reach * 2, reach * 2);
+    g.drawImage(this.halo, x - reach, y - reach, reach * 2, reach * 2);
     g.globalCompositeOperation = "source-over";
     // A moon too thin to see is not a dark disc against the stars.
     const seen = smooth(0.004, 0.05, this.light.moon);
     if (!this.moon || !seen) return;
     g.save();
     g.globalAlpha = seen;
-    g.translate(x, y + lift);
+    g.translate(x, y);
     g.rotate(-0.22);
     g.drawImage(this.moon, -r * 1.05, -r * 1.05, r * 2.1, r * 2.1);
     g.restore();
   }
 
-  private drawClouds(g: Ctx2D, t: number, lift: number, dt: number) {
+  private drawClouds(g: Ctx2D, t: number, dt: number) {
     const time = this.still ? 0 : t;
     for (const c of this.clouds) {
       if (!c.image) continue;
@@ -527,16 +527,16 @@ export class GardenSky {
       // At Fajr and Maghrib the wisps carry the colour of the hour.
       g.globalAlpha = (c.wisp ? (this.light.mode === "night" ? lerp(0.86, 0.46, this.light.dark) : 0.6) : 0.96) * c.fade;
       g.drawImage(c.image, x, c.y, c.w, c.h);
-      if (this.light.moon > 0.1 && c.wisp) this.lightCloud(g, c, x, lift);
+      if (this.light.moon > 0.1 && c.wisp) this.lightCloud(g, c, x);
     }
     g.globalAlpha = 1;
   }
 
   /** A wisp brightens as it passes the Moon. */
-  private lightCloud(g: Ctx2D, c: Cloud, x: number, lift: number) {
+  private lightCloud(g: Ctx2D, c: Cloud, x: number) {
     const m = this.moonAt;
     const mx = m.x - x;
-    const my = m.y + lift - c.y;
+    const my = m.y - c.y;
     const reach = m.r * 3.4;
     if (mx < -reach || mx > c.w + reach || my < -reach || my > c.h + reach) return;
     const k = 0.5;
@@ -558,7 +558,7 @@ export class GardenSky {
     q.fillRect(0, 0, size, size);
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.8 * this.light.moon * c.fade;
-    g.drawImage(this.lit, m.x - reach, m.y + lift - reach, reach * 2, reach * 2);
+    g.drawImage(this.lit, m.x - reach, m.y - reach, reach * 2, reach * 2);
     g.globalCompositeOperation = "source-over";
   }
 

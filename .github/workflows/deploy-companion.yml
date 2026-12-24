@@ -1,16 +1,20 @@
 name: Deploy AI server
 
-# Publishes the «اسأل أثر» server (supabase/functions/companion) whenever it
-# changes on main, so server fixes reach every installed app without a manual
-# step. It does nothing until a Supabase access token is saved as the
-# repository secret SUPABASE_ACCESS_TOKEN (Supabase dashboard → Account →
-# Access Tokens). The model key stays a Supabase secret and never passes
-# through here.
+# Publishes the server of «اسأل أثر» (supabase/functions/athar2), the inbox its
+# reports go to (supabase/functions/athar-feedback), and the server that app
+# versions before 1.2.155 still ask (supabase/functions/companion), whenever one
+# of them changes on main, so server fixes reach every installed app without a
+# manual step. It does nothing until a Supabase access token is saved as the
+# repository secret SUPABASE_ACCESS_TOKEN (Supabase dashboard → Account → Access
+# Tokens). The model key stays a Supabase secret and never passes through here.
+# A new migration in supabase/migrations is applied by hand, before this runs.
 on:
   push:
     branches: [main]
     paths:
+      - "supabase/functions/athar2/**"
       - "supabase/functions/companion/**"
+      - "supabase/functions/athar-feedback/**"
       - "supabase/config.toml"
   workflow_dispatch:
 
@@ -23,7 +27,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy companion function
+    name: Deploy the server functions
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -34,7 +38,7 @@ jobs:
         id: token
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::warning title=AI server not deployed::Add SUPABASE_ACCESS_TOKEN under Settings → Secrets and variables → Actions to publish the companion function automatically."
+            echo "::warning title=AI server not deployed::Add SUPABASE_ACCESS_TOKEN under Settings → Secrets and variables → Actions to publish the AI server automatically."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -54,4 +58,7 @@ jobs:
 
       - name: Deploy
         if: steps.token.outputs.present == 'true'
-        run: npx --yes supabase@2.122.1 functions deploy companion --project-ref "$PROJECT_REF" --use-api
+        run: |
+          for name in athar2 athar-feedback companion; do
+            npx --yes supabase@2.122.1 functions deploy "$name" --project-ref "$PROJECT_REF" --use-api
+          done

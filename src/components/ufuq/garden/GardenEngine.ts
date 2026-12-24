@@ -215,8 +215,10 @@ export class GardenEngine {
   onTurn: ((seconds: number) => void) | null = null;
   /** Called once, when the first picture is there. */
   onShown: (() => void) | null = null;
-  private scrollY = 0;
-  private readonly startedAt = performance.now();
+  private startedAt = performance.now();
+  /** The page is on the move, and since when the garden has stood still for it. */
+  private held = false;
+  private heldAt = 0;
   private devicePixels = 0;
 
   constructor(
@@ -266,7 +268,7 @@ export class GardenEngine {
   }
 
   private get now() {
-    return (performance.now() - this.startedAt) / 1000;
+    return ((this.heldAt || performance.now()) - this.startedAt) / 1000;
   }
 
   private get hour(): HourBlend {
@@ -291,7 +293,8 @@ export class GardenEngine {
     this.soft ??= makeCanvas(1, 1);
     this.softCtx ??= context2d(this.soft);
     this.build();
-    if (!this.running) this.drawFrame(this.now);
+    // A canvas of a new size is empty: one that stands still is drawn once more.
+    if (!this.running || this.heldAt) this.drawFrame(this.now);
   }
 
   setOptions(next: Partial<GardenOptions>) {
@@ -320,8 +323,14 @@ export class GardenEngine {
     if (!this.running && seen) this.drawFrame(this.now);
   }
 
-  setScroll(y: number) {
-    this.scrollY = y;
+  /**
+   * The page is moving under a finger: the garden stands still, so the chip is all the
+   * page's, and goes on from the same moment after. A light that is changing is seen
+   * through first.
+   */
+  setHeld(held: boolean) {
+    this.held = held;
+    if (!held && this.heldAt) this.wake();
   }
 
   /** A finger or pointer over the page: the grass parts under it, flowers nod, fireflies rise. */
@@ -341,8 +350,18 @@ export class GardenEngine {
   private wake() {
     if (this.awake) return;
     this.awake = true;
+    if (this.heldAt) {
+      this.startedAt += performance.now() - this.heldAt;
+      this.heldAt = 0;
+      this.lastFrame = 0;
+    }
     const loop = (ts: number) => {
-      if (!this.running && !this.turn && !this.leaving) this.awake = false;
+      const settled = !this.turn && !this.leaving;
+      if (settled && !this.running) this.awake = false;
+      else if (settled && this.held && this.lastTime >= 0) {
+        this.awake = false;
+        this.heldAt = performance.now();
+      }
       if (!this.awake) return;
       this.raf = requestFrame(loop);
       const since = ts - this.lastFrame;
@@ -355,10 +374,10 @@ export class GardenEngine {
         // The last picture stays while the one that was asked for is painted.
         else if (asked || !this.running) return;
       }
-      const settled = !this.turn && !this.leaving;
+      const plain = !this.turn && !this.leaving;
       this.drawFrame(this.now);
       if (!this.running) return;
-      if (settled && this.pace.slow(since)) this.drawLess();
+      if (plain && this.pace.slow(since)) this.drawLess();
       this.bloomHills();
       if (this.meadow.paintAhead(PAINT_MS)) this.sky.paintAhead(PAINT_MS);
     };
@@ -787,8 +806,7 @@ export class GardenEngine {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const lift = -Math.min(600, this.scrollY) * 0.05;
-    this.sky.draw(ctx, t, lift, this.opts.live, dt);
+    this.sky.draw(ctx, t, this.opts.live, dt);
     this.lives.drawBehind(ctx, t, light, this.opts.live);
     const grove = this.plants?.grove;
     if (grove) {

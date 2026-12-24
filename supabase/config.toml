@@ -12,3 +12,9 @@ verify_jwt = false
 
 [functions.khatma]
 verify_jwt = false
+
+[functions.athar-feedback]
+verify_jwt = false
+
+[functions.athar2]
+verify_jwt = false

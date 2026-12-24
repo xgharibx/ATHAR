@@ -719,7 +719,7 @@ export function HadithReaderPage() {
         </div>
       </Modal>
       <Modal open={askOpen} onClose={() => setAskOpen(false)} ariaLabel="اسأل عن الحديث">
-        <div className="p-5">{askOpen && bookKey && hadith ? <HadithAskPanel bookKey={bookKey} n={hadith.n} /> : null}</div>
+        <div className="p-5">{askOpen && bookKey && hadith ? <HadithAskPanel bookKey={bookKey} n={hadith.n} name={hadithRef(meta?.title ?? "", hadith)} text={hadith.t} /> : null}</div>
       </Modal>
       <Modal open={settingsOpen} onClose={() => setSettingsOpen(false)} ariaLabel="إعدادات القراءة">
         <div dir="rtl" className="p-5 stack-y-5">

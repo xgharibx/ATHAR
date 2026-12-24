@@ -185,7 +185,7 @@ describe("running the open sky", () => {
     for (let t = 0; t < ms; t += 1000 / 60) asked += tick();
     return asked;
   };
-  const drawn = () => gl.made[0]!.draw.mock.calls.map(([m]) => m as { look: SkyLook; t: number; gone: number });
+  const drawn = () => gl.made[0]!.draw.mock.calls.map(([m]) => m as { look: SkyLook; t: number; gone: number; moon: number });
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -232,23 +232,77 @@ describe("running the open sky", () => {
     expect(asked).toBeLessThan(n + 3);
   });
 
-  it("goes with the page for every frame of a scroll, and takes the Moon out of sight", () => {
+  it("stands still while the page is on the move, and goes on from the same moment", () => {
     start();
     run(300);
+    sky!.setHeld(true);
+    tick();
+    const { t } = drawn().at(-1)!;
     const before = drawn().length;
-    for (let i = 0; i < 20; i++) {
-      sky!.setScroll(i * 60);
-      tick();
-    }
-    expect(drawn().length - before).toBeGreaterThan(18);
-    run(400);
-    expect(drawn().at(-1)!.gone).toBe(520);
+    expect(run(2000)).toBeLessThan(2);
+    expect(drawn().length).toBe(before);
+    sky!.setHeld(false);
+    run(100);
+    expect(drawn().length).toBeGreaterThan(before);
+    // The two seconds it stood still did not pass in the sky.
+    expect(drawn().at(-1)!.t - t).toBeLessThan(0.2);
   });
 
-  it("starts above the page where it does not open onto the sky", () => {
-    start({ above: 340 });
+  it("never moves the Moon with the page: it goes out where it stands, also while the page moves, and comes back at the top", () => {
+    start();
+    run(300);
+    expect(drawn().at(-1)!.moon).toBe(1);
+    sky!.setHeld(true);
+    sky!.setAway(true);
+    run(200);
+    const { moon } = drawn().at(-1)!;
+    expect(moon).toBeLessThan(0.6);
+    expect(moon).toBeGreaterThan(0);
+    run(1000);
+    expect(drawn().at(-1)!.moon).toBe(0);
+    // Gone out, it leaves the chip to the page again.
+    const before = drawn().length;
+    run(1000);
+    expect(drawn().length).toBe(before);
+    sky!.setHeld(false);
+    sky!.setAway(false);
+    run(1200);
+    expect(drawn().at(-1)!.moon).toBe(1);
+    expect(new Set(drawn().map((m) => m.gone))).toEqual(new Set([0]));
+  });
+
+  it("is painted at its new size at once, also while the page moves", () => {
+    start();
+    run(300);
+    sky!.setHeld(true);
+    run(100);
+    const before = drawn().length;
+    sky!.resize(390, 900);
+    run(100);
+    expect(drawn().length).toBeGreaterThan(before);
+  });
+
+  it("has the Moon above the screen on a page that does not open onto the sky, and glides to it from another", () => {
+    start({ above: 211 });
     tick();
-    expect(drawn()[0]!.gone).toBeCloseTo(340 * 0.62);
+    expect(drawn()[0]!.gone).toBe(211);
+    sky!.setAbove(0);
+    run(60);
+    expect(drawn().at(-1)!.gone).toBeGreaterThan(0);
+    expect(drawn().at(-1)!.gone).toBeLessThan(211);
+    run(600);
+    expect(drawn().at(-1)!.gone).toBe(0);
+  });
+
+  it("puts one layer less together once the moving sky covers the plain colours, and has them back when the chip goes", () => {
+    start();
+    run(300);
+    const under = host.querySelector<HTMLElement>(".u-garden-sky")!;
+    expect(under.style.visibility).toBe("");
+    run(1200);
+    expect(under.style.visibility).toBe("hidden");
+    gl.made[0]!.canvas.dispatchEvent(new Event("webglcontextlost"));
+    expect(under.style.visibility).toBe("");
   });
 
   it("holds still with the garden's old picture, then passes to the new light with it", () => {

@@ -5,7 +5,7 @@
  * the page. These guard the kit and the surfaces built on it.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join } from "node:path/posix";
 import { describe, expect, it } from "vitest";
 import { CURVE, DUR_CLOSE, DUR_INSTANT, DUR_OPEN, DUR_QUICK, DUR_SLOW, FLICK, SPRING } from "@/lib/motion";
 import { handleBack, openCount, previewBack, pushBack } from "@/lib/backStack";
@@ -148,8 +148,7 @@ describe("one of each, shared by every surface", () => {
   it("one scroll lock, counted, so sheets over covers close in any order", () => {
     expect(scrollLockCount()).toBe(0);
     const writers = sourceFiles("src").filter((p) => /style\.overflow = "hidden"/.test(read(p)));
-    // The AI chat's own lock also pins the page (iOS keyboard); everything else shares one.
-    expect(writers.sort()).toEqual(["src/components/companion/CompanionModal.tsx", "src/lib/scrollLock.ts"]);
+    expect(writers).toEqual(["src/lib/scrollLock.ts"]);
     for (const p of ["src/components/ui/Modal.tsx", "src/components/ui/Cover.tsx", "src/components/ui/SidePanel.tsx", "src/quran2/components/ui.tsx"]) {
       expect(read(p)).toContain("useScrollLock(");
     }
@@ -161,7 +160,7 @@ describe("one of each, shared by every surface", () => {
       "src/components/ui/Cover.tsx", "src/components/ui/SidePanel.tsx", "src/components/ui/FocusManagedDialog.tsx",
       "src/components/ui/PressMenu.tsx", "src/quran2/components/ui.tsx", "src/components/listen/FullPlayer.tsx",
       "src/components/layout/QuickTasbeehFab.tsx", "src/components/layout/FloatingMedia.tsx", "src/components/layout/FloatingNav.tsx",
-      "src/components/shorts/ShortsLibrary.tsx", "src/components/companion/CompanionModal.tsx",
+      "src/components/shorts/ShortsLibrary.tsx", "src/athar2/TalksPanel.tsx", "src/athar2/Sheets.tsx",
     ]) {
       expect(read(p), p).not.toMatch(/key === "Escape"/);
     }
@@ -194,10 +193,8 @@ describe("one of each, shared by every surface", () => {
     expect(read("src/components/layout/QuickTasbeehFab.tsx")).toContain('<Modal open={open} onClose={() => setOpen(false)} ariaLabel="تسبيح سريع">');
     expect(read("src/components/layout/FloatingMedia.tsx")).toContain('<Modal open={open} onClose={() => setOpen(false)} ariaLabel="السماع">');
     expect(read("src/components/shorts/ShortsLibrary.tsx")).toContain('<Cover open={open} onClose={onClose} label="مكتبة المقاطع" className="shorts-lib">');
-    const companion = read("src/pages/Companion.tsx");
-    expect(companion).toContain("open={showHistory}");
-    expect(companion).toContain("open={showPins}");
-    expect(companion).not.toContain('className="fixed inset-0 z-50 flex justify-start"');
+    expect(read("src/athar2/TalksPanel.tsx")).toContain("<SidePanel open={open} onClose={onClose}");
+    for (const p of ["src/athar2/Sheets.tsx", "src/athar2/AboutSheet.tsx", "src/athar2/OldTalks.tsx"]) expect(read(p), p).toContain("<Modal open={");
   });
 });
 

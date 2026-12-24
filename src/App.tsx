@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import { setBackSwipe } from "@/lib/nativeUI";
 
 import { useApplyTheme } from "@/hooks/useApplyTheme";
@@ -18,6 +19,7 @@ import toast from "react-hot-toast";
 import { usePrayerLiveActivity } from "@/hooks/usePrayerLiveActivity";
 import { syncReminders, registerNotificationDeepLinkListener, ensureDefaultNotificationChannels, type PrayerNotificationDay } from "@/lib/reminders";
 import { syncCustomReminders } from "@/lib/reminderSync";
+import { syncWakes } from "@/lib/wakeAlarm";
 import { useKhatmaReminderSync } from "@/hooks/useKhatmaReminderSync";
 import { CUSTOM_REMINDER_PERMISSION_CHANGE_EVENT } from "@/lib/customReminderNotifications";
 import { listenForAppResume } from "@/lib/reminderAppResume";
@@ -41,6 +43,11 @@ import { resetScrollForRouteChange } from "@/hooks/useScrollRestoration";
 import { FeedbackPage } from "@/pages/Feedback";
 
 /** Wraps a lazy route element with Suspense + per-route RouteErrorBoundary */
+/** The first «أثر» lived at /companion: its links, and what they ask, lead to «اسأل أثر». */
+function ToAsk() {
+  return <Navigate to={{ pathname: "/ask", search: useLocation().search }} replace />;
+}
+
 function S({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   return (
@@ -76,7 +83,7 @@ const LeaderboardPage = React.lazy(() => import("@/pages/Leaderboard").then((m) 
 const NotFoundPage = React.lazy(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFoundPage })));
 const PrayerTimesPage = React.lazy(() => import("@/pages/PrayerTimes").then((m) => ({ default: m.PrayerTimesPage })));
 const SebhaPage = React.lazy(() => import("@/pages/Sebha").then((m) => ({ default: m.SebhaPage })));
-const CompanionPage = React.lazy(() => import("@/pages/Companion").then((m) => ({ default: m.CompanionPage })));
+const AskPage = React.lazy(() => import("@/athar2/AskPage"));
 const RemindersPage = React.lazy(() => import("@/pages/Reminders").then((m) => ({ default: m.RemindersPage })));
 const HadithSharhPage = React.lazy(() => import("@/pages/HadithSharh").then((m) => ({ default: m.HadithSharhPage })));
 const QiblaPage = React.lazy(() => import("@/pages/Qibla").then((m) => ({ default: m.QiblaPage })));
@@ -539,6 +546,7 @@ function AppContent() {
 
   React.useEffect(() => {
     const cleanup = syncCustomReminders(customReminders, { prayerTimes: prayerTimes.getPrayerTimingsForDate });
+    void syncWakes(customReminders, prayerTimes.getPrayerTimingsForDate);
     return cleanup;
   }, [customReminders, prayerTimes.getPrayerTimingsForDate, reminderScheduleRevision]);
 
@@ -566,6 +574,9 @@ function AppContent() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
+
+  // On a phone «اسأل أثر» has doors outside the app too: they are made ready once it has opened.
+  React.useEffect(() => { if (Capacitor.isNativePlatform()) void import("@/athar2/outside").then((m) => m.readyOutside(), () => undefined); }, []);
 
   // 3C: Register notification deep-link listener on native platforms
   React.useEffect(() => {
@@ -698,7 +709,8 @@ function AppContent() {
           <Route path="adhkar/custom" element={<S><CustomAdhkarPage /></S>} />
           <Route path="sebha" element={<S><SebhaPage /></S>} />
           <Route path="tafsir" element={<S><QuranRedirect from="tafsir" /></S>} />
-          <Route path="companion" element={<S><CompanionPage /></S>} />
+          <Route path="companion" element={<ToAsk />} />
+          <Route path="ask" element={<S><AskPage /></S>} />
           <Route path="reminders" element={<S><RemindersPage /></S>} />
           <Route path="library/sharh" element={<S><HadithSharhPage /></S>} />
           <Route path="tasmee" element={<Navigate to="/quran/tasmee" replace />} />

@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Headphones, Moon, Search, Sparkles, Sun } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
+import { useTopbarSlot } from "@/hooks/useTopbarSlot";
 import { openMediaPanel } from "@/lib/mediaPanel";
 import "./quran2.css";
 import { useQuranLook, type QuranLook } from "./look";
@@ -35,21 +36,6 @@ function titleFor(path: string): string | null {
   if (path.startsWith("/quran/downloads")) return "التنزيلات";
   if (path.startsWith("/quran/tafsir/read")) return "التفسير";
   return null;
-}
-
-const noSubscribe = () => () => {};
-
-/**
- * A place the app's top bar keeps for a section's own buttons (null when it has
- * none). Read on each render: the bar is drawn before the section, and React
- * checks again after it mounts.
- */
-function useTopbarSlot(name: "start" | "tools"): HTMLElement | null {
-  return React.useSyncExternalStore(
-    noSubscribe,
-    () => document.querySelector<HTMLElement>(`[data-app-topbar] [data-topbar-slot="${name}"]`),
-    () => null,
-  );
 }
 
 /**

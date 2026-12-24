@@ -11,9 +11,13 @@ public class PhoneDataService extends WearableListenerService {
     public void onDataChanged(DataEventBuffer events) {
         for (DataEvent event : events) {
             if (event.getType() != DataEvent.TYPE_CHANGED) continue;
-            if (!TasbeehActivity.PRAYER_PATH.equals(event.getDataItem().getUri().getPath())) continue;
+            String path = event.getDataItem().getUri().getPath();
+            boolean log = PrayerLog.LOG_PATH.equals(path);
+            if (!log && !TasbeehActivity.PRAYER_PATH.equals(path)) continue;
             String json = DataMapItem.fromDataItem(event.getDataItem()).getDataMap().getString("json");
-            if (json != null) PrayerStore.save(this, json);
+            if (json == null) continue;
+            if (log) PrayerLog.save(this, json);
+            else PrayerStore.save(this, json);
         }
     }
 }

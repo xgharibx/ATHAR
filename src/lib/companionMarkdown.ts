@@ -20,7 +20,7 @@
  * Why pre-process instead of a remark plugin: it's pure-string, easy to test,
  * and keeps the bundle small (no extra runtime).
  */
-import { ROUTE_LABELS } from "@/lib/companionAI";
+import { ROUTE_LABELS } from "@/lib/companionRoutes";
 
 /** Pre-existing route pattern used by the system prompt: [/route label]. */
 const APP_LINK = /\[(\/[A-Z0-9/_-]+)\s+([^\]]+)\]/gi;

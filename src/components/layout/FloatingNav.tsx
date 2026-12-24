@@ -15,7 +15,7 @@ import { Num } from "@/components/ui/Num";
 const NAV_ITEMS = [
   { path: "/", label: "الرئيسية", icon: House },
   { path: "/quran", label: "القرآن", icon: BookOpenText },
-  { path: "/companion", label: "أثر", icon: Sparkles },
+  { path: "/ask", label: "أثر", icon: Sparkles },
   { path: "/ijaz", label: "الإعجاز", icon: Atom },
   { path: "/library", label: "المكتبة", icon: BookMarked },
   { path: "/leaderboard", label: "الترتيب", icon: Trophy },
@@ -40,7 +40,6 @@ const MORE_ITEMS = [
 const CSS_HIDDEN_NAV_MODES = [
   "quran-focus-mode",
   "focus-mode",
-  "companion-sheet-open",
   "companion-focus",
   "shorts-open",
 ] as const;

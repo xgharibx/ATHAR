@@ -9,5 +9,8 @@
     <string name="next_prayer">Next prayer</string>
     <string name="in_time">in %1$s</string>
     <string name="open_phone">Open Athar on your phone to send the prayer times to the watch.</string>
+    <string name="prayer_recorded">%1$s, recorded. Tap to take it back</string>
+    <string name="prayer_not_recorded">%1$s, not recorded. Tap to record it</string>
+    <string name="prayer_not_yet">%1$s, not yet</string>
     <string name="tasbeeh">Tasbeeh</string>
 </resources>

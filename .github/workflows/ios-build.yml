@@ -111,7 +111,6 @@ jobs:
         env:
           VITE_LEADERBOARD_ENDPOINT: ${{ secrets.VITE_LEADERBOARD_ENDPOINT }}
           VITE_LEADERBOARD_ANON_KEY: ${{ secrets.VITE_LEADERBOARD_ANON_KEY }}
-          VITE_COMPANION_PROXY_URL: ${{ secrets.VITE_COMPANION_PROXY_URL }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ojstudhmcypoqfnwugbf.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_ICON_REV: ${{ github.sha }}
@@ -223,3 +222,18 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${APPSTORE_KEY_ID}.p8" \
             -authenticationKeyID "$APPSTORE_KEY_ID" \
             -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+
+      - name: Show what each part of the app was signed with
+        # The app, its widgets, the share sheet's part and the watch each need the App Group; Sign in with Apple needs its own right.
+        if: ${{ inputs.upload }}
+        run: |
+          summary="$RUNNER_TEMP/export/DistributionSummary.plist"
+          if [ ! -f "$summary" ]; then echo "::warning::No distribution summary was written"; exit 0; fi
+          plutil -convert json -o - "$summary" | python3 -c '
+          import json, sys
+          def walk(part):
+              print(part.get("name"), sorted((part.get("entitlements") or {}).keys()))
+              for inner in part.get("embeddedBinaries", []): walk(inner)
+          for parts in json.load(sys.stdin).values():
+              for part in parts: walk(part)
+          '

@@ -48,18 +48,25 @@ final class WatchBridge: NSObject, WCSessionDelegate {
               let data = json.data(using: .utf8),
               let signature = try? JSONDecoder().decode(Signature.self, from: data)
         else { return }
-        guard UserDefaults.standard.string(forKey: Self.sentKey) != signature.text else { return }
+        let log = Self.prayerLog()
+        guard UserDefaults.standard.string(forKey: Self.sentKey) != signature.text + log.text else { return }
         do {
-            try session.updateApplicationContext([Self.prayerKey: json])
+            try session.updateApplicationContext([Self.prayerKey: json].merging(log.context) { $1 })
             // Wakes the watch so a complication on the face changes now, not
             // the next time the watch app opens (Apple allows 50 a day).
             if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
                 session.transferCurrentComplicationUserInfo([Self.prayerKey: json])
             }
-            UserDefaults.standard.set(signature.text, forKey: Self.sentKey)
+            UserDefaults.standard.set(signature.text + log.text, forKey: Self.sentKey)
         } catch {
             // Tried again the next time the widget data is saved.
         }
+    }
+
+    /// Which prayers are recorded, for the watch to show and to change.
+    private static func prayerLog() -> (text: String, context: [String: String]) {
+        if let log = PrayerLogStore.forWatch() { return ("|" + log, [PrayerLogStore.watchKey: log]) }
+        return ("", [:])
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -82,6 +89,14 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     // MARK: Tasbeeh counts from the watch
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        // A prayer recorded on the watch, or taken back there; the watch is told how the day stands now.
+        if let press = userInfo["prayed"] as? [String: Any],
+           let day = press["day"] as? String, let prayer = press["prayer"] as? String, let done = press["done"] as? Bool {
+            PrayerLogStore.set(prayer, day: day, done: done, from: "watch")
+            UserDefaults.standard.removeObject(forKey: Self.sentKey)
+            sendPrayers()
+            return
+        }
         guard let counts = userInfo["tasbeeh"] as? [String: Int], let day = userInfo["day"] as? String else { return }
         addToLedger(counts, day: day)
     }

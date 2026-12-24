@@ -45,7 +45,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         PrayerTopUp.registerBackgroundTask()
         PrayerTopUp.run()
         // Control Center, Lock Screen and Action button controls open a screen here.
-        AtharScreenRouter.handler = { Self.deliverRoute($0) }
+        AtharScreenRouter.handler = { route in
+            // The «اسأل أثر» button: the page opens with its writing box ready.
+            if route == "/ask" { AskInbox.put(kind: "ask") }
+            Self.deliverRoute(route)
+        }
         if let pending = AtharScreenRouter.pending {
             AtharScreenRouter.pending = nil
             Self.deliverRoute(pending)
@@ -121,6 +125,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
         Self.flushPendingNativeAuthURL()
+        // A text sent from the share sheet, which may not open its app: Athar opens on it.
+        if AskInbox.hasShared {
+            Self.deliverRoute("/ask")
+            NotificationCenter.default.post(name: AskInbox.arrived, object: nil)
+        }
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

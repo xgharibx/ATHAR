@@ -7,6 +7,7 @@ import Capacitor
  *   status() → { available, authorized }
  *   requestPermission() → asks for the alarm permission
  *   test({ title }) → rings in a few seconds
+ *   setWakes({ wakes }) → the reminders that wake, all of them (WakeAlarmKit)
  */
 @objc(AdhanAlarmPlugin)
 public class AdhanAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -16,7 +17,17 @@ public class AdhanAlarmPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "test", returnType: CAPPluginReturnPromise),
+        // The app asks whether this method is here before it trusts a reminder to it (ringsWakes in src/lib/adhanAlarm.ts).
+        CAPPluginMethod(name: "setWakes", returnType: CAPPluginReturnPromise),
     ]
+
+    @objc func setWakes(_ call: CAPPluginCall) {
+        let wakes = (call.getArray("wakes") ?? []).compactMap { $0 as? [String: Any] }
+        Task {
+            await WakeAlarmKit.save(wakes)
+            call.resolve()
+        }
+    }
 
     private func status() -> [String: Any] {
         ["available": AdhanAlarmKit.available, "authorized": AdhanAlarmKit.authorized]

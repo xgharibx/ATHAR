@@ -21,7 +21,7 @@ describe("iPhone controls (Control Center, Lock Screen, Action button)", () => {
     expect(project.match(/OpenAtharScreenIntent\.swift in Sources \*\/ = \{isa = PBXBuildFile/g)?.length).toBe(2);
     expect(project).toMatch(/AtharControls\.swift in Sources/);
     expect(read("ios/App/Shared/OpenAtharScreenIntent.swift")).toContain("static let openAppWhenRun = true");
-    expect(read("ios/App/App/AppDelegate.swift")).toContain("AtharScreenRouter.handler = { Self.deliverRoute($0) }");
+    expect(read("ios/App/App/AppDelegate.swift")).toMatch(/AtharScreenRouter\.handler = \{ route in[\s\S]*?Self\.deliverRoute\(route\)\s*\}/);
   });
 });
 

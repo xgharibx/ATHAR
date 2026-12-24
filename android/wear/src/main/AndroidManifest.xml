@@ -44,6 +44,10 @@
                     android:host="*"
                     android:pathPrefix="/athar/prayer"
                     android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/athar/log"
+                    android:scheme="wear" />
             </intent-filter>
         </service>
 

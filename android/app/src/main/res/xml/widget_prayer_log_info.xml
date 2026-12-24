@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «صلواتي اليوم»: 4×1 by default, resizable. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.athar.adhkar.WidgetConfigActivity"
+    android:description="@string/widget_prayer_log_description"
+    android:initialLayout="@layout/widget_prayer_log"
+    android:minWidth="250dp"
+    android:minHeight="58dp"
+    android:minResizeWidth="210dp"
+    android:minResizeHeight="58dp"
+    android:previewLayout="@layout/widget_prayer_log"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

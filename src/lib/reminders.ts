@@ -1636,6 +1636,9 @@ export async function applyNotificationAction(pending: PendingAction): Promise<b
   const { useNoorStore } = await import("@/store/noorStore");
   if (!actionIsCurrent()) return false;
 
+  // From the «صلواتي اليوم» widget, the watch or Siri: recorded, or taken back.
+  if (actionId === "prayer_set") return (await import("@/lib/outsidePrayers")).applyOutside(extra);
+
   if (actionId === MARK_PRAYED_ACTION_ID) {
     const prayerName = extra?.prayerName;
     const dateISO = extra?.dateISO;

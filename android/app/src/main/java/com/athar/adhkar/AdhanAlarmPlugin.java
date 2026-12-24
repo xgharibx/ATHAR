@@ -9,6 +9,7 @@ import android.provider.Settings;
 
 import androidx.core.content.ContextCompat;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -22,6 +23,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   status() → { available, authorized, fullScreen }
  *   requestPermission() → opens the "Alarms & reminders" setting when needed
  *   test({ title }) → rings now
+ *   setWakes({ wakes }) → the reminders that wake, all of them (WakeAlarms)
  *   preview({ sound, volume }) → plays a sound the app carries (res/raw) once,
  *     for the settings' preview; "previewEnded" when it ends. stopPreview().
  *     (The web assets leave these sounds out: tools/scripts/prepare-native-web.mjs.)
@@ -77,6 +79,12 @@ public class AdhanAlarmPlugin extends Plugin {
             .setAction(AdhanAlarmService.ACTION_START)
             .putExtra(AdhanAlarm.EXTRA_TITLE, call.getString("title", "تجربة منبّه الأذان"));
         ContextCompat.startForegroundService(getContext(), ring);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setWakes(PluginCall call) {
+        WakeAlarms.save(getContext(), call.getArray("wakes", new JSArray()));
         call.resolve();
     }
 

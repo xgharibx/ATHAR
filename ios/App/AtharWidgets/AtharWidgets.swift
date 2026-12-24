@@ -469,6 +469,7 @@ struct AtharWidgetBundle: WidgetBundle {
             AtharMushafControl()
             AtharQiblaControl()
             AtharListenControl()
+            AtharAskControl()
         }
     }
 }

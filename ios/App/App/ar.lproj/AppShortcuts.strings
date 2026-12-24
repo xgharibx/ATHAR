@@ -14,3 +14,9 @@
 "Today's hadith in ${applicationName}" = "حديث اليوم من ${applicationName}";
 "Find the Qibla in ${applicationName}" = "اتجاه القبلة في ${applicationName}";
 "Qibla in ${applicationName}" = "القبلة في ${applicationName}";
+
+/* «اسأل أثر» (AskIntents.swift). */
+"Ask ${applicationName}" = "اسأل ${applicationName}";
+"Ask ${applicationName} a question" = "اسأل ${applicationName} سؤالًا";
+"Log ${prayer} in ${applicationName}" = "سجّل صلاة ${prayer} في ${applicationName}";
+"Log a prayer in ${applicationName}" = "سجّل صلاة في ${applicationName}";

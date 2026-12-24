@@ -4,7 +4,7 @@
  * Browse: sections → hadith titles → the full hadith with grade, الشرح,
  * الفوائد, and غريب الألفاظ — served verbatim from the Encyclopedia of
  * Translated Prophetic Hadiths (hadeethenc.com) with attribution, cached
- * for offline revisits, plus an AI-tadabbur handoff to رفيق أثر.
+ * for offline revisits, plus a way to «اسأل أثر».
  */
 import * as React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -304,7 +304,7 @@ export function HadithSharhPage() {
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button type="button" aria-label="تدبر بالذكاء"
-                  onClick={() => navigate(`/companion?ask=${encodeURIComponent(
+                  onClick={() => navigate(`/ask?straight=1&ask=${encodeURIComponent(
                     `قرأت هذا الحديث وشرحه في الموسوعة، ساعدني أن أعيشه عمليًا هذا الأسبوع بخطوات محددة تناسب حالي:\n«${hadith.hadeeth.slice(0, 500)}» — ${hadith.attribution}`
                   )}`)}
                   className="rounded-lg p-1.5 text-(--accent) opacity-80 transition hover:opacity-100">

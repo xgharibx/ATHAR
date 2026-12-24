@@ -113,6 +113,28 @@ describe("the sky's engine", () => {
     expect(beats(1000).drawn).toBeLessThan(33);
   });
 
+  it("the Moon stands still as the page scrolls: it goes out where it is, and comes back at the top", () => {
+    engine = new SkyEngine(host, options({ ready: true, moving: true }));
+    beats(1500);
+    const orb = () => (gl.made[0]!.draw.mock.lastCall![0] as { orb: { y: number; show: number } }).orb;
+    const { y } = orb();
+    expect(orb().show).toBeGreaterThan(0.9);
+    const at = vi.spyOn(window, "scrollY", "get");
+    for (let i = 1; i <= 20; i++) {
+      at.mockReturnValue(i * 30);
+      document.dispatchEvent(new Event("scroll"));
+      tick(1000 / 60);
+      expect(orb().y).toBe(y);
+    }
+    beats(1000);
+    expect(orb().show).toBe(0);
+    at.mockReturnValue(0);
+    document.dispatchEvent(new Event("scroll"));
+    beats(2500);
+    expect(orb()).toEqual(expect.objectContaining({ y }));
+    expect(orb().show).toBeGreaterThan(0.9);
+  });
+
   it("on a screen of 120 frames a second it still draws 60: more would only warm the phone", () => {
     engine = new SkyEngine(host, options({ ready: true, moving: true }));
     beats(300);

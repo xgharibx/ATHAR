@@ -40,6 +40,7 @@ import {
   isAccountStorageOwnerTransitionInProgress,
   type AccountStorageOwner,
 } from "@/lib/accountStorageScope";
+import { isWake, syncWakes } from "@/lib/wakeAlarm";
 
 export interface CustomReminderSyncContext {
   /**
@@ -256,6 +257,8 @@ function syncCustomRemindersNative(
     } catch {
       granted = false;
     }
+    // A reminder that wakes rings as an alarm, once the phone has taken it (wakeAlarm.ts): it does not come as a notification too.
+    const rings = reminders.some((reminder) => reminder?.enabled && isWake(reminder)) && (await syncWakes(reminders, ctx.prayerTimes).catch(() => false));
     if (!granted || cancelled || isAccountStorageOwnerTransitionInProgress() || getAccountStorageOwner() !== owner) return;
 
     const now = Date.now();
@@ -263,7 +266,7 @@ function syncCustomRemindersNative(
 
     for (const reminder of reminders) {
       if (cancelled || isAccountStorageOwnerTransitionInProgress() || getAccountStorageOwner() !== owner) return;
-      if (!reminder || !reminder.enabled) continue;
+      if (!reminder || !reminder.enabled || (rings && isWake(reminder))) continue;
 
       const dates = nextOccurrences(reminder, {
         count: maxFirings,

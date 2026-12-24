@@ -148,7 +148,7 @@ const ALL_THEMES_CYCLE: import("@/store/noorStore").NoorTheme[] = [
 
 const MAIN_NAV_LINKS = [
   { path: "/", icon: House, label: "الرئيسية", color: "#ffd780" },
-  { path: "/companion", icon: Sparkles, label: "أثر", color: "#6ee7b7" },
+  { path: "/ask", icon: Sparkles, label: "أثر", color: "#6ee7b7" },
   { path: "/quran", icon: BookOpenText, label: "القرآن", color: "#9ae6ff" },
   { path: "/sebha", icon: CircleDot, label: "السبحة", color: "#facc15" },
   { path: "/prayer-times", icon: Clock, label: "الصلاة", color: "#60a5fa" },
@@ -534,7 +534,7 @@ function ClassicAppShell() {
       "/listen": "السماع",
       "/listen/stats": "أثر سماعك",
       "/sebha": "السبحة الرقمية",
-      "/companion": "أثر — رفيقك الذكي",
+      "/ask": "اسأل أثر",
       "/library/sharh": "شروح الأحاديث",
       "/tasmee": "التسميع",
       "/prayer-times": "مواقيت الصلاة",

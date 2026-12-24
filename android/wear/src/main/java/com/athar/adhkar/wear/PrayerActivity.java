@@ -11,9 +11,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -169,10 +171,14 @@ public class PrayerActivity extends Activity implements SharedPreferences.OnShar
         NextPrayer.Slot upcoming = slots.get(next < 0 ? 0 : next);
         nameView.setText(upcoming.nameAr);
         rows.removeAllViews();
+        boolean log = PrayerLog.on(this);
+        String day = PrayerLog.day(slots, now);
         for (int i = 0; i < slots.size(); i++) {
             NextPrayer.Slot slot = slots.get(i);
             int color = i == next ? GOLD : (next < 0 || i < next ? DIM : Color.WHITE);
-            rows.addView(row(slot, color, i == next));
+            View row = row(slot, color, i == next);
+            if (log) mark((LinearLayout) row, slot, day, PrayerLog.hasCome(slots, slot, now));
+            rows.addView(row);
         }
     }
 
@@ -193,6 +199,29 @@ public class PrayerActivity extends Activity implements SharedPreferences.OnShar
         row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(time, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
+    }
+
+    /** Before the prayer's name, whether it is recorded; a touch on the row records it, and a second takes it back. */
+    private void mark(LinearLayout row, NextPrayer.Slot slot, String day, boolean come) {
+        boolean done = PrayerLog.done(this, day, slot.name);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(done ? R.drawable.ic_log_done : R.drawable.ic_log_open);
+        mark.setColorFilter(done || come ? GOLD : Color.WHITE);
+        mark.setImageAlpha(done || come ? 255 : 90);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(22), dp(22));
+        params.setMarginEnd(dp(8));
+        row.addView(mark, 0, params);
+        // A finger needs more room than the eye.
+        row.setMinimumHeight(dp(44));
+        String said = slot.nameAr + " " + NextPrayer.clockWithPeriod(slot.time);
+        row.setContentDescription(getString(done ? R.string.prayer_recorded : come ? R.string.prayer_not_recorded : R.string.prayer_not_yet, said));
+        if (!done && !come) return;
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            PrayerLog.press(this, day, slot.name, !done);
+        });
     }
 
     private TextView text(float size, int color, boolean bold) {

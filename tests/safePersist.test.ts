@@ -148,7 +148,9 @@ describe("guards", () => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, e.name);
         if (e.isDirectory()) walk(p);
-        else if (/\.tsx?$/.test(e.name) && /\bpersist\(/.test(fs.readFileSync(p, "utf8"))) stores.push(path.relative(process.cwd(), p));
+        else if (/\.tsx?$/.test(e.name) && /\bpersist\(/.test(fs.readFileSync(p, "utf8"))) {
+          stores.push(path.relative(process.cwd(), p).replaceAll(path.sep, "/"));
+        }
       }
     };
     walk(path.join(process.cwd(), "src"));

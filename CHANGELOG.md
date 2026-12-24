@@ -4,6 +4,36 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.155 (build 168): «اسأل أثر», made anew
+
+- **A new AI takes the place of the first one, everywhere.** Under each sentence about
+  religion is a small gold fingerprint: touch it, and its source opens on the very words it
+  rests on. What has no source is not said. It reads the Quran and its tafsir, 36,064
+  hadith, 75 books of al-Shamela by volume and page, and Dar al-Ifta's published fatwas, by
+  their numbers. It carries fatwas and never gives one.
+- **It does things in the app,** each with a way back: plays a surah by a reciter, records a
+  prayer, sets a khatma, adds a reminder, wakes for suhoor. Clear requests are done on the
+  phone at once, with no internet. It sees nothing of a person's record before they have
+  read the very line and allowed it.
+- **«تحقّق قبل أن تنشر».** A message, or a picture of one, is held against the Quran and nine
+  hadith books on the phone: a dropped word, a cut ending, a wrong source. There is a card
+  to send back.
+- **Ask by speaking.** The phone writes down what is said, and the answer is written. No
+  machine reads anything aloud; only the ayahs are heard, from the chosen reciter.
+- **«راجعها لاحقًا» and «خاطرة الجمعة».** An answer worth remembering comes back after a day,
+  then later and later. On Friday the phone itself looks back on the week.
+- **From outside the app:** the share menu, selected text, a quick settings button, the
+  icon's long press, the widget «صلواتي اليوم», two commands for Siri, a control for the
+  iPhone's Control Center, and the watch.
+- **«اسأل عن الآية» and «اسأل عن الحديث»** answer the same way, in their place.
+- Talks with the first «أثر» stay readable, under today's.
+- For someone in danger: the numbers for help where they are, from the app and not from the
+  AI, one touch away.
+- **«أفق» scrolls lightly.** The garden drew itself 30 times a second under a moving page.
+  Now it and the sky stand still while a page moves, and go on from the same moment after.
+- **The Moon no longer shakes, in both designs.** It was drawn after the page, always a
+  little late. It stands where it stands now, and goes out softly as words come over it.
+
 ## 1.2.154 (build 167): Android widgets keep their shape and their ink
 
 - **A widget pulled to a new size is drawn for it at once.** Its sky used to stay

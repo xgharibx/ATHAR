@@ -49,11 +49,25 @@
     <string name="shortcut_mushaf_short">Mushaf</string>
     <string name="shortcut_mushaf_long">Continue reading the Mushaf</string>
     <!-- Quick Settings tiles (PrayerTileService, SebhaTileService). -->
+    <string name="widget_prayer_log_label">My prayers today</string>
+    <string name="widget_prayer_log_description">Record each prayer with a touch, without opening Athar</string>
+    <string name="ask_entry_label">Check in Athar</string>
+    <string name="shortcut_ask_short">Ask Athar</string>
+    <string name="shortcut_talk_short">Talk to Athar</string>
+    <string name="tile_ask_label">Ask Athar</string>
+    <string name="tile_ask_subtitle">Ask, or tell it to do</string>
     <string name="tile_prayer_label">Next prayer</string>
     <string name="tile_prayer_open">Open prayer times</string>
     <string name="tile_sebha_label">Tasbeeh</string>
     <string name="tile_sebha_subtitle">Open the counter</string>
     <!-- The Adhan alarm (AdhanAlarmService, AdhanAlarmActivity). -->
+    <string name="wake_alarm_channel">Wake-up alarm</string>
+    <string name="wake_alarm_channel_description">The reminders you asked to be woken by, even on silent</string>
+    <string name="wake_alarm_title">Alarm</string>
+    <string name="wake_alarm_awake">I\'m awake</string>
+    <string name="wake_alarm_snooze">5 more minutes</string>
+    <string name="wake_alarm_missed">Missed alarm: %1$s</string>
+    <string name="wake_alarm_missed_text">It rang for ten minutes and was not stopped.</string>
     <string name="adhan_alarm_channel">Adhan alarm</string>
     <string name="adhan_alarm_channel_description">Rings the Adhan as an alarm, even on silent</string>
     <string name="adhan_alarm_stop">Stop</string>

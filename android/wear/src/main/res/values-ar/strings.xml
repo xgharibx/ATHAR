@@ -8,5 +8,8 @@
     <string name="next_prayer">الصلاة القادمة</string>
     <string name="in_time">بعد %1$s</string>
     <string name="open_phone">افتح «أثر» على الهاتف لتصل مواقيت الصلاة إلى الساعة.</string>
+    <string name="prayer_recorded">%1$s، سُجّلت. المس للتراجع</string>
+    <string name="prayer_not_recorded">%1$s، لم تُسجَّل. المس لتسجيلها</string>
+    <string name="prayer_not_yet">%1$s، لم يحن وقتها</string>
     <string name="tasbeeh">التسبيح</string>
 </resources>

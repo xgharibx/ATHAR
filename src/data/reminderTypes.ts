@@ -43,6 +43,8 @@ export interface CustomReminder {
     soundId?: string;
     vibration?: boolean;
     snoozeMinutes?: number;
+    /** Rings like the phone's alarm until it is stopped (src/lib/wakeAlarm.ts). Only when the person asked to be woken. */
+    wake?: boolean;
   };
   deeplink?: { route: string; hash?: string };
   suggestion?: string;

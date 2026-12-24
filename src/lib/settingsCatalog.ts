@@ -101,7 +101,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
 
   // الخصوصية والأمان
   { id: "app-lock", group: "privacy", title: "قفل التطبيق", keywords: ["قفل", "بصمة", "بصمة الوجه", "Face ID", "lock", "biometric"] },
-  { id: "ai", group: "privacy", title: "الذكاء الاصطناعي", keywords: ["أثر", "الرفيق", "خصوصية", "AI"] },
+  { id: "ai", group: "privacy", title: "الذكاء الاصطناعي", keywords: ["أثر", "اسأل أثر", "الرفيق", "ما يعرفه أثر عنك", "خصوصية", "AI"] },
   { id: "privacy-policy", group: "privacy", title: "سياسة الخصوصية", keywords: ["الخصوصية", "privacy"] },
 
   // البيانات

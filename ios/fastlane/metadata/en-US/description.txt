@@ -19,7 +19,7 @@ SUNAN AND DUAS WITH SOURCES
 900+ sunan, each with its hadith, narrator and number, including forgotten sunnahs. Duas of the Prophets and the Companions, and duas for refuge, forgiveness and guidance.
 
 ASK ATHAR
-An AI companion for questions about the Quran, hadith and Islamic meanings, grounded in the sources available. It works without an account and needs an internet connection; your messages are sent to an AI service provider for processing.
+Ask about the Quran, hadith and worship, by typing or by speaking. Under each sentence about religion is a small fingerprint: touch it, and its source opens on the very words it rests on. Athar carries what scholars said and gives no fatwa of its own. It works without an account and needs an internet connection; your messages are sent to an AI service provider for processing.
 
 ISLAMIC LIBRARY
 Hadith books and selections with explanations, grading and difficult words; save hadith and practise memorising them. Stories of the Prophets, the Seerah, the Names of Allah, the pillars of Islam and faith, ruqyah, and guides to wudu and prayer.
@@ -31,7 +31,7 @@ YOUR JOURNEY
 Statistics, goals and a friendly leaderboard.
 
 OFFLINE
-Read the Quran, adhkar and anything you have already loaded without a connection. Recitations, sync, the AI companion and some services need the internet.
+Read the Quran, adhkar and anything you have already loaded without a connection. Recitations, sync, Ask Athar and some services need the internet.
 
 PURE AND PRIVATE
 There are no ads inside Athar. We do not track your location in the background; with your permission it is used only for prayer times, Qibla and nearby mosques. An account is optional, and you can delete it and its data from inside the app at any time.

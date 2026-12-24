@@ -23,13 +23,13 @@ type LibrarySection = {
 
 const LIBRARY_SECTIONS: LibrarySection[] = [
   {
-    id: "companion",
-    title: "أثر — رفيقك الذكي",
-    subtitle: "مرشدك الذكي الشخصي",
-    description: "رفيق ذكي يعرف رحلتك اليومية ويقترح خطوتك التالية، مع محادثة مؤصلة بالمصادر وضوابط شرعية.",
+    id: "ask",
+    title: "اسأل أثر",
+    subtitle: "لكل جملة أثر",
+    description: "يجيبك من الكتب، وتحت كل جملة بصمة تفتح مصدرها على كلماته. ينقل فتاوى دور الإفتاء بأرقامها، ولا يفتي. ويفعل لك ما تطلبه في التطبيق.",
     icon: "🤝",
     accent: "#c96f4a",
-    route: "/companion",
+    route: "/ask",
     badge: "جديد",
     featured: true,
   },

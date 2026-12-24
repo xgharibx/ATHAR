@@ -42,6 +42,8 @@ const FOLLOW_SECONDS = 0.16;
 const MOON_R = 32;
 /** The Moon's middle, this far under the top bar. */
 const MOON_DROP = 72;
+/** Scrolled this far, the page has words where the Moon stands. */
+const MOON_AWAY = 24;
 /** More than this and a big screen would draw more than anyone can see. */
 const MOST_PIXELS = 2_600_000;
 /** A phone with few cores or little memory starts with a lighter sky, before it has to struggle with a full one. */
@@ -460,11 +462,12 @@ export class SkyEngine {
     const { orb, boxes, scroll } = this.scene;
     if (!orb) return;
     orb.x = Math.max(orb.r + 24, this.view.w * 0.2);
-    orb.y = this.barBottom + MOON_DROP - scroll * 0.22;
-    // It leaves before it reaches the top bar, or a word.
+    // It stands where it stands. What follows the page is always drawn a little after it, and a Moon that did so shook.
+    orb.y = this.barBottom + MOON_DROP;
+    // Once the page leaves its top, words fly past the Moon: it goes out then, and does not blink between them.
     // All of it or none: half a Moon behind a word is only a stain.
-    const room = smooth(0.3, 0.85, moonRoom(boxes, orb.x, orb.y, orb.r)) * smooth(this.barBottom - orb.r * 0.6, this.barBottom + orb.r * 1.2, orb.y);
-    // It goes at once and comes back slowly: as words fly past, it must not blink between them.
+    const room = scroll > MOON_AWAY ? 0 : smooth(0.3, 0.85, moonRoom(boxes, orb.x, orb.y, orb.r));
+    // It goes at once, and comes back slowly.
     orb.show += (room - orb.show) * (room > orb.show && blend < 1 ? blend * 0.4 : blend);
     if (Math.abs(room - orb.show) < 0.004) orb.show = room;
   }
