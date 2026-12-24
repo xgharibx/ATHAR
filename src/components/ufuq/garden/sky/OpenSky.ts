@@ -22,7 +22,7 @@ import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { paintMoon } from "@/components/background/sky/skyPaint";
 import { Photo } from "@/components/ufuq/garden/chip/Photo";
 import { HorizonGl, moonSize, NoPictures, UnfitChip } from "@/components/ufuq/garden/sky/HorizonGl";
-import { mixLook, plainSky, skyLook, weatherOf, type SkyLook } from "@/components/ufuq/garden/sky/skyLook";
+import { mixLook, plainSky, sameLook, skyLook, weatherOf, type SkyLook } from "@/components/ufuq/garden/sky/skyLook";
 import { sowStars } from "@/components/ufuq/garden/sky/skyStars";
 import { skyFailed, skyTried, skyTrying } from "@/components/ufuq/garden/sky/skyTrial";
 
@@ -41,6 +41,8 @@ const COME_IN = 1000;
 
 /** Seconds of quiet after a change before a photograph of it is taken. */
 const PHOTO_AFTER = 1.6;
+/** Seconds that a photograph waits at the most for the garden to be whole again. */
+const PATIENCE = 8;
 /** Seconds of working after which an old loss of the chip is forgotten. */
 const GOOD_WHILE = 30;
 /** By now, in milliseconds, the garden has painted a sky of its own over the one that was given up. */
@@ -106,6 +108,8 @@ export class OpenSky {
   private light = false;
   private resting = false;
   private painted = false;
+  /** Its picture has come up, over the plain colours or the photograph. */
+  private here = false;
   private dead = false;
   private retries = 0;
   /** The chip was taken away, and will be asked again. */
@@ -230,6 +234,7 @@ export class OpenSky {
     if (this.dead || !this.asleep || document.hidden) return;
     this.asleep = false;
     this.wokeAt = this.t;
+    this.photoAt = this.t + PHOTO_AFTER;
     this.wake();
   }
 
@@ -266,7 +271,7 @@ export class OpenSky {
     this.canvas?.remove();
     this.canvas = null;
     this.gl = null;
-    this.painted = false;
+    this.painted = this.here = false;
     this.stopClock();
   }
 
@@ -352,8 +357,11 @@ export class OpenSky {
     }
     this.options.light = light;
     const look = skyLook(light);
-    this.dropPhoto();
-    this.photoAt = this.t + seconds + PHOTO_AFTER;
+    // A garden that is made again says what the light is, also where it has not changed: its photograph is still true.
+    if (!sameLook(this.look, look)) {
+      this.dropPhoto();
+      this.photoAt = this.t + seconds + PHOTO_AFTER;
+    }
     this.passing = seconds > 0 && this.painted ? { from: this.shown, at: this.t, hold, seconds } : null;
     this.look = look;
     if (!this.passing) {
@@ -418,15 +426,19 @@ export class OpenSky {
     this.gl.draw({ look: this.shown, t: this.t, hour: this.hour, weather: this.weather, gone: this.gone, moon: this.moon });
     this.front?.draw(live && this.painted ? step : 0);
     if (this.photo) this.photograph(this.photo);
-    if (!this.painted) {
-      this.painted = true;
-      const { canvas } = this;
-      canvas!.classList.add("is-here");
-      // One layer less for the chip to put together, for as long as the moving sky covers it.
-      window.setTimeout(() => { if (this.canvas === canvas) this.under.style.visibility = "hidden"; }, COME_IN);
-    }
+    this.painted = true;
+    // Over a photograph of the garden it comes only with the garden in it, or an empty sky would show between the two.
+    if (!this.here && !(this.under.firstChild && this.front?.busy && this.t - this.wokeAt < PATIENCE)) this.comeUp();
     if (this.moving || this.passing) this.ask();
     else if (live || this.front?.busy) this.beat();
+  }
+
+  private comeUp() {
+    this.here = true;
+    const { canvas } = this;
+    canvas!.classList.add("is-here");
+    // One layer less for the chip to put together, for as long as the moving sky covers it.
+    window.setTimeout(() => { if (this.canvas === canvas) this.under.style.visibility = "hidden"; }, COME_IN);
   }
 
   /** The look between two lights, as far as it has come. */

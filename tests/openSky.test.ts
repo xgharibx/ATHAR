@@ -324,6 +324,39 @@ describe("running the open sky", () => {
       expect(garden.destroy).toHaveBeenCalled();
     });
 
+    // Seen in an iPhone simulator on 2026-12-24: an empty sky for two seconds between the photograph and the garden.
+    it("shows the photograph until the garden is back, and never an empty sky", () => {
+      const garden = front();
+      // The garden says what the light is each time it is made (LiveGardenBackdrop.tsx).
+      start({ front: () => {
+        sky?.turn(lightOf("night"), 0);
+        return garden;
+      } });
+      const shown = () => host.querySelectorAll(".u-garden-sky > .photograph").length;
+      run(2500);
+      expect(shown()).toBe(1);
+      garden.busy = true;
+      gl.made[0]!.canvas.dispatchEvent(new Event("webglcontextlost"));
+      run(4000);
+      const { canvas } = gl.made[1]!;
+      expect(canvas.isConnected).toBe(true);
+      expect(shown()).toBe(1);
+      expect(canvas.classList.contains("is-here")).toBe(false);
+      garden.busy = false;
+      run(100);
+      expect(canvas.classList.contains("is-here")).toBe(true);
+    });
+
+    it("does not wait for ever for a garden that does not come", () => {
+      const garden = front();
+      start({ front: () => garden });
+      run(2500);
+      garden.busy = true;
+      gl.made[0]!.canvas.dispatchEvent(new Event("webglcontextlost"));
+      run(14_000);
+      expect(gl.made[1]!.canvas.classList.contains("is-here")).toBe(true);
+    });
+
     it("keeps a photograph of the garden for when the chip is taken away", () => {
       photos.taken = 0;
       start({ front });
