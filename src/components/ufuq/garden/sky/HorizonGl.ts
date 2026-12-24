@@ -76,6 +76,9 @@ export class HorizonGl {
   private missing: unknown = null;
   /** The chip was timed at its first clouds, and it is a slow one. */
   weak = false;
+  /** The picture goes on below the sky, for the garden that is laid over it (chip/ChipGarden.ts). */
+  tall = false;
+  private below = 0;
   private w = 1;
   private ground = 1;
   private high = 1;
@@ -261,10 +264,12 @@ export class HorizonGl {
     this.ground = groundOf(h);
     this.high = Math.min(h, this.ground + BELOW);
     this.dpr = dpr;
+    const high = this.tall ? h : this.high;
     canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(this.high * dpr);
+    canvas.height = Math.round(high * dpr);
     canvas.style.width = `${w}px`;
-    canvas.style.height = `${this.high}px`;
+    canvas.style.height = `${high}px`;
+    this.below = canvas.height - Math.round(this.high * dpr);
     const small = this.weak ? SMALLER : SMALL;
     for (const air of this.air) {
       this.cut(air, Math.ceil(w / small), Math.ceil(this.ground / small));
@@ -358,7 +363,13 @@ export class HorizonGl {
     this.look(un.air2, 1, this.air[1].picture);
     this.fill(this.veil);
 
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    if (this.below) {
+      // What is under the sky has the colour of the horizon until the garden is there.
+      const [r, g, b] = look.c5 as [number, number, number];
+      gl.clearColor(r, g, b, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+    gl.viewport(0, this.below, this.canvas.width, this.canvas.height - this.below);
     un = this.use("sky", own, look);
     this.look(un.band, 0, this.band.picture);
     this.whole();
@@ -412,6 +423,11 @@ export class HorizonGl {
   /** The air is worked out again: something other than time has changed it. */
   freshen() {
     for (const air of this.air) air.at = NaN;
+  }
+
+  /** The chip itself, for what is laid over the sky. It must leave the page's own frame in use. */
+  get chip(): WebGLRenderingContext {
+    return this.gl;
   }
 
   /** Gives the graphics chip its memory back at once. */

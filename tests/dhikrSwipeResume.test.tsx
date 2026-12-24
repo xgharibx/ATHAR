@@ -9,7 +9,7 @@ import { useNoorStore } from "@/store/noorStore";
 
 // This test covers swipe persistence, not the browser canvas used by completion
 // confetti. Keep the animation isolated so jsdom does not leave a live RAF loop.
-vi.mock("@/lib/celebrate", () => ({ celebrate: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/celebrate", () => ({ celebrate: vi.fn().mockResolvedValue(undefined), preloadCelebration: vi.fn() }));
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;

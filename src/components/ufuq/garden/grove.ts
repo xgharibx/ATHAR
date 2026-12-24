@@ -3,7 +3,8 @@
  * moved by the wind: the palm's trunk bends, each part of its crown answers the
  * gust by itself, the dates swing under it, and the rest lean from the root.
  */
-import type { Ctx2D } from "@/components/ufuq/garden/canvasKit";
+import type { Picture } from "@/components/ufuq/garden/canvasKit";
+import type { Pen } from "@/components/ufuq/garden/pen";
 import { drawPart, lightModel, type LitModel, type ModelLight, type Models } from "@/components/ufuq/garden/gardenModels";
 
 /** The model of the palm: how tall it is, and where its crown springs from (tools/garden-models/palm.mjs). */
@@ -18,7 +19,7 @@ const CROWN: Array<[name: string, side: number, loose: number]> = [
   ["frontLeft", -0.6, 1.1], ["frontRight", 0.6, 1.1], ["dates0", -0.3, 1.5], ["dates2", 0.3, 1.5], ["dates1", 0, 1.6], ["front", 0, 1.1],
 ];
 
-export type LitGrove = { palm: LitModel; pomegranate: LitModel; cypress: LitModel };
+export type LitGrove = { palm: LitModel<Picture>; pomegranate: LitModel<Picture>; cypress: LitModel<Picture> };
 type Sway = { s: number; v: number };
 export type GrovePlace = { palmX: number; palmY: number; palmH: number; treeX: number; treeY: number; treeH: number; cypress: Array<{ x: number; y: number; h: number; flip: boolean }> };
 
@@ -52,7 +53,7 @@ export class Grove {
     });
   }
 
-  drawCypresses(g: Ctx2D, lit: LitGrove, at: GrovePlace) {
+  drawCypresses(g: Pen, lit: LitGrove, at: GrovePlace) {
     at.cypress.forEach((c, i) => {
       g.save();
       g.translate(c.x, c.y);
@@ -62,7 +63,7 @@ export class Grove {
     });
   }
 
-  drawTree(g: Ctx2D, t: number, lit: LitGrove, at: GrovePlace, fruit: boolean) {
+  drawTree(g: Pen, t: number, lit: LitGrove, at: GrovePlace, fruit: boolean) {
     const k = at.treeH / POMEGRANATE;
     g.save();
     g.translate(at.treeX, at.treeY);
@@ -72,7 +73,7 @@ export class Grove {
     g.restore();
   }
 
-  drawPalm(g: Ctx2D, t: number, lit: LitGrove, at: GrovePlace, dates: boolean) {
+  drawPalm(g: Pen, t: number, lit: LitGrove, at: GrovePlace, dates: boolean) {
     const k = at.palmH / PALM.tall;
     const bend = (this.trunk.s * 5) / at.palmH;
     const topX = PALM.lean * at.palmH;

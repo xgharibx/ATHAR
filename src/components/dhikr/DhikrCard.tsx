@@ -1,7 +1,8 @@
 import * as React from "react";
 import { countHaptic } from "@/lib/haptics";
+import { pressWithoutFocus } from "@/lib/pressWithoutFocus";
 import { shareText } from "@/lib/shareTargets";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, preloadCelebration } from "@/lib/celebrate";
 import { BookOpen, CheckCircle2, Copy, ExternalLink, Heart, ImageDown, Minus, MoreHorizontal, RotateCcw, Share2, ZoomIn, ZoomOut } from "lucide-react";
 import { PressMenu } from "@/components/ui/PressMenu";
 import { motion } from "framer-motion";
@@ -218,9 +219,9 @@ function DhikrCardImpl(props: DhikrCardProps) {
     return () => { clearTimeout(t1); clearTimeout(t2); swipeHintClaimed = false; };
   }, [done]);
 
-  // Pre-warm confetti module during idle so first celebration is instant
+  // Pre-warm the confetti while the page is quiet, so the first celebration is instant
   React.useEffect(() => {
-    const tid = window.setTimeout(() => { void getConfetti(); }, 2000);
+    const tid = window.setTimeout(preloadCelebration, 2000);
     return () => clearTimeout(tid);
   }, []);
 
@@ -376,6 +377,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
   return (
     <motion.div
       ref={cardRef}
+      onMouseDown={pressWithoutFocus}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: SEC.quick }}

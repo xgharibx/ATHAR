@@ -139,3 +139,66 @@ export function skyWindowUrl(name: SkyWindow): string {
   return url;
 }
 export const skyWindowSvg = (name: SkyWindow): string => DRAWN[name]();
+
+/* ── As finished pictures ─────────────────────────────────────────── */
+
+/** Points to a side: sharp on every phone up to 64 of the page's, and none is shown larger. */
+const POINTS = 192;
+const pictures = new Map<SkyWindow, string>();
+const told = new Set<() => void>();
+let queue: SkyWindow[] | null = null;
+
+/** What to show for this window now: its finished picture, or the drawing until there is one. */
+export const skyWindowPicture = (name: SkyWindow): string => pictures.get(name) ?? skyWindowUrl(name);
+
+/** Calls `fn` whenever another picture is finished. */
+export function onSkyWindows(fn: () => void): () => void {
+  told.add(fn);
+  return () => { told.delete(fn); };
+}
+
+/**
+ * Turns the windows into small finished pictures, one in each quiet moment: this one next, and then all the others. The
+ * browser works out a drawing's shapes and gradients on the graphics chip when it first comes into view, and everything
+ * waits for it: for the twelve on the home of «أفق» that was half a second in the middle of a scroll, on a fast computer.
+ */
+export function finishWindows(next: SkyWindow): void {
+  if (pictures.has(next) || typeof HTMLImageElement === "undefined" || !("decode" in HTMLImageElement.prototype)) return;
+  if (queue) {
+    if (queue.includes(next)) queue = [next, ...queue.filter((n) => n !== next)];
+    return;
+  }
+  queue = [next, ...SKY_WINDOWS.filter((n) => n !== next)];
+  const step = () => quiet(async () => {
+    const name = queue!.shift();
+    if (!name) return;
+    const url = await finished(name).catch(() => null);
+    if (url) {
+      pictures.set(name, url);
+      for (const fn of told) fn();
+    }
+    step();
+  });
+  step();
+}
+
+/** Worked out by the processor: on the graphics chip it would be the same wait, only earlier. */
+async function finished(name: SkyWindow): Promise<string | null> {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = POINTS;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  const image = new Image();
+  // Without a size of its own, some browsers draw nothing.
+  image.src = `data:image/svg+xml,${encodeURIComponent(DRAWN[name]().replace("<svg ", `<svg width="${POINTS}" height="${POINTS}" `))}`;
+  await image.decode();
+  g.drawImage(image, 0, 0, POINTS, POINTS);
+  if (!g.getImageData(POINTS / 2, POINTS / 2, 1, 1).data[3]) return null;
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  return blob && URL.createObjectURL(blob);
+}
+
+function quiet(fn: () => void) {
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 120 });
+  else window.setTimeout(fn, 30);
+}

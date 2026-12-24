@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const celebrations = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("@/lib/celebrate", () => ({
   celebrate: vi.fn(async () => { celebrations.calls += 1; }),
+  preloadCelebration: vi.fn(),
 }));
 
 import { DhikrCard } from "@/components/dhikr/DhikrCard";

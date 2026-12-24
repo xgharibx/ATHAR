@@ -127,12 +127,12 @@ describe("Home resume action", () => {
 
     const buttons = () => Array.from(container.querySelectorAll("button"));
     expect(buttons().some((button) => button.textContent?.includes("ابدأ بأذكار الصباح"))).toBe(true);
-    expect(buttons().some((button) => button.textContent?.includes("🌙 أذكار المساء"))).toBe(false);
+    expect(buttons().some((button) => /^\s*أذكار المساء/.test(button.textContent ?? ""))).toBe(false);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
 
     expect(buttons().some((button) => button.textContent?.includes("ابدأ بأذكار المساء"))).toBe(true);
-    expect(buttons().some((button) => button.textContent?.includes("🌙 أذكار المساء"))).toBe(true);
+    expect(buttons().some((button) => /^\s*أذكار المساء/.test(button.textContent ?? ""))).toBe(true);
   });
 
   it("refreshes the smart prayer suggestion when a prayer time passes", async () => {

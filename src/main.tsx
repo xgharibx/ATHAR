@@ -246,6 +246,9 @@ if (rootContainer) {
     applyTextZoom();
     // "ios" | "android" | "web": what the styles adapt to (the iPhone's card stack…).
     document.documentElement.dataset.platform = nativePlatform();
+    // On Android the bars of «أفق» are the same glass with nothing blurred behind it (ufuq.css): a phone's chip
+    // had to put the whole screen together twice more, for every step of a scroll, to blur what passes under them.
+    if (/android/i.test(navigator.userAgent)) document.documentElement.dataset.glass = "plain";
     // In «أفق», its garden (code and drawing worker) starts loading with the
     // app instead of after the first screen, so it is ready sooner.
     try {

@@ -4,6 +4,8 @@
  */
 export type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+/** Something painted: still on its canvas, or handed over as a finished bitmap (paintShop.ts). */
+export type Picture = AnyCanvas | ImageBitmap;
 
 export function newCanvas(w: number, h: number): AnyCanvas {
   const width = Math.max(1, Math.round(w));
@@ -23,10 +25,15 @@ export function newCanvas(w: number, h: number): AnyCanvas {
  * what holds a worker up there. Elsewhere the browser chooses, and on an iPhone
  * it must: an image kept by the processor is sent to the chip at every use.
  */
-const BY_PROCESSOR = /android/i.test(globalThis.navigator?.userAgent ?? "");
+let byProcessor = /android/i.test(globalThis.navigator?.userAgent ?? "");
+
+/** Where images are only painted, and never shown (paintWorker.ts), the graphics chip is left alone altogether. */
+export function paintByProcessor(): void {
+  byProcessor = true;
+}
 
 export function context2d(canvas: AnyCanvas, options?: CanvasRenderingContext2DSettings): Ctx2D | null {
-  return (canvas as HTMLCanvasElement).getContext("2d", { willReadFrequently: BY_PROCESSOR, ...options }) as Ctx2D | null;
+  return (canvas as HTMLCanvasElement).getContext("2d", { willReadFrequently: byProcessor, ...options }) as Ctx2D | null;
 }
 
 /** For a canvas that is shown on the screen. */

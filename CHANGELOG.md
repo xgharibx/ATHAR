@@ -4,6 +4,26 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.158 (build 171): «أفق» moves while you scroll, and is as light as the classic
+
+- **The garden no longer stops when the page moves.** 1.2.155 had made scrolling light by
+  holding everything behind the page still. Now the phone's graphics chip draws the sky, the
+  trees, the grass and every flower as one picture, and the page only tells it how the wind
+  blows. On Android a scroll takes less than half the work it took in 1.2.152, and no more
+  than in the classic design, with the whole garden in motion.
+- **Celebrations are light,** in every design. The confetti flies on the graphics chip, by
+  the clock and not picture by picture, so on a slow phone it no longer falls in slow motion.
+- **The first count of each dhikr no longer holds the page up.** On Android it stood still
+  for an eighth of a second and more, just as a celebration was to begin.
+- **Nothing stands behind words that are on no card,** no box and no glow: headings, the
+  day's five prayers, «صدقة جارية», the titles in the settings, «السماع», the hadith books.
+  Only the next prayer keeps its square. By day a thin mist lies among the trees instead, so
+  that the words are read as well as before.
+- **«أفق» has the drawn icons of the classic design,** in the place of emojis.
+- The cards of the classic design let a little less of the sky through (8 in a hundred).
+- On Android the bars of «أفق» are nearly solid, with nothing blurred behind them.
+- A night sky no longer stands behind a day garden when the app opens.
+
 ## 1.2.157 (build 170): «اسأل أثر» reads a message to its end
 
 - **A hadith broken over the lines of a card is one hadith.** «تحقّق قبل أن تنشر» took every

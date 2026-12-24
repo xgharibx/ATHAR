@@ -8,7 +8,8 @@
  * If the pictures cannot be read, the garden stands as it is drawn without them
  * (gardenTrees.ts, gardenLand.ts).
  */
-import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
+import { context2d, newCanvas, type AnyCanvas, type Picture } from "@/components/ufuq/garden/canvasKit";
+import type { Pen } from "@/components/ufuq/garden/pen";
 import type { Rgb } from "@/components/ufuq/garden/gardenNoise";
 import shapes from "@/assets/garden/models.json";
 import cypress from "@/assets/garden/cypress.webp";
@@ -52,7 +53,12 @@ export type ModelName = keyof typeof SOURCES;
 export type Models = Record<ModelName, Model>;
 
 /** A model under one light, ready to be drawn. */
-export type LitModel = { canvas: AnyCanvas; scale: number; parts: Map<string, Part> };
+export type LitModel<P = AnyCanvas> = { canvas: P; scale: number; parts: Map<string, Part> };
+/** The same, its image painted elsewhere (paintShop.ts). */
+export function finishedModel(name: ModelName, canvas: Picture): LitModel<Picture> {
+  const { scale, parts }: Shape = shapes[name];
+  return { canvas, scale, parts: new Map(parts.map((p) => [p.name, p])) };
+}
 
 async function picture(url: string): Promise<ImageBitmap> {
   const answer = await fetch(url);
@@ -197,9 +203,9 @@ export function lawnOf({ shape, lights, colour }: Model): (x: number, y: number)
 }
 
 /** Draw a part with the model's own origin at (0, 0) of the canvas, `k` of its size. */
-export function drawPart(g: Ctx2D, m: LitModel, name: string, k = 1) {
+export function drawPart(g: Pen, m: LitModel<Picture>, name: string, k = 1) {
   const p = m.parts.get(name);
   if (!p) return;
   const s = k / m.scale;
-  g.drawImage(m.canvas as CanvasImageSource, p.x, p.y, p.w, p.h, -p.ax * s, -p.ay * s, p.w * s, p.h * s);
+  g.drawImage(m.canvas, p.x, p.y, p.w, p.h, -p.ax * s, -p.ay * s, p.w * s, p.h * s);
 }

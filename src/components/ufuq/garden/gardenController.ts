@@ -13,8 +13,6 @@ export type GardenController = {
   readonly offThread: boolean;
   resize(w: number, h: number): void;
   setOptions(opts: Partial<GardenOptions>): void;
-  /** The page is on the move, or has come to rest (GardenEngine.setHeld). */
-  setHeld(held: boolean): void;
   touch(x: number, y: number, v: number): void;
   start(): void;
   stop(): void;
@@ -26,8 +24,6 @@ export type GardenEvents = {
   frozen?: () => void;
   /** The first picture is there. */
   shown?: () => void;
-  /** The old light begins to fade, over so many seconds. */
-  turned?: (seconds: number) => void;
 };
 
 function dpr(): number {
@@ -45,17 +41,15 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
         rememberToDrawInPage();
         on.frozen?.();
       });
-      worker.onmessage = ({ data }: MessageEvent<number | "shown" | { turn: number }>) => {
+      worker.onmessage = ({ data }: MessageEvent<number | "shown">) => {
         if (data === "shown") on.shown?.();
-        else if (typeof data === "number") watch.beat(data);
-        else on.turned?.(data.turn);
+        else watch.beat(data);
       };
       let started = true;
       let live = opts.live;
-      let held = false;
       let watching = false;
       const pulse = () => {
-        if (watching === (started && live && !held)) return;
+        if (watching === (started && live)) return;
         watching = !watching;
         watch.moving(watching);
       };
@@ -67,11 +61,6 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
         setOptions: (o) => {
           send({ type: "options", opts: o });
           live = o.live ?? live;
-          pulse();
-        },
-        setHeld: (on) => {
-          send({ type: "held", on });
-          held = on;
           pulse();
         },
         touch: (x, y, v) => send({ type: "touch", x, y, v }),
@@ -98,7 +87,6 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
   const engine = GardenEngine.create(bg, fg, opts);
   if (!engine) return null;
   engine.onShown = on.shown ?? null;
-  engine.onTurn = on.turned ?? null;
   engine.expect(loadModels());
   engine.resize(w, h);
   engine.start();
@@ -106,7 +94,6 @@ export function createGardenController(bg: HTMLCanvasElement, fg: HTMLCanvasElem
     offThread: false,
     resize: (nw, nh) => engine.resize(nw, nh),
     setOptions: (o) => engine.setOptions(o),
-    setHeld: (on) => engine.setHeld(on),
     touch: (x, y, v) => engine.touch(x, y, v),
     start: () => engine.start(),
     stop: () => engine.stop(),

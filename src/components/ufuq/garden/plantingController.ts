@@ -1,9 +1,15 @@
-/** Runs the planting bed in a Web Worker where that is possible, and in the page where it is not. */
+/**
+ * Runs the planting bed on the graphics chip where the garden is drawn there too
+ * (sky/skyTrial.ts); otherwise in a Web Worker, or in the page where there is none.
+ */
 import { PlantingBed, type BedOptions } from "@/components/ufuq/garden/PlantingBed";
 import type { BedMessage } from "@/components/ufuq/garden/plantingWorker";
 import { loadModel } from "@/components/ufuq/garden/gardenModels";
 import { GardenWatch, drawsInPage, rememberToDrawInPage } from "@/components/ufuq/garden/gardenWatch";
 import { canDrawOffThread } from "@/components/ufuq/garden/gardenWarm";
+import { BedChip } from "@/components/ufuq/garden/chip/BedChip";
+import { paintShop } from "@/components/ufuq/garden/paintShop";
+import { skyFailed, skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
 
 export type BedController = Pick<PlantingBed, "setOptions" | "dhikr" | "touch" | "start" | "stop" | "destroy"> & {
   resize(w: number, h: number): void;
@@ -11,7 +17,42 @@ export type BedController = Pick<PlantingBed, "setOptions" | "dhikr" | "touch" |
 
 const dpr = () => globalThis.devicePixelRatio || 1;
 
+const controls = (bed: PlantingBed): BedController => ({
+  resize: (w, h) => bed.resize(w, h, dpr()),
+  setOptions: (o) => bed.setOptions(o),
+  dhikr: (blooms, counts) => bed.dhikr(blooms, counts),
+  touch: (x, y, v) => bed.touch(x, y, v),
+  start: () => bed.start(),
+  stop: () => bed.stop(),
+  destroy: () => bed.destroy(),
+});
+
+function onTheChip(canvas: HTMLCanvasElement, opts: BedOptions, w: number, h: number, onLost?: () => void, onShown?: () => void): BedController | null {
+  const screen = skyWorthTrying() ? BedChip.on(canvas, paintShop()) : null;
+  if (!screen) return null;
+  const bed = new PlantingBed(screen, opts);
+  bed.onShown = onShown ?? null;
+  let gone = false;
+  // Phones take the chip back from an app that is out of sight: the bed is made anew on a fresh canvas.
+  canvas.addEventListener("webglcontextlost", () => { if (!gone) onLost?.(); });
+  bed.resize(w, h, dpr());
+  bed.start();
+  return { ...controls(bed), destroy: () => {
+    gone = true;
+    bed.destroy();
+  } };
+}
+
 export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions, w: number, h: number, onFrozen?: () => void, onShown?: () => void): BedController | null {
+  try {
+    const bed = onTheChip(canvas, opts, w, h, onFrozen, onShown);
+    if (bed) return bed;
+  } catch {
+    // This chip cannot do it, and a canvas once given to it is of no other use: start again without it.
+    skyFailed();
+    onFrozen?.();
+    return null;
+  }
   if (canDrawOffThread() && !drawsInPage()) {
     try {
       const worker = new Worker(new URL("./plantingWorker.ts", import.meta.url), { type: "module", name: "planting" });
@@ -70,13 +111,5 @@ export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions,
   bed.expect(loadModel("mosque"));
   bed.resize(w, h, dpr());
   bed.start();
-  return {
-    resize: (nw, nh) => bed.resize(nw, nh, dpr()),
-    setOptions: (o) => bed.setOptions(o),
-    dhikr: (blooms, counts) => bed.dhikr(blooms, counts),
-    touch: (x, y, v) => bed.touch(x, y, v),
-    start: () => bed.start(),
-    stop: () => bed.stop(),
-    destroy: () => bed.destroy(),
-  };
+  return controls(bed);
 }

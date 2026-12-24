@@ -4,21 +4,25 @@
  * whenever nobody can see it. It passes from one light to the next in step with the
  * garden in front of it.
  *
- * Its pictures come at an even pace, and a frame is asked for only when one is due.
- * Nothing in it follows the page as it scrolls: a page moves on a thread of its own, and
- * what is drawn after it always comes a little late, so a Moon that went along with it
- * shook. The sky stands still while the page moves (setHeld), and the Moon, which no
- * word can be read over, goes out softly as soon as the page leaves its top.
+ * The garden itself stands before it in the same picture, on the same chip
+ * (chip/ChipGarden.ts), so the browser has one picture to put behind the page, not three.
  *
- * Where the phone cannot do this, `onGone` is called once and the garden draws the sky
- * itself, as it always did.
+ * Its pictures come at an even pace, also while the page scrolls, and a frame is asked for
+ * only when one is due. Nothing in it follows the page: a page moves on a thread of its
+ * own, and what is drawn after it always comes a little late, so a Moon that went along
+ * with it shook. The Moon, which no word can be read over, goes out softly as soon as the
+ * page leaves its top.
+ *
+ * Where the phone cannot do this, `onGone` is called once and the garden is drawn by the
+ * browser, sky and all (GardenEngine.ts).
  */
 import { eveningFigures, groundOf, moonPhase } from "@/components/ufuq/garden/gardenMath";
 import { clamp, smooth } from "@/components/ufuq/garden/gardenNoise";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { paintMoon } from "@/components/background/sky/skyPaint";
+import { Photo } from "@/components/ufuq/garden/chip/Photo";
 import { HorizonGl, moonSize, NoPictures, UnfitChip } from "@/components/ufuq/garden/sky/HorizonGl";
-import { mixLook, plainSky, skyLook, weatherOf, type SkyLook } from "@/components/ufuq/garden/sky/skyLook";
+import { mixLook, plainSky, sameLook, skyLook, weatherOf, type SkyLook } from "@/components/ufuq/garden/sky/skyLook";
 import { sowStars } from "@/components/ufuq/garden/sky/skyStars";
 import { skyFailed, skyTried, skyTrying } from "@/components/ufuq/garden/sky/skyTrial";
 
@@ -35,6 +39,10 @@ const FADE = 7;
 /** Under everything until the moving sky has come over it. */
 const COME_IN = 1000;
 
+/** Seconds of quiet after a change before a photograph of it is taken. */
+const PHOTO_AFTER = 1.6;
+/** Seconds that a photograph waits at the most for the garden to be whole again. */
+const PATIENCE = 8;
 /** Seconds of working after which an old loss of the chip is forgotten. */
 const GOOD_WHILE = 30;
 /** By now, in milliseconds, the garden has painted a sky of its own over the one that was given up. */
@@ -43,7 +51,24 @@ const COVERED = 12_000;
 /** The day's own number, for its weather. */
 const dayOf = (date: Date) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / 86_400_000);
 
+/** What stands before the sky in the same picture. It has the chip for as long as the sky has it. */
+export interface Front {
+  /** It is on its way to another light: that is seen through, also where nothing else moves. */
+  readonly busy: boolean;
+  /** One short step of getting ready; true once there is nothing left to do. Throws where this chip cannot do it. */
+  prepare(): boolean;
+  resize(w: number, h: number, dpr: number): void;
+  draw(dt: number): void;
+  /** Out of sight, or seen again. */
+  rest(on: boolean): void;
+  /** The chip is a slow one. */
+  spare(): void;
+  destroy(): void;
+}
+
 export type OpenSkyOptions = {
+  /** Makes what stands before the sky, each time the chip is had. */
+  front?: (chip: WebGLRenderingContext) => Front;
   light: SceneLight;
   /** Motion is wanted. Without it the chip paints one picture, and another only when something changes. */
   live: boolean;
@@ -70,10 +95,10 @@ export class OpenSky {
   /** The page has left its top, and how much of the Moon still shows. */
   private away = false;
   private moon = 1;
-  /** The page is on the move. */
-  private held = false;
-  /** Something other than time has changed the picture. */
-  private stale = true;
+  private front: Front | null = null;
+  /** Takes photographs of it all, for behind the page while the chip is away; and when the next is due, on this sky's clock. */
+  private photo: Photo | null = null;
+  private photoAt = PHOTO_AFTER;
   private drawnAt = 0;
   private raf = 0;
   private timer = 0;
@@ -83,6 +108,8 @@ export class OpenSky {
   private light = false;
   private resting = false;
   private painted = false;
+  /** Its picture has come up, over the plain colours or the photograph. */
+  private here = false;
   private dead = false;
   private retries = 0;
   /** The chip was taken away, and will be asked again. */
@@ -109,6 +136,34 @@ export class OpenSky {
   private measure(w: number, h: number) {
     [this.w, this.h] = [Math.max(1, w), Math.max(1, h)];
     this.under.style.height = `${this.h}px`;
+    this.dropPhoto();
+  }
+
+  /**
+   * Phones take the chip away from an app that is out of sight. A photograph of the garden stands in its place until it
+   * is had again, or the person would come back to an empty sky. What the chip has drawn can be photographed only right
+   * after, before the browser has it; and comes over the pictures that follow.
+   *
+   * Every page lays a mist of its own over the garden, and flowers are added to it: whatever has changed is photographed
+   * again once it has settled, and the last photograph stays until then.
+   */
+  private photograph() {
+    if (this.front?.busy || this.passing || this.moving) this.photoAt = this.t + PHOTO_AFTER;
+    if (this.t <= this.photoAt) return;
+    this.photoAt = Infinity;
+    this.photo?.take(Math.round(this.w), Math.round(this.h));
+  }
+
+  /** To be asked before a picture is drawn: while the chip has nothing to do, it does not have to be waited for. */
+  private develop() {
+    const image = this.photo?.develop();
+    if (image) this.under.replaceChildren(image);
+  }
+
+  /** The hour's plain colours alone: the photograph is of another light, or another size. */
+  private dropPhoto() {
+    this.photo?.drop();
+    this.under.replaceChildren();
     this.under.style.background = plainSky(this.options.light, groundOf(this.h));
   }
 
@@ -142,7 +197,14 @@ export class OpenSky {
       }
       try {
         const cameThrough = skyTrying();
-        const ready = gl.prepare();
+        let ready = gl.prepare();
+        if (ready && this.options.front) {
+          if (!this.front) {
+            (this.front = this.options.front(gl.chip)).rest(this.resting);
+            this.photo = new Photo(gl.chip);
+          }
+          ready = this.front.prepare();
+        }
         cameThrough();
         if (!ready) {
           idle(step);
@@ -152,15 +214,18 @@ export class OpenSky {
         // Taken away in the middle of it, the chip has shown nothing. Too slow, it has used up one of its tries.
         if (canvas.getContext("webgl")?.isContextLost() || why instanceof NoPictures) skyTried();
         else if (why instanceof UnfitChip) skyFailed();
+        this.dropFront();
         gl.destroy();
         this.giveUp();
         return;
       }
       skyTried();
       this.gl = gl;
+      gl.tall = Boolean(this.front);
       if (gl.weak) {
         this.light = true;
         this.pace = 1;
+        this.front?.spare();
       }
       this.reshape();
       this.under.after(canvas);
@@ -175,6 +240,7 @@ export class OpenSky {
     if (this.dead || !this.asleep || document.hidden) return;
     this.asleep = false;
     this.wokeAt = this.t;
+    this.photoAt = this.t + PHOTO_AFTER;
     this.wake();
   }
 
@@ -183,6 +249,7 @@ export class OpenSky {
     if (!gl) return;
     const dpr = Math.min(this.light ? 1.25 : 2, window.devicePixelRatio || 1, Math.sqrt(MOST_PIXELS / (w * h)));
     gl.resize(w, h, dpr, sowStars(w, groundOf(h), eveningFigures(this.options.date.getMonth()), this.light ? 9000 : undefined));
+    this.front?.resize(w, h, dpr);
   }
 
   /** The Moon in tonight's real phase, painted a little at a time. */
@@ -205,16 +272,19 @@ export class OpenSky {
 
   /** The chip was taken away: the plain colours are back. */
   private letGo() {
+    this.dropFront();
     this.under.style.visibility = "";
     this.canvas?.remove();
     this.canvas = null;
     this.gl = null;
-    this.painted = false;
+    this.painted = this.here = false;
     this.stopClock();
   }
 
   /** The garden draws the sky from now on. The last picture stays under it until that is there. */
   private giveUp() {
+    if (this.dead) return;
+    this.dropFront();
     this.under.style.visibility = "";
     const { canvas, gl } = this;
     this.canvas = null;
@@ -229,23 +299,23 @@ export class OpenSky {
   }
   private leftover: (() => void) | null = null;
 
+  private dropFront() {
+    this.front?.destroy();
+    this.front = this.photo = null;
+  }
+
+  /** What stands before the sky cannot be had: all of it is drawn by the browser instead. */
+  unfit() {
+    window.setTimeout(() => { if (this.gl) this.giveUp(); }, 0);
+  }
+
   /* ── What the garden and the page tell it ───────────────────────── */
 
   resize(w: number, h: number) {
     this.measure(w, h);
+    this.photoAt = this.t + PHOTO_AFTER;
     this.reshape();
-    this.stale = true;
     this.ask();
-  }
-
-  /** The page is on the move, or has come to rest. */
-  setHeld(held: boolean) {
-    if (held === this.held) return;
-    this.held = held;
-    // The time it stood still is not counted.
-    this.drawnAt = Math.max(this.drawnAt, performance.now() - PACES[this.pace]!);
-    if (held && !this.changing) window.clearTimeout(this.timer);
-    else this.ask();
   }
 
   /** The page has left its top, or is back there. */
@@ -271,7 +341,12 @@ export class OpenSky {
   setResting(resting: boolean) {
     if (resting === this.resting) return;
     this.resting = resting;
-    if (resting) window.clearTimeout(this.timer);
+    this.front?.rest(resting);
+    if (resting) {
+      window.clearTimeout(this.timer);
+      // What is still on its way is seen through.
+      if (this.front?.busy) this.ask();
+    }
     else {
       this.wakeAgain();
       this.ask();
@@ -288,13 +363,16 @@ export class OpenSky {
     }
     this.options.light = light;
     const look = skyLook(light);
-    this.under.style.background = plainSky(light, groundOf(this.h));
+    // A garden that is made again says what the light is, also where it has not changed: its photograph is still true.
+    if (!sameLook(this.look, look)) {
+      this.dropPhoto();
+      this.photoAt = this.t + PHOTO_AFTER;
+    }
     this.passing = seconds > 0 && this.painted ? { from: this.shown, at: this.t, hold, seconds } : null;
     this.look = look;
     if (!this.passing) {
       this.shown = look;
       this.gl?.freshen();
-      this.stale = true;
     }
     this.ask();
   }
@@ -306,12 +384,8 @@ export class OpenSky {
     return Math.abs(this.options.above - this.gone) > 0.5;
   }
 
-  /** What is seen through, also while the page moves. */
-  private get changing() {
-    return this.stale || this.moving || this.passing !== null || this.moon !== (this.away ? 0 : 1);
-  }
-
-  private ask() {
+  /** Another picture is wanted, now or as soon as one is due. */
+  ask() {
     if (this.raf || this.dead || !this.gl) return;
     this.raf = requestAnimationFrame((now) => this.frame(now));
   }
@@ -325,13 +399,13 @@ export class OpenSky {
   /** The next picture, an even step after the last one; or none, unless something asks. */
   private beat() {
     window.clearTimeout(this.timer);
-    if ((this.resting && !this.passing) || (this.held && !this.changing)) return;
+    if (this.resting && !this.passing && !this.front?.busy) return;
     this.timer = window.setTimeout(() => this.ask(), Math.max(0, this.drawnAt + PACES[this.pace]! - EARLY - performance.now()));
   }
 
   private frame(now: number) {
     this.raf = 0;
-    if (this.dead || !this.gl || (this.held && !this.changing)) return;
+    if (this.dead || !this.gl) return;
     const { live, above } = this.options;
     const quick = this.moving || (!live && this.passing !== null);
     const since = now - this.drawnAt;
@@ -355,17 +429,23 @@ export class OpenSky {
     this.moon += (wanted - this.moon) * soft(FADE);
     if (Math.abs(wanted - this.moon) < 0.01) this.moon = wanted;
     this.pass();
-    this.stale = false;
+    this.develop();
     this.gl.draw({ look: this.shown, t: this.t, hour: this.hour, weather: this.weather, gone: this.gone, moon: this.moon });
-    if (!this.painted) {
-      this.painted = true;
-      const { canvas } = this;
-      canvas!.classList.add("is-here");
-      // One layer less for the chip to put together, for as long as the moving sky covers it.
-      window.setTimeout(() => { if (this.canvas === canvas) this.under.style.visibility = "hidden"; }, COME_IN);
-    }
+    this.front?.draw(live && this.painted ? step : 0);
+    this.photograph();
+    this.painted = true;
+    // Over a photograph of the garden it comes only with the garden in it, or an empty sky would show between the two.
+    if (!this.here && !(this.under.firstChild && this.front?.busy && this.t - this.wokeAt < PATIENCE)) this.comeUp();
     if (this.moving || this.passing) this.ask();
-    else if (live) this.beat();
+    else if (live || this.front?.busy) this.beat();
+  }
+
+  private comeUp() {
+    this.here = true;
+    const { canvas } = this;
+    canvas!.classList.add("is-here");
+    // One layer less for the chip to put together, for as long as the moving sky covers it.
+    window.setTimeout(() => { if (this.canvas === canvas) this.under.style.visibility = "hidden"; }, COME_IN);
   }
 
   /** The look between two lights, as far as it has come. */
@@ -390,8 +470,9 @@ export class OpenSky {
     if (this.pace < PACES.length - 1) this.pace += 1;
     else if (!this.light) {
       this.light = true;
+      this.front?.spare();
       this.reshape();
-    } else {
+    } else if (!this.front) {
       this.giveUp();
       return true;
     }
@@ -401,6 +482,7 @@ export class OpenSky {
   destroy() {
     this.dead = true;
     this.stopClock();
+    this.dropFront();
     this.gl?.destroy();
     this.canvas?.remove();
     this.leftover?.();

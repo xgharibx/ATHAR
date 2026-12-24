@@ -1,7 +1,6 @@
 /*
- * The classic design's icons (SkyIcon.tsx): a window onto the sky, or a sign in
- * the same frame. As large as one and a half letters of the text round it, or
- * --sky-icon. Never drawn in «أفق».
+ * The app's own icons (SkyIcon.tsx): a window onto the sky, or a sign in the same
+ * frame. As large as one and a half letters of the text round it, or --sky-icon.
  */
 .sky-icon {
   --sky-size: var(--sky-icon, 1.5em);
@@ -42,7 +41,7 @@
 .sky-sign.is-name > b { font-family: "Amiri", "Scheherazade New", serif; font-weight: 400; font-size: calc(var(--sky-size) * 0.62); line-height: 1; color: #ffedc0; }
 .sky-flat { display: inline-block; flex: none; width: var(--sky-icon, 1.15em); height: var(--sky-icon, 1.15em); vertical-align: -0.2em; }
 /* A window that stands alone in a coloured box takes the box's place: one frame, not two. */
-html:not([data-design="ufuq"]) :is([class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="w-12"]):has(> .sky-icon:only-child) { background: none !important; border-color: transparent !important; }
-html:not([data-design="ufuq"]) :is([class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="w-12"]) > .sky-icon:only-child { --sky-size: 100%; }
+:is([class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="w-12"], .u-collection-icon, .u-explore-icon):has(> .sky-icon:only-child) { background: none !important; border-color: transparent !important; }
+:is([class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="w-12"], .u-collection-icon, .u-explore-icon) > .sky-icon:only-child { --sky-size: 100%; }
 /* On a pale page the line icons are deeper. */
-html.light .sky-flat { filter: brightness(0.66) saturate(1.25); }
+html:is(.light, [data-design="ufuq"][data-ufuq-palette="day"]) .sky-flat { filter: brightness(0.66) saturate(1.25); }

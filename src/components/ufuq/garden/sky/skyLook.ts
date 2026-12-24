@@ -56,6 +56,10 @@ export function mixLook(a: SkyLook, b: SkyLook, t: number): SkyLook {
   return out;
 }
 
+/** Whether nobody could tell the one from the other. */
+export const sameLook = (a: SkyLook, b: SkyLook): boolean =>
+  a === b || Object.keys(b).every((name) => b[name]!.every((v, i) => Math.abs(v - (a[name]?.[i] ?? NaN)) < 0.002));
+
 /** The same sky in plain colours, for behind the moving one until it comes. */
 export function plainSky(light: SceneLight, ground: number): string {
   return `linear-gradient(180deg, ${light.sky.map(([at, color]) => `${color} ${Math.round(at * ground)}px`).join(", ")})`;

@@ -5,9 +5,10 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement as h } from "react";
+import { act, createElement as h } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ prefs: { designMode: "classic" } }));
 vi.mock("@/store/noorStore", () => ({ useNoorStore: (pick: (s: typeof state) => unknown) => pick(state) }));
@@ -20,6 +21,10 @@ import { getSectionIdentity } from "@/lib/sectionIdentity";
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
 beforeEach(() => { state.prefs.designMode = "classic"; });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("the classic's own icons", () => {
   it("each drawing is whole, and uses nothing from outside", () => {
@@ -47,12 +52,48 @@ describe("the classic's own icons", () => {
     }
   });
 
-  it("are never seen in «أفق», which keeps its emoji to the letter", () => {
+  // The owner, 2026-12-24: «أفق»'s emoji are to be like the classic's.
+  it("are the same in «أفق»: one language of icons in every design", () => {
+    const classic = [html(h(SkyIcon, null, "📿")), html(h(SkyText, null, "أسبوع متواصل ✨"))];
     expect(html(h(SkyIcon, null, "📿"))).toContain("<img");
     expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toMatch(/^أسبوع متواصل <svg/);
     state.prefs.designMode = "ufuq";
-    expect(html(h(SkyIcon, { art: "beads", size: 38, children: "📿" }))).toBe("📿");
-    expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toBe("أسبوع متواصل ✨");
+    expect([html(h(SkyIcon, null, "📿")), html(h(SkyText, null, "أسبوع متواصل ✨"))]).toEqual(classic);
+    // Its own lists wear them too, each in one frame and not in two.
+    expect(readFileSync("src/components/ufuq/UfuqHome.tsx", "utf8")).toContain('<span className="u-collection-icon" aria-hidden="true"><SkyIcon art={identity.art}>');
+    expect(readFileSync("src/styles/skyIcon.css", "utf8")).toMatch(/\.u-collection-icon, \.u-explore-icon\):has\(> \.sky-icon:only-child\) \{ background: none/);
+  });
+
+  // As drawings, the twelve on the home of «أفق» held a scroll up for half a second when they first came into view (2026-12-24).
+  it("become small finished pictures ahead of time, one in each quiet moment", async () => {
+    const quiet: Array<() => void> = [];
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("requestIdleCallback", (f: () => void) => quiet.push(f));
+    let n = 0;
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:${++n}` }));
+    const picture = HTMLImageElement.prototype as { decode?: () => Promise<void> };
+    picture.decode = async () => {};
+    const paper = { drawImage: vi.fn(), getImageData: () => ({ data: [0, 0, 0, 255] }) };
+    const onChip = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(paper as never);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => done(new Blob(["x"])));
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    await act(async () => root.render(h("p", null, h(SkyIcon, null, "🌙"), h(SkyIcon, null, "📿"))));
+    const shown = () => [...host.querySelectorAll("img")].map((i) => i.src.slice(0, 14));
+    expect(shown()).toEqual(["data:image/svg", "data:image/svg"]);
+    const moment = () => act(async () => { quiet.shift()!(); await Promise.resolve(); });
+    // Those on the page before all the others, and never two at once.
+    expect(quiet).toHaveLength(1);
+    await moment();
+    await moment();
+    expect(shown().sort()).toEqual(["blob:1", "blob:2"]);
+    expect(quiet).toHaveLength(1);
+    // Never on the graphics chip, where everything else would wait for it.
+    expect(onChip.mock.calls.every(([, how]) => (how as { willReadFrequently?: boolean }).willReadFrequently)).toBe(true);
+    for (let i = 0; quiet.length && i < 60; i++) await moment();
+    expect(n).toBe(SKY_WINDOWS.length);
+    await act(async () => root.unmount());
+    delete picture.decode;
   });
 
   it("are never written inside a text, where their name would be printed: it happened once, in a shared picture", () => {

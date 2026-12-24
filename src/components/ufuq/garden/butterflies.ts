@@ -8,6 +8,7 @@ import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
 import { clamp, css, hex, lerp, mixRgb, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import type { Meadow, Plant } from "@/components/ufuq/garden/meadow";
+import { dot, line, type Pen } from "@/components/ufuq/garden/pen";
 
 type Kind = { near: Rgb; far: Rgb; edge: Rgb; veins: number; tail: boolean; mark: "spots" | "bands" | "eyes" | "tips" | "none"; spot: Rgb; size: number };
 export const KINDS: Kind[] = [
@@ -20,6 +21,7 @@ export const KINDS: Kind[] = [
 ];
 /** One wing's square on the sheet. The body is at its left edge, halfway down. */
 const CELL = 72;
+const BODY: Rgb = [36, 27, 20];
 /** A wing's length near the eye. */
 const LONG = 14.6;
 
@@ -92,7 +94,7 @@ export class Butterflies {
     return true;
   }
 
-  draw(g: Ctx2D, t: number, dt: number, live: boolean, few: boolean) {
+  draw(g: Pen, t: number, dt: number, live: boolean, few: boolean) {
     this.sheet ??= paintWings();
     if (!this.sheet) return;
     for (const b of few ? this.all.slice(0, 2) : this.all) {
@@ -133,7 +135,7 @@ export class Butterflies {
     g.globalAlpha = 1;
   }
 
-  private drawOne(g: Ctx2D, b: Butterfly, lift: number, late: number) {
+  private drawOne(g: Pen, b: Butterfly, lift: number, late: number) {
     const kind = KINDS[b.kind];
     const size = LONG * b.k * kind.size;
     g.save();
@@ -160,19 +162,9 @@ export class Butterflies {
     for (const side of [1, -1]) wing(true, side, late * 0.92);
     for (const side of [1, -1]) wing(false, side, lift);
     const k = size / 13.5;
-    g.fillStyle = "#241b14";
-    g.beginPath();
-    g.ellipse(0, 1.5 * k, 0.62 * k, 2.9 * k, 0, 0, TAU);
-    g.ellipse(0, -1.5 * k, 0.85 * k, 1.3 * k, 0, 0, TAU);
-    g.fill();
-    g.strokeStyle = "rgba(36,27,20,0.9)";
-    g.lineWidth = 0.32 * k;
-    g.beginPath();
-    for (const side of [-1, 1]) {
-      g.moveTo(side * 0.3 * k, -2.5 * k);
-      g.quadraticCurveTo(side * 0.7 * k, -4 * k, side * 1.8 * k, -5 * k);
-    }
-    g.stroke();
+    dot(g, 0, 1.5 * k, 0.62 * k, 2.9 * k, BODY);
+    dot(g, 0, -1.5 * k, 0.85 * k, 1.3 * k, BODY);
+    for (const side of [-1, 1]) line(g, [side * 0.3 * k, side * 0.88 * k, side * 1.8 * k], [-2.5 * k, -3.87 * k, -5 * k], 0.32 * k, BODY, 0.9);
     g.restore();
   }
 }

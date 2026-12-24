@@ -3,13 +3,14 @@
  * pieces of one image as quickly as one; changing from image to image, as a
  * garden of separate flowers does, is what costs it time.
  */
-import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
+import { context2d, newCanvas, type AnyCanvas } from "@/components/ufuq/garden/canvasKit";
+import type { Pen } from "@/components/ufuq/garden/pen";
 import type { Sprite } from "@/components/ufuq/garden/gardenSprites";
 
 /** A sprite that may lie on a sheet: `at` is its corner there, in pixels. */
 export type SheetSprite = Sprite & { at?: { x: number; y: number; w: number; h: number } };
 
-export function drawSheetSprite(g: Ctx2D, s: SheetSprite, x: number, y: number, w: number, h: number) {
+export function drawSheetSprite(g: Pen, s: SheetSprite, x: number, y: number, w: number, h: number) {
   if (s.at) g.drawImage(s.canvas, s.at.x, s.at.y, s.at.w, s.at.h, x, y, w, h);
   else g.drawImage(s.canvas, x, y, w, h);
 }
