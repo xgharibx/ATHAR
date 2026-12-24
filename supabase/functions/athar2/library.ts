@@ -172,8 +172,13 @@ export class Library {
       const lead = list.filter((x) => x[1] >= best * 0.82 && x[2] >= cover * 0.9).sort((a, b) => strength![b[0]]! - strength![a[0]]! || Math.round((b[2] - a[2]) * 10) || this.length(b[0]) - this.length(a[0]) || b[1] - a[1])[0]!;
       return { i: lead[0], score: best * (0.88 + 0.03 * Math.min(4, strength![lead[0]]!)), cover };
     }).sort((a, b) => b.score - a.score).slice(0, most);
-    const items = await Promise.all(ranked.map((r) => this.hadith(r.i)));
-    return items.flatMap((item, k) => (item ? [{ item, score: ranked[k]!.score, cover: ranked[k]!.cover }] : []));
+    const items = await Promise.all(ranked.map((r) => this.hadith(r.i))), found = items.flatMap((item, k) => (item ? [{ item, score: ranked[k]!.score, cover: ranked[k]!.cover }] : []));
+    // Asked for by its very words, a hadith comes first, however everyday they are: «ما من عبد مسلم يصلي لله».
+    const words = fold(query), telling = stems(query).length, quotes = (h: Hadith): boolean => ` ${fold(h.text)} `.includes(` ${words} `);
+    if (words.split(" ").length < 4 || telling < 2) return found;
+    const known = (id: string): boolean => found.some((f) => f.item.id === id || this.same(f.item.id, id));
+    const more = (await Promise.all(this.traces(query, 16).filter((t) => t.at.size === telling && !known(t.id)).map((t) => this.hadith(this.byId.get(t.id)!)))).filter((h): h is Hadith => h !== null && quotes(h));
+    return [...found.filter((f) => quotes(f.item)), ...more.map((item) => ({ item, score: found[0]?.score ?? 1, cover: 1 })), ...found.filter((f) => !quotes(f.item))].slice(0, most);
   }
 
   // ---- the Quran
