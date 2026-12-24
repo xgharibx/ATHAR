@@ -40,6 +40,10 @@ on:
         description: "Sign and upload to App Store Connect (TestFlight)"
         type: boolean
         default: false
+      sign_only:
+        description: "Sign it and check the rights of each part, and upload nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -126,7 +130,7 @@ jobs:
         run: npx cap sync ios
 
       - name: Build (unsigned) to validate
-        if: ${{ !inputs.upload }}
+        if: ${{ !inputs.upload && !inputs.sign_only }}
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
             -scheme App \
@@ -136,7 +140,7 @@ jobs:
             build
 
       - name: Check signing secrets
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || inputs.sign_only }}
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
@@ -153,7 +157,7 @@ jobs:
           fi
 
       - name: Import distribution certificate
-        if: ${{ inputs.upload && env.HAS_P12 == 'true' }}
+        if: ${{ (inputs.upload || inputs.sign_only) && env.HAS_P12 == 'true' }}
         env:
           IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
@@ -170,7 +174,7 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
 
       - name: Write App Store Connect API key
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || inputs.sign_only }}
         env:
           APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
@@ -179,7 +183,7 @@ jobs:
           echo "$APPSTORE_PRIVATE_KEY" > "$RUNNER_TEMP/asc/AuthKey_${APPSTORE_KEY_ID}.p8"
 
       - name: Archive for App Store export
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || inputs.sign_only }}
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
             -scheme App \
@@ -189,14 +193,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
-      - name: Export and upload to App Store Connect
-        if: ${{ inputs.upload }}
+      - name: Give each part of the app its rights
+        # Apple's export signs a part only with what its archive carries, and this archive is not signed (tools/scripts/ios-rights.mjs).
+        if: ${{ inputs.upload || inputs.sign_only }}
+        run: node tools/scripts/ios-rights.mjs give "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+
+      - name: Sign for the App Store, and check each part's rights
+        # Signed here first, to look at what comes out: a build without them is not sent.
+        if: ${{ inputs.upload || inputs.sign_only }}
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
         run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          for where in export upload; do
+            cat > "$RUNNER_TEMP/$where.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -204,7 +215,7 @@ jobs:
             <key>method</key>
             <string>app-store-connect</string>
             <key>destination</key>
-            <string>upload</string>
+            <string>$where</string>
             <key>teamID</key>
             <string>${APPLE_TEAM_ID}</string>
             <key>signingStyle</key>
@@ -214,26 +225,29 @@ jobs:
           </dict>
           </plist>
           EOF
+          done
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/signed" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${APPSTORE_KEY_ID}.p8" \
             -authenticationKeyID "$APPSTORE_KEY_ID" \
             -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+          unzip -q "$RUNNER_TEMP"/signed/*.ipa -d "$RUNNER_TEMP/signed/open"
+          node tools/scripts/ios-rights.mjs check "$RUNNER_TEMP/signed/open/Payload/App.app"
 
-      - name: Show what each part of the app was signed with
-        # The app, its widgets, the share sheet's part and the watch each need the App Group; Sign in with Apple needs its own right.
+      - name: Upload to App Store Connect
         if: ${{ inputs.upload }}
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
         run: |
-          summary="$RUNNER_TEMP/export/DistributionSummary.plist"
-          if [ ! -f "$summary" ]; then echo "::warning::No distribution summary was written"; exit 0; fi
-          plutil -convert json -o - "$summary" | python3 -c '
-          import json, sys
-          def walk(part):
-              print(part.get("name"), sorted((part.get("entitlements") or {}).keys()))
-              for inner in part.get("embeddedBinaries", []): walk(inner)
-          for parts in json.load(sys.stdin).values():
-              for part in parts: walk(part)
-          '
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
+            -exportPath "$RUNNER_TEMP/uploaded" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_${APPSTORE_KEY_ID}.p8" \
+            -authenticationKeyID "$APPSTORE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
