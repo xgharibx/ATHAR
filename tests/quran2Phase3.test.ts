@@ -8,9 +8,11 @@ import { parseWordMeanings } from "@/quran2/data/wordMeanings";
 import { buildSearchIndex, findWord } from "@/quran2/data/search";
 import { matchesWord } from "@/quran2/data/arabic";
 import { findRecited } from "@/quran2/data/voiceFind";
-import { addBits, countBits, decodeBits, emptyBits, firstUnread, juzShares, khatmaPace, pageShares, readingStreak, TOTAL_AYAHS } from "@/quran2/reading/khatma";
+import { addBits, countBits, decodeBits, emptyBits, firstUnread, juzShares, khatmaPace, planStart, pageShares, readingStreak, TOTAL_AYAHS } from "@/quran2/reading/khatma";
 import { needMs } from "@/quran2/reading/useReadingTracker";
 import { adoptQuran2, exportQuran2, useQ2Store } from "@/quran2/store";
+import { getKhatmaPlanStatus, getKhatmaTimeline } from "@/lib/quranKhatma";
+import { addDays } from "@/lib/qadaa";
 
 const text = parseTanzil(readFileSync("public/data/quran2/tanzil-uthmani.txt", "utf8"));
 const meta = JSON.parse(readFileSync("public/data/quran2/tanzil-meta.json", "utf8")) as Q2Meta;
@@ -58,6 +60,33 @@ describe("The khatma, one bit per ayah", () => {
     expect(pace.perDay).toBe(Math.ceil(494 / 25));
     expect(pace.onTrack).toBe(true);
     expect(khatmaPace({ pagesRead: 10, startedAt: start, goalDays: 30, now: today.getTime() }).onTrack).toBe(false);
+  });
+
+  describe("with a plan of thirty days, on 23 December, and nothing read yet", () => {
+    const now = new Date(2026, 11, 23, 15).getTime();
+    const opened = new Date(2026, 5, 1).getTime();
+    const pace = (plan: string, began = opened) => khatmaPace({ pagesRead: 0, startedAt: planStart(plan, began, now), goalDays: 30, now });
+
+    it("counts from the plan's first day, not from the first opening of the app", () => {
+      expect(pace("2026-12-23")).toMatchObject({ daysLeft: 30, perDay: 21, onTrack: true, ended: false });
+      // A plan that begins tomorrow has all its days ahead of it.
+      expect(pace("2026-12-24")).toMatchObject({ daysLeft: 30, ended: false });
+      expect(planStart(null, opened, now)).toBe(opened);
+    });
+
+    it("counts a khatma begun after the plan from its own first day", () => {
+      expect(pace("2026-11-20", new Date(2026, 11, 20, 9).getTime())).toMatchObject({ daysLeft: 27, perDay: 23, ended: false });
+    });
+
+    it("is over once its days are, on the same day as the plan's card says so", () => {
+      expect(pace("2026-11-24")).toMatchObject({ daysLeft: 1, ended: false }); // today is its last day
+      expect(pace("2026-11-23")).toMatchObject({ left: 604, onTrack: false, ended: true });
+      for (let ago = -1; ago <= 40; ago++) {
+        const plan = addDays("2026-12-23", -ago);
+        const card = getKhatmaPlanStatus(getKhatmaTimeline(plan, "2026-12-23", 30)!.elapsedDays, 30, 0);
+        expect(pace(plan).ended, plan).toBe(card === "expired");
+      }
+    });
   });
 
   it("asks an ayah to stay on screen about as long as it takes to read", () => {
