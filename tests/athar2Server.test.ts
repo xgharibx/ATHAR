@@ -4,7 +4,7 @@ import type { Library } from "../supabase/functions/athar2/library";
 import { modelNamed, nothing } from "../supabase/functions/athar2/models";
 import { NO_PHONE } from "../supabase/functions/athar2/phone";
 import type { Ask, Speaker } from "../supabase/functions/athar2/providers";
-import { Addresses, type Env, handle, likely, type Line, MOST, readAsk, type Room } from "../supabase/functions/athar2/server";
+import { Addresses, ANSWER_COSTS, type Env, handle, type Line, MOST, readAsk, type Room } from "../supabase/functions/athar2/server";
 import type { Desk } from "../supabase/functions/athar2/tools";
 
 /** Athar's door on the server: who may ask, how much, and what is let through. */
@@ -13,7 +13,7 @@ const fasting = { kind: "hadith", id: "bukhari:1933", name: "صحيح البخا
 const library = { findHadith: async () => [{ item: fasting, score: 1, cover: 1 }], has: (id: string) => id === fasting.id, get: async (id: string) => (id === fasting.id ? [fasting] : []) } as unknown as Library;
 
 function door(over: Partial<Env> & { room?: Room } = {}) {
-  const asks: Ask[] = [], settled: Array<[string | null, number, number]> = [];
+  const asks: Ask[] = [];
   const speak: Speaker = async (_m, ask) => {
     asks.push(ask);
     const base = { raw: [], text: "", stop: "done" as const, usage: { ...nothing(), fresh: 10_000, out: 1_000 }, first: 1, ms: 1, tries: 1 };
@@ -25,17 +25,17 @@ function door(over: Partial<Env> & { room?: Room } = {}) {
   const env: Env = {
     speak, model: LUNA, reader: LUNA, desk: async () => ({ library, shamela: {}, fatwas: {}, today: new Date() }) as unknown as Desk,
     who: async (b) => (b === "guest" ? null : b === "amina" ? "id-amina" : undefined), welcome: () => true, reserve,
-    settle: async (...a) => { settled.push(a); }, origins: new Set(["https://www.athark.org"]), ...over,
+    origins: new Set(["https://www.athark.org"]), ...over,
   };
   const ask = async (body: unknown, headers: Record<string, string> = {}) => handle(new Request("https://x/athar2", { method: "POST", headers: { authorization: "Bearer amina", origin: "https://www.athark.org", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) }), env);
-  return { ask, asks, settled, reserve, env };
+  return { ask, asks, reserve, env };
 }
 const lines = async (res: Response) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as Line);
 const QUESTION = { messages: [{ role: "user", text: "أكلت ناسيًا وأنا صائم" }], country: "EG" };
 
 describe("an answer", () => {
   it("is sent line by line, with the words behind it, and counted by what it really cost", async () => {
-    const { ask, asks, settled, reserve } = door();
+    const log = vi.spyOn(console, "log").mockImplementation(() => {}), { ask, asks, reserve } = door();
     const res = await ask(QUESTION);
     expect(res.headers.get("content-type")).toContain("application/x-ndjson");
     expect(res.headers.get("access-control-allow-origin")).toBe("https://www.athark.org");
@@ -44,16 +44,15 @@ describe("an answer", () => {
     expect(got[1]).toMatchObject({ piece: { text: "صومك صحيح فأتمّه." }, marks: [{ words: "فليتم صومه" }], items: [{ id: fasting.id }] });
     expect(got[2]).toMatchObject({ weighed: 1, turnedBack: 0, care: false });
     expect(JSON.stringify(asks[0]!.history)).toContain("مصر");
-    expect(reserve).toHaveBeenCalledWith("id-amina", likely(LUNA, LUNA), true);
-    // Three calls of 10,000 in and 1,000 out: 0.0015 dollars each.
-    expect(settled).toEqual([["id-amina", likely(LUNA, LUNA), 4500]]);
+    expect(reserve).toHaveBeenCalledWith("id-amina", ANSWER_COSTS);
+    // Three calls of 10,000 in and 1,000 out: 0.0015 dollars each. The log has the cost, and nothing of the question.
+    expect(JSON.parse(log.mock.calls[0]![0] as string)).toMatchObject({ athar2: "answer", dollars: 0.0045 }); expect(JSON.stringify(log.mock.calls)).not.toContain("ناسي"); log.mockRestore();
   });
-  it("gives back what was taken when it fails, and says only that it failed", async () => {
+  it("says only that it failed, when it fails", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { ask, settled } = door({ speak: async () => { throw new Error("secret detail with the question"); } });
+    const { ask } = door({ speak: async () => { throw new Error("secret detail with the question"); } });
     const got = await lines(await ask(QUESTION));
     expect(got).toEqual([{ type: "error", code: "failed" }]);
-    expect(settled).toEqual([["id-amina", likely(LUNA, LUNA), 0]]);
     expect(JSON.stringify(quiet.mock.calls)).not.toContain("secret");
     quiet.mockRestore();
   });
@@ -62,7 +61,7 @@ describe("an answer", () => {
 describe("who may ask", () => {
   it.each([
     ["when Athar is switched off", { off: true }, {}, 503, "off"], ["when no key is kept", { speak: null }, {}, 503, "off"], ["without a sign-in", {}, { authorization: "" }, 401, "sign-in"], ["with a sign-in that is not valid", {}, { authorization: "Bearer stranger" }, 401, "sign-in"],
-    ["who is not among the few it was narrowed to", { welcome: () => false }, {}, 403, "trial"], ["who asked five times in a minute", { room: "minute" }, {}, 429, "minute"], ["whose day is used up", { room: "person" }, {}, 429, "person"], ["when everyone's day is used up", { room: "everyone" }, {}, 429, "everyone"],
+    ["who is not among the few it was narrowed to", { welcome: () => false }, {}, 403, "trial"], ["who asked five times in a minute", { room: "minute" }, {}, 429, "minute"], ["when a limit of the day is reached", { room: "full" }, {}, 429, "full"],
   ] as Array<[string, Partial<Env> & { room?: Room }, Record<string, string>, number, string]>)("nobody %s", async (_n, over, headers, status, code) => {
     const { ask, asks } = door(over);
     const res = await ask(QUESTION, headers);
@@ -101,13 +100,12 @@ describe("what is let through", () => {
   });
 });
 
-describe("the limits in the database", () => {
-  const sql = fs.readFileSync("supabase/migrations/20261223120000_athar2_usage.sql", "utf8");
-  it("are out of everyone's reach but the server's, and keep no question", () => {
-    expect(sql).toMatch(/enable row level security[\s\S]*enable row level security/);
-    expect(sql).toMatch(/revoke all on function public\.athar2_reserve\(uuid, bigint, boolean\) from public, anon, authenticated/);
-    expect(sql).toMatch(/revoke all on function public\.athar2_settle\(uuid, bigint, bigint\) from public, anon, authenticated/);
-    expect(sql).toMatch(/references auth\.users \(id\) on delete cascade/);
-    expect(sql).not.toMatch(/\b(?:question|prompt|answer|message)\s+(?:text|jsonb)/i);
+describe("the day's limits", () => {
+  it("are those the older server has, so that both together never spend more: the calls it makes are there, out of everyone's reach but the server's", () => {
+    const door = fs.readFileSync("supabase/functions/athar2/index.ts", "utf8"), sql = fs.readdirSync("supabase/migrations").filter((f) => /companion/.test(f)).map((f) => fs.readFileSync(`supabase/migrations/${f}`, "utf8")).join("\n");
+    for (const [name, types] of [["reserve_companion_request", "uuid, integer, integer"], ["reserve_companion_anonymous_request", "integer, integer"]]) { expect(door).toContain(`rpc("${name}"`); expect(sql).toContain(`revoke all on function public.${name}(${types}) from public, anon, authenticated;`); }
+    // A cost there is the bytes and 1,024, and 3 for each token: an answer is counted as what it is said to cost.
+    expect(sql).toContain("p_request_bytes::bigint + 1024 + (p_max_output_tokens::bigint * 3)"); expect(door).toContain("Math.max(0, Math.round(micro) - 1_027), p_max_output_tokens: 1");
+    expect(250 * ANSWER_COSTS).toBeLessThan(2_000_000);
   });
 });

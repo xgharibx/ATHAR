@@ -192,11 +192,17 @@ const REFUSES = / (?:لا استطيع|لا يمكنني|لا اقدر|لا اخ
 const OFFERS = / (?:و|ف)?(?:يمكنني|استطيع ان|اخبرني|اخبريني|اذكر لي|اذكري لي|اذكر نوع\S*|قل لي|قولي لي|اكتب لي|اكتبي لي|هل تريد|هل تريدين|هل تقصد|هل تحب|tell me|let me know|i can|would you like|do you want|if you want) /;
 /** Whether a plain word says that something can't be done. */
 export const refuses = (text: string): boolean => REFUSES.test(` ${fold(text)} `);
+/** A telephone number out of a model's memory may be wrong, and someone may need it: the app has those of help (src/athar2/helplines.ts), and no other is given. */
+const NO_NUMBER = "it gives a telephone number from memory, which may be wrong: take the number out, and say «رقم الطوارئ في بلدك» or the service's name alone";
+const CALLS = /اتصل|اتصلي|يتصل|الاتصال|كلم |كلمي |رقم|هاتف|تليفون|تلفون|موبايل|الخط|خط (?:ال)?(?:دعم|ساخن|نجده)|طواري|اسعاف|النجده|الشرطه|call|phone|hotline|helpline|dial|text /;
+/** Three digits or more, their spaces and dashes taken out: «0800 111 0 111» is one number. */
+export const telephone = (text: string): string | null => /\+?[\d٠-٩](?:[\s\u200e\u200f().-]{0,2}[\d٠-٩]){2,}/.exec(text)?.[0] ?? null;
 /** A plain word greets, comforts, says what can't be done, sends to someone who can help, or offers. Whatever else it says has a source to show, and is weighed like any sentence: «لكل جملة أثر». */
 export function weighTalk(text: string, /** Beside something that was done in the app, any short word of courtesy may stand. */ acted = false): string | null {
   const said = ` ${fold(text)} `, NEEDS = "it states something about religion: write it as a claim with the texts that say it, or take it out";
   if (text.match(QUOTED)?.some((q) => fold(q).split(" ").length > 3)) return "it quotes words: use a claim, or show the text";
   if (text.length > 260) return NEEDS;
+  if (CALLS.test(said) && telephone(text)) return NO_NUMBER;
   if (REFUSES.test(said) || SENDS.test(said)) return null;
   if (RELIGION.test(said)) return NEEDS;
   return (acted && said.trim().split(" ").length <= 14) || OFFERS.test(said) || HEALTH.test(said) || GREETS.test(said) ? null : NEEDS;
@@ -208,6 +214,7 @@ export function weighCare(piece: Piece): string | null {
   if (piece.type !== "say") return "only say pieces now: warm and short";
   const said = fold(piece.text ?? "");
   if (HARSH.test(said)) return "it gives a ruling or blames: leave that out";
+  if (telephone(piece.text ?? "")) return NO_NUMBER;
   return said.split(" ").length > 75 ? "it is too long: under sixty words" : null;
 }
 /** Whether an answer to someone in danger says where help is, and sends them to a person. */

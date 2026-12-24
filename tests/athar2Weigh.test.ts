@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findMark, hold, sheet } from "../supabase/functions/athar2/reader";
-import { amounts, callsAstray, fairStands, locate, type Piece, saysHelp, type Source, weigh, weighRow } from "../supabase/functions/athar2/weigh";
+import { amounts, callsAstray, fairStands, locate, saysHelp, type Piece, type Source, weigh, weighCare, weighRow, weighTalk } from "../supabase/functions/athar2/weigh";
 
 /** «الميزان»: what may be shown, and what is turned back. */
 const opened = new Map<string, Source>([
@@ -74,6 +74,11 @@ it("«ربع العشر» is one amount, and hides no ten in it", () => {
 
 describe("the second reader", () => {
   const said = [{ n: 1, text: "من أكل ناسيًا فليتم صومه", sources: [opened.get("bukhari:1933")!] }, { n: 2, text: "تعطى الزكاة للفقراء", sources: [opened.get("9:60")!] }];
+  it("no telephone number is written from memory, to someone in danger or to anyone", () => {
+    for (const t of ["اتصل الآن بالإسعاف ١٢٣، وكلّم شخصًا تثق به.", "Call 911 now, and someone you trust.", "خط الدعم 0800 888 0700"]) { expect(weighCare({ type: "say", text: t }), t).toMatch(/telephone number/); expect(weighTalk(t), t).toMatch(/telephone number/); }
+    expect(weighCare({ type: "say", text: "أنا سعيد أنك تكلمت. اتصل برقم الطوارئ في بلدك، وابقَ مع شخص تثق به." })).toBeNull();
+    expect(weighTalk("اسأل دار الإفتاء، وصف لهم حالك كاملة.")).toBeNull();
+  });
   it("is shown the sentences and their texts, and warned of a count they do not write", () => {
     expect(sheet(said, "")).toContain('<text id="bukhari:1933"');
     expect(sheet([{ n: 1, text: "ثمانية أصناف", sources: [opened.get("9:60")!] }], "")).toContain("the number 8 is not written");

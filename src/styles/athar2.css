@@ -18,6 +18,12 @@
   .a2, .a2-top-tools { --a2-gold: light-dark(#6b4a08, #e3cf9c); }
 }
 
+/* Inside the Quran section it is on the section's own paper, whatever the app's theme: it takes the paper's ink. */
+.q2-sheet .a2 {
+  --fg: var(--q2-ink); --muted: var(--q2-soft); --muted-2: var(--q2-faint); --bg: var(--q2-bg); --card: var(--q2-card); --card-2: var(--q2-card); --stroke: var(--q2-line);
+  --accent: var(--q2-green); --on-accent: var(--q2-bg); --ok: var(--q2-green); --danger: var(--q2-danger);
+}
+
 /* In «أفق» the card is the garden's own (.u-card); elsewhere it is the page's colour, all but solid. */
 :root:not([data-design="ufuq"]) .a2-card { background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--stroke); border-radius: 22px; box-shadow: none; }
 

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /** The talks people had with the first «أثر» stay theirs: to read exactly as they were answered, and to remove. */
 import "fake-indexeddb/auto";
-import Dexie from "dexie";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -10,21 +9,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearOldTalks, listOldTalks } from "@/athar2/OldTalks";
 import { clearTalks } from "@/athar2/talks";
 import { TalksPanel } from "@/athar2/TalksPanel";
-import { accountScopedDatabaseName, accountScopedStorageKey, type AccountStorageOwner, setAccountStorageOwner } from "@/lib/accountStorageScope";
+import { accountScopedStorageKey, type AccountStorageOwner, setAccountStorageOwner } from "@/lib/accountStorageScope";
 import { copyConversationsBetweenOwners } from "@/lib/companionHistory";
+import { writeOldTalk } from "./fixtures/oldTalk";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("@/lib/appDialogs", () => ({ askConfirm: async () => true }));
 
 /** As version 1.2.154 wrote them. */
 const REPLY = "**الوتر سنة مؤكدة.**\n\n:::hadith\n«الوتر حق على كل مسلم»\n— المصدر: إرشاد الساري (2/228) | الدرجة: إسناده صحيح — القسطلاني\n:::\n\n:::reminder\n{\"title\":\"الوتر\",\"atTimeOfDay\":\"22:00\"}\n:::";
-async function wrote(owner: AccountStorageOwner, id: string, title: string, at: number) {
-  const db = new Dexie(accountScopedDatabaseName("athar-companion-v1", owner));
-  db.version(1).stores({ conversations: "id, updatedAt" });
-  db.version(2).stores({ conversations: "id, updatedAt, pinned, pinnedAt" });
-  await db.table("conversations").put({ id, title, messages: [{ role: "user", content: title }, { role: "assistant", content: REPLY }], createdAt: at, updatedAt: at });
-  db.close();
-}
+const wrote = (owner: AccountStorageOwner, id: string, title: string, at: number) => writeOldTalk(owner, { id, title, at, messages: [{ role: "user", content: title }, { role: "assistant", content: REPLY }] });
 const pinned = (owner: AccountStorageOwner, text: string) => localStorage.setItem(accountScopedStorageKey("noor_companion_pins_v1", owner), JSON.stringify([{ id: `pin_${owner}`, text, savedAt: 5 }]));
 
 let root: Root, box: HTMLElement;

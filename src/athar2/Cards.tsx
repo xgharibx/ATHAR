@@ -14,6 +14,7 @@ import type { Drawn, Week } from "./day";
 import type { Sum } from "./read";
 import type { Turn } from "./talks";
 import { type Grade, gradeOf, stopsOf, tracesOf, some } from "./figures";
+import { helplinesHere } from "./helplines";
 import { callSomeone } from "./outside";
 import type { Hadith, Row } from "./types";
 
@@ -133,13 +134,18 @@ export function Drawing({ week, share, parts, strip, calm }: Drawn & { calm?: bo
   );
 }
 
-/** For someone in danger: a person within one touch. No ruling, no question to choose from. */
+const digits = (n: string): string => n.replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+/** For someone in danger: help, and a person they trust, within one touch. No ruling, no question to choose from. */
 export function CareButtons({ ask }: { ask: (text: string) => void }) {
+  const [lines] = React.useState(helplinesHere), first = lines[0];
   const call = () => void callSomeone().then((opened) => { if (!opened) toast("افتح تطبيق الهاتف الآن، واتصل بشخص تثق به.", { duration: 8_000 }); });
   return (
     <div className="mt-4 grid grid-cols-2 gap-2">
       <button type="button" className="a2-care is-first" onClick={() => ask("لا خطر الآن، لكني أحتاج أن أتكلم")}><MessageCircleHeart aria-hidden="true" /> لا، لكن أحتاج أن أتكلم</button>
-      <button type="button" className="a2-care" onClick={call}><Siren aria-hidden="true" /> نعم، أحتاج مساعدة الآن</button>
+      {first
+        ? <a className="a2-care" href={`tel:${first.number}`}><Siren aria-hidden="true" /> نعم، أحتاج مساعدة الآن</a>
+        : <button type="button" className="a2-care" onClick={call}><Siren aria-hidden="true" /> نعم، أحتاج مساعدة الآن</button>}
+      {lines.map((l, i) => <a key={l.number} className={`a2-care${lines.length % 2 && i === lines.length - 1 ? " col-span-2" : ""}`} href={`tel:${l.number}`}><PhoneCall aria-hidden="true" /> {l.name} <bdi>{digits(l.number)}</bdi></a>)}
       <button type="button" className="a2-care col-span-2" onClick={call}><PhoneCall aria-hidden="true" /> اتصل بشخص تثق به</button>
     </div>
   );

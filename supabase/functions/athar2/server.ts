@@ -12,7 +12,8 @@ import { Refused, type Speaker } from "./providers.ts";
 import type { Desk } from "./tools.ts";
 import { PIECES, type Piece, STANDS } from "./weigh.ts";
 
-export type Room = "ok" | "minute" | "person" | "guests" | "everyone";
+/** `full`: one of the day's limits is reached, and which of them is not told. */
+export type Room = "ok" | "minute" | "guests" | "full";
 export type Env = {
   /** The switch: Athar is off for everyone while this is true. */
   off?: boolean;
@@ -25,9 +26,8 @@ export type Env = {
   who: (bearer: string) => Promise<string | null | undefined>;
   /** Whether this person may ask: everyone, unless it was narrowed to some (ATHAR2_ONLY). */
   welcome: (id: string | null) => boolean;
-  /** `counts`: false for what is only a part of asking, such as hearing the question. It takes from the money, not from the day's questions. */
-  reserve: (id: string | null, microUsd: number, counts: boolean) => Promise<Room>;
-  settle: (id: string | null, reserved: number, spent: number) => Promise<void>;
+  /** Takes room for one question from the day's limits, at about what it will cost, before anything is asked of a model. */
+  reserve: (id: string | null, microUsd: number) => Promise<Room>;
   /** Guests by the address they come from, so that one of them can't use up what is for all. */
   addresses?: Addresses;
   origins: ReadonlySet<string>;
@@ -39,7 +39,9 @@ export type Env = {
  */
 export class Addresses {
   private readonly asked = new Map<string, number[]>();
-  constructor(private readonly now: () => number = Date.now, private readonly most = { minute: 12, day: 120, addresses: 5_000 }) {}
+  private readonly now: () => number;
+  private readonly most: { minute: number; day: number; addresses: number };
+  constructor(now: () => number = Date.now, most = { minute: 8, day: 60, addresses: 5_000 }) { this.now = now; this.most = most; }
   room(address: string): Room {
     const now = this.now(), times = (this.asked.get(address) ?? []).filter((t) => now - t < 86_400_000);
     if (times.filter((t) => now - t < 60_000).length >= this.most.minute) return "minute";
@@ -59,9 +61,9 @@ export type Line =
   | { type: "heard"; text: string }
   | { type: "done"; first: number | null; ms: number; weighed: number; turnedBack: number; care: boolean; needs: boolean; next?: string[] }
   | { type: "error"; code: ErrorCode };
-export type ErrorCode = "off" | "trial" | "sign-in" | "minute" | "person" | "guests" | "everyone" | "too-long" | "not-understood" | "failed";
+export type ErrorCode = "off" | "trial" | "sign-in" | "minute" | "guests" | "full" | "too-long" | "not-understood" | "failed";
 
-const STATUS: Record<ErrorCode, number> = { off: 503, trial: 403, "sign-in": 401, minute: 429, person: 429, guests: 429, everyone: 429, "too-long": 413, "not-understood": 400, failed: 503 };
+const STATUS: Record<ErrorCode, number> = { off: 503, trial: 403, "sign-in": 401, minute: 429, guests: 429, full: 429, "too-long": 413, "not-understood": 400, failed: 503 };
 export const MOST = { body: 60_000, messages: 16, words: 1_500, pieces: 14, text: 900, ids: 10, did: 6 };
 
 export function corsHeaders(req: Request, origins: ReadonlySet<string>): Record<string, string> {
@@ -108,10 +110,8 @@ export function readAsk(value: unknown): Asked | "not-understood" | "too-long" {
   return { messages, phone: readPhone(v.phone), ...(typeof v.country === "string" && /^[A-Z]{2}$/.test(v.country) ? { country: v.country } : {}) };
 }
 
-/** What reading one picture may cost at most. */
-export const likelyPicture = (model: Model): number => Math.ceil(cost(model, { fresh: 6_000, cached: 0, written: 0, out: 3_000 }) * 1e6);
-/** What an answer may cost at most in the usual case: taken before it begins, and put right after it ends. */
-export const likely = (model: Model, reader: Model): number => Math.ceil((cost(model, { fresh: 24_000, cached: 60_000, written: 0, out: 5_000 }) + cost(reader, { fresh: 14_000, cached: 6_000, written: 0, out: 2_500 })) * 1e6);
+/** What reading one picture, or an answer, is counted as: twice what they cost on average, in millionths of a dollar for the cheapest model. */
+export const PICTURE_COSTS = 2_000, ANSWER_COSTS = 3_000;
 
 const country = (code: string | undefined): string | undefined => { try { return code ? new Intl.DisplayNames(["ar"], { type: "region" }).of(code) : undefined; } catch { return undefined; } };
 
@@ -143,13 +143,14 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   if (!env.welcome(id)) return no("trial");
   const address = id === null ? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() : undefined, pace = address ? env.addresses?.room(address) ?? "ok" : "ok";
   if (pace !== "ok") return no(pace);
-  const taken = sound ? likelyHearing(sound) : picture ? likelyPicture(env.model) : likely(env.model, env.reader);
+  const taken = sound ? likelyHearing(sound) : picture ? PICTURE_COSTS : ANSWER_COSTS;
   let room: Room;
-  try { room = await env.reserve(id, taken, !sound); } catch { return no("failed"); }
+  try { room = await env.reserve(id, taken); } catch { return no("failed"); }
   if (room !== "ok") return no(room);
 
   const speak = env.speak, gone = new AbortController();
   const encoder = new TextEncoder();
+  const began = Date.now();
   let spent = 0;
   // Counted as it goes: an answer that breaks off has still cost something.
   const counted: Speaker = async (model, ask, heard) => { const out = await speak(model, ask, heard); spent += cost(model, out.usage); return out; };
@@ -180,7 +181,8 @@ export async function handle(req: Request, env: Env): Promise<Response> {
         send({ type: "error", code: "failed" });
       } finally {
         clearInterval(pulse);
-        await env.settle(id, taken, Math.round(spent * 1e6)).catch(() => undefined);
+        // For whoever watches the server: how long it took and what it cost, and nothing of what was asked.
+        console.log(JSON.stringify({ athar2: sound ? "heard" : picture ? "picture" : "answer", ms: Date.now() - began, dollars: Number(spent.toFixed(5)) }));
         try { out.close(); } catch { /* closed already */ }
       }
     },

@@ -48,7 +48,7 @@ describe("asking the server", () => {
     expect(Object.keys(sent[0]!.headers as object).map((h) => h.toLowerCase()).sort().filter((h) => h !== "apikey")).toEqual(["authorization", "content-type"]);
   });
   it("tells each trouble by its name, and has words for it", async () => {
-    expect((await run(server([JSON.stringify({ code: "everyone" })], { status: 429 }))).code).toBe("everyone");
+    expect((await run(server([JSON.stringify({ code: "full" })], { status: 429 }))).code).toBe("full");
     expect((await run(server(["<html>"], { status: 502 }))).code).toBe("failed");
     // Before its server is online there is no such address: it is on trial, and nothing broke.
     expect((await run(server([JSON.stringify({ code: "NOT_FOUND", message: "Requested function was not found" })], { status: 404 }))).code).toBe("trial");
@@ -98,7 +98,7 @@ describe("an answer as it grows", () => {
   });
   it("comes from the shelves when Athar can't answer, and says who is speaking", async () => {
     shelf.lookUp.mockResolvedValueOnce({ pieces: [{ type: "verse", id: "2:183" }], items: [verse], titles: [{ id: "dar:1", title: "حكم الصيام", url: "https://www.dar-alifta.org/ar/fatwa/details/1/" }], words: "" });
-    expect(await fromTheShelves(asked({ steps: [{ tool: "search_books", about: "", found: [] }] as Turn["steps"] }), "everyone")).toMatchObject({ by: "librarian", state: "done", trouble: "everyone", steps: [], shown: [{ n: 1, piece: { id: "2:183" }, marks: [] }], titles: [{ title: "حكم الصيام" }] });
+    expect(await fromTheShelves(asked({ steps: [{ tool: "search_books", about: "", found: [] }] as Turn["steps"] }), "full")).toMatchObject({ by: "librarian", state: "done", trouble: "full", steps: [], shown: [{ n: 1, piece: { id: "2:183" }, marks: [] }], titles: [{ title: "حكم الصيام" }] });
     shelf.lookUp.mockRejectedValueOnce(new Error("no books"));
     expect((await fromTheShelves(asked(), "offline")).state).toBe("failed");
   });

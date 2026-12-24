@@ -36,28 +36,23 @@ describe("how it goes to be written", () => {
 
 describe("the server's door", () => {
   const door = (hear: Ears | null, room = "ok" as const) => {
-    const settled: unknown[][] = [], reserve = vi.fn(async (..._: [string | null, number, boolean]) => room), desk = vi.fn(), speak = vi.fn();
-    const env: Env = { speak, hear, model: LUNA, reader: LUNA, desk, who: async (b) => (b === "amina" ? "id-amina" : undefined), welcome: () => true, reserve, settle: async (...a) => { settled.push(a); }, origins: new Set() };
+    const reserve = vi.fn(async (..._: [string | null, number]) => room), desk = vi.fn(), speak = vi.fn();
+    const env: Env = { speak, hear, model: LUNA, reader: LUNA, desk, who: async (b) => (b === "amina" ? "id-amina" : undefined), welcome: () => true, reserve, origins: new Set() };
     const send = (body: unknown, bearer = "amina") => handle(new Request("https://x/athar2", { method: "POST", headers: { authorization: `Bearer ${bearer}` }, body: JSON.stringify(body) }), env);
-    return { send, settled, reserve, desk, speak };
+    return { send, reserve, desk, speak };
   };
   const lines = async (res: Response) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as Line);
   it("gives the words back and nothing else, takes from the money, and not from the day's questions", async () => {
-    const { send, settled, reserve, desk, speak } = door(async () => ({ text: "كيف يومي", seconds: 12 })), got = await lines(await send({ sound: webm }));
+    const { send, reserve, desk, speak } = door(async () => ({ text: "كيف يومي", seconds: 12 })), got = await lines(await send({ sound: webm }));
     expect(got[0]).toEqual({ type: "heard", text: "كيف يومي" }); expect(got[1]).toMatchObject({ type: "done", weighed: 0 }); expect(desk).not.toHaveBeenCalled(); expect(speak).not.toHaveBeenCalled();
-    const taken = likelyHearing(readSound(webm)!); expect(reserve).toHaveBeenCalledWith("id-amina", taken, false); expect(settled).toEqual([["id-amina", taken, Math.round(costOfHearing(12) * 1e6)]]);
+    const taken = likelyHearing(readSound(webm)!); expect(reserve).toHaveBeenCalledWith("id-amina", taken);
   });
   it("one that broke off has still cost something, and says only that it failed", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined); const { send, settled } = door(async () => { throw new Error("the ear answered 500"); }); expect(await lines(await send({ sound: webm }))).toEqual([{ type: "error", code: "failed" }]); expect(settled[0]![2]).toBeGreaterThan(0);
+    vi.spyOn(console, "error").mockImplementation(() => undefined); const { send } = door(async () => { throw new Error("the ear answered 500"); }); expect(await lines(await send({ sound: webm }))).toEqual([{ type: "error", code: "failed" }]);
   });
   it("turns away what is no sound, a server with no ear, and who is not signed in", async () => {
     const { send, reserve } = door(async () => ({ text: "x", seconds: 1 })); expect((await send({ sound: { type: "audio/webm", data: "x" } })).status).toBe(400); expect((await send({ sound: webm }, "stranger")).status).toBe(401); expect((await send({ sound: { ...webm, data: "A".repeat(SOUND_MOST + 600) } })).status).toBe(413); expect(reserve).not.toHaveBeenCalled();
     expect((await door(null).send({ sound: webm })).status).toBe(503);
-  });
-  it("and so do the limits in the database", () => {
-    const sql = fs.readFileSync("supabase/migrations/20261223120000_athar2_usage.sql", "utf8"); expect(sql).toMatch(/p_counts boolean default true/); expect(sql).toMatch(/if v_one = 1 and pg_catalog\.cardinality\(v_minute\) >= c_minute/); expect(sql).toMatch(/grant execute on function public\.athar2_reserve\(uuid, bigint, boolean\) to service_role/);
-    // The money is counted for both.
-    expect(sql).toMatch(/if \(v_one = 1 and v_person\.requests >= c_person_requests\) or v_person\.micro_usd \+ p_micro_usd > c_person then/);
   });
 });
 

@@ -138,9 +138,9 @@ describe("an answer", () => {
 describe("when Athar can't answer", () => {
   beforeEach(() => allowAsking());
   it("the librarian brings texts, and says that no AI took part", async () => {
-    server.ask.mockRejectedValue(new AskError("everyone"));
+    server.ask.mockRejectedValue(new AskError("full"));
     await show("/ask"); await asks("صلاة الوتر");
-    expect(text()).toContain("بلغ الجميع حدّ اليوم"); expect(text()).toContain("لم يشارك فيها ذكاء اصطناعي");
+    expect(text()).toContain("بلغت الأسئلة حدّها الآن"); expect(text()).toContain("لم يشارك فيها ذكاء اصطناعي");
     expect(text()).toContain("صلاة الليل مثنى مثنى"); expect(text()).toContain("حكم صلاة الوتر");
     expect(text()).not.toContain("وزنها الميزان"); expect(button("كيف أجاب القديم؟")).toBeUndefined();
   });

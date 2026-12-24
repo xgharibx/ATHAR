@@ -17,7 +17,7 @@ import { Library } from "./library.ts";
 import { modelNamed } from "./models.ts";
 import { Prices } from "./prices.ts";
 import { speaker } from "./providers.ts";
-import { Addresses, type Env, handle, type Room } from "./server.ts";
+import { Addresses, type Env, handle } from "./server.ts";
 import { Shamela } from "./shamela.ts";
 import type { Desk } from "./tools.ts";
 
@@ -54,13 +54,15 @@ const env: Env = {
     return error || !data.user?.id ? undefined : data.user.id;
   },
   welcome: (id) => !only.size || (id !== null && only.has(id)),
-  async reserve(id, micro, counts) {
+  // One pot for this server and the older one (companion): 250 questions and two dollars a day for everyone, 30 questions a day and 5 a
+  // minute for each account (supabase/migrations/*companion*). There a cost is given as bytes and 1,024 more, and 3 for each token.
+  async reserve(id, micro) {
     if (!database) throw new Error("no database");
-    const { data, error } = await database.rpc("athar2_reserve", { p_user_id: id, p_micro_usd: micro, p_counts: counts });
+    const size = { p_request_bytes: Math.max(0, Math.round(micro) - 1_027), p_max_output_tokens: 1 };
+    const { data, error } = id === null ? await database.rpc("reserve_companion_anonymous_request", size) : await database.rpc("reserve_companion_request", { p_user_id: id, ...size });
     if (error) throw new Error("the limits could not be read");
-    return data as Room;
+    return data === true ? "ok" : "full";
   },
-  async settle(id, reserved, spent) { await database?.rpc("athar2_settle", { p_user_id: id, p_reserved: reserved, p_spent: spent }); },
   addresses: new Addresses(),
   origins: new Set(["https://www.athark.org", "https://athark.org", "capacitor://localhost", "https://localhost"]),
 };

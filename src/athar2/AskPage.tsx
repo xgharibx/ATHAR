@@ -118,7 +118,8 @@ export function AskPage() {
 
       {/* The heading stays the same one while the talk begins: the app's bar takes its words once it scrolls away. */}
       <section className={count ? "mb-3 mt-1 flex" : "flex min-h-[62vh] flex-col justify-center gap-3"}>
-        <div className={count ? "a2-card u-card px-4 py-2" : "a2-hero a2-card px-5 py-4 text-center"}>
+        {/* The classic sky keeps its Moon from behind these cards: through one it is only a stain. */}
+        <div data-sky-quiet="" className={count ? "a2-card u-card px-4 py-2" : "a2-hero a2-card px-5 py-4 text-center"}>
           {count ? null : <><AtharLogo className="mx-auto h-24! w-24!" /><p className="a2-greet">السلام عليكم</p></>}
           <h1 className={count ? "a2-title is-small" : "a2-title is-under"}>اسأل أثر</h1>
           {count ? null : <p className="a2-words mt-1">اسأل أو اطلب، بالكتابة أو بصوتك. لكل جملة أثر: المس البصمة، يُفتح مصدرها.</p>}
@@ -132,7 +133,7 @@ export function AskPage() {
           const sent = turn.by === "athar" ? sentLine(turn.sent) : null, latest = i === count - 1;
           return (
             <article key={turn.id} ref={latest ? last : undefined} className={`a2-turn grid content-start gap-3${i > 0 && latest ? " is-last" : ""}`} aria-label={turn.question}>
-              <div className="a2-card u-card px-4 py-3">
+              <div data-sky-quiet="" className="a2-card u-card px-4 py-3">
                 <h2 className="a2-asked">{turn.question}</h2>
                 {turn.message ? <Message text={turn.message} /> : null}
                 {turn.heard && latest ? <button type="button" className="a2-chip mt-2 min-h-11!" onClick={() => { if (asking) stop(); write(turn.question); }}><PencilLine aria-hidden="true" /> صحّح ما سمعته</button> : null}

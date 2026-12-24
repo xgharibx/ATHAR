@@ -7,7 +7,8 @@ import { copyLocalDataIntoAccount, hasLocalCompanionData, hasLocalDataToImport }
 import { hydrateAccountStorageOwner, useNoorStore } from "@/store/noorStore";
 import { idbGetAllHadithBookmarks, idbSetHadithBookmark } from "@/lib/hadithIDB";
 import { loadCustomReminders, saveCustomReminders } from "@/lib/reminderStorage";
-import { listConversations, listPins, newConversationId, saveConversation } from "@/lib/companionHistory";
+import { listConversations, listPins } from "@/lib/companionHistory";
+import { writeOldTalk } from "./fixtures/oldTalk";
 import { getLeaderboardIdentity, peekLeaderboardIdentity } from "@/lib/leaderboard";
 
 function seedStore(key: string, state: Record<string, unknown>) {
@@ -56,10 +57,7 @@ describe("explicit local-data import", () => {
       enabled: true, repeat: "daily", atTimeOfDay: "09:00", deeplink: { route: "/" },
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     }]);
-    await saveConversation({
-      id: newConversationId(), title: "Legacy companion", messages: [{ role: "user", content: "old local note" }],
-      createdAt: Date.now(), updatedAt: Date.now(),
-    });
+    await writeOldTalk("local", { id: "c_legacy", title: "Legacy companion", messages: [{ role: "user", content: "old local note" }] });
 
     await copyLocalDataIntoAccount(owner, () => true, { includeCompanionData: true });
 
@@ -100,14 +98,8 @@ describe("explicit local-data import", () => {
 
   it("keeps Companion history local unless it has its own explicit opt-in", async () => {
     const owner = `user:private-companion-${crypto.randomUUID()}`;
-    const conversationId = newConversationId();
-    await saveConversation({
-      id: conversationId,
-      title: "Private local conversation",
-      messages: [{ role: "user", content: "private local text" }],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+    const conversationId = "c_private";
+    await writeOldTalk("local", { id: conversationId, title: "Private local conversation", messages: [{ role: "user", content: "private local text" }] });
     localStorage.setItem("noor_companion_profile_v1", JSON.stringify({ name: "Local profile", onboarded: true }));
     localStorage.setItem("noor_companion_pins_v1", JSON.stringify([
       { id: "private-pin", text: "private saved reply", savedAt: 1 },

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetAll, readAbout, setSchool } from "@/athar2/about";
 import { CareButtons, Grades, Next, OpinionsMap, Traces, WeekGrid, ZakatCard } from "@/athar2/Cards";
 import { gradeOf, mineFirst, stopsOf, tracesOf } from "@/athar2/figures";
+import { helplinesHere } from "@/athar2/helplines";
 import { type Deed, nextWishes } from "@/athar2/hand";
 import type { Sum } from "@/athar2/read";
 import type { Turn } from "@/athar2/talks";
@@ -127,9 +128,20 @@ describe("the person's week, and what is offered", () => {
 });
 
 describe("someone in danger", () => {
+  const at = (timeZone: string) => vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+  afterEach(() => vi.restoreAllMocks());
   it("has a person within one touch, and is given no question to choose from", async () => {
-    const said: string[] = []; await show(<CareButtons ask={(t) => said.push(t)} />);
-    expect([...box.querySelectorAll("button")].map((b) => b.textContent!.trim())).toEqual(["لا، لكن أحتاج أن أتكلم", "نعم، أحتاج مساعدة الآن", "اتصل بشخص تثق به"]);
+    at("Asia/Kabul"); const said: string[] = []; await show(<CareButtons ask={(t) => said.push(t)} />);
+    expect([...box.querySelectorAll("button")].map((b) => b.textContent!.trim())).toEqual(["لا، لكن أحتاج أن أتكلم", "نعم، أحتاج مساعدة الآن", "اتصل بشخص تثق به"]); expect(box.querySelectorAll("a")).toHaveLength(0);
     await press("لا، لكن أحتاج أن أتكلم"); expect(said).toEqual(["لا خطر الآن، لكني أحتاج أن أتكلم"]);
+  });
+  it("where the numbers for help are known, has them too, the emergency number first", async () => {
+    at("Africa/Cairo"); await show(<CareButtons ask={() => undefined} />);
+    expect([...box.querySelectorAll("a")].map((a) => [a.getAttribute("href"), a.textContent!.trim()])).toEqual([["tel:123", "نعم، أحتاج مساعدة الآن"], ["tel:123", "الإسعاف ١٢٣"], ["tel:122", "النجدة ١٢٢"], ["tel:16328", "خط الدعم النفسي ١٦٣٢٨"]]);
+    expect([...box.querySelectorAll("button")].at(-1)!.textContent!.trim()).toBe("اتصل بشخص تثق به");
+  });
+  it("gives a country's numbers only where they were read, and never another country's", () => {
+    expect(helplinesHere("Asia/Riyadh")[0]).toEqual({ number: "997", name: "الإسعاف" }); expect(helplinesHere("Europe/Madrid")).toEqual([{ number: "112", name: "الطوارئ" }]); expect(helplinesHere("America/Indiana/Knox").map((l) => l.number)).toEqual(["911", "988"]);
+    for (const unknown of ["Africa/Khartoum", "Asia/Aden", "Africa/Tripoli", "Asia/Damascus", "UTC", ""]) expect(helplinesHere(unknown), unknown).toEqual([]);
   });
 });

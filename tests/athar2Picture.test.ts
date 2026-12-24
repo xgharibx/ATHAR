@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MODELS, modelNamed, nothing } from "../supabase/functions/athar2/models";
 import { PICTURE_MOST, PICTURE_RULES, readPicture, readSent } from "../supabase/functions/athar2/picture";
 import { type Ask, speaker, type Speaker } from "../supabase/functions/athar2/providers";
-import { type Env, handle, likely, likelyPicture, type Line, MOST } from "../supabase/functions/athar2/server";
+import { type Env, handle, type Line, MOST, PICTURE_COSTS } from "../supabase/functions/athar2/server";
 
 const LUNA = modelNamed("luna")!, JPEG = `/9j/${"A".repeat(400)}`, picture = { type: "image/jpeg" as const, data: JPEG };
 const base = { raw: [], text: "", stop: "done" as const, usage: { ...nothing(), fresh: 2_000, out: 200 }, first: 1, ms: 1, tries: 1 };
@@ -31,16 +31,15 @@ describe("its words", () => {
 
 describe("the server's door", () => {
   const door = (speak: Speaker) => {
-    const settled: unknown[][] = [], reserve = vi.fn(async () => "ok" as const), desk = vi.fn();
-    const env: Env = { speak, model: LUNA, reader: LUNA, desk, who: async (b) => (b === "amina" ? "id-amina" : undefined), welcome: () => true, reserve, settle: async (...a) => { settled.push(a); }, origins: new Set() };
+    const reserve = vi.fn(async () => "ok" as const), desk = vi.fn();
+    const env: Env = { speak, model: LUNA, reader: LUNA, desk, who: async (b) => (b === "amina" ? "id-amina" : undefined), welcome: () => true, reserve, origins: new Set() };
     const send = (body: unknown, bearer = "amina") => handle(new Request("https://x/athar2", { method: "POST", headers: { authorization: `Bearer ${bearer}` }, body: typeof body === "string" ? body : JSON.stringify(body) }), env);
-    return { send, settled, reserve, desk };
+    return { send, reserve, desk };
   };
   const lines = async (res: Response) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l) as Line);
   it("reads a picture that comes alone, opens no books for it, and counts what it cost", async () => {
-    const { send, settled, reserve, desk } = door(written({ lines: ["الدعاء مخ العبادة"] })), got = await lines(await send({ picture }));
-    expect(got[0]).toEqual({ type: "written", text: "الدعاء مخ العبادة", unsure: false }); expect(got[1]).toMatchObject({ type: "done", weighed: 0 }); expect(reserve).toHaveBeenCalledWith("id-amina", likelyPicture(LUNA), true); expect(desk).not.toHaveBeenCalled();
-    expect(settled).toEqual([["id-amina", likelyPicture(LUNA), Math.round((2_000 * LUNA.price.in + 200 * LUNA.price.out))]]); expect(likelyPicture(LUNA)).toBeLessThan(likely(LUNA, LUNA));
+    const { send, reserve, desk } = door(written({ lines: ["الدعاء مخ العبادة"] })), got = await lines(await send({ picture }));
+    expect(got[0]).toEqual({ type: "written", text: "الدعاء مخ العبادة", unsure: false }); expect(got[1]).toMatchObject({ type: "done", weighed: 0 }); expect(reserve).toHaveBeenCalledWith("id-amina", PICTURE_COSTS); expect(desk).not.toHaveBeenCalled();
   });
   it("says that it failed when the model would not read it, and nothing more", async () => { expect(await lines(await door(written(undefined)).send({ picture }))).toEqual([{ type: "error", code: "failed" }]); });
   it("turns away what is no picture, what is too heavy, and who is not signed in", async () => {
