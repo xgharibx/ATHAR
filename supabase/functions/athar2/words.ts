@@ -71,6 +71,14 @@ export function chainEnd(folded: string[]): number {
   }
   return PROPHET.test(folded[link + 1] ?? "") ? Math.max(0, previousLink(folded, link)) : link;
 }
+/**
+ * The same, for a text as it is written: the chain is over, at the latest, where
+ * words are quoted. What a book adds after them, «ورواه ابن فضيل …», is no chain.
+ */
+export function chainOf(text: string): number {
+  const quote = /["«“]\s*[^"»”\s][^"»”]{11,}/.exec(text);
+  return chainEnd(fold(quote ? text.slice(0, quote.index) : text).split(" "));
+}
 /** «… عن أبي هريرة عن النبي ﷺ قال»: the companion is the link before the Prophet's. */
 function previousLink(folded: string[], link: number): number {
   for (let j = link - 1; j >= Math.max(0, link - 17); j--) if (TELLS.test(folded[j]!)) return j;
