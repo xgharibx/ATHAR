@@ -64,10 +64,12 @@ function withoutRespect(keys: string[]): boolean[] {
   for (const m of line.matchAll(RESPECT)) { const from = m.index + (m[0].startsWith(" ") ? 1 : 0), to = m.index + m[0].length; at.forEach((p, i) => { if (p >= from && p < to) kept[i] = false; }); }
   return kept;
 }
-const lead = (w: string): string => (w.length > 3 ? w.replace(/^[وف]/, "") : w === "ومن" || w === "فمن" ? "من" : w === "ولا" || w === "فلا" ? "لا" : w === "وان" || w === "فان" ? "ان" : w);
+const SMALL = new Set("ما في من عن لا لم لن لو ان هو هي هم ها قد كل قل عم كم بل ام اذ اي مع له به لك بي لي".split(" "));
+const lead = (w: string): string => (w.length > 3 || (w.length === 3 && SMALL.has(w.slice(1))) ? w.replace(/^[وف]/, "") : w);
 /** A word that is written in two ways today: «السموات» and «السماوات», «مئة» and «مائة», «إسحق» and «إسحاق». */
 const SPELLED: Array<[RegExp, string]> = [[/سماوات/, "سموات"], [/رحمان$/, "رحمن"], [/اسحق$/, "اسحاق"], [/ابرهيم$/, "ابراهيم"], [/اسمعيل$/, "اسماعيل"], [/سليمن$/, "سليمان"], [/^(و|ف|ب|ل|ال|بال|وال)?(?:ميه|مءه)$/, "$1مايه"], [/(صل|زك|حي|مشك)وه$/, "$1اه"], [/^(و|ف|ب|ل)?ثلث(ه|ون|ين)$/, "$1ثلاث$2"], [/^(و|ف)?لاكن/, "$1لكن"], [/^هاذا$/, "هذا"]];
-const written = (w: string): string => { for (const [as, one] of SPELLED) if (as.test(w)) return w.replace(as, one); return w; };
+const spelled = new Map<string, string>();
+const written = (w: string): string => { let one = spelled.get(w); if (one === undefined) { const way = SPELLED.find(([as]) => as.test(w)); one = way ? w.replace(way[0], way[1]) : w; if (spelled.size > 20_000) spelled.clear(); spelled.set(w, one); } return one; };
 /** «عشرين» is not «عشرة», though they grow from one root: a number that was changed is a hadith that was changed. */
 const TENS = /^(?:و|ف|ب|ل|ك|ال)*(?:عشر|ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)(?:ون|ين)$/;
 /** The same word of a hadith, whether or not an «و» joins it to what was before it. */
@@ -321,8 +323,8 @@ async function compare(library: Library, text: string, as: Finding["as"], says: 
     let found: Found | null = !dense || laid.held < 2 ? null : laid.held === count ? "whole" : share >= 0.75 && laid.held >= 4 && longestOdd(odd) < 4 ? "close" : longestOdd(odd) >= 2 && stretch(laid.at, said) >= 6 ? "part" : null;
     if (found === "part" && elsewhere(said, laid, books).mostly) found = "close";
     if (!found) continue;
-    // A narration that says it to the end, with nothing left out, speaks before one that says more.
-    const standing = standingOf(h), cut = found !== "part" && gapsOf(laid.at, (i) => books[i]).length > 0, score = (found === "whole" ? (cut ? 230 : 300) : found === "close" ? 200 : 100) + (found === "part" ? laid.held * 2 : 0) + RANK[standing] * 20 + share * 10 - (speakerOf(h) ? 15 : 0) + (named.includes(h.id) ? 5 : says.books?.includes(h.book) ? 3 : h.book === "bukhari" || h.book === "muslim" ? 2 : 0);
+    // A narration that says it to the end, with nothing left out, speaks before one that says more. Of two that say it nearly, the nearer one: a book's name decides only between equals.
+    const standing = standingOf(h), cut = found !== "part" && gapsOf(laid.at, (i) => books[i]).length > 0, score = (found === "whole" ? (cut ? 230 : 300) : found === "close" ? 215 - Math.min(5, count - laid.held) * 5 : 100) + (found === "part" ? laid.held * 2 : 0) + RANK[standing] * 20 + share * 10 - (speakerOf(h) ? 15 : 0) + (named.includes(h.id) ? 5 : says.books?.includes(h.book) ? 3 : h.book === "bukhari" || h.book === "muslim" ? 2 : 0);
     if (!best || score > best.score) best = { h, found, standing, score };
   }
   // «رواه البخاري»: the whole of that book is here, and is looked through for these words before it is said that they are not in it.
@@ -395,7 +397,7 @@ const BY_PROPHET = new RegExp(`${FROM}(?:(?:${any("قال|يقول|وقال|فق
 const BY_GOD = new RegExp(`${FROM}(?:${any("قال|يقول|وقال|قوله|لقوله|بقوله|وقوله|كما قال|كقوله")}\\s+(?:${any("الله|ربنا|المولي|الحق|ربكم")}\\s*)?(?:${any("سبحانه وتعالي|تبارك وتعالي|جل وعلا|جل جلاله|عز وجل|جل شانه|سبحانه|تعالي")}|${any("في كتابه العزيز|في كتابه الكريم|في محكم التنزيل|في كتابه")})(?:\\s*(?:${any("في كتابه العزيز|في كتابه الكريم|في محكم التنزيل|في كتابه")}|${any("في الحديث القدسي|في حديث قدسي|في الحديث الالهي|في الحديث")}|${loose("في سوره")}\\s+\\S+))?\\s*[:：؛،,\\-–…]*\\s*|${any("قال الله|يقول الله|قال ربنا")}\\s*[:：]\\s*)`, "gu");
 /** Where a saying ends when nothing closes it: its source, a prayer over it, or what the sender adds. «حسّنه الألباني» is a grade, and «كُتبت له حسنة» is of the saying; so are «أخرجه البخاري» and «بيتًا أخرجه الله منه». */
 const GRADERS_SAID = `${any("صححه|حسنه|ضعفه")}\\s+${any("الالباني|الترمذي|الحاكم|الذهبي|النووي|السيوطي|المنذري|ابن حجر|ابن حبان|ابن|الشيخ|الامام|شعيب|احمد|غير واحد|غيره")}`;
-const ENDS = new RegExp(`${FROM}${GRADERS_SAID}${TO}|${FROM}${any("اخرجه|خرجه")}\\s+(?:${any("الامام|الشيخان|الشيخين|البخاري|مسلم|الترمذي|النسايي|النساي|ابو داود|ابن ماجه|ابن|احمد|مالك|الطبراني|البيهقي|الحاكم|الدارمي|الدارقطني|البزار")})${TO}|${FROM}${any("صدق الله|جزاكم الله خيرا|جزاك الله خيرا|جزاكم الله كل خير")}(?=[\\s.!،…]*(?:\\n|$))|${FROM}${any("رواه|متفق عليه|حديث صحيح|حديث حسن|صدق الله العظيم|صدق الله العلي|صدق رسول الله|انشرها|انشروها|انشر تؤجر|انشر هذه|انشر ولك|شاركها|شاركوها|شارك تؤجر|شيرها|ارسلها|ارسلوها|ارسل هذه|ابعتها|ابعتوها|لا تنسوا نشرها|لا تنس نشرها|متنساش|منقول|امانه في عنقك|لا تجعلها تقف|تؤجروا|تؤجر|ولك الاجر")}${TO}|(?<=[\\n.!؟…])\\s*${any("انشر|شارك|شير|ابعت|لا تنسوا|اللهم صل")}${TO}|[\\[(（]\\s*(?:${any("رواه|اخرجه|متفق|صححه|سوره|صحيح|البخاري|مسلم|الترمذي")}|\\S{2,14}\\s*[:：]\\s*[\\d٠-٩]+)|${FROM}${loose("سوره")}\\s+\\S+(?:\\s+\\S+)?\\s*[:：،,\\-–]?\\s*(?:${any("الايه|ايه|الايات|رقم")}\\s*)?[\\d٠-٩]+|[،,.(\\-–]\\s*(?:${any("عن|الراوي|روايه")})\\s+${any("ابي هريره|انس|ابن عباس|ابن عمر|ابن مسعود|عايشه|عمر|جابر|ام سلمه|ام المومنين|عبد الله|سعد|معاذ|علي|عثمان|سهل|زيد|ابي سعيد|ابي ذر|ابي الدرداء|ابي موسي")}${TO}`, "gu");
+const ENDS = new RegExp(`${FROM}${GRADERS_SAID}${TO}|${FROM}${any("اخرجه|خرجه")}\\s+(?:${any("الامام|الشيخان|الشيخين|البخاري|مسلم|الترمذي|النسايي|النساي|ابو داود|ابن ماجه|ابن|احمد|مالك|الطبراني|البيهقي|الحاكم|الدارمي|الدارقطني|البزار")})${TO}|${FROM}${any("صدق الله|ولك الاجر|جزاكم الله خيرا|جزاك الله خيرا|جزاكم الله كل خير")}(?=[\\s.!،…]*(?:\\n|$))|${FROM}${any("رواه|متفق عليه|حديث صحيح|حديث حسن|صدق الله العظيم|صدق الله العلي|صدق رسول الله|انشرها|انشروها|انشر تؤجر|انشر هذه|انشر ولك|شاركها|شاركوها|شارك تؤجر|شيرها|ارسلها|ارسلوها|ارسل هذه|ابعتها|ابعتوها|لا تنسوا نشرها|لا تنس نشرها|متنساش|منقول|امانه في عنقك|لا تجعلها تقف|تؤجروا|تؤجر")}${TO}|(?<=[\\n.!؟…])\\s*${any("انشر|شارك|شير|ابعت|لا تنسوا|اللهم صل")}${TO}|[\\[(（]\\s*(?:${any("رواه|اخرجه|متفق|صححه|سوره|صحيح|البخاري|مسلم|الترمذي")}|\\S{2,14}\\s*[:：]\\s*[\\d٠-٩]+)|${FROM}${loose("سوره")}\\s+\\S+(?:\\s+\\S+)?\\s*[:：،,\\-–]?\\s*(?:${any("الايه|ايه|الايات|رقم")}\\s*)?[\\d٠-٩]+|[،,.(\\-–]\\s*(?:${any("عن|الراوي|روايه")})\\s+${any("ابي هريره|انس|ابن عباس|ابن عمر|ابن مسعود|عايشه|عمر|جابر|ام سلمه|ام المومنين|عبد الله|سعد|معاذ|علي|عثمان|سهل|زيد|ابي سعيد|ابي ذر|ابي الدرداء|ابي موسي")}${TO}`, "gu");
 /** What only names a source or a place: «(رواه مسلم)», «[البقرة: ٢١٦]». */
 const REFERENCE = new RegExp(`^\\s*(?:${any("سوره|رواه|اخرجه|متفق|صححه|حسنه|ضعفه|صحيح|حديث صحيح|حديث حسن|البخاري|مسلم|الترمذي|رقم|المصدر")}${TO}|\\S{2,14}(?:\\s+\\S{2,14})?\\s*[:：]\\s*[\\d٠-٩])`, "u");
 const QUOTES: Array<[string, string]> = [["«", "»"], ["“", "”"], ["\"", "\""], ["﴿", "﴾"], ["﴾", "﴿"], ["{", "}"], ["(", ")"], ["‹", "›"], ["”", "“"]];
@@ -435,6 +437,8 @@ export type Apart = {
   passOn: boolean;
   /** Not in Arabic, as the books are: it cannot be held against them. */
   foreign?: true;
+  /** Lines that were set aside for a word of theirs, and may be of a saying all the same: each with the line over it, and with the one under it. */
+  unsure: Array<{ line: number; beside: string[] }>;
 };
 /** Whether a text is written in Arabic letters, more or less. */
 const isArabic = (text: string): boolean => { const arabic = text.match(/[\u0621-\u064A]/g)?.length ?? 0, others = text.match(/[A-Za-z\u00C0-\u024F\u0400-\u04FF]/g)?.length ?? 0; return arabic >= others * 0.6; };
@@ -466,6 +470,10 @@ const CHANNEL = new RegExp(`^\\s*[@#]\\s*\\S|${FROM}(?:و|ال|لل|ل|ب)?${any
 const TITLE = new RegExp(`^\\s*(?:${any("حديث|ايه|دعاء|ادعيه|ذكر|اذكار|فايده|فوايد|حكمه|خاطره|تذكره|رساله|سنه|سنن|درر|همسه|وقفه|تدبر")})\\s+(?:${any("اليوم|الجمعه|الصباح|المساء|نبوي|نبويه|مهجوره|هدي النبوه|هدي النبي|السنه|السنه النبويه|القران|القران الكريم|احاديث|مشكاه النبوه|السفر|الكرب|الهم|النوم|الاستيقاظ|المطر|الريح|الاستخاره|القنوت|الاستفتاح|الركوع|السجود|الخروج|الدخول|دخول|الشفا|المريض|يونس|ذي النون|الفرج|الرزق|ختم")})${TO}|^\\s*${any("من هدي النبوه|من هدي النبي|من السنه النبويه|من السنه|من مشكاه النبوه|من احاديث|من اقوال|من درر|من روايع|من كلام")}${TO}`, "u");
 /** «عن أبي هريرة رضي الله عنه»: who told it, on a line of its own. */
 const TELLER = new RegExp(`^\\s*(?:و)?(?:${any("عن|حدثنا|روي|روي عن")})\\s+(?:${any("ابي|ابن|ام|عبد|انس|عايشه|جابر|عمر|معاذ|سهل|سعد|زيد|عثمان|علي|ابي هريره|النعمان|البرا|حذيفه|عقبه|ثوبان|المغيره|سلمان|بلال|عمران|معاويه|اسما|حفصه|ميمونه|صهيب|تميم|خباب|سمره|جرير|عدي|المقدام|النواس|شداد|العرباض")})${TO}`, "u");
+/** What no book has a line of: a number, a channel's name, a book's name, a wish that it be passed on. */
+const CERTAIN = new RegExp(`[@#\\d٠-٩]|${FROM}(?:و|ال|لل|ل|ب)?${any("قناه|قناتنا|قناتي|تابعونا|تابعنا|اشتراك|انضموا|تليجرام|تلجرام|تلغرام|تيليجرام|تيلجرام|واتساب|انستقرام|انستجرام|فيسبوك|فيس بوك|يوتيوب|تويتر|صفحتنا|جروب|قروب|تصميم|اعداد|رواه|اخرجه|خرجه|متفق|صحيح|سنن|مسند|بخاري|ترمذي|نسايي|نساي|ماجه|طبراني|بيهقي|حاكم|حبان|شيخان|شيخين|صحيحين|الباني")}${TO}`, "u");
+/** Said by everyone every day: beside it there must be words that tell. */
+const EVERYDAY = new RegExp(any("السلام عليكم ورحمه الله وبركاته|السلام عليكم ورحمه الله|السلام عليكم|ورحمه الله وبركاته|ورحمه الله|وبركاته|انا لله وانا اليه راجعون|بسم الله الرحمن الرحيم|الحمد لله|ما شاء الله|امين"), "gu");
 const urged = (line: string): boolean => meaningful(line) > 0 && meaningful(line.replace(URGING, " ")) < 2 && URGING.test(line);
 /** What opens a message, or a number to call: nothing to look for, and a number is nobody's business. */
 const OPENS = new RegExp(`^\\s*(?:${any("بسم الله الرحمن الرحيم")}\\s*$|(?:و\\s*)?${any("الصلاه والسلام علي|الحمد لله والصلاه والسلام علي")}${TO}|${any("امين|اللهم امين|امين يا رب|امين يا رب العالمين|ما شاء الله|صدق رسول الله|جزاكم الله خيرا|جزاك الله خيرا|جزاكم الله كل خير")}[\\s.!،]*$|${any("اللهم صل|اللهم صلي")}(?:\\s+${any("وسلم|وبارك|وزد")})*\\s+${any("علي نبينا|علي سيدنا|علي حبيبنا|علي رسولنا|عليه")}${TO})`, "u"), NUMBER = /(?:[\d٠-٩][\s-]?){7,}/;
@@ -484,11 +492,26 @@ function aside(line: string, top: boolean, last: boolean): "drop" | "alone" | "m
 }
 
 /** A message taken apart: what it brings as the Quran's or the Prophet's ﷺ, what it quotes, and what is left, each in its lines. */
-export function apart(message: string): Apart {
+export function apart(message: string, kept?: ReadonlySet<number>): Apart {
   const text = tidyMessage(message).replace(ASKED_AFTER, "").replace(ASKED_BEFORE, "").trim(), taken = new Array<boolean>(text.length).fill(false), runs: Run[] = [];
-  if (!isArabic(text)) return { runs, text, passOn: false, foreign: true };
+  if (!isArabic(text)) return { runs, text, passOn: false, foreign: true, unsure: [] };
   const lines: Array<{ at: number; to: number; line: number; part: number; aside: ReturnType<typeof aside> }> = [];
-  { let at = 0, part = 0; const rows = text.split("\n"); for (const [line, l] of rows.entries()) { if (l.trim()) lines.push({ at, to: at + l.length, line, part, aside: aside(l, !rows[line - 1]?.trim() || lines.at(-1)?.aside === "drop", !rows[line + 1]?.trim()) }); else part++; at += l.length + 1; } }
+  { let at = 0, part = 0; const rows = text.split("\n"); for (const [line, l] of rows.entries()) { if (l.trim()) lines.push({ at, to: at + l.length, line, part, aside: kept?.has(line) ? null : aside(l, !rows[line - 1]?.trim() || lines.at(-1)?.aside === "drop", !rows[line + 1]?.trim()) }); else part++; at += l.length + 1; } }
+  const unsure = lines.flatMap((l, i) => {
+    const own = text.slice(l.at, l.to); if ((l.aside !== "drop" && l.aside !== "alone") || !meaningful(own) || CERTAIN.test(own)) return [];
+    // The words beside it, as many lines as it takes to tell something, and none of what brings another saying.
+    const beside = [-1, 1].flatMap((step) => {
+      let words = "";
+      for (let k = i + step, open = true; open && Math.abs(k - i) <= 4 && stems(words).length < 2; k += step) {
+        const by = lines[k]; if (!by || by.part !== l.part || by.aside === "drop" || by.aside === "alone") break;
+        const t = text.slice(by.at, by.to), brings = [BY_PROPHET, BY_GOD].flatMap((p) => { p.lastIndex = 0; return [...t.matchAll(p)].filter((m) => m[0]); });
+        words = step < 0 ? `${t.slice(Math.max(0, ...brings.map((m) => m.index + m[0].length)))} ${words}` : `${words} ${t.slice(0, Math.min(t.length, ...brings.map((m) => m.index)))}`; open = !brings.length;
+      }
+      const both = step < 0 ? `${words} ${own}` : `${own} ${words}`;
+      return stems(words).length >= 2 && stems(both.replace(EVERYDAY, " ")).length >= 2 ? [both] : [];
+    });
+    return beside.length ? [{ line: l.line, beside }] : [];
+  });
   const take = (from: number, to: number) => taken.fill(true, from, to);
   /** The sentences between two places, line by line. */
   const pieces = (from: number, to: number): Piece[] => lines.flatMap((l) => {
@@ -536,7 +559,7 @@ export function apart(message: string): Apart {
     if (alone.has(p.line)) shut();
   }
   shut();
-  return { runs: runs.sort((a, b) => a.pieces[0]!.at - b.pieces[0]!.at), text, passOn: PASS_ON.test(text) };
+  return { runs: runs.sort((a, b) => a.pieces[0]!.at - b.pieces[0]!.at), text, passOn: PASS_ON.test(text), unsure };
 }
 
 /** Pieces that one text holds: from which to which, and whether its sentence begins with the first of them and is over with the last. */
@@ -686,14 +709,23 @@ function standsIn(said: string, h: Hadith): boolean {
 }
 /** A whole message, checked on the phone. What was neither brought as a text nor found in one is said to be only its sender's words. */
 export async function checkMessage(library: Library, message: string, between?: () => Promise<void>): Promise<{ findings: Finding[]; passOn: boolean; rest: string; foreign?: true }> {
-  const read = apart(message);
+  let read = apart(message);
   if (read.foreign) return { findings: [], passOn: false, rest: "", foreign: true };
+  // «تابعوا بين الحج والعمرة», «السلام عليكم دار قوم مؤمنين»: a line may read as a channel's or as a greeting, and be of a hadith. The books tell, by the line beside it.
+  const theirs = new Set<number>();
+  for (const { line, beside } of read.unsure.slice(0, 6)) for (const both of beside) {
+    await between?.();
+    const f = await checkSaying(library, both);
+    if ((f.found === "whole" || f.found === "verse") && !f.beside && !f.lost?.some((l) => l.where === "inside") && !f.words.some((w) => w.odd)) { theirs.add(line); break; }
+  }
+  if (theirs.size) read = apart(message, theirs);
   const { sayings, rest } = await sayingsOf(library, read, between), found: Array<{ s: Saying; f: Finding }> = [];
   for (const s of sayings) {
     await between?.();
     const f = await checkSaying(library, s.text, s.as, s.says), before = found.at(-1), h = [before?.f, f].flatMap((x) => (x && ["whole", "close", "part"].includes(x.found) ? x.items : [])).filter((i): i is Hadith => i.kind === "hadith");
     // «… إلى سبعمائة ضعف، قال الله: إلا الصوم فإنه لي»: what brings the second is itself in the hadith of the first. Then the two are one saying.
-    if (before && f.found !== "verse" && (/^[\s.,،؛]*$/.test(read.text.slice(before.s.to, s.at)) ? before.f.found !== "none" && f.found !== "none" : h.some((x) => standsIn(before.s.text, x) && standsIn(s.text, x)))) {
+    // With nothing between them, a short one may be the edge of the other. Two long ones were already weighed together.
+    if (before && f.found !== "verse" && ((before.f.found !== "none" && f.found !== "none" && Math.min(meaningful(before.s.text), meaningful(s.text)) <= 6 && /^[\s.,،؛]*$/.test(read.text.slice(before.s.to, s.at))) || h.some((x) => standsIn(before.s.text, x) && standsIn(s.text, x)))) {
       const both: Saying = { ...before.s, text: inOne(read.text, before.s.at, s.to), to: s.to, ...(before.s.says || s.says ? { says: { ...before.s.says, ...s.says } } : {}) }, one = await checkSaying(library, both.text, both.as, both.says);
       if (one.found === "whole" || one.found === "verse" || (one.found === "close" && one.words.filter((w) => w.odd).length <= [...before.f.words, ...f.words].filter((w) => w.odd).length)) { found[found.length - 1] = { s: both, f: one }; continue; }
     }
@@ -709,7 +741,9 @@ export async function checkMessage(library: Library, message: string, between?: 
     const text = f.items[0], known = f.found === "verse" || (f.found === "whole" && (stems(s.text).length > 2 || (text?.kind === "hadith" && alone(text.text, wordsOf(s.text).map((w) => w.key).filter(Boolean)))));
     if (s.perhaps ? !known : f.found === "none" && s.as === "plain" && !CLAIMS.test(s.text) && (found.length > 1 || GREETING.test(s.text))) rest.push(s.text); else findings.push(f);
   }
-  return { findings, passOn: read.passOn, rest: rest.filter(Boolean).join(" ") };
+  // «قال: فأوصى الناس بالثلث»: what the hadith that was found goes on to say is not its sender's.
+  const told = findings.flatMap((f) => (f.found === "whole" || f.found === "close" ? f.items : [])).filter((i): i is Hadith => i.kind === "hadith");
+  return { findings, passOn: read.passOn, rest: rest.filter((r) => r && !(meaningful(r) > 1 && told.some((h) => standsIn(r, h)))).join(" ") };
 }
 
 const ASKING = new RegExp(`^\\s*(?:${any("ما|ماذا|هل|كيف|لماذا|متي|اين|كم|اشرح|فسر|وضح|ايه|ليه|ازاي|اريد|عايز|ابغي|ممكن")})${TO}`, "u"), ASKED_LAST = new RegExp(`${FROM}${any("معني|معناه|شرح|تفسير|صحه|صحيح|يصح|درجه|مصدر|مصدره|اشرح|فسر")}`, "u");
