@@ -97,6 +97,8 @@ describe("the phone's buttons", () => {
     const manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
     for (const door of ["AskEntryActivity", "AskTalk", "AskTileService", "NoorPrayerLogWidgetProvider"]) { const at = manifest.indexOf(`android:name=".${door}"`); expect(at, door).toBeGreaterThan(0); expect(manifest.slice(at, manifest.indexOf(">", at)), door).not.toContain("android:enabled"); }
     expect(/android:name="\.AskTalk"[^>]*>/.exec(manifest)![0]).toContain('android:exported="false"'); expect(fs.readFileSync("android/app/src/main/java/com/athar/adhkar/AskEntryActivity.java", "utf8")).toMatch(/TALK\.equals\(getComponentName\(\)\.getClassName\(\)\)/);
+    // A shared picture may take long to come: it is read away from the screen's own thread, by a screen that is allowed to wait, and no longer than a few seconds.
+    const entry = fs.readFileSync("android/app/src/main/java/com/athar/adhkar/AskEntryActivity.java", "utf8"); expect(entry).toMatch(/new Thread\(\(\) -> \{\s*String picture = AskPicture\.read\(/); expect(entry.match(/AskPicture\.read\(/g)).toHaveLength(1); expect(entry).toMatch(/postDelayed\(\(\) -> handOver\(beside, null\), LONGEST_WAIT\)/); expect(manifest).not.toContain("Theme.NoDisplay\"");
     // Nothing else in the app takes a text from another app.
     expect(manifest.match(/android\.intent\.action\.(?:SEND|PROCESS_TEXT)"/g)).toHaveLength(2);
   });

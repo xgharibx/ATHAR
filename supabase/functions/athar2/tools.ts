@@ -121,7 +121,7 @@ export class Looker {
     const began = performance.now();
     const { output, about, trouble } = await this.look(name, input);
     // Looks run side by side: what this one found is what it shows.
-    const found = [...new Set([...output.matchAll(/\[([a-z0-9_]+(?:[:/-][\w/-]+)*)\]/g)].map((m) => m[1]!))].filter((id) => this.opened.has(id)).map((id) => ({ id, name: this.opened.get(id)!.name }));
+    const found = [...new Set([...output.matchAll(/\[([a-z0-9_][\w:/-]*)\]/g)].map((m) => m[1]!))].filter((id) => this.opened.has(id)).map((id) => ({ id, name: this.opened.get(id)!.name }));
     return { output, step: { tool: name, about, found, ms: Math.round(performance.now() - began), ...(trouble ? { trouble } : {}) } };
   }
 

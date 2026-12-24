@@ -266,9 +266,9 @@ export function gradeLine(book: string, ref: string, rulings: Ruling[]): string 
 
 /** The word of a hadith's text where the chain of narrators ends and the companion's name begins. */
 export function beginOf(text: string): number {
-  const counts = text.split(" ").map((w) => fold(w).split(" ").filter(Boolean).length), end = chainEnd(fold(text).split(" "));
+  const words = text.split(" "), end = chainEnd(fold(text).split(" "));
   let n = 0;
-  for (let i = 0; i < counts.length; i++) { if (n >= end && counts[i]) return i; n += counts[i]!; }
+  for (let i = 0; i < words.length; i++) { const count = fold(words[i]!).split(" ").filter(Boolean).length; if (n >= end && count) return i; n += count; }
   return 0;
 }
 

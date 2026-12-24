@@ -20,7 +20,8 @@ for (const [, loc] of xml.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)) {
   if (m) rows.set(Number(m[1]), m[2].replace(/[-_\s]+/g, " ").trim());
 }
 // A list that suddenly shrinks is a fault on the way, not thousands of fatwas withdrawn.
-const before = fs.existsSync(out) ? fs.readFileSync(out, "utf8").split("\n").filter((l) => /^\d/.test(l)).length : 0;
+const had = (() => { try { return fs.readFileSync(out, "utf8"); } catch { return ""; } })();
+const before = had.split("\n").filter((l) => /^\d/.test(l)).length;
 if (rows.size < 1000 || rows.size < before * 0.9) throw new Error(`only ${rows.size} fatwas found (${before} before): nothing was changed`);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, `# دار الإفتاء المصرية: number and title of each published fatwa, from ${SITEMAP}\n${[...rows].sort((a, b) => a[0] - b[0]).map(([n, t]) => `${n}\t${t}`).join("\n")}\n`);

@@ -9,6 +9,7 @@ import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Base64;
+import androidx.annotation.WorkerThread;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +26,7 @@ final class AskPicture {
     private AskPicture() {}
 
     /** A JPEG in base 64, or null when it is no picture that this phone can open. */
+    @WorkerThread
     static String read(ContentResolver resolver, Uri uri) {
         try {
             Bitmap picture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? decode(resolver, uri) : decodeOld(resolver, uri);

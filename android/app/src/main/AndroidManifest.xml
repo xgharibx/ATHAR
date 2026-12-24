@@ -149,15 +149,17 @@
 
         <!-- «اسأل أثر» from outside the app: the share menu, words selected in any
              app, and the icon's long press. It hands the text to its page and shows
-             nothing itself. -->
+             nothing itself. While a shared picture is read it stays a moment, clear,
+             over the app it came from (Theme.NoDisplay may not stay). -->
         <activity
             android:name=".AskEntryActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/ask_entry_label"
             android:noHistory="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.NoDisplay">
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter android:label="@string/ask_entry_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

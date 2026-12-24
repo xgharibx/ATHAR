@@ -66,4 +66,5 @@ const env: Env = {
   addresses: new Addresses(),
   origins: new Set(["https://www.athark.org", "https://athark.org", "capacitor://localhost", "https://localhost"]),
 };
-runtime.serve((req) => handle(req, env));
+// The library begins to open with the first knock, while it is still being seen who asks.
+runtime.serve((req) => { void desk().catch(() => undefined); return handle(req, env); });

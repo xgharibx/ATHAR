@@ -21,4 +21,8 @@ const SIGNS: Record<string, string> = {
   "\uFD40": "رحمه الله", "\uFD41": "رضي الله عنه", "\uFD42": "رضي الله عنها", "\uFD43": "رضي الله عنهم", "\uFD44": "رضي الله عنهما", "\uFD45": "رضي الله عنهن", "\uFD46": "صلى الله عليه وآله", "\uFD47": "عليه السلام",
   "\uFD48": "عليهم السلام", "\uFD49": "عليهما السلام", "\uFD4A": "عليه الصلاة والسلام", "\uFD4B": "قدس سره", "\uFD4C": "صلى الله عليه وآله وسلم", "\uFD4D": "عليها السلام", "\uFD4E": "تبارك وتعالى", "\uFD4F": "رحمهم الله", "\uFDFE": "سبحانه وتعالى", "\uFDFF": "عز وجل",
 };
-export const tidy = (text: unknown): string => String(text ?? "").replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, "").replace(/\s*([\uFD40-\uFD4F\uFDFE\uFDFF])\s*(?=(.?))/g, (_, sign: string, after: string) => ` ${SIGNS[sign]}${/[،؛:.)\]»]/.test(after) ? "" : " "}`).replace(/\s+/g, " ").trim();
+const SIGN = /\s*([\uFD40-\uFD4F\uFDFE\uFDFF])\s*(?=(.?))/g, HAS_SIGN = /[\uFD40-\uFD4F\uFDFE\uFDFF]/;
+export function tidy(text: unknown): string {
+  const t = String(text ?? "").replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, "");
+  return (HAS_SIGN.test(t) ? t.replace(SIGN, (_, sign: string, after: string) => ` ${SIGNS[sign]}${/[،؛:.)\]»]/.test(after) ? "" : " "}`) : t).replace(/\s+/g, " ").trim();
+}

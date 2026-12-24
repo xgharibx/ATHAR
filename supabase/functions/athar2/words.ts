@@ -4,13 +4,27 @@
  * is made, the searches on the server, and later the searches on the phone.
  */
 
-/** Letters and digits only, one spelling of each. */
-export const fold = (text: string): string => String(text)
-  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
-  .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627").replace(/[\u0649\u06CC]/g, "\u064A").replace(/\u0629/g, "\u0647")
-  .replace(/\u0624/g, "\u0648").replace(/\u0626/g, "\u064A").replace(/\u0621/g, "").replace(/\u06A9/g, "\u0643")
-  .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
-  .replace(/[^\u0621-\u064Aa-zA-Z0-9]+/g, " ").trim().toLowerCase();
+/** What each character becomes: a letter or digit in its one spelling, "" when it falls out, and nothing at all when it only parts two words. */
+const LETTER: Array<string | undefined> = (() => {
+  const out: Array<string | undefined> = new Array(0x10000), put = (from: number, to: number, as: (c: number) => string) => { for (let c = from; c <= to; c++) out[c] = as(c); };
+  const same = (c: number) => String.fromCharCode(c), digit = (zero: number) => (c: number) => String(c - zero);
+  put(0x0621, 0x064A, same); put(0x61, 0x7A, same); put(0x30, 0x39, same); put(0x41, 0x5A, (c) => same(c).toLowerCase());
+  put(0x0660, 0x0669, digit(0x0660)); put(0x06F0, 0x06F9, digit(0x06F0));
+  // Vowel marks, signs of the mushaf, the long stroke, and marks of direction that no one sees.
+  for (const [from, to] of [[0x0610, 0x061A], [0x064B, 0x065F], [0x0670, 0x0670], [0x06D6, 0x06ED], [0x0640, 0x0640], [0x200B, 0x200F], [0x202A, 0x202E], [0x2066, 0x2069], [0xFEFF, 0xFEFF], [0x0621, 0x0621]]) put(from!, to!, () => "");
+  for (const [from, to] of [["\u0622\u0623\u0625\u0671", "\u0627"], ["\u0649\u06CC\u0626", "\u064A"], ["\u0629", "\u0647"], ["\u0624", "\u0648"], ["\u06A9", "\u0643"]]) for (const c of from!) out[c.charCodeAt(0)] = to;
+  return out;
+})();
+/** Letters and digits only, one spelling of each. Read a character at a time: it runs over whole books, and the server's time is short. */
+export function fold(text: string): string {
+  const all = String(text); let out = "", apart = false;
+  for (let i = 0; i < all.length; i++) {
+    const as = LETTER[all.charCodeAt(i)];
+    if (as === undefined) apart = true;
+    else if (as) { out += apart && out ? ` ${as}` : as; apart = false; }
+  }
+  return out;
+}
 
 /** Words so common in these books that finding them says nothing. */
 export const COMMON = new Set(("في من علي الي عن ما لا ان او ثم لم قد هذا هذه ذلك التي الذي الذين كما كان كانت هو هي هم انا نحن انت به بها بعد قبل حتي بين عند كل بعض "

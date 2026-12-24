@@ -112,7 +112,9 @@ export class Mushaf {
   readonly ayahs: Ayah[]; keys: string[][] = []; verse: number[] = []; at: number[] = []; end: number[] = []; private where = new Map<string, number[]>();
   constructor(ayahs: Ayah[]) {
     this.ayahs = ayahs;
-    ayahs.forEach((v, i) => { for (const m of v.text.matchAll(/\S+/g)) { const k = typed(m[0]); if (!k.length) continue; const p = this.keys.push(k) - 1; this.verse.push(i); this.at.push(m.index); this.end.push(m.index + m[0].length); for (const one of k) { const l = this.where.get(one); if (l) l.push(p); else this.where.set(one, [p]); } } });
+    // The same word stands in many places: its spellings are worked out once.
+    const known = new Map<string, string[]>(), spelled = (word: string): string[] => { let k = known.get(word); if (!k) known.set(word, (k = typed(word))); return k; };
+    ayahs.forEach((v, i) => { for (const m of v.text.matchAll(/\S+/g)) { const k = spelled(m[0]); if (!k.length) continue; const p = this.keys.push(k) - 1; this.verse.push(i); this.at.push(m.index); this.end.push(m.index + m[0].length); for (const one of k) { const l = this.where.get(one); if (l) l.push(p); else this.where.set(one, [p]); } } });
   }
   /** Whether a word as typed is this word of the mushaf: in one of its spellings, or in a spelling that is no other word of the Quran's. A quote may leave out the «و» it begins with. */
   is(word: string, p: number, first = false): boolean { const k = this.keys[p]!; return k.includes(word) || (first && k.some((x) => /^[وف]./.test(x) && x.slice(1) === word)) || (word.length > 3 && !this.where.has(word) && k.some((x) => bones(x).length > 1 && bones(x) === bones(word))); }
@@ -198,7 +200,7 @@ export type Finding = {
 };
 
 const RANK: Record<Standing, number> = { sound: 3, differ: 2, ungraded: 1, weak: 0 };
-const PROPHET = /^(?:[وفبلك]|ال|بال|لل|وال)*(?:نبي|رسول|رسوله|نبيه)$/;
+const PROPHET = /^(?:[وفبلك]|ال)*(?:نبي|رسول)ه?$/;
 /** The longest stretch of words in a row that the text does not have. */
 const longestOdd = (odd: boolean[]): number => { let run = 0, best = 0; for (const o of odd) { run = o ? run + 1 : 0; best = Math.max(best, run); } return best; };
 
@@ -287,8 +289,9 @@ async function compare(library: Library, text: string, as: Finding["as"], says: 
   const seek = [text, ...(count > 24 ? [said.slice(0, 18).join(" "), said.slice(-18).join(" ")] : [])], near = new Map<string, Hadith>();
   const hits = (await Promise.all(seek.map((q) => library.findHadith(q, 9)))).flat().sort((a, b) => b.cover - a.cover);
   for (const h of hits) near.set(h.item.id, h.item);
-  // The same hadith told elsewhere may have the very words. Each book is read from its files, so only the nearest are followed.
-  for (const id of new Set([...new Set(hits.map((h) => h.item.id))].slice(0, 4).flatMap((id) => library.alike(id)))) if (!near.has(id) && near.size < 40) for (const h of await library.get(id)) if (h.kind === "hadith") near.set(h.id, h);
+  // The same hadith told elsewhere may have the very words. Each book is read from its files, so only the nearest are followed, and all at once.
+  const others = [...new Set([...new Set(hits.map((h) => h.item.id))].slice(0, 4).flatMap((id) => library.alike(id)))].filter((id) => !near.has(id));
+  while (others.length && near.size < 40) for (const h of (await Promise.all(others.splice(0, 40 - near.size).map((id) => library.get(id)))).flat()) if (h.kind === "hadith") near.set(h.id, h);
   for (const h of near.values()) {
     const there = fold(h.text).split(" "), use = withoutRespect(there), books = there.filter((_, i) => use[i]), laid = lay(said, books), odd = laid.at.map((p) => p < 0), share = laid.held / count, gaps = laid.to - laid.from + 1 - laid.held;
     if ((weight < 2 && !alone(h.text, said)) || (count < 4 && gaps > 0)) continue;

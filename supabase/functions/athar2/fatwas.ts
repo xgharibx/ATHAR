@@ -19,15 +19,32 @@ export const HOUSES: Record<string, { name: string; page: (n: string) => string 
 };
 
 const ENTITIES: Record<string, string> = { nbsp: " ", quot: '"', amp: "&", lt: "<", gt: ">", laquo: "«", raquo: "»", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", zwnj: "", zwj: "", rlm: "", lrm: "" };
+/** The words between the tags: cut at every "<", so that what is left can never make a tag again. */
+const untagged = (html: string): string => html.split("<").map((part, i) => (i ? part.slice(part.indexOf(">") + 1) : part)).join("");
 /** What a piece of a page says, without its marks. */
-export const plain = (html: string): string => tidy(html
-  .replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
+export const plain = (html: string): string => tidy(untagged(html.replace(/<br\s*\/?>/gi, " "))
   .replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10) || 32))
   .replace(/&([a-z]+);/gi, (whole, n) => ENTITIES[n.toLowerCase()] ?? whole));
 
+/** What stands in a page and is not shown: how it opens, and how it ends. */
+const UNSEEN: Array<[string, string]> = [["<!--", "-->"], ["<script", "</script"], ["<style", "</style"]];
+/** The page without one kind of these, each cut out whole. One that never ends takes the rest with it. */
+function without(html: string, [open, end]: [string, string]): string {
+  // In small letters, and as long as it was, so that a place in one is the same place in the other.
+  const low = html.replace(/[A-Z]+/g, (w) => w.toLowerCase());
+  let kept = "", at = 0;
+  for (let from = low.indexOf(open); from >= 0; from = low.indexOf(open, at)) {
+    kept += html.slice(at, from);
+    const ends = low.indexOf(end, from + open.length), shut = ends < 0 ? -1 : low.indexOf(">", ends);
+    if (shut < 0) return kept;
+    at = shut + 1;
+  }
+  return kept + html.slice(at);
+}
+
 /** Reads one of the house's pages. Nothing is guessed: a page without its question, answer and number is refused. */
 export function readFatwa(html: string, id: string): Fatwa | null {
-  const body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, "");
+  const body = UNSEEN.reduce(without, html);
   const start = body.search(/class="fatwa-details"/);
   if (start < 0) return null;
   const page = body.slice(start);

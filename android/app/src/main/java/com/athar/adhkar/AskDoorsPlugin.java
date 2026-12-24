@@ -110,7 +110,11 @@ public class AskDoorsPlugin extends Plugin {
 
     @PluginMethod
     public void addTile(PluginCall call) {
-        StatusBarManager bar = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? getContext().getSystemService(StatusBarManager.class) : null;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            answer(call, "unavailable");
+            return;
+        }
+        StatusBarManager bar = getContext().getSystemService(StatusBarManager.class);
         if (bar == null) {
             answer(call, "unavailable");
             return;

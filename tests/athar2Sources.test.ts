@@ -94,6 +94,15 @@ describe("a fatwa page of Dar al-Ifta", () => {
       text: "الحلي من الذهب لا زكاة فيه، لقول النبي: «إنما الأعمال بالنيات».\nوأما الادخار ففيه ربع العشر.", url: "https://www.dar-alifta.org/ar/fatwa/details/20631/", name: "دار الإفتاء المصرية، فتوى رقم ٨٣٤٣: حكم الزكاة في الحلي & غيره",
     });
   });
+  it("is read the same when scripts, styles and comments stand in it, however they are closed, and leaves no tag behind", () => {
+    const whole = readFatwa(html, "dar:20631");
+    const messy = html.replace("الحلي من", '<SCRIPT type="x">if (a < b) "<label>الجواب:</label>"</SCRIPT\n >الح<!-- <p>لا</p> -->لي<style>p > a { color: red }</style > من').replace("İ", "İ");
+    expect(readFatwa(messy, "dar:20631")).toEqual(whole);
+    expect(readFatwa(`<!-- İİİ -->${messy}`, "dar:20631")).toEqual(whole);
+    // One that never ends takes the rest with it: nothing of it is taken for the house's words.
+    expect(readFatwa(html.replace("</p><label>الجواب", "</p><script><label>الجواب"), "dar:20631")).toBeNull();
+    expect(plain("<scr<b>ipt>قال</scr</b>ipt> <!<!-- -->-- نعم")).not.toContain("<"); expect(plain("<b>ال</b>كلمة<br>بعدها &lt;هنا&gt;")).toBe("الكلمة بعدها <هنا>");
+  });
   it("is refused when its answer can't be read, and never made up", async () => {
     expect(readFatwa("<html>الصفحة غير موجودة</html>", "dar:1")).toBeNull();
     expect(readFatwa(html.replaceAll("الجواب", "رد"), "dar:1")).toBeNull();
