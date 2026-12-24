@@ -8,7 +8,15 @@ import { buildSimilarIndex } from "./data/similar";
 import { loadSurahTranslation } from "./data/translations";
 import { loadWordMeanings } from "./data/wordMeanings";
 
-const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1 } as const;
+/**
+ * How the section reads: once, and kept. Everything is looked for on the phone
+ * first (the app's own files, or what data/cache.ts kept), so a read runs with
+ * no connection too: unless told «always», the query library holds every new
+ * read back until the phone is online, and a page that is on the phone never
+ * opens. What is not on the phone fails, says so, and is read again when the
+ * connection is back.
+ */
+export const forever = { staleTime: Infinity, gcTime: Infinity, retry: 1, networkMode: "always", refetchOnReconnect: true } as const;
 
 export function useQ2Text() {
   return useQuery({ queryKey: ["q2", "text"], queryFn: loadQuran2Text, ...forever });
