@@ -379,6 +379,31 @@ describe("running the open sky", () => {
       expect(shown()).toBe(1);
       expect(under.style.visibility).toBe("");
     });
+
+    // Seen in an iPhone simulator on 2026-12-24: «اليوم» stood in the mist of the adhkar page until the chip was back.
+    it("takes another photograph once a garden that has changed has settled, and keeps the last one until then", () => {
+      photos.taken = 0;
+      const garden = front();
+      start({ front: () => garden });
+      const shown = () => host.querySelector(".u-garden-sky > .photograph");
+      run(2500);
+      expect(photos.taken).toBe(1);
+      const first = shown();
+      expect(first).not.toBeNull();
+      // Another page lays another mist over it.
+      garden.busy = true;
+      run(700);
+      garden.busy = false;
+      run(1000);
+      expect(photos.taken).toBe(1);
+      expect(shown()).toBe(first);
+      run(1500);
+      expect(photos.taken).toBe(2);
+      expect(shown()).not.toBe(first);
+      expect(shown()).not.toBeNull();
+      run(5000);
+      expect(photos.taken).toBe(2);
+    });
   });
 
   it("has the Moon above the screen on a page that does not open onto the sky, and glides to it from another", () => {

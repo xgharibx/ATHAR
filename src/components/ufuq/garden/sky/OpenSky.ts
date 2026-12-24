@@ -141,16 +141,22 @@ export class OpenSky {
 
   /**
    * Phones take the chip away from an app that is out of sight. A photograph of the garden stands in its place until it
-   * is had again, or the person would come back to an empty sky. What the chip has drawn can be photographed only now,
-   * before the browser has it; and comes over the pictures that follow.
+   * is had again, or the person would come back to an empty sky. What the chip has drawn can be photographed only right
+   * after, before the browser has it; and comes over the pictures that follow.
+   *
+   * Every page lays a mist of its own over the garden, and flowers are added to it: whatever has changed is photographed
+   * again once it has settled, and the last photograph stays until then.
    */
-  private photograph(photo: Photo) {
-    if (this.t > this.photoAt && !this.front?.busy) {
-      this.photoAt = Infinity;
-      photo.take(Math.round(this.w), Math.round(this.h));
-      return;
-    }
-    const image = photo.develop();
+  private photograph() {
+    if (this.front?.busy || this.passing || this.moving) this.photoAt = this.t + PHOTO_AFTER;
+    if (this.t <= this.photoAt) return;
+    this.photoAt = Infinity;
+    this.photo?.take(Math.round(this.w), Math.round(this.h));
+  }
+
+  /** To be asked before a picture is drawn: while the chip has nothing to do, it does not have to be waited for. */
+  private develop() {
+    const image = this.photo?.develop();
     if (image) this.under.replaceChildren(image);
   }
 
@@ -360,7 +366,7 @@ export class OpenSky {
     // A garden that is made again says what the light is, also where it has not changed: its photograph is still true.
     if (!sameLook(this.look, look)) {
       this.dropPhoto();
-      this.photoAt = this.t + seconds + PHOTO_AFTER;
+      this.photoAt = this.t + PHOTO_AFTER;
     }
     this.passing = seconds > 0 && this.painted ? { from: this.shown, at: this.t, hold, seconds } : null;
     this.look = look;
@@ -423,9 +429,10 @@ export class OpenSky {
     this.moon += (wanted - this.moon) * soft(FADE);
     if (Math.abs(wanted - this.moon) < 0.01) this.moon = wanted;
     this.pass();
+    this.develop();
     this.gl.draw({ look: this.shown, t: this.t, hour: this.hour, weather: this.weather, gone: this.gone, moon: this.moon });
     this.front?.draw(live && this.painted ? step : 0);
-    if (this.photo) this.photograph(this.photo);
+    this.photograph();
     this.painted = true;
     // Over a photograph of the garden it comes only with the garden in it, or an empty sky would show between the two.
     if (!this.here && !(this.under.firstChild && this.front?.busy && this.t - this.wokeAt < PATIENCE)) this.comeUp();
