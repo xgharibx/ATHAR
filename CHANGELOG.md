@@ -4,6 +4,24 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.157 (build 170): «اسأل أثر» reads a message to its end
+
+- **A hadith broken over the lines of a card is one hadith.** «تحقّق قبل أن تنشر» took every
+  line for a saying of its own: it looked at the first, said that it was not found, and left
+  the rest. The books themselves now tell which lines belong together. Of 600 real texts laid
+  out as cards and chats lay them, about 78 in 100 were read right before, and more than 99
+  now. All 5,100 ayahs of five words or more are read whole from broken lines.
+- **The number a message names is opened,** «صحيح مسلم ٧٢٨», and a short piece of a hadith is
+  found by the order of its words, however everyday they are.
+- **847 hadith can be found that never could.** They were in the books and not in the index,
+  «لو كنت متخذًا خليلًا …» of al-Bukhari among them.
+- **What was changed is shown:** «عشرين ركعة» in the place of «ثنتي عشرة», or a last line put
+  in the place of the real one. A made-up promise under a sound hadith is told apart from it.
+- **A saying is no longer cut** at «حسنة» or «أرسل», and the ayahs that carry «رضي الله عنهم»
+  are no longer called misquoted.
+- What the sender adds, their own words and numbers, is never taken for a part of a saying.
+- **A picture is read in sentences,** and Athar judges a piece by the hadith it is from.
+
 ## 1.2.156 (build 169): the iPhone's widgets and share sheet reach the app
 
 - **On a real iPhone, the app and its parts share what they know.** The widgets, the share
