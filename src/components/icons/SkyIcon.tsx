@@ -11,7 +11,7 @@ import {
   Bookmark, BookOpen, Circle, CloudRain, CloudSun, Droplet, Leaf, LibraryBig, Moon, PenLine, ScrollText, Sparkles, Sprout, Sun, Sunrise, Sunset,
   Swords, Timer, TriangleAlert, Trophy, Video, Volume2, Waves, Zap, Flame, type LucideIcon,
 } from "lucide-react";
-import { skyWindowUrl, type SkyWindow } from "./skyWindows";
+import { finishWindows, onSkyWindows, skyWindowPicture, type SkyWindow } from "./skyWindows";
 import "@/styles/skyIcon.css";
 
 /** Emoji and the window each one opens. */
@@ -64,13 +64,20 @@ type Props = {
   className?: string;
 };
 
+function WindowPicture({ name, className, style }: { name: SkyWindow; className: string; style?: React.CSSProperties }) {
+  React.useEffect(() => finishWindows(name), [name]);
+  const now = () => skyWindowPicture(name);
+  const src = React.useSyncExternalStore(onSkyWindows, now, now);
+  return <img src={src} alt="" aria-hidden="true" draggable={false} decoding="async" className={`sky-icon ${className}`} style={style} />;
+}
+
 export function SkyIcon({ children, art, size, flat = false, className = "" }: Props) {
   const among = flat && !art ? FLAT[plain(children)] : undefined;
   const drawn = art ? { window: art } : among ? { sign: among[0], light: among[1] } : drawnFor(children);
   const style = size ? ({ "--sky-icon": `${size}px` } as React.CSSProperties) : undefined;
   if (plain(children) === "ﷺ") return <span className={`sky-icon sky-sign is-name ${className}`} style={{ ...style, "--light": "#b8861f" } as React.CSSProperties} aria-hidden="true"><b>ﷺ</b></span>;
   if (!drawn) return <>{children}</>;
-  if ("window" in drawn) return <img src={skyWindowUrl(drawn.window)} alt="" aria-hidden="true" draggable={false} decoding="async" className={`sky-icon ${className}`} style={style} />;
+  if ("window" in drawn) return <WindowPicture name={drawn.window} className={className} style={style} />;
   const { sign: Sign, light } = drawn;
   if (flat) return <Sign className={`sky-flat ${className}`} style={{ ...style, color: light }} aria-hidden="true" />;
   return <span className={`sky-icon sky-sign ${className}`} style={{ ...style, "--light": light } as React.CSSProperties} aria-hidden="true"><Sign /></span>;
