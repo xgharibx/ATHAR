@@ -11,7 +11,6 @@ export type GardenMessage =
   | { type: "init"; bg: OffscreenCanvas; fg: OffscreenCanvas; opts: GardenOptions; w: number; h: number; dpr: number }
   | { type: "resize"; w: number; h: number; dpr: number }
   | { type: "options"; opts: Partial<GardenOptions> }
-  | { type: "held"; on: boolean }
   | { type: "touch"; x: number; y: number; v: number }
   | { type: "start" }
   | { type: "stop" }
@@ -33,7 +32,6 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
       engine = GardenEngine.create(m.bg, m.fg, m.opts);
       if (engine) engine.onFrame = () => heart.frame();
       if (engine) engine.onShown = () => self.postMessage("shown");
-      if (engine) engine.onTurn = (seconds) => self.postMessage({ turn: seconds });
       engine?.expect(models);
       engine?.resize(m.w, m.h, m.dpr);
       engine?.start();
@@ -43,10 +41,6 @@ self.onmessage = (event: MessageEvent<GardenMessage>) => {
       break;
     case "options":
       engine?.setOptions(m.opts);
-      break;
-    case "held":
-      if (!m.on) heart.rest();
-      engine?.setHeld(m.on);
       break;
     case "touch":
       engine?.touch(m.x, m.y, m.v);

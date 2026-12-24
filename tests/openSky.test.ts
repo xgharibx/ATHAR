@@ -17,6 +17,13 @@ vi.mock("@/components/ufuq/garden/sky/HorizonGl", () => {
     return made;
   } } };
 });
+const photos = vi.hoisted(() => ({ taken: 0 }));
+vi.mock("@/components/ufuq/garden/chip/Photo", () => ({ Photo: class {
+  private left = 0;
+  take() { photos.taken += 1; this.left = 5; }
+  develop() { return this.left && !--this.left ? Object.assign(document.createElement("canvas"), { className: "photograph" }) : null; }
+  drop() { this.left = 0; }
+} }));
 import { plainHour } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight } from "@/components/ufuq/garden/gardenLight";
 import { groundOf } from "@/components/ufuq/garden/gardenMath";
@@ -232,27 +239,25 @@ describe("running the open sky", () => {
     expect(asked).toBeLessThan(n + 3);
   });
 
-  it("stands still while the page is on the move, and goes on from the same moment", () => {
+  // 1.2.155 had it stand still for as long as a finger moved the page. That hid what it cost, and everything behind the page froze.
+  it("goes on at the same pace while the page scrolls", () => {
     start();
     run(300);
-    sky!.setHeld(true);
-    tick();
-    const { t } = drawn().at(-1)!;
     const before = drawn().length;
-    expect(run(2000)).toBeLessThan(2);
-    expect(drawn().length).toBe(before);
-    sky!.setHeld(false);
-    run(100);
-    expect(drawn().length).toBeGreaterThan(before);
-    // The two seconds it stood still did not pass in the sky.
-    expect(drawn().at(-1)!.t - t).toBeLessThan(0.2);
+    for (let i = 0; i < 120; i++) {
+      document.dispatchEvent(new Event("touchmove"));
+      window.dispatchEvent(new Event("scroll"));
+      tick();
+    }
+    const n = drawn().length - before;
+    expect(n).toBeGreaterThan(57);
+    expect(n).toBeLessThan(63);
   });
 
-  it("never moves the Moon with the page: it goes out where it stands, also while the page moves, and comes back at the top", () => {
+  it("never moves the Moon with the page: it goes out where it stands, and comes back at the top", () => {
     start();
     run(300);
     expect(drawn().at(-1)!.moon).toBe(1);
-    sky!.setHeld(true);
     sky!.setAway(true);
     run(200);
     const { moon } = drawn().at(-1)!;
@@ -260,26 +265,87 @@ describe("running the open sky", () => {
     expect(moon).toBeGreaterThan(0);
     run(1000);
     expect(drawn().at(-1)!.moon).toBe(0);
-    // Gone out, it leaves the chip to the page again.
-    const before = drawn().length;
-    run(1000);
-    expect(drawn().length).toBe(before);
-    sky!.setHeld(false);
     sky!.setAway(false);
     run(1200);
     expect(drawn().at(-1)!.moon).toBe(1);
     expect(new Set(drawn().map((m) => m.gone))).toEqual(new Set([0]));
   });
 
-  it("is painted at its new size at once, also while the page moves", () => {
+  it("is painted at its new size at once", () => {
     start();
     run(300);
-    sky!.setHeld(true);
-    run(100);
     const before = drawn().length;
     sky!.resize(390, 900);
     run(100);
     expect(drawn().length).toBeGreaterThan(before);
+  });
+
+  describe("with the garden before it", () => {
+    const front = () => ({ busy: false, prepare: vi.fn(() => true), resize: vi.fn(), draw: vi.fn(), rest: vi.fn(), spare: vi.fn(), destroy: vi.fn() });
+
+    it("draws both as one picture: the sky, then the garden, at every step", () => {
+      const garden = front();
+      start({ front: () => garden });
+      run(1000);
+      expect(garden.resize).toHaveBeenCalledWith(390, 844, expect.any(Number));
+      expect(garden.draw.mock.calls.length).toBe(drawn().length);
+      const [sky1, garden1] = [gl.made[0]!.draw.mock.invocationCallOrder, garden.draw.mock.invocationCallOrder];
+      expect(sky1.every((n, i) => n < garden1[i]! && (i + 1 >= sky1.length || garden1[i]! < sky1[i + 1]!))).toBe(true);
+    });
+
+    it("sees through what the garden has begun, also when it rests behind another", () => {
+      const garden = front();
+      start({ front: () => garden });
+      run(300);
+      sky!.setResting(true);
+      expect(garden.rest).toHaveBeenLastCalledWith(true);
+      run(200);
+      const still = drawn().length;
+      run(500);
+      expect(drawn().length).toBe(still);
+      garden.busy = true;
+      sky!.ask();
+      run(500);
+      expect(drawn().length).toBeGreaterThan(still + 10);
+      garden.busy = false;
+      run(100);
+      const done = drawn().length;
+      run(500);
+      expect(drawn().length).toBe(done);
+    });
+
+    it("leaves all of it to the browser where the garden's images cannot be had, and lets the garden go with the chip", () => {
+      const garden = front();
+      start({ front: () => garden });
+      run(100);
+      sky!.unfit();
+      run(50);
+      expect(onGone).toHaveBeenCalledTimes(1);
+      expect(garden.destroy).toHaveBeenCalled();
+    });
+
+    it("keeps a photograph of the garden for when the chip is taken away", () => {
+      photos.taken = 0;
+      start({ front });
+      const under = host.querySelector<HTMLElement>(".u-garden-sky")!;
+      const shown = () => under.querySelectorAll(".photograph").length;
+      run(1000);
+      expect(photos.taken).toBe(0);
+      run(1500);
+      expect(photos.taken).toBe(1);
+      expect(shown()).toBe(1);
+      run(2000);
+      expect(photos.taken).toBe(1);
+      // Another light: the photograph of the last one goes, and a new one is taken once it has settled.
+      sky!.turn(lightOf("day"), 1);
+      expect(shown()).toBe(0);
+      run(3500);
+      expect(photos.taken).toBe(2);
+      expect(shown()).toBe(1);
+      gl.made[0]!.canvas.dispatchEvent(new Event("webglcontextlost"));
+      expect(shown()).toBe(1);
+      expect(under.style.visibility).toBe("");
+    });
   });
 
   it("has the Moon above the screen on a page that does not open onto the sky, and glides to it from another", () => {

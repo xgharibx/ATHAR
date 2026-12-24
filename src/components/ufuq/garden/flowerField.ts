@@ -20,6 +20,10 @@ import { HEROES, hashText } from "@/components/ufuq/garden/gardenPlan";
 import { gradeSprite } from "@/components/ufuq/garden/spriteGrade";
 import type { FlowerKind, Sprite } from "@/components/ufuq/garden/gardenSprites";
 import type { MeadowLayout, MeadowLook } from "@/components/ufuq/garden/meadow";
+import type { AirRow } from "@/components/ufuq/garden/chip/air";
+import type { Bloom, Blooms, FlowerBed } from "@/components/ufuq/garden/chip/Blooms";
+import type { PaintShop } from "@/components/ufuq/garden/paintShop";
+import { onChip, type Pen } from "@/components/ufuq/garden/pen";
 
 /** Flowers of the field drawn on a phone. With more, no eye could tell; the number goes on. */
 export const FIELD_MOST = 2400;
@@ -132,6 +136,8 @@ type Piece = { x: number; s: number; v: number };
 type Band = { z: number; foot: number; h: number; pieces: Piece[] };
 /** The field as painted under one light. */
 type Coat = {
+  /** The flowers on the graphics chip, where it draws them: then there are no strips. */
+  bed: FlowerBed | null;
   look: MeadowLook;
   heads: Map<string, Sprite | null>;
   strips: Array<{ canvas: AnyCanvas; g: Ctx2D; used: boolean[] } | null>;
@@ -139,6 +145,8 @@ type Coat = {
   laid: number;
 };
 type Row = { z: number; y: number };
+/** What the field has where the graphics chip draws it: beds of its own, and a shop that paints the heads. */
+export type FieldChip = { blooms: Blooms; shop: PaintShop };
 
 export class FlowerField {
   private layout: MeadowLayout | null = null;
@@ -153,6 +161,10 @@ export class FlowerField {
   private next: Coat | null = null;
   /** Heads as painted by plain day or night; an hour only tints them. */
   private models = new Map<string, Sprite | null>();
+  /** Seconds the field has seen: on the chip a flower is told when it opens. */
+  private time = 0;
+
+  constructor(private readonly chip: FieldChip | null = null) {}
 
   get count(): number {
     return this.flowers.length;
@@ -209,8 +221,20 @@ export class FlowerField {
   clear() {
     this.flowers = [];
     this.fresh = [];
-    if (this.coat) this.coat = freshCoat(this.coat.look);
-    if (this.next) this.next = freshCoat(this.next.look);
+    if (this.coat) this.coat = this.coatOf(this.coat.look, this.coat);
+    if (this.next) this.next = this.coatOf(this.next.look, this.next);
+  }
+
+  /** The field under this light, with nothing in it yet; what was there `before` is let go. */
+  private coatOf(look: MeadowLook, before: Coat | null = null): Coat {
+    this.letGo(before);
+    return { look, heads: new Map(), strips: [], laid: 0, bed: this.chip?.blooms.bed() ?? null };
+  }
+
+  private letGo(coat: Coat | null) {
+    if (!coat) return;
+    coat.bed?.destroy();
+    this.chip?.shop.forget(coat);
   }
 
   private place(n: number, opens: boolean): FieldFlower {
@@ -234,13 +258,14 @@ export class FlowerField {
 
   /** Stand under this light; the strips are laid as they come to be needed. */
   light(look: MeadowLook) {
+    this.letGo(this.next);
     this.next = null;
-    this.coat = freshCoat(look);
+    this.coat = this.coatOf(look, this.coat);
   }
 
   /** Begin the field under another light, while this one shows. */
   prepare(look: MeadowLook) {
-    this.next = freshCoat(look);
+    this.next = this.coatOf(look, this.next);
   }
 
   /** Lay the coming light for `ms` milliseconds. True when it is whole. */
@@ -250,6 +275,7 @@ export class FlowerField {
 
   wearNext() {
     if (!this.next) return;
+    this.letGo(this.coat);
     this.coat = this.next;
     this.next = null;
   }
@@ -280,6 +306,7 @@ export class FlowerField {
   }
 
   private lay(coat: Coat, until: number): boolean {
+    if (coat.bed) return this.plant(coat, coat.bed, until);
     for (let i = coat.laid; i < this.flowers.length; i++) {
       const f = this.flowers[i];
       if (!coat.heads.has(headKey(f.plan))) {
@@ -294,6 +321,59 @@ export class FlowerField {
       if (performance.now() >= until) return coat.laid === this.flowers.length;
     }
     return true;
+  }
+
+  /** On the chip every flower is planted once, whether it is open or only on its way, and opens by itself. */
+  private plant(coat: Coat, bed: FlowerBed, until: number): boolean {
+    let whole = true;
+    for (let i = coat.laid; i < this.flowers.length; i++) {
+      const f = this.flowers[i];
+      const head = this.orderHead(coat, f.plan);
+      if (head === undefined) {
+        whole = false;
+        continue;
+      }
+      // In their own order: one whose image is still on its way holds back those after it.
+      if (!whole) continue;
+      if (head) bed.plant(f.band, this.bloomOf(coat, f, head));
+      coat.laid += 1;
+      if (performance.now() >= until) return coat.laid === this.flowers.length;
+    }
+    return whole;
+  }
+
+  private orderHead(coat: Coat, plan: FieldPlan): Sprite | null | undefined {
+    const key = headKey(plan);
+    let head = coat.heads.get(key);
+    if (head !== undefined) return head;
+    const { kind, variant, view } = plan;
+    const { mode, grade } = coat.look;
+    const stage = stageOf(plan, coat.look);
+    head = this.chip!.shop.get(`field:${mode}:${key}:${stage}@${this.dpr}:${grade.mul}:${grade.add}`, coat, () => ({ what: "head", kind, variant, stage, size: HEAD, mode, dpr: this.dpr, view, grade }));
+    if (head !== undefined) coat.heads.set(key, head);
+    return head;
+  }
+
+  /** The same flower that `paint` draws, as pieces for the chip. */
+  private bloomOf(coat: Coat, f: FieldFlower, head: Sprite): Bloom {
+    const { plan, k, x, y } = f;
+    const { stem, away, dab } = coloursOf(plan, k, coat.look);
+    const up = plan.stem * k;
+    const tx = plan.lean * up * 0.5;
+    const size = plan.size * k + 0.8;
+    const lines: Bloom["lines"] = [];
+    if (k > 0.3) lines.push([0, 2, plan.lean * up * 0.1, -up * 0.6, tx, -up]);
+    if (k > 0.45) plan.leaves.forEach((long, i) => {
+      const reach = (i ? 1 : -1) * up * 0.2 * long;
+      if (long) lines.push([0, 0, reach * 0.4, -up * 0.3 * long, reach, -up * 0.42 * long]);
+    });
+    return {
+      x, y, lines, stem,
+      born: f.age >= FIELD_OPEN ? -1e4 : this.time - f.age,
+      width: Math.max(0.5, 1.3 * k),
+      head: { image: head.canvas, ax: head.ax, ay: head.ay, w: head.w, h: head.h, x: tx, y: -up, turn: plan.lean * 0.5, scale: size / HEAD },
+      dab: away > 0.45 ? { rx: Math.max(0.9, size * 0.32), ry: Math.max(0.7, size * 0.22), colour: dab, a: Math.min(1, (away - 0.45) * 1.25) } : null,
+    };
   }
 
   /** The strip of this flower's row, moved so that the flower falls on its piece. */
@@ -317,9 +397,7 @@ export class FlowerField {
   private paintHead(coat: Coat, plan: FieldPlan) {
     const { look } = coat;
     const { kind, variant, view } = plan;
-    // Daisies, tulips and poppies close at night.
-    const open = kind === "rose" || kind === "lavender" || kind === "jasmine" ? 0.94 : lerp(0.5, 0.94, look.awake);
-    const stage = Math.round(open * (MODEL_STAGES - 1)) / (MODEL_STAGES - 1);
+    const stage = stageOf(plan, look) / (MODEL_STAGES - 1);
     const key = headKey(plan);
     const model = `${look.mode}:${key}:${stage}`;
     if (!this.models.has(model)) this.models.set(model, modelFlowerHead(kind, variant, stage, HEAD, look.mode, this.dpr, view));
@@ -331,13 +409,12 @@ export class FlowerField {
     const { plan, k, x, y } = f;
     const head = coat.heads.get(headKey(plan));
     if (!head) return;
-    const { theme, grade, mode } = coat.look;
-    const away = clamp(1 - k / 0.75);
+    const { stem, away, dab } = coloursOf(plan, k, coat.look);
     const up = plan.stem * k * lerp(0.4, 1, open);
     const tx = x + plan.lean * up * 0.5;
     const ty = y - up;
     if (k > 0.3) {
-      g.strokeStyle = css(mixRgb(mixRgb([70 * theme.tint[0], 118 * theme.tint[1], 52 * theme.tint[2]], theme.mid, 0.4), theme.far, away * 0.45));
+      g.strokeStyle = css(stem);
       g.lineWidth = Math.max(0.5, 1.3 * k);
       g.beginPath();
       g.moveTo(x, y + 2);
@@ -359,11 +436,7 @@ export class FlowerField {
     g.drawImage(head.canvas, -head.ax, -head.ay, head.w, head.h);
     g.restore();
     if (away <= 0.45) return;
-    // Too small to see its petals: a dab of its colour in this light, a little into the distance.
-    const c = COLOUR[plan.kind][plan.variant];
-    const dim = mode === "night" ? 0.42 : 0.96;
-    const lit = [0, 1, 2].map((i) => c[i] * (dim + (i === 2 && mode === "night" ? 0.12 : 0)) * (grade.mul[i] / 255) + grade.add[i] * 0.5) as Rgb;
-    g.fillStyle = css(mixRgb(lit, theme.far, (away - 0.45) * 0.34), (away - 0.45) * 1.25 * open);
+    g.fillStyle = css(dab, (away - 0.45) * 1.25 * open);
     g.beginPath();
     g.ellipse(tx, ty - 0.3, Math.max(0.9, size * 0.32), Math.max(0.7, size * 0.22), 0, 0, TAU);
     g.fill();
@@ -373,7 +446,10 @@ export class FlowerField {
 
   /** `dt` seconds go by. `push`: what moves the air at a place, at this distance (z, 0 → 1). */
   step(dt: number, push: (x: number, y: number, z: number) => number) {
+    this.time += dt;
     for (const f of this.fresh) f.age += dt;
+    // On the chip a whole row sways as its grass does.
+    if (this.chip) return;
     const strips = this.coat?.strips;
     if (!strips) return;
     const n = Math.max(1, Math.ceil(dt / 0.034));
@@ -392,11 +468,17 @@ export class FlowerField {
     });
   }
 
-  /** The flowers rooted just behind row `r` of the grass. */
-  drawRow(g: Ctx2D, r: number) {
-    const { coat, dpr } = this;
+  /** The flowers rooted just behind row `r` of the grass, `row`. */
+  drawRow(pen: Pen, r: number, row: AirRow) {
+    const { coat, dpr, time } = this;
     const band = this.bands[r];
     if (!coat || !band) return;
+    if (onChip(pen)) {
+      const { bed } = coat;
+      if (bed?.has(r)) pen.then(() => bed.draw(r, row, pen, time, FIELD_OPEN));
+      return;
+    }
+    const g = pen as Ctx2D;
     const strip = coat.strips[r];
     if (strip) {
       const wide = this.piece + REACH * 2;
@@ -419,7 +501,25 @@ export class FlowerField {
 }
 
 const headKey = (p: FieldPlan) => `${p.kind}:${p.variant}:${p.view}`;
-const freshCoat = (look: MeadowLook): Coat => ({ look, heads: new Map(), strips: [], laid: 0 });
+
+/** How far open a head is painted: daisies, tulips and poppies close at night. */
+function stageOf({ kind }: FieldPlan, look: MeadowLook): number {
+  const open = kind === "rose" || kind === "lavender" || kind === "jasmine" ? 0.94 : lerp(0.5, 0.94, look.awake);
+  return Math.round(open * (MODEL_STAGES - 1));
+}
+
+/** The colour of its stem, how far away it is, and the dab that stands for it where its petals are too small to see. */
+function coloursOf(plan: FieldPlan, k: number, { theme, grade, mode }: MeadowLook): { stem: Rgb; away: number; dab: Rgb } {
+  const away = clamp(1 - k / 0.75);
+  const c = COLOUR[plan.kind][plan.variant];
+  const dim = mode === "night" ? 0.42 : 0.96;
+  const lit = [0, 1, 2].map((i) => c[i] * (dim + (i === 2 && mode === "night" ? 0.12 : 0)) * (grade.mul[i] / 255) + grade.add[i] * 0.5) as Rgb;
+  return {
+    away,
+    stem: mixRgb(mixRgb([70 * theme.tint[0], 118 * theme.tint[1], 52 * theme.tint[2]], theme.mid, 0.4), theme.far, away * 0.45),
+    dab: mixRgb(lit, theme.far, Math.max(0, away - 0.45) * 0.34),
+  };
+}
 
 /** Dabs of colour on the hills for this many planted flowers. The hills bloom last, some counts at a time. */
 export function hillBlooms(planted: number): number {

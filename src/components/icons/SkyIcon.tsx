@@ -1,8 +1,8 @@
 /**
- * One language of icons for the classic design. Write the emoji as before, inside
- * this: `<SkyIcon>📿</SkyIcon>`. The classic shows a window onto the sky drawn by
- * the app (skyWindows.ts), or a line icon in the same frame; «أفق» shows the emoji
- * itself, exactly as it was. It is as large as the text round it unless told.
+ * One language of icons for the whole app, in every design. Write the emoji as
+ * before, inside this: `<SkyIcon>📿</SkyIcon>`. What shows is a window onto the sky
+ * drawn by the app (skyWindows.ts), or a line icon in the same frame, so it looks the
+ * same on every phone. It is as large as the text round it unless told.
  */
 import * as React from "react";
 import {
@@ -11,7 +11,6 @@ import {
   Bookmark, BookOpen, Circle, CloudRain, CloudSun, Droplet, Leaf, LibraryBig, Moon, PenLine, ScrollText, Sparkles, Sprout, Sun, Sunrise, Sunset,
   Swords, Timer, TriangleAlert, Trophy, Video, Volume2, Waves, Zap, Flame, type LucideIcon,
 } from "lucide-react";
-import { useNoorStore } from "@/store/noorStore";
 import { skyWindowUrl, type SkyWindow } from "./skyWindows";
 import "@/styles/skyIcon.css";
 
@@ -45,7 +44,7 @@ const FLAT: Record<string, readonly [LucideIcon, string]> = {
 /** The same sign with or without its colour mark (U+FE0F). */
 const plain = (emoji: string) => emoji.replace(/\uFE0F/g, "").trim();
 
-/** What the classic draws for this emoji, or null where it has nothing of its own. */
+/** What is drawn for this emoji, or null where the app has nothing of its own. */
 export function drawnFor(emoji: string): { window: SkyWindow } | { sign: LucideIcon; light: string } | null {
   const key = plain(emoji);
   if (WINDOWS[key]) return { window: WINDOWS[key] };
@@ -66,8 +65,6 @@ type Props = {
 };
 
 export function SkyIcon({ children, art, size, flat = false, className = "" }: Props) {
-  const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
-  if (ufuq) return <>{children}</>;
   const among = flat && !art ? FLAT[plain(children)] : undefined;
   const drawn = art ? { window: art } : among ? { sign: among[0], light: among[1] } : drawnFor(children);
   const style = size ? ({ "--sky-icon": `${size}px` } as React.CSSProperties) : undefined;
@@ -82,7 +79,5 @@ export function SkyIcon({ children, art, size, flat = false, className = "" }: P
 const EMOJI = /(\p{Extended_Pictographic}\uFE0F?)/gu;
 /** A sentence that carries emoji among its words: each is drawn where it stands. */
 export function SkyText({ children }: { children: string }) {
-  const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
-  if (ufuq) return <>{children}</>;
   return <>{children.split(EMOJI).map((part, i) => (i % 2 ? <SkyIcon key={i} flat>{part}</SkyIcon> : part))}</>;
 }

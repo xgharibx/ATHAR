@@ -16,9 +16,13 @@
  *   - and nothing else: no timer may cut a burst short before it lands.
  *
  * Clearing while hidden costs nothing: nobody is looking at it.
+ *
+ * The graphics chip moves the pieces by itself (confettiChip.ts). Only a phone without one
+ * loads canvas-confetti, which draws them one by one.
  */
+import { chipConfetti } from "@/lib/confettiChip";
 
-type ConfettiFn = (opts: Record<string, unknown>) => Promise<null> | null;
+type ConfettiFn = (opts: Record<string, unknown>) => Promise<unknown> | null;
 type ConfettiInstance = ConfettiFn & { reset: () => void };
 
 export type Burst = Record<string, unknown> & {
@@ -42,6 +46,7 @@ const CANVAS_ID = "athar-celebration";
  */
 
 let instance: ConfettiInstance | null = null;
+let coming: Promise<ConfettiInstance | null> | null = null;
 let canvas: HTMLCanvasElement | null = null;
 let listenersBound = false;
 /** Bumped per celebration so a finished burst never clears a newer one. */
@@ -59,16 +64,16 @@ function bindLifecycle() {
   window.addEventListener("pagehide", resetCelebration);
 }
 
-async function getInstance(): Promise<ConfettiInstance | null> {
-  if (instance) return instance;
+/** One, however many ask for it at the same moment. */
+function getInstance(): Promise<ConfettiInstance | null> {
+  if (instance) return Promise.resolve(instance);
+  return (coming ??= makeInstance().finally(() => { coming = null; }));
+}
+
+async function makeInstance(): Promise<ConfettiInstance | null> {
   if (typeof document === "undefined") return null;
 
   try {
-    const mod = await import("canvas-confetti");
-    const confetti = (mod.default ?? mod) as unknown as {
-      create: (c: HTMLCanvasElement, o: Record<string, unknown>) => ConfettiInstance;
-    };
-
     canvas = document.createElement("canvas");
     canvas.id = CANVAS_ID;
     // Never intercept a tap: a stuck canvas must not also block the UI.
@@ -77,7 +82,14 @@ async function getInstance(): Promise<ConfettiInstance | null> {
     canvas.setAttribute("aria-hidden", "true");
     document.body.appendChild(canvas);
 
-    instance = confetti.create(canvas, { resize: true, useWorker: true });
+    instance = chipConfetti(canvas);
+    if (!instance) {
+      const mod = await import("canvas-confetti");
+      const confetti = (mod.default ?? mod) as unknown as {
+        create: (c: HTMLCanvasElement, o: Record<string, unknown>) => ConfettiInstance;
+      };
+      instance = confetti.create(canvas, { resize: true, useWorker: true });
+    }
     bindLifecycle();
     return instance;
   } catch {
@@ -140,7 +152,7 @@ export async function celebrate(bursts: Burst[]): Promise<void> {
     });
 }
 
-/** Warm the module so the first celebration is not delayed by the import. */
+/** Have it ready, so the first celebration does not wait for the chip to learn it. */
 export function preloadCelebration(): void {
   void getInstance();
 }

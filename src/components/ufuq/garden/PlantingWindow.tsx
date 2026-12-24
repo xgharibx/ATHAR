@@ -10,6 +10,7 @@ import { createBedController, type BedController } from "@/components/ufuq/garde
 import { coverGarden } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
 import { arrive } from "@/components/ufuq/garden/gardenWatch";
+import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 
@@ -39,6 +40,8 @@ export function PlantingWindow({ freeCounts = 0 }: { freeCounts?: number }) {
     // A fresh canvas on every mount: one can be handed to a worker only once.
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
+    // The chip softens its edges itself; the browser needs a mask.
+    host.toggleAttribute("data-soft", skyWorthTrying());
     host.appendChild(canvas);
     let frozen = false;
     const shown = arrive([canvas], frozenRef.current.splice(0));

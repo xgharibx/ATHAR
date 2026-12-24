@@ -12,6 +12,7 @@ import { ArrowLeft, BookOpen, Check, Compass, Fingerprint, HandHeart, Library, M
 import { useAdhkarDB } from "@/data/useAdhkarDB";
 import { BETTER_MUSLIM_DAILY_STEPS } from "@/data/dailyGrowth";
 import { useStartupReady } from "@/hooks/useStartupReady";
+import { SkyIcon } from "@/components/icons/SkyIcon";
 import { usePrayerTimes, formatPrayerHijriDate } from "@/hooks/usePrayerTimes";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { useCurrentHour } from "@/hooks/useCurrentHour";
@@ -377,7 +378,7 @@ function CollectionCard({ section }: { section: Section }) {
   const percent = useSectionPercent(section);
   return (
     <button type="button" className="u-card u-card-press u-collection" onClick={() => navigate(`/c/${section.id}`)}>
-      <span className="u-collection-icon" aria-hidden="true">{identity.icon}</span>
+      <span className="u-collection-icon" aria-hidden="true"><SkyIcon art={identity.art}>{identity.icon}</SkyIcon></span>
       <span className="u-collection-title block">{section.title}</span>
       <span className="u-collection-bar block" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
     </button>

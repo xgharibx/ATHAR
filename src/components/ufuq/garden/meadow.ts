@@ -24,6 +24,12 @@ import { gradeSprite, isPlain, type Grade } from "@/components/ufuq/garden/sprit
 import { MODEL_STAGES, modelFlowerHead, modelLeaf, type LeafKind } from "@/components/ufuq/garden/flowerModel";
 import type { GardenPlant } from "@/components/ufuq/garden/gardenPlan";
 import { FlowerField } from "@/components/ufuq/garden/flowerField";
+import type { Brush } from "@/components/ufuq/garden/chip/Brush";
+import type { Blooms } from "@/components/ufuq/garden/chip/Blooms";
+import { rampOf, type Ramp, type Turf } from "@/components/ufuq/garden/chip/Turf";
+import type { Order } from "@/components/ufuq/garden/paintOrders";
+import type { PaintShop } from "@/components/ufuq/garden/paintShop";
+import { line, onChip, type Pen } from "@/components/ufuq/garden/pen";
 import type { FlowerKind, Sprite, SpriteMode } from "@/components/ufuq/garden/gardenSprites";
 
 /** Seconds from the count to each moment of a planting. */
@@ -71,13 +77,20 @@ export const plainLook = (mode: SpriteMode): MeadowLook => ({
 type Paint = {
   look: MeadowLook;
   gradients: Map<number, CanvasGradient[]>;
+  /** The same colours, as the chip reads them. */
+  ramp: Ramp | null;
+  /** Every image that is wanted has come. */
+  whole: boolean;
+  /** The two leaves a seed opens with, and the soil round it. */
+  sprout: AnyCanvas | null;
+  soil: AnyCanvas | null;
   /** Heads and leaves under this light, where it is neither plain day nor night. */
   graded: Map<string, Sprite | null>;
   tail: AnyCanvas | null;
   /** What each plant wears, while another light shows. */
   worn: Map<Plant, Pick<Plant, "body" | "head">>;
 };
-const freshPaint = (look: MeadowLook): Paint => ({ look, gradients: new Map(), graded: new Map(), tail: null, worn: new Map() });
+const freshPaint = (look: MeadowLook): Paint => ({ look, gradients: new Map(), ramp: null, whole: false, sprout: null, soil: null, graded: new Map(), tail: null, worn: new Map() });
 
 /** Stem length and head size of each kind, at scale 1. */
 export const SHAPE: Record<FlowerKind, { stem: number; size: number }> = {
@@ -113,8 +126,10 @@ export type MeadowLayout = {
   slot?: (plan: GardenPlant) => number;
 };
 
-type Blade = { x: number; h: number; w: number; lean: number; ph: number; shade: number; dy: number; flex: number; arch: number; tail: boolean };
-type Row = { z: number; y: number; h: number; blades: Blade[]; pos: Float32Array; vel: Float32Array; gust: Float32Array };
+export type Blade = { x: number; h: number; w: number; lean: number; ph: number; shade: number; dy: number; flex: number; arch: number; tail: boolean };
+type Row = { z: number; y: number; h: number; blades: Blade[]; tails: Blade[]; pos: Float32Array; vel: Float32Array; gust: Float32Array };
+/** What the meadow has where the graphics chip draws it: grass that bends by itself, beds for the field, and a shop that paints its images. */
+export type MeadowChip = { turf: Turf; blooms: Blooms; shop: PaintShop };
 export type Plant = {
   plan: GardenPlant;
   x: number;
@@ -153,17 +168,17 @@ export type Plant = {
 type Curve = { X: number[]; Y: number[]; A: number[] };
 type Touch = { x: number; y: number; v: number; on: number };
 
-const COLUMN = 9;
-const EDGE = 14;
+export const COLUMN = 9;
+export const EDGE = 14;
 const LEAVES: LeafKind[] = ["rose", "rose2", "young", "blade"];
-const SHADES = 5;
+export const SHADES = 5;
 /** One planted with a seed of light opens in every painted step; one that comes up quietly, in every fourth. */
 const QUIET_STEPS = 4;
 
 export class Meadow {
   time = 0;
   plants: Plant[] = [];
-  readonly field = new FlowerField();
+  readonly field: FlowerField;
   readonly rows: Row[] = [];
   private layout: MeadowLayout | null = null;
   private paint: Paint = freshPaint(plainLook("night"));
@@ -175,6 +190,10 @@ export class Meadow {
   private models = new Map<string, Sprite | null>();
   private modelBytes = 0;
   private drop: AnyCanvas | null = null;
+
+  constructor(private readonly chip: MeadowChip | null = null) {
+    this.field = new FlowerField(chip);
+  }
 
   /** Lay the grass out for this size. The same size always gives the same meadow. */
   arrange(layout: MeadowLayout, dpr: number) {
@@ -210,8 +229,9 @@ export class Meadow {
           tail: layout.tails && z > 0.3 && z < 0.75 && !arch && i % 43 === 5,
         });
       }
-      this.rows.push({ z, y, h, blades, pos: new Float32Array(columns), vel: new Float32Array(columns), gust: new Float32Array(columns) });
+      this.rows.push({ z, y, h, blades, tails: blades.filter((b) => b.tail), pos: new Float32Array(columns), vel: new Float32Array(columns), gust: new Float32Array(columns) });
     }
+    this.chip?.turf.sow(this.rows);
     this.field.arrange(layout, this.rows, dpr);
     // A turned phone does not restart a flower that is growing.
     this.plants = this.plants.map((p) => ({ ...this.place(p.plan), age: p.age, seeded: p.seeded, fed: p.fed }));
@@ -220,6 +240,8 @@ export class Meadow {
 
   /** Stand under this light at once; what it needs is painted as it comes to be drawn. */
   light(look: MeadowLook) {
+    this.chip?.shop.forget(this.paint);
+    if (this.next) this.chip?.shop.forget(this.next);
     this.next = null;
     this.paint = freshPaint(look);
     this.field.light(look);
@@ -228,6 +250,7 @@ export class Meadow {
 
   /** Begin painting the meadow under another light, while this one shows. */
   prepare(look: MeadowLook) {
+    if (this.next) this.chip?.shop.forget(this.next);
     this.next = freshPaint(look);
     this.field.prepare(look);
   }
@@ -289,13 +312,21 @@ export class Meadow {
       return p;
     });
     this.sortPlants();
+    this.want();
     return quiet;
+  }
+
+  /** Something new may be needed. */
+  private want() {
+    this.paint.whole = false;
+    if (this.next) this.next.whole = false;
   }
 
   /** Everything still growing stands. */
   settle() {
     for (const p of this.plants) p.age = null;
     this.field.settle();
+    this.want();
   }
 
   clearPlants() {
@@ -414,6 +445,7 @@ export class Meadow {
       const extra = Math.min(p.fed, dt * 1.6);
       p.fed -= extra;
       p.age += dt * (p.seeded ? 1 : 1.5) + extra;
+      this.paint.whole = false;
       // Nothing more is seen of a quiet one once it is open.
       if (p.age > (p.seeded ? PLANTING.settled : PLANTING.bloom + 0.1)) p.age = null;
     }
@@ -435,6 +467,7 @@ export class Meadow {
 
   /** An image under this light: painted once by plain day or night, then tinted by the hour. Undefined: not painted yet. */
   private seen(key: string): Sprite | null | undefined {
+    if (this.chip) return this.paint.graded.get(key);
     const model = this.models.get(key);
     if (!model || isPlain(this.paint.look.grade)) return model;
     let sprite = this.paint.graded.get(key);
@@ -455,8 +488,23 @@ export class Meadow {
     return SHAPE[kind].size * (this.layout?.plantScale[1] ?? 1);
   }
 
-  private paintHead(p: Plant, step: number): Sprite | null {
+  /** An image from the shop: undefined while it is on its way. */
+  private ordered(key: string, order: () => Order): Sprite | null | undefined {
+    const { graded, look } = this.paint;
+    let image = graded.get(key);
+    if (image !== undefined) return image;
+    image = this.chip!.shop.get(`${key}@${this.dpr}:${this.layout?.plantScale[1].toFixed(3)}:${look.grade.mul}:${look.grade.add}`, this.paint, order);
+    if (image !== undefined) graded.set(key, image);
+    return image;
+  }
+
+  private paintHead(p: Plant, step: number): Sprite | null | undefined {
     const key = this.headKey(p, step);
+    if (this.chip) {
+      const { kind, variant } = p.plan;
+      const { mode, grade } = this.paint.look;
+      return this.ordered(key, () => ({ what: "head", kind, variant, stage: step, size: this.headSize(kind), mode, dpr: this.dpr, view: p.view, grade }));
+    }
     if (!this.models.has(key)) {
       this.keep(key, modelFlowerHead(p.plan.kind, p.plan.variant, step / (MODEL_STAGES - 1), this.headSize(p.plan.kind), this.paint.look.mode, this.dpr, p.view));
       if (this.modelBytes > HEAD_CACHE_BYTES) this.trimHeads();
@@ -503,8 +551,12 @@ export class Meadow {
     return steps;
   }
 
-  private leafImage(kind: LeafKind): Sprite | null {
+  private leafImage(kind: LeafKind): Sprite | null | undefined {
     const key = this.leafKey(kind);
+    if (this.chip) {
+      const { mode, grade } = this.paint.look;
+      return this.ordered(key, () => ({ what: "leaf", kind, mode, dpr: this.dpr, grade }));
+    }
     if (!this.models.has(key)) this.keep(key, modelLeaf(kind, this.paint.look.mode, this.dpr));
     return this.seen(key) ?? null;
   }
@@ -531,7 +583,39 @@ export class Meadow {
     return this.paintPlants(ms) && this.field.paintAhead(until - performance.now());
   }
 
+  /** The same where the shop paints: ask for all of it at once, and put each flower together as its images come. */
+  private gatherPlants(ms: number): boolean {
+    const { paint } = this;
+    if (paint.whole) return true;
+    const until = performance.now() + ms;
+    let whole = true;
+    const has = (image: Sprite | null | undefined) => {
+      if (image === undefined) whole = false;
+      return image !== undefined;
+    };
+    for (const seeded of [true, false]) {
+      for (const p of this.plants) {
+        if (p.age === null || p.seeded !== seeded) continue;
+        for (const i of this.stepsFrom(p, this.stagePosition(p))) has(this.paintHead(p, i));
+      }
+    }
+    const leaves = LEAVES.map((kind) => has(this.leafImage(kind))).every(Boolean);
+    for (const p of this.plants) {
+      const head = this.paintHead(p, this.standingStep(p));
+      if (!has(head) || !leaves || (p.body && p.head)) continue;
+      if (performance.now() >= until) return false;
+      p.body ??= this.paintBody(p);
+      p.head = head ?? null;
+      const c = this.curve(p, 1, 0);
+      const n = c.A.length;
+      p.rest = { x: c.X[n], y: c.Y[n], a: c.A[n - 1] };
+    }
+    paint.whole = whole;
+    return whole;
+  }
+
   private paintPlants(ms: number): boolean {
+    if (this.chip) return this.gatherPlants(ms);
     const until = performance.now() + ms;
     const over = () => performance.now() >= until;
     for (const kind of LEAVES) {
@@ -623,36 +707,73 @@ export class Meadow {
 
   // ───────────────────────── One frame ─────────────────────────
 
-  /** Rows `from` to `to`, with the flowers standing among them, back to front. */
-  draw(g: Ctx2D, from = 0, to = this.rows.length) {
+  /** Rows `from` to `to`, with the flowers standing among them, back to front. `soft`: how far out of focus, on the chip. */
+  draw(g: Pen, from = 0, to = this.rows.length, soft = 0) {
     const seeded = this.plants.filter((p) => p.seeded && p.age !== null);
     let next = 0;
     if (from > 0) while (next < this.plants.length && this.plants[next].y < this.rows[from - 1].y) next += 1;
     for (let r = from; r < to; r++) {
       const row = this.rows[r];
       while (next < this.plants.length && this.plants[next].y < row.y) this.drawPlant(g, this.plants[next++]);
-      this.field.drawRow(g, r);
-      if (r % this.thin === 0 || r === this.rows.length - 1) this.drawRow(g, row, r, seeded);
+      this.field.drawRow(g, r, row);
+      if (r % this.thin !== 0 && r !== this.rows.length - 1) continue;
+      if (onChip(g)) this.layRow(g, row, r, seeded, soft);
+      else this.drawRow(g as Ctx2D, row, r, seeded);
     }
     if (to === this.rows.length) while (next < this.plants.length) this.drawPlant(g, this.plants[next++]);
   }
 
+  /** One shade of a row's grass, from its tips to its roots: where each colour is, and how clear. */
+  private stops(row: Row, b: number): Array<[at: number, colour: Rgb, a: number]> {
+    const T = this.paint.look.theme;
+    const away = Math.pow(1 - row.z, 2.4) * 0.6;
+    // Far grass has no roots to see: it melts into the ground it stands on.
+    const root = (row.h * 1.02) / (row.h * 1.02 + 4);
+    const seen = 1 - smooth(0.06, 0.34, away);
+    const tip = b < 4 ? mixRgb(mixRgb(T.mid, T.tip, 0.12 + b * 0.27), T.far, away) : mixRgb(mixRgb(T.tip, T.sheen, 0.5), T.far, away * 0.7);
+    return [
+      [0, mixRgb(tip, T.sheen, b > 2 ? 0.22 : 0.06), 1],
+      [0.42, mixRgb(tip, T.mid, 0.42), 1],
+      [Math.min(0.8, root - 0.1), mixRgb(T.mid, T.root, 0.55 - away * 0.5), lerp(0.7, 1, seen)],
+      [seen < 1 ? root : 1, mixRgb(T.root, T.far, away * 0.7), seen],
+    ];
+  }
+
+  /** The same row on the chip, which bends every blade itself. `soft`: how far out of focus it is. */
+  private layRow(g: Brush, row: Row, r: number, seeded: Plant[], soft: number) {
+    const { paint, time } = this;
+    paint.ramp ??= rampOf(this.rows.length, SHADES, (i, b) => this.stops(this.rows[i], b));
+    const { ramp } = paint;
+    const seeds = seeded.map((p) => ({ x: p.x, y: p.y, room: smooth(0.5, 1.7, p.age ?? 0) * smooth(PLANTING.settled, PLANTING.bloom, p.age ?? 0) })).filter((s) => s.room > 0);
+    g.then(() => this.chip!.turf.row(r, row, ramp, g, time, soft, seeds));
+    for (const b of row.tails) {
+      // Only where a seed head hangs must the page know where a blade's tip is.
+      const at = clamp((b.x + EDGE) / COLUMN, 0, row.pos.length - 1.01);
+      const i = Math.floor(at);
+      const push = lerp(row.pos[i], row.pos[i + 1], at - i);
+      const gust = lerp(row.gust[i], row.gust[i + 1], at - i);
+      const bend = clamp(b.lean + push * 0.5 * b.flex + Math.sin(time * 7 + b.ph) * 0.05 * (0.25 + gust), -1.35, 1.35);
+      this.drawTail(g, row, b.x + Math.sin(bend * 0.72) * b.h, row.y + b.dy - Math.cos(bend * 0.82) * b.h, bend);
+    }
+  }
+
+  private drawTail(g: Pen, row: Row, x: number, y: number, bend: number) {
+    this.paint.tail ??= this.paintTail();
+    const k = lerp(0.6, 1.15, row.z);
+    g.save();
+    g.translate(x, y);
+    g.rotate(bend * 0.9);
+    g.drawImage(this.paint.tail, -5 * k, -18 * k, 10 * k, 22 * k);
+    g.restore();
+  }
+
   /** `key` keeps apart the shades made for different canvases. */
   drawRow(g: Ctx2D, row: Row, r: number, seeded: Plant[] = [], key = 0) {
-    const T = this.paint.look.theme;
     let shades = this.paint.gradients.get(key + r);
     if (!shades) {
-      const away = Math.pow(1 - row.z, 2.4) * 0.6;
-      // Far grass has no roots to see: it melts into the ground it stands on.
-      const root = (row.h * 1.02) / (row.h * 1.02 + 4);
-      const seen = 1 - smooth(0.06, 0.34, away);
       shades = Array.from({ length: SHADES }, (_, b) => {
-        const tip = b < 4 ? mixRgb(mixRgb(T.mid, T.tip, 0.12 + b * 0.27), T.far, away) : mixRgb(mixRgb(T.tip, T.sheen, 0.5), T.far, away * 0.7);
         const fill = g.createLinearGradient(0, row.y - row.h * 1.02, 0, row.y + 4);
-        fill.addColorStop(0, css(mixRgb(tip, T.sheen, b > 2 ? 0.22 : 0.06)));
-        fill.addColorStop(0.42, css(mixRgb(tip, T.mid, 0.42)));
-        fill.addColorStop(Math.min(0.8, root - 0.1), css(mixRgb(T.mid, T.root, 0.55 - away * 0.5), lerp(0.7, 1, seen)));
-        fill.addColorStop(seen < 1 ? root : 1, css(mixRgb(T.root, T.far, away * 0.7), seen));
+        for (const [at, colour, a] of this.stops(row, b)) fill.addColorStop(at, css(colour, a));
         return fill;
       });
       this.paint.gradients.set(key + r, shades);
@@ -690,17 +811,7 @@ export class Meadow {
       g.fillStyle = shades[i];
       g.fill(path);
     });
-    if (tails.length) {
-      this.paint.tail ??= this.paintTail();
-      const k = lerp(0.6, 1.15, row.z);
-      for (const [x, y, a] of tails) {
-        g.save();
-        g.translate(x, y);
-        g.rotate(a * 0.9);
-        g.drawImage(this.paint.tail, -5 * k, -18 * k, 10 * k, 22 * k);
-        g.restore();
-      }
-    }
+    for (const [x, y, bend] of tails) this.drawTail(g, row, x, y, bend);
   }
 
   /** How grown a plant is, 0 → 1. */
@@ -727,26 +838,17 @@ export class Meadow {
     return { X, Y, A };
   }
 
-  private drawStem(g: Ctx2D, p: Plant, c: Curve, G: number) {
+  private drawStem(g: Pen, p: Plant, c: Curve, G: number) {
     const T = this.paint.look.theme;
     const n = c.A.length;
     const lit = (k: Rgb): Rgb => [k[0] * T.tint[0], k[1] * T.tint[1], k[2] * T.tint[2]];
     const young = 1 - smooth(0.3, 0.9, G);
     const kind = p.plan.kind;
     const rose = kind === "rose";
-    const path = new Path2D();
-    path.moveTo(c.X[0], c.Y[0]);
-    for (let i = 1; i < n; i++) path.quadraticCurveTo(c.X[i], c.Y[i], (c.X[i] + c.X[i + 1]) / 2, (c.Y[i] + c.Y[i + 1]) / 2);
-    path.lineTo(c.X[n], c.Y[n]);
     const width = (rose ? 2 : 1.4) * lerp(0.6, 1, G) * clamp(p.size / 22, 0.6, 1.3);
-    g.lineCap = "round";
-    g.strokeStyle = css(lit(mixRgb([58, 106, 46], [168, 196, 112], young * 0.85)));
-    g.lineWidth = width;
-    g.stroke(path);
+    line(g, c.X, c.Y, width, lit(mixRgb([58, 106, 46], [168, 196, 112], young * 0.85)));
     g.translate(-width * 0.22, -width * 0.1);
-    g.strokeStyle = css(lit([176, 214, 120]), 0.7);
-    g.lineWidth = width * 0.34;
-    g.stroke(path);
+    line(g, c.X, c.Y, width * 0.34, lit([176, 214, 120]), 0.7);
     g.translate(width * 0.22, width * 0.1);
 
     const nodes = rose ? [0.1, 0.24, 0.38, 0.52, 0.7] : kind === "tulip" ? [0.05, 0.12] : [0.2, 0.42];
@@ -780,15 +882,8 @@ export class Meadow {
       for (const side of [-1, 1]) {
         g.save();
         g.rotate(side * lerp(0.12, 1.28, open));
-        const fill = g.createLinearGradient(0, 0, 0, -8 * k);
-        fill.addColorStop(0, css(lit([110, 170, 70])));
-        fill.addColorStop(1, css(mixRgb(lit([215, 240, 150]), [255, 255, 255], 0.12)));
-        g.fillStyle = fill;
-        g.beginPath();
-        g.moveTo(0, 0);
-        g.bezierCurveTo(4.2 * k, -2 * k, 3.6 * k, -9 * k, 0, -9.6 * k);
-        g.bezierCurveTo(-3.6 * k, -9 * k, -4.2 * k, -2 * k, 0, 0);
-        g.fill();
+        this.paint.sprout ??= paintSprout(lit([110, 170, 70]), mixRgb(lit([215, 240, 150]), [255, 255, 255], 0.12));
+        g.drawImage(this.paint.sprout, -SPROUT.w * 0.5 * k, (1 - SPROUT.h) * k, SPROUT.w * k, SPROUT.h * k);
         g.restore();
       }
       g.restore();
@@ -802,7 +897,7 @@ export class Meadow {
     return G >= 1 ? full : full * (smooth(0.62, 1, G) * 0.97 + 0.03 * smooth(0.42, 0.7, G));
   }
 
-  private drawPlant(g: Ctx2D, p: Plant) {
+  private drawPlant(g: Pen, p: Plant) {
     const G = this.growth(p);
     if (G <= 0 || (p.age === null && !p.body)) return;
     let x: number;
@@ -863,7 +958,7 @@ export class Meadow {
   }
 
   /** A few drops on the open petals, each catching the light in its own moment. */
-  private drawDew(g: Ctx2D, p: Plant, w: number, k: number, dew: number) {
+  private drawDew(g: Pen, p: Plant, w: number, k: number, dew: number) {
     this.drop ??= paintDrop();
     for (let i = 0; i < 4; i++) {
       const a = p.ph + i * 2.4;
@@ -874,20 +969,47 @@ export class Meadow {
     }
   }
 
-  private drawSoil(g: Ctx2D, p: Plant, G: number) {
+  private drawSoil(g: Pen, p: Plant, G: number) {
     if (!p.seeded) return;
-    const T = this.paint.look.theme;
-    const a = smooth(0, 0.06, G) * smooth(PLANTING.settled, PLANTING.bloom, p.age ?? 0);
+    this.paint.soil ??= paintSoil(this.paint.look.theme);
     g.save();
-    g.translate(p.x, p.y + 1);
-    g.scale(1, 0.32);
-    const fill = g.createRadialGradient(0, 0, 0, 0, 0, 11);
-    fill.addColorStop(0, css([96 * T.tint[0], 66 * T.tint[1], 46 * T.tint[2]], 0.9 * a));
-    fill.addColorStop(1, css([40 * T.tint[0], 28 * T.tint[1], 22 * T.tint[2]], 0));
-    g.fillStyle = fill;
-    g.fillRect(-11, -11, 22, 22);
+    g.globalAlpha = smooth(0, 0.06, G) * smooth(PLANTING.settled, PLANTING.bloom, p.age ?? 0);
+    g.drawImage(this.paint.soil, p.x - 11, p.y + 1 - 11 * 0.32, 22, 22 * 0.32);
     g.restore();
   }
+}
+
+/** One of the two leaves a seed opens with, standing on its foot; its size at full scale. */
+const SPROUT = { w: 9, h: 11.6 };
+function paintSprout(foot: Rgb, tip: Rgb): AnyCanvas {
+  const k = 3;
+  const canvas = newCanvas(SPROUT.w * k, SPROUT.h * k);
+  const g = context2d(canvas);
+  if (!g) return canvas;
+  g.setTransform(k, 0, 0, k, (SPROUT.w / 2) * k, (SPROUT.h - 1) * k);
+  const fill = g.createLinearGradient(0, 0, 0, -8);
+  fill.addColorStop(0, css(foot));
+  fill.addColorStop(1, css(tip));
+  g.fillStyle = fill;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(4.2, -2, 3.6, -9, 0, -9.6);
+  g.bezierCurveTo(-3.6, -9, -4.2, -2, 0, 0);
+  g.fill();
+  return canvas;
+}
+
+/** Turned soil where a seed has landed. */
+function paintSoil(T: MeadowTheme): AnyCanvas {
+  const canvas = newCanvas(44, 44);
+  const g = context2d(canvas);
+  if (!g) return canvas;
+  const fill = g.createRadialGradient(22, 22, 0, 22, 22, 22);
+  fill.addColorStop(0, css([96 * T.tint[0], 66 * T.tint[1], 46 * T.tint[2]], 0.9));
+  fill.addColorStop(1, css([40 * T.tint[0], 28 * T.tint[1], 22 * T.tint[2]], 0));
+  g.fillStyle = fill;
+  g.fillRect(0, 0, 44, 44);
+  return canvas;
 }
 
 /** A drop of dew: clear, darker at its upper edge, with a point of light in it. */

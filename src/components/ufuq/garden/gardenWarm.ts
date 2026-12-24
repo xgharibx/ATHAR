@@ -5,6 +5,8 @@
  * garden itself, so the classic design never loads the garden's code.
  */
 
+import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
+
 export function canDrawOffThread(): boolean {
   return (
     typeof Worker !== "undefined" &&
@@ -23,6 +25,11 @@ let spareTimer = 0;
 
 /** Start the worker ahead of the garden; unused, it is let go after a while. */
 export function warmGarden(): void {
+  if (skyWorthTrying()) {
+    // The graphics chip will draw it, and the worker that paints its images may begin to read the models.
+    void import("@/components/ufuq/garden/paintShop").then((m) => m.paintShop()).catch(() => undefined);
+    return;
+  }
   if (spare || !canDrawOffThread()) return;
   try {
     spare = spawn();

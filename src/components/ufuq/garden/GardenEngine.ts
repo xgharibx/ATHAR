@@ -1,5 +1,7 @@
 /**
- * «الحديقة» — a living garden drawn behind every page of the «أفق» design.
+ * «الحديقة» — a living garden drawn behind every page of the «أفق» design, where the
+ * phone's graphics chip cannot draw it by itself (chip/ChipGarden.ts does, on nearly
+ * every phone).
  *
  * One canvas, back to front:
  *   sky, faint stars and the Milky Way, or the sun; hills and the mosque (still)
@@ -37,7 +39,8 @@ import { drawSheetSprite, packSheet, type SheetSprite } from "@/components/ufuq/
 import { Meadow, type MeadowLook } from "@/components/ufuq/garden/meadow";
 import { sceneLight, type SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { GardenSky, moonLit } from "@/components/ufuq/garden/gardenSky";
-import { mosquePlace, paintLand } from "@/components/ufuq/garden/gardenLand";
+import { mosquePlace, paintGround, paintLand } from "@/components/ufuq/garden/gardenLand";
+import { gardenMeadow, gardenPlaces } from "@/components/ufuq/garden/gardenPlaces";
 import { Bostan, bostanAir, bostanGrows, bostanPlace } from "@/components/ufuq/garden/bostan";
 import { Grove, lightGrove, type GrovePlace, type LitGrove } from "@/components/ufuq/garden/grove";
 import { lightModel, type LitModel, type Models } from "@/components/ufuq/garden/gardenModels";
@@ -65,8 +68,6 @@ export type GardenOptions = {
   palmFruit: boolean;
   /** Pomegranates on the tree (finished today's wird). */
   treeFruit: boolean;
-  /** The graphics chip draws the sky behind the garden (sky/OpenSky.ts): the garden leaves it clear. */
-  openSky?: boolean;
   /** false → one still frame, no animation. */
   live: boolean;
 };
@@ -126,8 +127,6 @@ const HOUR_FADE = 5;
  * covers both for this many frames, and the land changes under it halfway.
  */
 const COVER_FRAMES = 6;
-/** The same in seconds, for the open sky, which waits as long. */
-export const COVER_SECONDS = COVER_FRAMES * (FRAME_MS / 1000);
 /** Dabs of colour laid on the hills in one go. */
 const HILL_DABS = 260;
 /** How long the first picture may wait for the models. Later than this it is drawn without them, and they fade in. */
@@ -211,14 +210,9 @@ export class GardenEngine {
   private readonly pace = new FramePace();
   /** Called as pictures are drawn, so the page knows the garden is alive. */
   onFrame: (() => void) | null = null;
-  /** Called as the old picture begins to fade, with the seconds it takes: the sky behind goes with it. */
-  onTurn: ((seconds: number) => void) | null = null;
   /** Called once, when the first picture is there. */
   onShown: (() => void) | null = null;
-  private startedAt = performance.now();
-  /** The page is on the move, and since when the garden has stood still for it. */
-  private held = false;
-  private heldAt = 0;
+  private readonly startedAt = performance.now();
   private devicePixels = 0;
 
   constructor(
@@ -268,7 +262,7 @@ export class GardenEngine {
   }
 
   private get now() {
-    return ((this.heldAt || performance.now()) - this.startedAt) / 1000;
+    return (performance.now() - this.startedAt) / 1000;
   }
 
   private get hour(): HourBlend {
@@ -293,8 +287,7 @@ export class GardenEngine {
     this.soft ??= makeCanvas(1, 1);
     this.softCtx ??= context2d(this.soft);
     this.build();
-    // A canvas of a new size is empty: one that stands still is drawn once more.
-    if (!this.running || this.heldAt) this.drawFrame(this.now);
+    if (!this.running) this.drawFrame(this.now);
   }
 
   setOptions(next: Partial<GardenOptions>) {
@@ -303,7 +296,7 @@ export class GardenEngine {
     this.opts = { ...prev, ...next };
     if (this.waiting) return;
     const turned = this.opts.mode !== prev.mode;
-    const relit = turned || hourKey(this.hour) !== before || this.opts.openSky !== prev.openSky;
+    const relit = turned || hourKey(this.hour) !== before;
     if (this.painted && (relit || (this.turn && !this.models && this.opts.treeFruit !== prev.treeFruit))) {
       this.beginTurn(turned || Boolean(this.turn?.asked));
     }
@@ -323,16 +316,6 @@ export class GardenEngine {
     if (!this.running && seen) this.drawFrame(this.now);
   }
 
-  /**
-   * The page is moving under a finger: the garden stands still, so the chip is all the
-   * page's, and goes on from the same moment after. A light that is changing is seen
-   * through first.
-   */
-  setHeld(held: boolean) {
-    this.held = held;
-    if (!held && this.heldAt) this.wake();
-  }
-
   /** A finger or pointer over the page: the grass parts under it, flowers nod, fireflies rise. */
   touch(x: number, y: number, v: number) {
     this.meadow.touch(x, y, v);
@@ -350,18 +333,8 @@ export class GardenEngine {
   private wake() {
     if (this.awake) return;
     this.awake = true;
-    if (this.heldAt) {
-      this.startedAt += performance.now() - this.heldAt;
-      this.heldAt = 0;
-      this.lastFrame = 0;
-    }
     const loop = (ts: number) => {
-      const settled = !this.turn && !this.leaving;
-      if (settled && !this.running) this.awake = false;
-      else if (settled && this.held && this.lastTime >= 0) {
-        this.awake = false;
-        this.heldAt = performance.now();
-      }
+      if (!this.running && !this.turn && !this.leaving) this.awake = false;
       if (!this.awake) return;
       this.raf = requestFrame(loop);
       const since = ts - this.lastFrame;
@@ -374,10 +347,10 @@ export class GardenEngine {
         // The last picture stays while the one that was asked for is painted.
         else if (asked || !this.running) return;
       }
-      const plain = !this.turn && !this.leaving;
+      const settled = !this.turn && !this.leaving;
       this.drawFrame(this.now);
       if (!this.running) return;
-      if (plain && this.pace.slow(since)) this.drawLess();
+      if (settled && this.pace.slow(since)) this.drawLess();
       this.bloomHills();
       if (this.meadow.paintAhead(PAINT_MS)) this.sky.paintAhead(PAINT_MS);
     };
@@ -430,30 +403,13 @@ export class GardenEngine {
   private build() {
     const { w, h, groundY, groundH } = this;
 
-    // The meadow fills the ground from the hills to the eye.
-    const size = groundH / 168;
-    this.meadow.arrange(
-      {
-        w,
-        horizon: groundY,
-        bottom: h + 24,
-        rows: 16,
-        spread: 1.35,
-        blade: [9 * size, 64 * size],
-        bladeWidth: [1.1, 4.6],
-        count: [270, 100],
-        plantY: [groundY + groundH * 0.1, groundY + groundH * 0.6],
-        plantScale: [0.62 * size, 1.16 * size],
-        margin: 14,
-        tails: true,
-      },
-      this.dpr,
-    );
+    this.meadow.arrange(gardenMeadow(w, h), this.dpr);
 
     // The palm's crown: older fronds behind, rising ones and drooping ones in
     // front, the same crown every day.
-    this.palmH = Math.min(330, h * 0.4);
-    this.treeH = Math.min(250, h * 0.28);
+    const places = gardenPlaces(w, h);
+    this.palmH = places.palmH;
+    this.treeH = places.treeH;
     const fr = seededRandom(613);
     const back: Frond[] = [-1.32, -1.05, -0.78, -0.5, -0.22].flatMap((elev, i) => [
       { side: 1 as const, elev: elev + fr() * 0.12, k: 0.82 + fr() * 0.15, v: i % 3, back: true, ph: fr() * 6, sway: { s: 0, v: 0 } },
@@ -476,12 +432,7 @@ export class GardenEngine {
     ];
     this.palm = null;
     this.grows = null;
-    const ch = Math.min(380, h * 0.44);
-    this.place = {
-      palmX: w * (w < 700 ? 0.055 : 0.08), palmY: groundY + 24, palmH: Math.min(385, h * 0.445),
-      treeX: w * (w < 700 ? 0.885 : 0.74), treeY: groundY + 14, treeH: this.treeH * (w < 700 ? 0.94 : 1),
-      cypress: [{ x: w * (w < 700 ? 0.985 : 0.9), y: groundY + 14, h: ch, flip: false }, { x: w * (w < 700 ? 0.86 : 0.965), y: groundY + 8, h: ch * 0.78, flip: true }],
-    };
+    this.place = places.grove;
     this.lives.arrange(w, h, groundY, groundH);
 
     this.syncFlowers(false);
@@ -541,7 +492,7 @@ export class GardenEngine {
     this.turn = this.leaving = null;
     this.light = sceneLight(this.hour, moonLit(now));
     this.meadow.light(meadowLook(this.light));
-    this.sky.arrange(w, this.groundY, h, this.dpr, this.light, now, this.opts.openSky);
+    this.sky.arrange(w, this.groundY, h, this.dpr, this.light, now);
     this.plants = emptyPlants();
     this.pool = null;
     for (const job of [...this.stillJobs(this.bg, this.sky, this.light), ...this.plantJobs(this.plants, this.light)]) job();
@@ -555,7 +506,7 @@ export class GardenEngine {
     return [
       () => { scale(); sky.paintStill(g); },
       ...this.landJobs(g, light, scale),
-      () => { scale(); this.paintGround(g, light); },
+      () => { scale(); paintGround(g, this.w, this.h, light, Boolean(this.models)); },
     ];
   }
 
@@ -570,41 +521,6 @@ export class GardenEngine {
     }];
   }
 
-  private paintGround(g: Ctx2D, light: SceneLight) {
-    const { w, h, groundY } = this;
-    const ground = g.createLinearGradient(0, groundY, 0, h);
-    const { field } = light;
-    ground.addColorStop(0, css(mixRgb(field.far, field.mid, 0.6)));
-    ground.addColorStop(0.22, css(mixRgb(field.mid, field.root, 0.5)));
-    ground.addColorStop(1, css(field.root));
-    g.fillStyle = ground;
-    g.beginPath();
-    g.moveTo(0, groundY + 10);
-    for (let x = 0; x <= w + 10; x += 10) g.lineTo(x, groundY + 6 + Math.sin(x * 0.02) * 4);
-    g.lineTo(w, h);
-    g.lineTo(0, h);
-    g.closePath();
-    g.fill();
-    // Shadows the trees cast away from the light (the light is to the left): the lower it stands, the longer.
-    const long = 1 + smooth(0.6, 0.2, light.dir[1]) * 1.1;
-    const shadow = (x: number, y: number, r: number) => {
-      const sg = g.createRadialGradient(0, 0, 1, 0, 0, r);
-      sg.addColorStop(0, light.mode === "night" ? "rgba(0,0,0,0.42)" : "rgba(20,50,25,0.32)");
-      sg.addColorStop(1, "rgba(0,0,0,0)");
-      g.save();
-      g.translate(x + r * 0.55 * long, y);
-      g.scale(long, 0.22);
-      g.fillStyle = sg;
-      g.fillRect(-r, -r, r * 2, r * 2);
-      g.restore();
-    };
-    const { place } = this;
-    shadow(place.palmX, place.palmY, this.palmH * 0.3);
-    shadow(this.models ? place.treeX : w * 0.74, groundY + 10, this.treeH * 0.42);
-    shadow(this.models ? place.cypress[0].x : w * 0.9, groundY + 14, 40);
-    shadow(this.models ? place.cypress[1].x : w * 0.985, groundY + 14, 34);
-  }
-
   // ───────────────────────── From one light to another ─────────────────────────
 
   private beginTurn(asked: boolean) {
@@ -617,7 +533,7 @@ export class GardenEngine {
       return;
     }
     const sky = new GardenSky(this.sky);
-    sky.arrange(this.w, this.groundY, this.h, this.dpr, light, now, this.opts.openSky);
+    sky.arrange(this.w, this.groundY, this.h, this.dpr, light, now);
     const plants = emptyPlants();
     this.meadow.prepare(meadowLook(light));
     const hills: Hills = { day: "", n: 0 };
@@ -662,7 +578,6 @@ export class GardenEngine {
     this.plants = turn.plants;
     this.pool = null;
     this.meadow.wearNext();
-    this.onTurn?.(turn.seconds);
     if (!this.leaving) this.showLand(turn);
     // The wind waited while this was painted: go on from the same moment.
     if (turn.asked) this.lastTime = -1;

@@ -6,11 +6,11 @@
  * gardenTrees.ts puts it under the light of the hour.
  */
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
-import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
+import { context2d, newCanvas, type AnyCanvas, type Ctx2D, type Picture } from "@/components/ufuq/garden/canvasKit";
 
 export type SpriteMode = "day" | "night";
 
-export type Sprite = { canvas: AnyCanvas; w: number; h: number; ax: number; ay: number };
+export type Sprite = { canvas: Picture; w: number; h: number; ax: number; ay: number };
 
 function sprite(w: number, h: number, dpr: number, ax: number, ay: number, paint: (g: Ctx2D) => void): Sprite | null {
   const canvas = newCanvas(Math.ceil(w * dpr), Math.ceil(h * dpr));

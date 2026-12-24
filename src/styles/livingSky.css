@@ -17,10 +17,15 @@ html[data-sky="day"] .sky-base::after { display: none; }
 /* A card is clear: the sky and its stars move behind it, and go out only behind the
    words themselves (quietPlaces.ts). A breath of shade keeps those words calm, and
    a fine line shows where the card is. «البطاقات الزجاجية» off gives the cards the
-   theme's own tint, as before. */
+   theme's own tint, as before. The shade is 8 in a hundred deeper than it was at first,
+   in every theme: the owner found the cards a little too clear (2026-12-24). */
 html:is([data-sky="night"], [data-sky="woven"]) body.transparent-mode :is(main, aside, .app-footer) :is(.glass, .glass-strong):not([data-open-sky], [class*=" bg-"], [class^="bg-"], :is(.glass, .glass-strong):not([data-open-sky]) *, [role="dialog"], [role="dialog"] *) {
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2));
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.28));
   border-color: rgb(255 255 255 / 0.1);
+}
+/* By day the shade is the page's own light. */
+html:is([data-sky="day"], [data-sky="paper"]) body.transparent-mode :is(main, aside, .app-footer) :is(.glass, .glass-strong):not([data-open-sky], [class*=" bg-"], [class^="bg-"], :is(.glass, .glass-strong):not([data-open-sky]) *, [role="dialog"], [role="dialog"] *) {
+  background: linear-gradient(180deg, rgb(15 19 37 / 0.05), rgb(15 19 37 / 0.02)), color-mix(in srgb, var(--bg) 8%, transparent);
 }
 
 /* The time left until the prayer, in the Moon's own light. */
@@ -31,7 +36,7 @@ html:is([data-sky="night"], [data-sky="woven"]) .sky-ring:not([data-phase]) {
 
 /* «سما» follows the hour, and by day its sky is bright: its cards are a little deeper, and its faded words less faded. */
 html[data-sky].sama body.transparent-mode :is(main, aside, .app-footer) :is(.glass, .glass-strong):not([data-open-sky], [class*=" bg-"], [class^="bg-"], :is(.glass, .glass-strong):not([data-open-sky]) *, [role="dialog"], [role="dialog"] *) {
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.36));
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.44));
 }
 html[data-sky].sama { --muted: color-mix(in srgb, var(--fg) 92%, transparent); --muted-2: color-mix(in srgb, var(--fg) 86%, transparent); --ink-share: 34%; }
 html[data-sky].sama :is(.opacity-35, .opacity-40, .opacity-45, .opacity-50, .opacity-55, .opacity-60, .opacity-65, .opacity-70) { opacity: 0.88; }

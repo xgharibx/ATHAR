@@ -7,16 +7,16 @@
  * still canvas), the Moon and each cloud. Moved every frame: the forty
  * brightest stars, the clouds, the mist and the beams.
  *
- * Where the graphics chip draws the open sky behind the garden (sky/OpenSky.ts), only
- * the mist, the beams, the lamps and the shooting stars are painted here, and the rest
- * is left clear.
+ * Where the graphics chip draws the garden, the sky is its own (sky/OpenSky.ts); it takes
+ * only the mist, the beams and the shooting stars from here.
  *
  * Each light of the day has a sky of its own; what is slow to work out and the
  * same in every light (the shapes of the clouds, the Milky Way, the Moon) is
  * handed from one to the next.
  */
 import { eveningFigures, moonIllumination, moonPhase, seededRandom } from "@/components/ufuq/garden/gardenMath";
-import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
+import { context2d, newCanvas, type AnyCanvas, type Ctx2D, type Picture } from "@/components/ufuq/garden/canvasKit";
+import type { Pen } from "@/components/ufuq/garden/pen";
 import { clamp, css, fbm, lerp, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import { mosquePlace } from "@/components/ufuq/garden/gardenLand";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
@@ -42,8 +42,6 @@ export class GardenSky {
   private h = 0;
   private dpr = 1;
   private light!: SceneLight;
-  /** The sky itself is drawn behind the garden: here it is left clear. */
-  private clear = false;
   private bright: Star[] = [];
   private faint: Star[] = [];
   private dots: Array<AnyCanvas | null> = [];
@@ -56,8 +54,7 @@ export class GardenSky {
   private beams: AnyCanvas | null = null;
   private beamsAt = -1;
   private later: Array<() => void> = [];
-  private shooting: { x: number; y: number; dx: number; dy: number; at: number } | null = null;
-  private nextShooting = 0;
+  private shooting = new ShootingStars();
   /** A slow phone's clouds stand still. */
   still = false;
   private readonly kept: Kept;
@@ -66,19 +63,18 @@ export class GardenSky {
     this.kept = before?.kept ?? { clouds: new Map(), milkyWay: null, moon: null };
     if (before) {
       this.still = before.still;
-      this.nextShooting = before.nextShooting;
+      this.shooting = before.shooting;
     }
   }
 
-  arrange(w: number, groundY: number, h: number, dpr: number, light: SceneLight, date: Date, clear = false) {
-    Object.assign(this, { w, groundY, h, dpr, light, clear });
+  arrange(w: number, groundY: number, h: number, dpr: number, light: SceneLight, date: Date) {
+    Object.assign(this, { w, groundY, h, dpr, light });
     this.moon = this.halo = this.lit = this.beams = this.mist = this.lamp = null;
     this.beamsAt = -1;
     this.dots = [];
     this.later = [];
     this.bright = this.faint = [];
     this.clouds = [];
-    if (clear) return;
     this.placeStars(date);
     this.placeClouds();
     if (light.mode === "night") this.later.unshift(() => { this.moon = this.paintMoon(date); });
@@ -165,7 +161,6 @@ export class GardenSky {
   paintStill(g: Ctx2D) {
     const { w, h, groundY, light } = this;
     g.clearRect(0, 0, w, h);
-    if (this.clear) return;
     const sky = g.createLinearGradient(0, 0, 0, groundY);
     for (const [at, color] of light.sky) sky.addColorStop(at, color);
     g.fillStyle = sky;
@@ -430,24 +425,6 @@ export class GardenSky {
     return canvas;
   }
 
-  private paintMist(): AnyCanvas {
-    const w = 260;
-    const h = 44;
-    const canvas = newCanvas(w, h);
-    const g = context2d(canvas);
-    if (!g) return canvas;
-    const image = g.createImageData(w, h);
-    const [r, gg, b] = this.light.fog;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const a = smooth(0.3, 0.8, fbm(x * 0.022 + 4, y * 0.07 + 7, 4)) * Math.pow(Math.sin((Math.PI * y) / h), 1.4) * Math.min(1, Math.min(x, w - x) / 45);
-        image.data.set([r, gg, b, a * 255], (y * w + x) * 4);
-      }
-    }
-    g.putImageData(image, 0, 0);
-    return canvas;
-  }
-
   private dot(c: 0 | 1 | 2): AnyCanvas | null {
     let image = this.dots[c];
     if (image === undefined) {
@@ -474,7 +451,7 @@ export class GardenSky {
   draw(g: Ctx2D, t: number, live: boolean, dt: number) {
     if (this.light.stars) {
       this.drawStars(g, t);
-      if (!this.clear) this.drawMoon(g);
+      this.drawMoon(g);
       if (live) this.drawShootingStar(g, t);
     }
     this.drawClouds(g, t, dt);
@@ -562,54 +539,27 @@ export class GardenSky {
     g.globalCompositeOperation = "source-over";
   }
 
-  /** Rare, quick and quiet: under a second, one every half minute or so. */
   private drawShootingStar(g: Ctx2D, t: number) {
-    if (!this.nextShooting) this.nextShooting = t + 8 + Math.random() * 14;
-    if (!this.shooting && t > this.nextShooting) {
-      const left = Math.random() > 0.35;
-      const angle = 0.36 + Math.random() * 0.3;
-      this.shooting = { x: this.w * (left ? 0.95 : 0.35), y: this.groundY * (0.05 + Math.random() * 0.14), dx: Math.cos(angle) * (left ? -1 : 1), dy: Math.sin(angle), at: t };
-      this.nextShooting = t + 25 + Math.random() * 15;
-    }
-    const s = this.shooting;
+    const s = this.shooting.at(t, this.w, this.groundY);
     if (!s) return;
-    const a = (t - s.at) / 0.9;
-    if (a >= 1) {
-      this.shooting = null;
-      return;
-    }
-    const e = 1 - Math.pow(1 - a, 1.6);
-    const x = s.x + s.dx * 235 * e;
-    const y = s.y + s.dy * 235 * e;
-    const length = 112 * Math.sin(Math.PI * Math.min(1, a * 1.15));
-    const fade = Math.pow(Math.sin(Math.PI * a), 0.7);
-    const tx = x - s.dx * length;
-    const ty = y - s.dy * length;
+    const { x, y, tx, ty, dx, dy, fade } = s;
     const tail = g.createLinearGradient(x, y, tx, ty);
     tail.addColorStop(0, `rgba(255,255,255,${fade})`);
     tail.addColorStop(0.12, `rgba(206,236,255,${0.6 * fade})`);
     tail.addColorStop(1, "rgba(120,170,255,0)");
     g.fillStyle = tail;
     g.beginPath();
-    g.moveTo(x + s.dx * 1.5, y + s.dy * 1.5);
-    g.lineTo(x - s.dy * 1.1, y + s.dx * 1.1);
+    g.moveTo(x + dx * 1.5, y + dy * 1.5);
+    g.lineTo(x - dy * 1.1, y + dx * 1.1);
     g.lineTo(tx, ty);
-    g.lineTo(x + s.dy * 1.1, y - s.dx * 1.1);
+    g.lineTo(x + dy * 1.1, y - dx * 1.1);
     g.fill();
   }
 
   /** A band of mist drifting along `y`. */
   drawMist(g: Ctx2D, t: number, y: number, strength: number, speed: number) {
-    this.mist ??= this.paintMist();
-    const width = Math.max(520, this.w * 1.25);
-    const step = width * 0.84;
-    for (let i = 0; i < 2; i++) {
-      const x = ((((t * speed + i * step) % (step * 2)) + step * 2) % (step * 2)) - width;
-      if (x > this.w) continue;
-      g.globalAlpha = this.light.fogA * strength * (0.85 + 0.15 * Math.sin(t * 0.4 + i));
-      g.drawImage(this.mist, x, y, width, 74);
-    }
-    g.globalAlpha = 1;
+    this.mist ??= paintMist(this.light.fog);
+    layMist(g, this.mist, this.light, this.w, t, y, strength, speed);
   }
 
   /** The mosque's lamps, barely moving, and their warmth in the mist. */
@@ -655,12 +605,7 @@ export class GardenSky {
       const x = w * this.light.body.x;
       const y = groundY * this.light.body.y;
       const reach = Math.hypot(w, h);
-      // Falling from a high sun; reaching out over the field from a low one.
-      const low = smooth(0.17, 0.885, this.light.body.y);
-      for (let i = 0; i < 7; i++) {
-        const angle = lerp(0.5, -0.95, low) + i * lerp(0.15, 0.17, low) + Math.sin(t * 0.1 + i) * 0.012;
-        const half = 0.022 + (i % 3) * 0.013;
-        const a = 0.13 * this.light.beam * (0.3 + 0.7 * noise2(i * 7.3, t * 0.28 + i));
+      for (const { angle, half, a } of beamsAt(this.light, t)) {
         const fill = c.createRadialGradient(x, y, 60, x, y, reach);
         fill.addColorStop(0, "rgba(255,240,196,0)");
         fill.addColorStop(0.22, `rgba(255,240,196,${a})`);
@@ -678,6 +623,77 @@ export class GardenSky {
     g.imageSmoothingQuality = "low";
     g.drawImage(this.beams, 0, 0, w, h);
   }
+}
+
+/** Rare, quick and quiet: under a second, one every half minute or so. */
+export class ShootingStars {
+  private now: { x: number; y: number; dx: number; dy: number; at: number } | null = null;
+  private next = 0;
+
+  /** Where one is at this moment, if there is one: its head, the end of its tail, and how bright. */
+  at(t: number, w: number, groundY: number) {
+    if (!this.next) this.next = t + 8 + Math.random() * 14;
+    if (!this.now && t > this.next) {
+      const left = Math.random() > 0.35;
+      const angle = 0.36 + Math.random() * 0.3;
+      this.now = { x: w * (left ? 0.95 : 0.35), y: groundY * (0.05 + Math.random() * 0.14), dx: Math.cos(angle) * (left ? -1 : 1), dy: Math.sin(angle), at: t };
+      this.next = t + 25 + Math.random() * 15;
+    }
+    const s = this.now;
+    if (!s) return null;
+    const a = (t - s.at) / 0.9;
+    if (a >= 1) {
+      this.now = null;
+      return null;
+    }
+    const e = 1 - Math.pow(1 - a, 1.6);
+    const x = s.x + s.dx * 235 * e;
+    const y = s.y + s.dy * 235 * e;
+    const length = 112 * Math.sin(Math.PI * Math.min(1, a * 1.15));
+    return { x, y, dx: s.dx, dy: s.dy, tx: x - s.dx * length, ty: y - s.dy * length, fade: Math.pow(Math.sin(Math.PI * a), 0.7) };
+  }
+}
+
+/** Mist, in the colour of the air. */
+export function paintMist([r, gg, b]: Rgb): AnyCanvas {
+  const w = 260;
+  const h = 44;
+  const canvas = newCanvas(w, h);
+  const g = context2d(canvas);
+  if (!g) return canvas;
+  const image = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const a = smooth(0.3, 0.8, fbm(x * 0.022 + 4, y * 0.07 + 7, 4)) * Math.pow(Math.sin((Math.PI * y) / h), 1.4) * Math.min(1, Math.min(x, w - x) / 45);
+      image.data.set([r, gg, b, a * 255], (y * w + x) * 4);
+    }
+  }
+  g.putImageData(image, 0, 0);
+  return canvas;
+}
+
+/** A band of it drifting along `y`. */
+export function layMist(g: Pen, mist: Picture, light: SceneLight, w: number, t: number, y: number, strength: number, speed: number) {
+  const width = Math.max(520, w * 1.25);
+  const step = width * 0.84;
+  for (let i = 0; i < 2; i++) {
+    const x = ((((t * speed + i * step) % (step * 2)) + step * 2) % (step * 2)) - width;
+    if (x > w) continue;
+    g.globalAlpha = light.fogA * strength * (0.85 + 0.15 * Math.sin(t * 0.4 + i));
+    g.drawImage(mist, x, y, width, 74);
+  }
+  g.globalAlpha = 1;
+}
+
+/** Seven beams from the sun, each breathing in its own time: which way each goes, half its breadth, and how bright. */
+export function beamsAt(light: SceneLight, t: number): Array<{ angle: number; half: number; a: number }> {
+  // Falling from a high sun; reaching out over the field from a low one.
+  const low = smooth(0.17, 0.885, light.body.y);
+  return Array.from({ length: 7 }, (_, i) => ({
+    angle: lerp(0.5, -0.95, low) + i * lerp(0.15, 0.17, low) + Math.sin(t * 0.1 + i) * 0.012,
+    half: 0.022 + (i % 3) * 0.013,
+    a: 0.13 * light.beam * (0.3 + 0.7 * noise2(i * 7.3, t * 0.28 + i)),
+  }));
 }
 
 /** The share of the Moon lit on this date. */

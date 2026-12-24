@@ -13,6 +13,8 @@
   --nh-serif: "Amiri", "Amiri Quran", "Noto Naskh Arabic", serif;
   --nh-line: color-mix(in srgb, var(--fg) 10%, transparent);
   --nh-soft: color-mix(in srgb, var(--fg) 58%, transparent);
+  /* As deep as the cards of every other classic page (livingSky.css). */
+  --nh-deeper: rgb(0 0 0 / 0.08);
   display: flex;
   flex-direction: column;
   gap: 30px;
@@ -23,6 +25,7 @@ html.light .nh {
   --nh-ink: color-mix(in srgb, var(--accent) 42%, var(--fg));
   --nh-tint: color-mix(in srgb, var(--accent) 30%, transparent);
   --nh-sun: #e9a316;
+  --nh-deeper: color-mix(in srgb, var(--bg) 8%, transparent);
 }
 
 .nh-press { transition: transform var(--dur-quick) ease, opacity var(--dur-quick) ease; -webkit-tap-highlight-color: transparent; }
@@ -169,7 +172,7 @@ html.light .nh-hero::before {
   padding: 18px 18px 14px;
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--stroke) 70%, transparent);
-  background: color-mix(in srgb, var(--card) 86%, transparent);
+  background: linear-gradient(var(--nh-deeper), var(--nh-deeper)), color-mix(in srgb, var(--card) 86%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -248,7 +251,7 @@ html.light .nh-hero::before {
   padding: 14px;
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--stroke) 70%, transparent);
-  background: color-mix(in srgb, var(--card) 86%, transparent);
+  background: linear-gradient(var(--nh-deeper), var(--nh-deeper)), color-mix(in srgb, var(--card) 86%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -349,7 +352,7 @@ html.light .nh-hero::before {
   border-radius: 20px;
   text-align: start;
   border: 1px solid var(--nh-line);
-  background: color-mix(in srgb, var(--book) 7%, color-mix(in srgb, var(--card) 70%, transparent));
+  background: linear-gradient(var(--nh-deeper), var(--nh-deeper)), color-mix(in srgb, var(--book) 7%, color-mix(in srgb, var(--card) 70%, transparent));
 }
 .nh-book-icon {
   width: 34px;
@@ -396,7 +399,7 @@ html.light .nh-hero::before {
   border-radius: 99px;
   color: var(--nh-ink);
   border: 1px solid var(--nh-line);
-  background: color-mix(in srgb, var(--card) 70%, transparent);
+  background: linear-gradient(var(--nh-deeper), var(--nh-deeper)), color-mix(in srgb, var(--card) 70%, transparent);
 }
 
 /* ── VII. The verse of the day ─────────────────────────────────────── */

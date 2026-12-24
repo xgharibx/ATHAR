@@ -5,7 +5,8 @@
  */
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { context2d, newCanvas, type AnyCanvas, type Ctx2D } from "@/components/ufuq/garden/canvasKit";
-import { clamp, css, lerp, smooth, type Rgb } from "@/components/ufuq/garden/gardenNoise";
+import { dot, type Pen } from "@/components/ufuq/garden/pen";
+import { clamp, lerp, smooth, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { drawPart, lawnOf, type LitModel, type Model } from "@/components/ufuq/garden/gardenModels";
 
@@ -76,10 +77,10 @@ export class Bostan {
   }
 
   /** Small lights that run over the water, and the fountain. `gust`: how much the air moves there, 0 → 1. */
-  drawWater(g: Ctx2D, t: number, at: Place, light: SceneLight, gust: number) {
+  drawWater(g: Pen, t: number, at: Place, light: SceneLight, gust: number) {
     const { water, lamp } = light.model;
     const lit = (c: Rgb, d: Rgb): Rgb => [0, 1, 2].map((i) => 255 * Math.min(1, (0.35 + c[i] * 0.9 + d[i] * 0.4) ** 0.6)) as Rgb;
-    g.fillStyle = css(lit(water, lamp));
+    const glint = lit(water, lamp);
     const strength = light.mode === "day" ? 0.62 : 0.5;
     for (const n of this.glints) {
       const shine = Math.max(0, Math.sin(t * n.sp + n.ph)) ** 3;
@@ -87,26 +88,22 @@ export class Bostan {
       // They drift toward us with the small waves, and turn back at the rim.
       const [x, y, s] = bostanPoint(at, n.x + Math.sin(t * 0.4 + n.ph) * 0.3, 0.17, n.z + Math.sin(t * 0.21 + n.ph) * 1.2);
       g.globalAlpha = shine * strength * (0.55 + 0.45 * gust);
-      g.beginPath();
-      g.ellipse(x, y, n.long * s * (0.6 + 0.4 * shine), Math.max(0.35, 0.045 * s), 0, 0, Math.PI * 2);
-      g.fill();
+      dot(g, x, y, n.long * s * (0.6 + 0.4 * shine), Math.max(0.35, 0.045 * s), glint);
     }
     // Each drop leaves the top of the fountain, rises, and falls into the bowl or the basin.
-    g.fillStyle = css(lit([water[0] + 0.5, water[1] + 0.5, water[2] + 0.55], lamp));
+    const drop = lit([water[0] + 0.5, water[1] + 0.5, water[2] + 0.55], lamp);
     for (const d of this.drops) {
       const u = (t * 0.75 + d.at) % 1;
       const out = d.v * u * 1.5;
       const [x, y, s] = bostanPoint(at, Math.sin(d.a) * out, 3.1 + 5.2 * u - 7.6 * u * u, FOUNTAIN + Math.cos(d.a) * out);
       g.globalAlpha = 0.75 * (1 - u * 0.6);
-      g.beginPath();
-      g.ellipse(x, y, Math.max(0.35, 0.075 * s), Math.max(0.45, 0.13 * s), 0, 0, Math.PI * 2);
-      g.fill();
+      dot(g, x, y, Math.max(0.35, 0.075 * s), Math.max(0.45, 0.13 * s), drop);
     }
     g.globalAlpha = 1;
   }
 
   /** The light in the air round the lamps, each breathing in its own time. */
-  drawLamps(g: Ctx2D, t: number, at: Place, lamp: number) {
+  drawLamps(g: Pen, t: number, at: Place, lamp: number) {
     if (!lamp) return;
     this.glow ??= paintGlow();
     g.globalCompositeOperation = "lighter";

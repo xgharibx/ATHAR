@@ -310,7 +310,11 @@ describe("what stands in front of the sky", () => {
   });
   it("the cards are clear, and the nav bar and the buttons are left as they were", () => {
     const card = /body\.transparent-mode :is\(main, aside, \.app-footer\)[^{]*\{([^}]*)\}/.exec(style)![1]!;
-    for (const a of [...card.matchAll(/rgb\([\d ]+ \/ ([\d.]+)\)/g)].map((m) => Number(m[1]))) expect(a).toBeLessThanOrEqual(0.25);
+    for (const a of [...card.split("border-color")[0]!.matchAll(/rgb\([\d ]+ \/ ([\d.]+)\)/g)].map((m) => Number(m[1]))) {
+      // 8 in a hundred deeper since 2026-12-24, as the owner asked, and still clear.
+      expect(a).toBeGreaterThanOrEqual(0.18);
+      expect(a).toBeLessThanOrEqual(0.28);
+    }
     expect(style).not.toMatch(/button|bg-\(--accent\)|\.fab/);
     expect(/\.floating-nav,[^{]*\{([^}]*)\}/.exec(style)![1]).toMatch(/^\s*background-color: rgb\(10 12 18 \/ 0\.94\);\s*$/);
   });

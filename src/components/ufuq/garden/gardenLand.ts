@@ -5,6 +5,7 @@ import { css, fbm, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/uf
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { bostanPlace, paintBostan } from "@/components/ufuq/garden/bostan";
 import { toneOf, type LitModel } from "@/components/ufuq/garden/gardenModels";
+import { gardenPlaces } from "@/components/ufuq/garden/gardenPlaces";
 
 /** Where the mosque stands on this screen. */
 export function mosquePlace(w: number, groundY: number): { x: number; y: number; k: number } {
@@ -109,6 +110,41 @@ export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLigh
   hill(1);
   trees(1, 3, 10, 0.42);
   hill(2);
+}
+
+/** The ground under the meadow, and the shadows of the trees on it. `models`: they stand where the models do. */
+export function paintGround(g: Ctx2D, w: number, h: number, light: SceneLight, models: boolean) {
+  const { groundY, palmH, treeH, grove } = gardenPlaces(w, h);
+  const ground = g.createLinearGradient(0, groundY, 0, h);
+  const { field } = light;
+  ground.addColorStop(0, css(mixRgb(field.far, field.mid, 0.6)));
+  ground.addColorStop(0.22, css(mixRgb(field.mid, field.root, 0.5)));
+  ground.addColorStop(1, css(field.root));
+  g.fillStyle = ground;
+  g.beginPath();
+  g.moveTo(0, groundY + 10);
+  for (let x = 0; x <= w + 10; x += 10) g.lineTo(x, groundY + 6 + Math.sin(x * 0.02) * 4);
+  g.lineTo(w, h);
+  g.lineTo(0, h);
+  g.closePath();
+  g.fill();
+  // Shadows the trees cast away from the light (the light is to the left): the lower it stands, the longer.
+  const long = 1 + smooth(0.6, 0.2, light.dir[1]) * 1.1;
+  const shadow = (x: number, y: number, r: number) => {
+    const sg = g.createRadialGradient(0, 0, 1, 0, 0, r);
+    sg.addColorStop(0, light.mode === "night" ? "rgba(0,0,0,0.42)" : "rgba(20,50,25,0.32)");
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    g.save();
+    g.translate(x + r * 0.55 * long, y);
+    g.scale(long, 0.22);
+    g.fillStyle = sg;
+    g.fillRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  };
+  shadow(grove.palmX, grove.palmY, palmH * 0.3);
+  shadow(models ? grove.treeX : w * 0.74, groundY + 10, treeH * 0.42);
+  shadow(models ? grove.cypress[0]!.x : w * 0.9, groundY + 14, 40);
+  shadow(models ? grove.cypress[1]!.x : w * 0.985, groundY + 14, 34);
 }
 
 /** The garden's mosque: a dome, two smaller ones, two minarets with their balconies, and lamps in arched windows. */

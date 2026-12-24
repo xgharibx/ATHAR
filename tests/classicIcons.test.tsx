@@ -47,12 +47,16 @@ describe("the classic's own icons", () => {
     }
   });
 
-  it("are never seen in «أفق», which keeps its emoji to the letter", () => {
+  // The owner, 2026-12-24: «أفق»'s emoji are to be like the classic's.
+  it("are the same in «أفق»: one language of icons in every design", () => {
+    const classic = [html(h(SkyIcon, null, "📿")), html(h(SkyText, null, "أسبوع متواصل ✨"))];
     expect(html(h(SkyIcon, null, "📿"))).toContain("<img");
     expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toMatch(/^أسبوع متواصل <svg/);
     state.prefs.designMode = "ufuq";
-    expect(html(h(SkyIcon, { art: "beads", size: 38, children: "📿" }))).toBe("📿");
-    expect(html(h(SkyText, null, "أسبوع متواصل ✨"))).toBe("أسبوع متواصل ✨");
+    expect([html(h(SkyIcon, null, "📿")), html(h(SkyText, null, "أسبوع متواصل ✨"))]).toEqual(classic);
+    // Its own lists wear them too, each in one frame and not in two.
+    expect(readFileSync("src/components/ufuq/UfuqHome.tsx", "utf8")).toContain('<span className="u-collection-icon" aria-hidden="true"><SkyIcon art={identity.art}>');
+    expect(readFileSync("src/styles/skyIcon.css", "utf8")).toMatch(/\.u-collection-icon, \.u-explore-icon\):has\(> \.sky-icon:only-child\) \{ background: none/);
   });
 
   it("are never written inside a text, where their name would be printed: it happened once, in a shared picture", () => {

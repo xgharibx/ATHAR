@@ -29,6 +29,17 @@ describe("clear cards", () => {
     expect(clear).toContain("backdrop-filter: none;");
   });
 
+  // The owner, 2026-12-24: the bar of the five prayers had a square round the next one only, and «صدقة جارية» nothing at all.
+  it("put nothing behind words that stand on no card: no box, no patch and no glow", () => {
+    expect(css).not.toMatch(/text-shadow|--u-halo/);
+    const words = /\.u-sky-track|\.u-foot|\.u-section-head|\.u-home-date|\.ls-section-head|\.settings-section-title|data-on-garden=""/;
+    const rules = [...css.matchAll(/^([^\n{}@/][^{}]*)\{([^}]*)\}/gm)].filter(([, who]) => words.test(who!) && !/ i $/.test(who!));
+    expect(rules.length).toBeGreaterThan(4);
+    for (const [, who, what] of rules) expect(what, who).not.toMatch(/background|box-shadow|border(-color)?:|backdrop/);
+    // The next prayer keeps its square.
+    expect(clear).toMatch(/\.u-sky-slot\.is-next\) \{\s+background: var\(--u-label\)/);
+  });
+
   it("belong to the page only: sheets, menus and the bars keep their paper", () => {
     // Every colour of theirs is given to <main>, and sheets open outside it.
     for (const [rule] of clear.matchAll(/^[^\n{}@/]*\{\n\s+--u-surface:/gm)) expect(rule).toMatch(/ main \{/);
