@@ -47,6 +47,18 @@ describe("the index", () => {
     expect([...back.tables.n!]).toEqual([1, 700]);
     expect(new TextDecoder().decode(back.tables.t)).toBe("اسم");
   });
+  // 847 hadith could be opened by their number and never be found, for a chain that says «مثله» was taken for one without words (24 December 2026).
+  it("holds the words of every hadith that has any", () => {
+    const { dictionary, shelves } = (library as unknown as { pack: { dictionary: string[]; shelves: Record<string, { start: Uint32Array; words: Uint16Array }> } }).pack, { start, words } = shelves.hadith!, ids = (library as unknown as { byId: Map<string, number> }).byId, lost: string[] = []; let quoted = 0, empty = 0;
+    for (const book of ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah", "malik"]) for (const file of fs.readdirSync(`public/data/hadith/books/${book}`)) for (const h of (JSON.parse(fs.readFileSync(`public/data/hadith/books/${book}/${file}`, "utf8")) as { hadiths: Array<{ n: number; a?: number; r?: string; t: string }> }).hadiths) {
+      const id = `${book}:${h.r ?? h.a ?? h.n}`, i = ids.get(id); if (i === undefined) continue; if (start[i] === start[i + 1]) empty++;
+      const want = stems([...h.t.matchAll(/["«]\s*([^"»]+?)\s*["»]/g)].map((m) => m[1]).join(" ")); if (want.length < 3) continue; quoted++;
+      const has = new Set(Array.from(words.subarray(start[i]!, start[i + 1]!), (w) => dictionary[w])); if (want.filter((w) => has.has(w)).length < want.length * 0.8) lost.push(id);
+    }
+    expect(quoted).toBeGreaterThan(20_000); expect(lost).toEqual([]); expect(empty).toBeLessThan(620);
+  }, 60_000);
+  it.each([["كتب الله له من الأجر مثله يوم أصيب", "ibnmajah:1600"], ["لو كنت متخذا خليلا لاتخذته خليلا ولكن أخوة الإسلام أفضل", "bukhari:3657"], ["أشهد أن لا إله إلا الله وحده لا شريك له وأشهد أن محمدا عبده ورسوله من توضأ فقال", "muslim:234/2"]])("finds by its order what a search would pass over: «%s»", (words, id) => { const found = library.traces(words, 12).map((t) => t.id); expect([...found, ...found.flatMap((f) => library.alike(f))]).toContain(id); });
+  it("brings a short piece made of everyday words", async () => { expect((await library.findHadith("ما من عبد مسلم يصلي لله", 8)).map((h) => h.item.id)).toContain("muslim:728/3"); });
   it("stays small enough to be held in memory whole", () => {
     expect(fs.statSync(path.join(dir, "library.bin")).size).toBeLessThan(4_000_000);
     expect(library.notes).toMatchObject({ hadith: 36_064, ayahs: 6_236 });

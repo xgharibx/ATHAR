@@ -177,6 +177,37 @@ export class Finder {
     return Math.log(1 + (this.of.length - holds + 0.5) / (holds + 0.5));
   }
 
+  /**
+   * The passages that hold `n` of these words one after another, in this very
+   * order, and which of the words each holds so. A search weighs words wherever
+   * they are; this knows a text by its order, so a short piece of it, made of
+   * everyday words, is enough to find it.
+   */
+  private inOrder(want: number[], n: number, seen: (passage: number, first: number) => void): void {
+    const { start, words } = this.shelf;
+    for (let i = 0; i + n <= want.length; i++) {
+      let rare = i, fewest = Infinity;
+      for (let k = i; k < i + n; k++) { const w = want[k]!, holds = w < 0 ? 0 : this.offset[w + 1]! - this.offset[w]!; if (holds < fewest) { fewest = holds; rare = k; } }
+      if (!fewest) continue;
+      const w = want[rare]!;
+      for (let q = this.offset[w]!, z = this.offset[w + 1]!; q < z; q++) {
+        const p = this.where[q]!, t = this.of[p]!, a = start[t]! + rare - i, end = start[t + 1]! - (i + n - 1 - rare);
+        for (let j = Math.max(a, this.from[p]!), stop = Math.min(end, this.from[p]! + this.size[p]!); j < stop; j++) {
+          if (words[j] !== w) continue;
+          let k = 0;
+          while (k < n && words[j - rare + i + k] === want[i + k]) k++;
+          if (k === n) { seen(p, i); break; }
+        }
+      }
+    }
+  }
+  /** The texts that hold words of a sequence in its own order: for each, the places in the sequence that it holds. */
+  traces(sequence: string[]): Map<number, Set<number>> {
+    const n = Math.min(3, sequence.length), out = new Map<number, Set<number>>();
+    if (n > 1) this.inOrder(sequence.map((s) => this.number.get(s) ?? -1), n, (p, i) => { const t = this.of[p]!; let at = out.get(t); if (!at) out.set(t, (at = new Set())); for (let k = 0; k < n; k++) at.add(i + k); });
+    return out;
+  }
+
   /** The texts that answer a search best, best first. */
   find(query: string | string[], most = 20): Hit[] {
     const asked = (Array.isArray(query) ? query : stems(query)).slice(0, 60);
@@ -196,11 +227,16 @@ export class Finder {
         this.score[p]! += idf * (n * (K1 + 1)) / (n + K1 * (1 - B + B * this.size[p]! / this.average));
       }
     }
-    // The best passages are read again for how much of the search they hold, and in what order.
+    // The best passages are read again for how much of the search they hold, and in what order. With them those that have its
+    // words one after another: made of everyday words, such a passage may weigh too little to be among the best.
+    const order = asked.map((s) => this.number.get(s) ?? -1), n = Math.min(3, order.length), row = new Map<number, number>();
+    if (n > 1) this.inOrder(order, n, (p) => row.set(p, (row.get(p) ?? 0) + 1));
+    const next = [...row].sort((a, b) => b[1] - a[1] || this.score[b[0]]! - this.score[a[0]]!).slice(0, 80).map(([p]) => [p, this.score[p]!] as [number, number]);
     let list = touched.map((p) => [p, this.score[p]!] as [number, number]);
     for (const p of touched) this.score[p] = 0;
     list = list.sort((a, b) => b[1] - a[1]).slice(0, Math.max(120, most * 6));
-    const order = asked.map((s) => this.number.get(s) ?? -1);
+    const among = new Set(list.map(([p]) => p));
+    list.push(...next.filter(([p]) => !among.has(p)));
     const best = new Map<number, Hit>();
     for (const [p, base] of list) {
       const a = this.from[p]!, z = a + this.size[p]!;

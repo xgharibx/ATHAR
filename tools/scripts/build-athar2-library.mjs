@@ -18,7 +18,7 @@ import { gzipSync } from "node:zlib";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const load = (file) => import(pathToFileURL(path.join(root, "supabase/functions/athar2", file)).href);
-const { chainEnd, fold, stems } = await load("words.ts");
+const { chainEnd, chainOf, fold, stems } = await load("words.ts");
 const { shelve, writePack } = await load("pack.ts");
 const { BOOKS, plainAyah } = await load("texts.ts");
 const data = path.join(root, "public/data");
@@ -30,8 +30,10 @@ for (const [b, book] of Object.keys(BOOKS).entries()) {
   const parts = fs.readdirSync(path.join(data, "hadith/books", book)).map((f) => parseInt(f)).sort((x, y) => x - y);
   for (const part of parts) for (const h of json(`hadith/books/${book}/${part}.json`).hadiths) {
     const words = fold(h.t).split(" ");
-    const from = chainEnd(words);
-    hadith.push({ b, book, part, n: h.n, ref: String(h.r ?? h.a ?? h.n), rulings: (h.gr ?? []).map((r) => r[1]), said: words.slice(from), stems: stems(words.slice(from).join(" ")) });
+    const from = chainOf(String(h.t));
+    // What stands around the quoted words, and how many telling words are quoted.
+    const quotes = [...String(h.t).matchAll(/["«]\s*([^"»]+?)\s*["»]/g)].map((m) => stems(m[1]).length), around = fold(String(h.t).replace(/["«][^"»]*["»]/g, " ")).split(" ");
+    hadith.push({ b, book, part, n: h.n, ref: String(h.r ?? h.a ?? h.n), rulings: (h.gr ?? []).map((r) => r[1]), said: words.slice(from), stems: stems(words.slice(from).join(" ")), quoted: Math.max(0, ...quotes), around: around.slice(chainEnd(around)).join(" ") });
   }
 }
 
@@ -43,8 +45,10 @@ const strengthOf = (h) => {
   return Math.round(marks.reduce((a, m) => a + m, 0) / marks.length);
 };
 
-// «بهذا الإسناد مثله»: a chain with no words of its own. It can be opened by number but is not searched.
-const echo = (h) => h.stems.length < 16 && / (?:بهذا الاسناد|بمثله|مثله|بنحوه|نحوه|بمعناه|معناه|باسناده|بهذا الحديث|بهذا) ?/.test(` ${h.said.join(" ")} `) && !/ (?:قال رسول الله|كان رسول الله|يقول) .{60,}/.test(h.said.join(" "));
+// «بهذا الإسناد مثله»: a chain that points to the hadith before it. With no words of its own it can be opened by its number, and is not searched.
+// One that adds words, «غير أنه قال: …», is kept, so that they can be found: a search puts it after the hadith that has them in full.
+const points = (h) => h.stems.length < 16 && / (?:بهذا الاسناد|بمثله|مثله|بنحوه|نحوه|بمعناه|معناه|باسناده|بهذا الحديث|بهذا)(?= )/.test(` ${h.around} `) && !/ (?:قال رسول الله|كان رسول الله|يقول) .{60,}/.test(h.said.join(" "));
+const echo = (h) => points(h) && h.stems.length < 6 && h.quoted < 2;
 
 // ---- the same hadith in several books: the same companion, and mostly the same words
 const ENDS_NAME = /^(?:[وف]?(?:قال|قالت|قالا|قالوا|يقول|تقول)|ان|انه|انها|انهم|انهما|كان|كانت|كنا|كنت|رضي|في|مع|وكان|وكانت|رفعه|يرفعه|يبلغ|لما|اذا|من|ما|لا|يحدث|حدثه|حدثهم|حدثته|اخبره|اخبرته|سمع|سمعت|سال|سالت|سيل|نحوه|بمثله|بهذا)$/;
@@ -64,7 +68,7 @@ const enough = (a, b) => { const n = Math.min(bags[a].size, bags[b].size); const
 const group = new Int32Array(hadith.length).fill(-1), leaders = [], having = new Map();
 hadith.forEach((h, d) => {
   const mine = pairs[d];
-  if (mine.size >= 2 && weight[d] > 9 && !echo(h)) {
+  if (mine.size >= 2 && weight[d] > 9 && !points(h)) {
     const met = new Map();
     for (const x of mine) { const list = having.get(x); if (list && list.length < 150) for (const e of list) met.set(e, (met.get(e) ?? 0) + 1); }
     let best = -1, score = 0;
@@ -87,7 +91,7 @@ const at = new Map(); hadith.forEach((h, i) => { const k = `${h.book}:${h.ref.sp
 const head = leaders.map((_, i) => i); const top = (g) => { while (head[g] !== g) g = head[g] = head[head[g]]; return g; };
 let named = 0, agreed = 0, joined = 0;
 hadith.forEach((h, d) => { for (const r of h.rulings) for (const [, name, number] of latin(r).matchAll(/(البخاري|مسلم) \((\d+)\)/g)) {
-  const there = (at.get(`${name === "مسلم" ? "muslim" : "bukhari"}:${number}`) ?? []).filter((i) => !echo(hadith[i])); if (!there.length) continue; named++;
+  const there = (at.get(`${name === "مسلم" ? "muslim" : "bukhari"}:${number}`) ?? []).filter((i) => !points(hadith[i])); if (!there.length) continue; named++;
   const nearest = there.reduce((a, i) => (like(d, i) > like(d, a) ? i : a)); if (there.some((i) => top(group[i]) === top(group[d]))) { agreed++; continue; }
   if (whose(d, nearest) !== "other" && like(d, nearest) >= 0.5) { head[top(group[d])] = top(group[nearest]); joined++; }
 } });
@@ -114,7 +118,7 @@ const bytes = writePack({
   ...made,
   tables: {
     book: Uint8Array.from(hadith, (h) => h.b), part: Uint8Array.from(hadith, (h) => h.part), n: Uint16Array.from(hadith, (h) => (/^\d+$/.test(String(h.n)) ? Number(h.n) : 0)),
-    group: groups, strength: Uint8Array.from(hadith, strengthOf), surah: Uint8Array.from(ayahs, (v) => v.s), ayah: Uint16Array.from(ayahs, (v) => v.a),
+    group: groups, strength: Uint8Array.from(hadith, strengthOf), points: Uint8Array.from(hadith, (h) => (points(h) ? 1 : 0)), surah: Uint8Array.from(ayahs, (v) => v.s), ayah: Uint16Array.from(ayahs, (v) => v.a),
     sharh: Uint32Array.from(explained, (e) => Number(e.id)), tieSharh: Uint16Array.from(ties, (t) => t[0]), tieHadith: Uint16Array.from(ties, (t) => t[1]),
     fatwa: Uint16Array.from(fatwas, (x) => x.n), fatwaTitles: new TextEncoder().encode(fatwas.map((x) => x.title).join("\n")),
     refs: new TextEncoder().encode(hadith.map((h) => (h.ref === String(h.n) ? "" : h.ref)).join("\n")),
@@ -124,7 +128,7 @@ const bytes = writePack({
 const out = path.resolve(process.argv[2] ?? path.join(root, "public/data/ask")); fs.mkdirSync(out, { recursive: true });
 const zip = gzipSync(bytes, { level: 9 }); fs.writeFileSync(path.join(out, "library.bin"), zip);
 const sizes = new Map(); for (const g of groups) sizes.set(g, (sizes.get(g) ?? 0) + 1);
-console.log(`${hadith.length} hadith in ${sizes.size} groups (${[...sizes.values()].filter((n) => n > 1).length} found in more than one place), ${hadith.filter(echo).length} chains without words of their own`);
+console.log(`${hadith.length} hadith in ${sizes.size} groups (${[...sizes.values()].filter((n) => n > 1).length} found in more than one place), ${hadith.filter(echo).length} chains without words of their own, ${hadith.filter((h) => points(h) && !echo(h)).length} that add some`);
 console.log(`the scholars name ${named} numbers in al-Bukhari and Muslim: ${agreed} already joined, ${joined} joined by their word`);
 console.log(`${ayahs.length} ayahs, ${explained.length} explanations tied to ${ties.length} hadith, ${fatwas.length} titles of fatwas; ${made.dictionary.length} words`);
 console.log(`${(bytes.length / 1e6).toFixed(2)} MB, ${(zip.length / 1e6).toFixed(2)} MB to download: ${path.join(out, "library.bin")}`);

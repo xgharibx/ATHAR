@@ -9,7 +9,7 @@
  */
 import { Finder, numbersOf, type Pack, readPack } from "./pack.ts";
 import { arabicDigits, BOOK_KEYS, BOOKS, GRADERS, plainAyah, SURAHS, tidy } from "./texts.ts";
-import { chainEnd, fold, stem } from "./words.ts";
+import { chainOf, fold, stem, stems } from "./words.ts";
 
 export type Ruling = { scholar: string; ruling: string };
 export type Hadith = {
@@ -128,6 +128,25 @@ export class Library {
     return e ? { id, text: tidy(e.explanation), lessons: (e.hints ?? []).map(tidy).slice(0, 10), words: (e.words_meanings ?? []).map((w) => ({ word: tidy(w.word), meaning: tidy(w.meaning) })).slice(0, 12) } : undefined;
   }
 
+  /** Every telling under a number: «muslim:728» is 728/1, 728/2 and 728/3. */
+  numbered(id: string): string[] {
+    if (this.byId.has(id)) return [id];
+    const out: string[] = [];
+    for (let k = 1; this.byId.has(`${id}/${k}`); k++) out.push(`${id}/${k}`);
+    return out;
+  }
+  /**
+   * The hadith that hold a text's telling words in the text's own order, those
+   * that hold the most of them first, each hadith once. `at`: which of the words.
+   */
+  traces(text: string | string[], most = 12): Array<{ id: string; at: Set<number> }> {
+    const { group, strength } = this.pack.tables, best = new Map<number, { i: number; at: Set<number> }>();
+    for (const [i, at] of this.finder("hadith").traces((Array.isArray(text) ? text : stems(text)).slice(0, 240))) {
+      const old = best.get(group![i]!);
+      if (!old || at.size > old.at.size || (at.size === old.at.size && strength![i]! > strength![old.i]!)) best.set(group![i]!, { i, at });
+    }
+    return [...best.values()].sort((a, b) => b.at.size - a.at.size || strength![b.i]! - strength![a.i]! || this.length(a.i) - this.length(b.i)).slice(0, most).map(({ i, at }) => ({ id: this.hadithId(i), at }));
+  }
   /**
    * Hadith by words. Each one is shown once, from its strongest book that
    * holds what was asked for, with the other books named beside it.
@@ -135,9 +154,10 @@ export class Library {
   /** Every other telling of the same hadith, the same book's own included. */
   alike(id: string): string[] { const i = this.byId.get(id); return i === undefined ? [] : this.group(i).filter((m) => m !== i).map((m) => this.hadithId(m)); }
   async findHadith(query: string, most = 6): Promise<Array<Found<Hadith>>> {
-    const { group, strength, tieHadith, tieSharh } = this.pack.tables;
+    const { group, strength, tieHadith, tieSharh, points } = this.pack.tables;
     const score = new Map<number, { score: number; cover: number }>();
-    for (const h of this.finder("hadith").find(query, most * 8)) score.set(h.text, { score: h.score, cover: h.cover });
+    // «بهذا الإسناد نحوه، غير أنه قال …» comes after the hadith that it points to.
+    for (const h of this.finder("hadith").find(query, most * 8)) score.set(h.text, { score: h.score * (points?.[h.text] ? 0.5 : 1), cover: h.cover });
     // What scholars say a hadith teaches also leads to it, more quietly than its own words.
     for (const e of this.finder("sharh").find(query, 6)) if (e.cover >= 0.5) {
       const tied: number[] = [];
@@ -266,7 +286,7 @@ export function gradeLine(book: string, ref: string, rulings: Ruling[]): string 
 
 /** The word of a hadith's text where the chain of narrators ends and the companion's name begins. */
 export function beginOf(text: string): number {
-  const words = text.split(" "), end = chainEnd(fold(text).split(" "));
+  const words = text.split(" "), end = chainOf(text);
   let n = 0;
   for (let i = 0; i < words.length; i++) { const count = fold(words[i]!).split(" ").filter(Boolean).length; if (n >= end && count) return i; n += count; }
   return 0;

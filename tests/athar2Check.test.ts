@@ -1,7 +1,7 @@
 /** «تحقّق قبل أن تنشر» on the phone alone: messages as people forward them, against the Quran and the 36,064 hadith the app carries. */
 import fs from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { apart, checkMessage, checkSaying, type Finding, looksSent, standingOf, tidyMessage } from "../supabase/functions/athar2/check";
+import { apart, checkMessage, checkSaying, claimOf, type Finding, isSource, looksSent, standingOf, tidyMessage } from "../supabase/functions/athar2/check";
 import { answer } from "../supabase/functions/athar2/engine";
 import { Library } from "../supabase/functions/athar2/library";
 import { modelNamed, nothing } from "../supabase/functions/athar2/models";
@@ -51,7 +51,7 @@ describe("a forwarded message", () => {
   });
   it("comes out clean of links, flowers and bold marks, with its own words untouched", () => {
     expect(tidyMessage("*تنبيه*  🌷🌷 _مهم_ https://wa.me/123\n\n\n\n☆☆ من صام رمضان")).toBe("تنبيه مهم\n\nمن صام رمضان");
-    expect(apart("قال رسول الله ﷺ «لا تغضب» وقال «الكلمة الطيبة صدقة»").sayings).toEqual([{ text: "لا تغضب", as: "hadith" }, { text: "الكلمة الطيبة صدقة", as: "plain" }]);
+    expect(apart("قال رسول الله ﷺ «لا تغضب» وقال «الكلمة الطيبة صدقة»").runs.map((r) => [r.pieces.map((p) => p.text).join(" / "), r.as])).toEqual([["لا تغضب", "hadith"], ["الكلمة الطيبة صدقة", "plain"]]);
   });
 });
 
@@ -78,8 +78,34 @@ describe("a message that keeps the words and loses the meaning", () => {
 
 it("one message leaves nothing behind for the next", () => {
   const list = ["قال رسول الله ﷺ: من صام رمضان\nوقال تعالى: وقل رب زدني علما\nوقال ﷺ: «الكلمة الطيبة صدقة»", "🎉 بشرى سارة 🎉\nقال رسول الله ﷺ:\nكل أمتي يدخلون الجنة\nأرسلها لكل من تحب", "كلام طويل قبل الحديث كلام طويل قبل الحديث كلام طويل. قال تعالى: إن مع العسر يسرا (الشرح: ٦). وقال النبي ﷺ: لا تغضب"], alone = list.map((m) => JSON.stringify(apart(m)));
-  expect(JSON.parse(alone[1]!)).toEqual({ sayings: [{ text: "كل أمتي يدخلون الجنة", as: "hadith" }], passOn: true, rest: "" });
+  expect(JSON.parse(alone[1]!)).toMatchObject({ runs: [{ pieces: [{ text: "بشرى سارة" }], as: "plain" }, { pieces: [{ text: "كل أمتي يدخلون الجنة" }], as: "hadith" }], passOn: true });
   for (const a of list) for (const [i, b] of list.entries()) { apart(a); looksSent(a); expect(JSON.stringify(apart(b))).toBe(alone[i]); }
+});
+
+describe("a message in broken lines", () => {
+  // The owner's card of 24 December 2026: its first line alone was looked at, and the hadith was said not to be found.
+  const CARD = ["مَا مِنْ عَبْدٍ مُسْلِمٍ يُصَلِّي لِلَّهِ", "كُلَّ يَوْمٍ ثِنْتَي عَشْرَةَ رَكْعَةً", "تَطَوُّعًا غَيْرَ فَرِيضَةٍ،", "إِلَّا بَنَى اللَّهُ لَهُ", "بَيْتًا فِي الْجَنَّةِ."];
+  it.each<[string, string]>([
+    ["as it stands on the card", `قال رسول الله صلى الله عليه وسلم:\n${CARD.join("\n")}\nصحيح مسلم ٧٢٨`], ["in one line", `قال رسول الله ﷺ: ${CARD.join(" ")} صحيح مسلم ٧٢٨`], ["with an empty line after every line", `قال رسول الله ﷺ:\n\n${CARD.join("\n\n")}\n\nصحيح مسلم ٧٢٨`], ["with nobody named", CARD.join("\n")],
+    ["with a channel over and under it", `حديث اليوم\n🌿🌿\nقال رسول الله ﷺ:\n${CARD.join("\n")}\n📖 صحيح مسلم (٧٢٨)\nتابعونا على قناة نور الهدى\n@nooralhuda`], ["among the sender's words", `صباح الخير يا أحبابي\nقال رسول الله ﷺ:\n${CARD.join("\n")}\nرواه مسلم\nخالتي تعبانة ادعولها\nرقمي ٠١٠١٢٣٤٥٦٧٨`],
+  ])("a card is read to its end: %s", async (_, message) => { const { findings, rest } = await checkMessage(books, message); expect(findings.map(told)).toEqual(["whole/sound | muslim:728/3"]); expect(fold(findings[0]!.said).split(" ")).toHaveLength(fold(CARD.join(" ")).split(" ").length); expect(rest).not.toMatch(/ركعة|بيت|٠١٠/); });
+  it.each(CARD.slice(0, 2).map((l) => l))("and a line of it alone is still found: %s", async (line) => { const { findings: [f] } = await checkMessage(books, `قال رسول الله ﷺ: ${line}`); expect(f).toMatchObject({ found: "whole", standing: "sound" }); });
+  it("two sayings under each other are two, and a made-up line under a sound one is told apart", async () => {
+    expect(await check("إنما الأعمال بالنيات\nوإنما لكل امرئ ما نوى\nالمسلم من سلم المسلمون\nمن لسانه ويده")).toEqual([expect.stringMatching(/^whole\/sound/), expect.stringMatching(/^whole\/sound/)]);
+    expect(await check("قال رسول الله ﷺ:\nمن صام رمضان إيمانا\nواحتسابا غفر له\nما تقدم من ذنبه\nومن نشر هذه الرسالة كتب الله له ألف حسنة")).toEqual([expect.stringMatching(/^whole\/sound \| bukhari/), "none"]);
+  });
+  it.each<[string, string]>([["من صام رمضان إيمانا\nواحتسابا غفر له\nجميع ذنوبه كلها", "جميع"], ["المسلم من سلم المسلمون\nمن لسانه وماله", "وماله"], ["من كان يؤمن بالله\nواليوم الآخر\nفليتصدق كل يوم", "فليتصدق"], ["ما من عبد مسلم يصلي لله\nكل يوم عشرين ركعة\nتطوعا غير فريضة\nإلا بنى الله له بيتا في الجنة", "عشرين"], ["بني الإسلام على ست\nشهادة أن لا إله إلا الله", "ست"]])("a word changed in one of the lines is shown: %s", async (lines, word) => { const { findings } = await checkMessage(books, `قال رسول الله ﷺ:\n${lines}`); expect(findings.map((f) => f.found)).not.toContain("whole"); expect(findings.flatMap((f) => f.words.filter((w) => w.odd).map((w) => w.text))).toContain(word); });
+  it.each<[string, string]>([["من هم بحسنة فلم يعملها كتبها الله عنده حسنة كاملة", "كاملة"], ["اسق يا زبير ثم أرسل إلى جارك", "جارك"]])("a saying is not cut at a word that looks like a grade or a call to send it on: %s", async (saying, last) => { const { findings: [f] } = await checkMessage(books, `قال رسول الله ﷺ: ${saying}`); expect(f?.found).toMatch(/whole|close/); expect(f?.said.endsWith(last)).toBe(true); });
+  it("what no book has is shown whole, and never with the sender's own words or number", async () => {
+    for (const [message, said] of [["قال رسول الله ﷺ:\nالمعدة بيت الداء\nوالحمية رأس الدواء\nرواه البخاري", "المعدة بيت الداء والحمية رأس الدواء"], ["قال رسول الله ﷺ:\nعلموا أولادكم السباحة\n\nوالرماية وركوب الخيل", "علموا أولادكم السباحة والرماية وركوب الخيل"], ["قال رسول الله ﷺ: اطلبوا العلم ولو في الصين\nورقمي ٠١٠١٢٣٤٥٦٧٨\nخالتي فاطمة تعبانة ادعولها", "اطلبوا العلم ولو في الصين"]] as const) { const m = await checkMessage(books, message); expect(m.findings.map((f) => [f.found, f.said])).toEqual([["none", said]]); expect(m.rest).not.toMatch(/[٠-٩]{7}/); }
+  });
+  it("knows a line that is only a source from one that is of the hadith", () => { expect(["صحيح مسلم ٧٢٨", "رواه أبو داود والترمذي", "[البقرة: ١٨٦]", "سورة الكهف آية ١٠", "متفق عليه", "صححه الألباني"].map(isSource)).toEqual([true, true, true, true, true, true]); expect(["مسلم يصلي لله", "من صام رمضان", "في كتاب الله", "وحسن الخلق"].map(isSource)).toEqual([false, false, false, false]); expect(["مسلم", "سورة الواقعة"].map(isSource)).toEqual(["maybe", "maybe"]); });
+  it.each<[string, string]>([["قال رسول الله ﷺ: من صلى أربعا قبل الظهر\nرواه الترمذي (427)", "tirmidhi:427"], ["ما من عبد مسلم يصلي لله\nصحيح مسلم ٧٢٨", "muslim:728"]])("opens the number that the message names: %s", (message, id) => { const [source] = message.split("\n").slice(-1); expect(claimOf("", source!).ids).toEqual([id]); });
+  it("reads the ayahs of the mushaf in lines, those that carry «رضي الله عنهم» or the Prophet's name, and those that differ from another in one word", async () => {
+    const all = await books.quran(), inLines = (t: string) => t.split(" ").reduce((out, w, i) => out + (i ? (i % 4 ? " " : "\n") : "") + w, ""), wrong: string[] = [];
+    for (const v of [...all.filter((_, i) => i % 53 === 5), ...all.filter((x) => ["5:119", "58:22", "9:100", "98:8", "9:120", "2:214", "21:7", "16:43", "31:30", "22:62", "21:5", "9:40"].includes(x.id))]) { if (fold(v.text).split(" ").length < 5) continue; const { findings } = await checkMessage(books, `قال تعالى:\n${inLines(v.text)}`), [f] = findings; if (findings.length !== 1 || f!.found !== "verse" || f!.words.some((w) => w.odd) || !f!.items.some((i) => fold(i.text) === fold(v.text))) wrong.push(`${v.id} ${findings.map(told).join(" ; ")}`); }
+    expect(wrong).toEqual([]);
+  }, 60_000);
 });
 
 describe("a message pasted where a question is written", () => {
