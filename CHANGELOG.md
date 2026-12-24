@@ -10,15 +10,17 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   line for a saying of its own: it looked at the first, said that it was not found, and left
   the rest. The books themselves now tell which lines belong together. Of 600 real texts laid
   out as cards and chats lay them, about 78 in 100 were read right before, and more than 99
-  now. All 5,100 ayahs of five words or more are read whole from broken lines.
+  now. Broken over lines, all 5,100 ayahs of five words or more are read whole, and 9,198 of
+  9,205 hadith.
 - **The number a message names is opened,** «صحيح مسلم ٧٢٨», and a short piece of a hadith is
   found by the order of its words, however everyday they are.
 - **847 hadith can be found that never could.** They were in the books and not in the index,
   «لو كنت متخذًا خليلًا …» of al-Bukhari among them.
 - **What was changed is shown:** «عشرين ركعة» in the place of «ثنتي عشرة», or a last line put
   in the place of the real one. A made-up promise under a sound hadith is told apart from it.
-- **A saying is no longer cut** at «حسنة» or «أرسل», and the ayahs that carry «رضي الله عنهم»
-  are no longer called misquoted.
+- **A saying is no longer cut** at a word that only looks like its end, «حسنة», «أرسل»,
+  «أخرجه الله منه», and the ayahs that carry «رضي الله عنهم» are no longer called misquoted.
+- A numbered list is read line by line, and a title over a supplication is no part of it.
 - What the sender adds, their own words and numbers, is never taken for a part of a saying.
 - **A picture is read in sentences,** and Athar judges a piece by the hadith it is from.
 
