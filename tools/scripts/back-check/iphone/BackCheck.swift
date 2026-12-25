@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The iPhone's ways back, on the app as it is installed: the swipe from the
@@ -48,7 +49,22 @@ final class BackCheck: XCTestCase {
         app.open(URL(string: "app.athar://open\(path)")!)
     }
 
-    private func swipeBack() {
+    /// How light the screen is, from 0 to 1.
+    private func light() -> Double {
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        var pixels = [UInt8](repeating: 0, count: 8 * 16)
+        pixels.withUnsafeMutableBytes { raw in
+            let small = CGContext(data: raw.baseAddress, width: 8, height: 16, bitsPerComponent: 8, bytesPerRow: 8,
+                                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            small?.draw(screen, in: CGRect(x: 0, y: 0, width: 8, height: 16))
+        }
+        return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(pixels.count * 255)
+    }
+
+    /// Swipes back, and tells how light the screen became. The app is dark here:
+    /// a screen that turns light is a blank sheet, in place of the page beneath.
+    @discardableResult
+    private func swipe() -> Double {
         let w = app.frame.width
         let y = app.frame.height * 0.45
         let edge = CGPoint(x: inEnglish ? 1 : w - 1, y: y)
@@ -56,7 +72,15 @@ final class BackCheck: XCTestCase {
         if let trouble = Finger.flick(from: edge, to: across, seconds: 0.22) {
             XCTFail("the finger: \(trouble)")
         }
+        var lightest = 0.0
+        for _ in 0..<5 { lightest = max(lightest, light()) }
         sleep(1)
+        print("BACKCHECK   the screen's light while it slid: \((lightest * 100).rounded()) in 100")
+        return lightest
+    }
+
+    private func swipeBack() {
+        XCTAssertLessThan(swipe(), 0.6, "a blank sheet came up under the swipe")
     }
 
     private func tab(_ name: String) {
@@ -124,51 +148,41 @@ final class BackCheck: XCTestCase {
         at("/", "one swipe from any tab is the home")
     }
 
-    // ── A closer look (to be taken out again): the finger, told and not judged ──
-
-    private func told(_ screen: XCUIApplication, seconds: TimeInterval = 10) -> String {
-        let mark = screen.images.matching(NSPredicate(format: "label BEGINSWITH 'place:'")).firstMatch
-        return mark.waitForExistence(timeout: seconds) ? mark.label : "nowhere"
+    /// The reader turns the swipe off: it stays there, and yet is shown beneath the page opened over it.
+    func testOverAPageWithoutTheSwipe() {
+        openApp()
+        tab("القرآن")
+        at("/quran", "a tab")
+        widget("/quran/read/2")
+        at("/quran/read/2", "the reader")
+        swipeBack()
+        at("/quran/read/2", "where the swipe is off")
+        widget("/qadaa")
+        at("/qadaa", "a widget opened another page over it")
+        swipeBack()
+        at("/quran/read/2", "swiped back to the reader")
     }
 
-    private func flicks(_ name: String, on screen: XCUIApplication, fromRight: Bool, before: () -> Void) {
-        for (seconds, reach) in [(0.12, 0.6), (0.22, 0.8), (0.35, 0.8), (0.6, 0.9)] {
-            before()
-            let was = told(screen)
-            let w = screen.frame.width
-            let y = screen.frame.height * 0.45
-            let far = w * CGFloat(reach)
-            let from = CGPoint(x: fromRight ? w - 1 : 1, y: y)
-            let to = CGPoint(x: fromRight ? w - far : far, y: y)
-            let trouble = Finger.flick(from: from, to: to, seconds: seconds)
-            sleep(2)
-            print("BACKCHECK trial \(name) | \(reach) of the way in \(seconds) s | \(was) → \(told(screen)) \(trouble ?? "")")
-        }
-    }
-
-    func testTrialArabic() {
+    /// The version before, to compare (to be taken out again): told and not judged.
+    func testTrialHome() {
         openApp()
         tab("اكتشف")
-        sleep(1)
-        app.swipeUp()
-        flicks("arabic", on: app, fromRight: true) { widget("/qadaa"); sleep(3) }
-    }
-
-    func testTrialEnglish() {
-        openApp(inEnglish: true)
-        tab("اكتشف")
-        sleep(1)
-        app.swipeUp()
-        flicks("english", on: app, fromRight: false) { widget("/qadaa"); sleep(3) }
-    }
-
-    func testTrialInSafari() {
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        safari.terminate()
-        safari.open(URL(string: "http://localhost:8123/")!)
-        print("BACKCHECK trial safari: opened \(told(safari, seconds: 60))")
-        let next = safari.buttons["next"].firstMatch
-        guard next.waitForExistence(timeout: 20) else { return }
-        flicks("safari", on: safari, fromRight: true) { next.tap(); sleep(1); next.tap(); sleep(1) }
+        at("/explore", "a tab")
+        let light = swipe()
+        print("BACKCHECK trial: to the home, \((light * 100).rounded()) in 100, at \(place())")
+        tab("القرآن")
+        sleep(2)
+        widget("/quran/read/2")
+        sleep(2)
+        widget("/qadaa")
+        sleep(3)
+        let reader = swipe()
+        print("BACKCHECK trial: to the reader, \((reader * 100).rounded()) in 100, at \(place())")
+        app.terminate()
+        widget("/quran/hifz")
+        sleep(12)
+        let opened = place()
+        let first = swipe()
+        print("BACKCHECK trial: from \(opened), opened by a widget, \((first * 100).rounded()) in 100, at \(place())")
     }
 }
