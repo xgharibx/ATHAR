@@ -205,7 +205,11 @@ describe("what it all comes to", () => {
   ])("%s", (_, shown, line) => expect(say(...shown)).toBe(line));
   it("a cure is for a doctor to speak of", async () => {
     const LEMON = "عاجل: شرب ماء الليمون على الريق يقضي على السرطان في عشرة أيام", points: Shown[] = [{ n: 1, piece: { type: "point", said: "ماء الليمون يقضي على السرطان", stands: "outside", text: "كتبي لا تتكلم عن هذا." }, marks: [] } as Shown];
-    expect(speaksOfCures(LEMON, points)).toBe(true); expect(speaksOfCures("الدولار زاد النهارده وبكرة هيزيد تاني", points)).toBe(false); expect(speaksOfCures(LEMON, [])).toBe(false);
+    expect(speaksOfCures(LEMON, points)).toBe(true); expect(speaksOfCures("الدولار زاد النهارده وبكرة هيزيد تاني", points)).toBe(false);
+    for (const said of ["والعلاج موجود", "للسرطان دواء", "وبالعلاج يشفى", "هذا المرض", "فالكبد تتحسّن"]) expect(speaksOfCures(said, points), said).toBe(true);
+    expect(speaksOfCures("وفدوا على النبي صلى الله عليه وسلم", points)).toBe(false);
+    // A stretched word, as people write them, is read in no time.
+    const from = performance.now(); expect(speaksOfCures(`جميل ${"ل".repeat(400)} و${"ل".repeat(400)}`, points)).toBe(false); expect(performance.now() - from).toBeLessThan(200); expect(speaksOfCures(LEMON, [])).toBe(false);
     server.review.mockImplementation(lines([piece(1, { type: "gist", kind: "news", text: "يقول النص إن ماء الليمون يعالج السرطان." }), { type: "piece", n: 2, piece: points[0]!.piece, marks: [], items: [] } as Line, done()])); await show(); await looks(LEMON); expect(text()).toContain("لا تترك دواءً ولا تبدأ غيره بسبب رسالة، واسأل طبيبك أولًا."); expect(document.querySelector(".a2-reply")!.textContent).toContain("ما فيها عن العلاج يُسأل عنه طبيب، فلا يُترك بسببه دواء.");
   });
   it("a saying that Athar judged by wider books does not stand a second time as not found", () => {

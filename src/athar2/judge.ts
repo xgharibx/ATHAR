@@ -94,7 +94,8 @@ export function stillFound(findings: Finding[], shown: Read): Finding[] {
   const judged = shown.flatMap(({ piece: p }) => (p.said && (p.type === "verdict" || p.type === "point") ? [p.said] : []));
   return findings.filter((f) => f.found !== "none" || (f.as !== "plain" && !judged.some((s) => sharedWords(s, f.said) >= 0.6 || sharedWords(f.said, s) >= 0.6)));
 }
-const HEALS = /(?:^| )(?:و|ف|ب|ل|ال|لل|بال|وال)*(?:علاج|يعالج|تعالج|يشفي|تشفي|شفا|يقضي علي|سرطان|سكري|مريض السكر|ضغط الدم|الكبد|الكلي|فيروس|كورونا|مرض|امراض|دوا|ادويه|جلطه|جلطات|جرعه|مناعه)(?= |$)/;
+// What stands before the word is counted letter by letter: a loose star here would hold the phone still on «لللللللل».
+const HEALS = /(?:^| )[وف]?[بل]?(?:ال|ل)?(?:علاج|يعالج|تعالج|يشفي|تشفي|شفا|يقضي علي|سرطان|سكري|مريض السكر|ضغط الدم|الكبد|الكلي|فيروس|كورونا|مرض|امراض|دوا|ادويه|جلطه|جلطات|جرعه|مناعه)(?= |$)/;
 /** It speaks of a cure, and the books of religion do not: whoever is ill must not go by it. */
 export const speaksOfCures = (message: string, shown: Read): boolean => HEALS.test(fold(message)) && shown.some(({ piece: p }) => p.type === "point" && (p.stands === "outside" || p.stands === "unfounded" || p.stands === "unsure"));
 /** One line for the whole message, once Athar has read it too. */
