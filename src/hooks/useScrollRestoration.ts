@@ -27,6 +27,8 @@ const SETTLE_MS = 3000;
 const LOOK_MS = 600;
 /** Frames it must have stood still at its place: a page may scroll by itself as it opens. */
 const STEADY = 4;
+/** And how long it is watched at least: Safari puts a page back by itself too, a moment later. */
+const WATCH_MS = 250;
 
 /**
  * Brings the page back to where it was left: to what stood on the screen there,
@@ -46,7 +48,7 @@ function settleAt({ y, spot }: Left): () => void {
       window.scrollTo({ top: window.scrollY + by, behavior: "instant" });
     }
     const spent = performance.now() - start;
-    const sure = steady >= STEADY && (!spot || way !== undefined || spent > LOOK_MS);
+    const sure = steady >= STEADY && spent > WATCH_MS && (!spot || way !== undefined || spent > LOOK_MS);
     if (y > 0 && !sure && spent < SETTLE_MS) frame = requestAnimationFrame(settle);
   };
   settle();

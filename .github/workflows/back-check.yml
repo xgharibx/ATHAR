@@ -85,20 +85,34 @@ jobs:
           retention-days: 14
 
   iphone:
-    name: the iPhone's swipe
+    name: the iPhone's swipe (${{ matrix.which }})
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [before, after]
     steps:
-      - name: Checkout
+      - name: Checkout the change
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: change
+
+      - name: Checkout the app to check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: app
+          ref: ${{ matrix.which == 'before' && (github.event.pull_request.base.sha || 'main') || github.sha }}
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
           cache: npm
+          cache-dependency-path: app/package-lock.json
 
       - name: Build the web app
+        working-directory: app
         env:
           VITE_SUPABASE_URL: https://ojstudhmcypoqfnwugbf.supabase.co
         run: |
@@ -109,6 +123,7 @@ jobs:
 
       - name: Build for the simulator
         # By destination and not by SDK: the Apple Watch app inside is built for the watch's own simulator.
+        working-directory: app
         run: |
           set -euo pipefail
           if ! xcrun --sdk watchsimulator --show-sdk-version >/dev/null 2>&1; then xcodebuild -downloadPlatform watchOS; fi
@@ -119,15 +134,16 @@ jobs:
       - name: Swipe back
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
+          TRIAL: ${{ matrix.which == 'before' && '1' || '' }}
         run: |
           brew install --quiet xcodegen
-          bash tools/scripts/back-check/iphone.sh "$RUNNER_TEMP/athar-simulator/Build/Products/Debug-iphonesimulator/App.app" back-check-iphone
+          bash change/tools/scripts/back-check/iphone.sh "$RUNNER_TEMP/athar-simulator/Build/Products/Debug-iphonesimulator/App.app" back-check-iphone-${{ matrix.which }}
 
       - name: Attach the film and the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: back-check-iphone
-          path: back-check-iphone
+          name: back-check-iphone-${{ matrix.which }}
+          path: back-check-iphone-${{ matrix.which }}
           if-no-files-found: warn
           retention-days: 14

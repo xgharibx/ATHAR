@@ -453,6 +453,19 @@ describe("one way back for the whole app", () => {
     expect(more).toEqual([]);
   });
 
+  it("leaves Safari and the iPhone the picture of the page beneath, which their swipe back shows", () => {
+    const { vendor } = navigator;
+    const told = (name: string) => {
+      Object.defineProperty(navigator, "vendor", { configurable: true, value: name });
+      window.history.scrollRestoration = "auto";
+      open("/");
+      return window.history.scrollRestoration;
+    };
+    expect(told("Apple Computer, Inc.")).toBe("auto");
+    expect(told("Google Inc.")).toBe("manual");
+    Object.defineProperty(navigator, "vendor", { configurable: true, value: vendor });
+  });
+
   it("the iPhone's swipe has one switch", () => {
     expect(read("src/App.tsx")).toContain("syncBackSwipe(location.pathname)");
     for (const p of sources("src")) expect([p, /setBackSwipe/.test(read(p))]).toEqual([p, false]);

@@ -306,7 +306,9 @@ export function startAppHistory(options: { app: boolean; onOpenedFromOutside?: (
   started = true;
   openedFromOutside = options.onOpenedFromOutside ?? null;
   // Where each place was left is found again by the app (useScrollPlace), once the page is there.
-  window.history.scrollRestoration = "manual";
+  // Apple's browsers and web views go on finding it too: told not to, the swipe back uncovers a
+  // blank page, not the picture of the one beneath, and can hold the screen still for seconds.
+  if (!/^Apple/.test(navigator.vendor)) window.history.scrollRestoration = "manual";
   const state = window.history.state as Partial<Place> | null;
   if (typeof state?.idx !== "number") {
     const path = address();

@@ -37,12 +37,29 @@ xcrun simctl install "$DEVICE" "$APP"
 cd "$HERE/iphone"
 xcodegen generate --quiet
 xcodebuild build-for-testing -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -quiet
+mkdir -p "$OUT/page"
+cat > "$OUT/page/index.html" <<'HTML'
+<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width"><body style="margin:0;height:2600px;background:linear-gradient(#0a7,#125);color:#fff;font:40px system-ui"><button id="next" style="margin:120px 40px;font-size:40px">next</button><p id="n">0</p><div id="m" role="img" style="position:fixed;left:2px;bottom:40%;width:10px;height:10px;background:#777"></div><script>
+let n = 0; const say = () => { document.getElementById("n").textContent = location.search || "first"; document.getElementById("m").setAttribute("aria-label", "place:/" + location.search + " y:" + Math.round(scrollY)); };
+document.getElementById("next").onclick = () => { history.pushState({ n: ++n }, "", "?" + n); say(); }; addEventListener("popstate", say); say();
+</script></body></html>
+HTML
+python3 -m http.server 8123 --directory "$OUT/page" >/dev/null 2>&1 &
+SERVER=$!
+ONLY=()
+[ -n "${TRIAL:-}" ] && ONLY=(-only-testing:BackCheck/BackCheck/testTrialArabic -only-testing:BackCheck/BackCheck/testTrialEnglish)
+xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" ${ONLY[@]+"${ONLY[@]}"} >"$OUT/test.log" 2>&1 &
+TESTS=$!
+# The film begins with the first test: filming while the tests start made them ten minutes late.
+for _ in $(seq 1 900); do grep -q "Test Case.*started" "$OUT/test.log" && break; kill -0 "$TESTS" 2>/dev/null || break; sleep 1; done
 xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/iphone.mp4" &
 FILM=$!
 status=0
-xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" 2>&1 | tee "$OUT/test.log" | grep -E "BACKCHECK|error:|Test Case|\*\* TEST" || status=1
+wait "$TESTS" || status=1
+grep -E "BACKCHECK|error:|Test Case|\*\* TEST" "$OUT/test.log" || true
 grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$OUT/test.log" || status=1
 kill -INT "$FILM" 2>/dev/null || true
 wait "$FILM" 2>/dev/null || true
-rm -rf "$OUT/derived"
+kill "$SERVER" 2>/dev/null || true
+rm -rf "$OUT/derived" "$OUT/page" "$OUT/result.xcresult"
 exit "$status"

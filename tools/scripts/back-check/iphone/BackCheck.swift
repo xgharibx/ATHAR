@@ -101,4 +101,76 @@ final class BackCheck: XCTestCase {
         swipeBack()
         at("/", "one swipe from any tab is the home")
     }
+
+    // ── A closer look (to be taken out again): what each way of swiping does ──
+
+    private typealias Way = (name: String, from: CGFloat, to: CGFloat, speed: XCUIGestureVelocity, hold: TimeInterval)
+    private let ways: [Way] = [
+        ("right edge to 0.20, default", 0.998, 0.20, .default, 0),
+        ("right edge to 0.02, fast", 0.998, 0.02, .fast, 0),
+        ("right edge to 0.02, slow", 0.998, 0.02, .slow, 0),
+        ("right edge to 0.20, held", 0.998, 0.20, .default, 0.5),
+        ("left edge to 0.80, default", 0.002, 0.80, .default, 0),
+        ("left edge to 0.98, fast", 0.002, 0.98, .fast, 0),
+    ]
+
+    private func drag(_ way: Way, on screen: XCUIApplication) {
+        let from = screen.coordinate(withNormalizedOffset: CGVector(dx: way.from, dy: 0.45))
+        let to = screen.coordinate(withNormalizedOffset: CGVector(dx: way.to, dy: 0.45))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: way.speed, thenHoldForDuration: way.hold)
+    }
+
+    private func told(_ screen: XCUIApplication, seconds: TimeInterval = 10) -> String {
+        let mark = screen.images.matching(NSPredicate(format: "label BEGINSWITH 'place:'")).firstMatch
+        return mark.waitForExistence(timeout: seconds) ? mark.label : "nowhere"
+    }
+
+    private func tryAll(_ language: String, _ arguments: [String]) {
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+        print("BACKCHECK trial \(language): opened \(told(app, seconds: 60))")
+        sleep(2)
+        tab("اكتشف")
+        sleep(1)
+        app.swipeUp()
+        sleep(1)
+        for way in ways {
+            widget("/qadaa")
+            sleep(3)
+            let before = told(app)
+            drag(way, on: app)
+            sleep(3)
+            print("BACKCHECK trial \(language) | \(way.name) | \(before) → \(told(app))")
+        }
+        app.launchArguments = []
+    }
+
+    func testTrialArabic() {
+        tryAll("arabic", [])
+    }
+
+    func testTrialEnglish() {
+        tryAll("english", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+    }
+
+    /// Safari with a page of its own: is it the app, or the simulator's finger?
+    func testTrialInSafari() {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.terminate()
+        safari.open(URL(string: "http://localhost:8123/")!)
+        print("BACKCHECK trial safari: opened \(told(safari, seconds: 60))")
+        let next = safari.buttons["next"].firstMatch
+        guard next.waitForExistence(timeout: 20) else { return }
+        for way in ways {
+            next.tap()
+            sleep(1)
+            next.tap()
+            sleep(1)
+            let before = told(safari)
+            drag(way, on: safari)
+            sleep(3)
+            print("BACKCHECK trial safari | \(way.name) | \(before) → \(told(safari))")
+        }
+    }
 }
