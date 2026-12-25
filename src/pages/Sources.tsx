@@ -9,11 +9,12 @@ import { useAdhkarDB } from "@/data/useAdhkarDB";
 import { addCustomDhikrItem, addPackFromJson, loadPacks, removePack, savePacks, type NoorPack } from "@/data/packs";
 import { useQueryClient } from "@tanstack/react-query";
 import { arNum } from "@/lib/formatNumber";
+import { useReread } from "@/hooks/useOnReturn";
 
 export function SourcesPage() {
   const { data } = useAdhkarDB();
   const queryClient = useQueryClient();
-  const [packs, setPacks] = React.useState<NoorPack[]>(() => loadPacks());
+  const [packs, setPacks] = useReread<NoorPack[]>(loadPacks);
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
   const [customText, setCustomText] = React.useState("");
   const [customCount, setCustomCount] = React.useState("1");

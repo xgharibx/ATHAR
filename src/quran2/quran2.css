@@ -186,18 +186,18 @@
 
 /* The section's sky is opaque: the app's own background (its drifting, blurred
    glows) would go on moving under it, unseen, every frame. */
-body:has(.q2-backdrop) .athar-bg { display: none; }
+body:has(.q2-backdrop:not([style*="display: none"])) .athar-bg { display: none; }
 
 /* The classic header over the section's sky. Its glass is nearly clear, so a
    dark theme's light ink and logo stood on the cream paper (and a light
    theme's dark ink on the night): it takes the bottom bar's own surface.
    Dark themes carry only their own name on <html> («forest»…), light ones
    also «light»: hence «not light». */
-html:not(.light) body:has(.q2-backdrop[data-palette="paper"]) [data-app-topbar] .glass {
+html:not(.light) body:has(.q2-backdrop[data-palette="paper"]:not([style*="display: none"])) [data-app-topbar] .glass {
   background: rgba(10, 12, 18, 0.82);
   border-color: rgba(255, 255, 255, 0.1);
 }
-html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass {
+html.light body:has(.q2-backdrop[data-palette="night"]:not([style*="display: none"])) [data-app-topbar] .glass {
   background: color-mix(in srgb, var(--bg) 92%, var(--fg));
   border-color: var(--stroke);
 }
@@ -277,21 +277,21 @@ html.light body:has(.q2-backdrop[data-palette="night"]) [data-app-topbar] .glass
 }
 .app-bar-btn:hover { background: var(--card-2); }
 .app-bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-[data-app-topbar]:has(.q2-bar-tools) :is([data-app-search], [data-app-theme]) { display: none !important; }
+[data-app-topbar]:has(.q2-bar-tools:not([style*="display: none"])) :is([data-app-search], [data-app-theme]) { display: none !important; }
 /* Four buttons where the app has three: closer together, and on a phone the
    design switch shows its handle only (on the section's home) or gives way to
    the way back (on its other pages). Every button stays 44 px. */
-[data-app-topbar] .glass:has(.q2-bar-tools) { gap: 4px; }
-[data-app-topbar] .glass:has(.q2-bar-tools) [data-app-tools] { gap: 6px; }
+[data-app-topbar] .glass:has(.q2-bar-tools:not([style*="display: none"])) { gap: 4px; }
+[data-app-topbar] .glass:has(.q2-bar-tools:not([style*="display: none"])) [data-app-tools] { gap: 6px; }
 @media (max-width: 429px) {
-  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch { width: 44px; justify-content: center; }
-  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch .ds-label { display: none; }
-  [data-app-topbar] .glass:has(.q2-bar-tools) .ds-switch .ds-knob { transform: none; }
-  [data-app-topbar] .glass:has(.q2-bar-back) .ds-switch { display: none; }
+  [data-app-topbar] .glass:has(.q2-bar-tools:not([style*="display: none"])) .ds-switch { width: 44px; justify-content: center; }
+  [data-app-topbar] .glass:has(.q2-bar-tools:not([style*="display: none"])) .ds-switch .ds-label { display: none; }
+  [data-app-topbar] .glass:has(.q2-bar-tools:not([style*="display: none"])) .ds-switch .ds-knob { transform: none; }
+  [data-app-topbar] .glass:has(.q2-bar-back:not([style*="display: none"])) .ds-switch { display: none; }
 }
 /* «أفق»: the mark without its line on a phone, so the section's buttons fit. */
 @media (max-width: 459px) {
-  .u-topbar:has(.q2-bar-tools) .u-brand-slogan { display: none; }
+  .u-topbar:has(.q2-bar-tools:not([style*="display: none"])) .u-brand-slogan { display: none; }
 }
 
 /* Athar's mark in the Quran's own bars. */

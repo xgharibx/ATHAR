@@ -11,6 +11,8 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { goBack } from "@/lib/backStack";
+import { useAsItOpens, useReread } from "@/hooks/useOnReturn";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 const COMPANION_BOOKMARKS_KEY = "noor_companion_bookmarks";
 
@@ -30,18 +32,18 @@ export default function Companions() {
   const [activeCategory, setActiveCategory] = useState<Companion["category"] | "all">("all");
   // Deep-linked from a narrator tap in the hadith reader (?open=<id>) opens straight to that companion's bio.
   const [expanded, setExpanded] = useState<string | null>(() => searchParams.get("open"));
-  React.useEffect(() => {
+  const cameBack = useCameBack();
+  useAsItOpens(() => {
     const openId = searchParams.get("open");
-    if (!openId) return;
+    if (!openId || cameBack) return;
     const timer = setTimeout(() => {
       document.getElementById(`companion-panel-${openId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 250);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [query, setQuery] = useState("");
   const [showBookmarksOnly, setShowBookmarksOnly] = useState(false);
-  const [bookmarks, setBookmarks] = useState<Set<string>>(() => loadCompanionBookmarks());
+  const [bookmarks, setBookmarks] = useReread<Set<string>>(loadCompanionBookmarks);
 
   const toggleBookmark = React.useCallback((id: string, e: React.MouseEvent) => {
     e.stopPropagation();

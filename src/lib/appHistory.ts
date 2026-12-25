@@ -8,17 +8,28 @@
  * left with a dead back button. Here each place carries its own depth, and the
  * screens beneath it, in `history.state`; that survives a reload too.
  *
+ * Each place of the bottom bar keeps what is open in it while another one is
+ * looked at, and a phone that closed the app opens it again where it was
+ * (src/lib/lastOpen.ts).
+ *
  * The router (src/components/AppRouter.tsx) runs on it. No other file moves
  * through the browser's history by itself (tests/appHistory.test.tsx).
  */
 import type { Location, NavigationType, Navigator, To } from "react-router-dom";
+import { withoutBackPictures } from "@/lib/backSwipe";
+import { rememberOpen, takeLastOpen } from "@/lib/lastOpen";
 import { screenAbove } from "@/lib/screenAbove";
 import { spotOnScreen, type Spot } from "@/lib/screenSpot";
 import { reducedMotion } from "@/lib/motion";
 
 /** React Router's names for the three kinds of move (types only: this file stands without the router). */
 const MOVE = { pop: "POP" as NavigationType, push: "PUSH" as NavigationType, replace: "REPLACE" as NavigationType };
-export type Move = { action: NavigationType; location: Location };
+export type Move = {
+  action: NavigationType;
+  location: Location;
+  /** The places that can still be come back to, by back or by the bottom bar (their keys), and this one. */
+  live: ReadonlySet<string>;
+};
 
 type Place = {
   /** What a page passed along (`navigate(to, { state })`). */
@@ -28,33 +39,52 @@ type Place = {
   idx: number;
   /** Their addresses, the lowest first ("" where it is not known). */
   under: string[];
+  /** And their keys. */
+  keys: string[];
 };
+/** A screen in the history: its address, the place it stands at, and what was passed along to it. */
+export type Layer = { path: string; key: string; usr: unknown };
 
 const address = () => window.location.pathname + window.location.search + window.location.hash;
 /** An address without its query and its last slash: which screen it is. */
 const screenOf = (path: string) => path.split(/[?#]/, 1)[0]!.replace(/(.)\/+$/, "$1");
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
+const layer = (path: string, usr: unknown = null, key = newKey()): Layer => ({ path, key, usr });
+
 function here(): Place {
   const s = (window.history.state ?? {}) as Partial<Place>;
   const idx = typeof s.idx === "number" ? s.idx : 0;
-  const under = Array.isArray(s.under) ? s.under : [];
-  return { usr: s.usr ?? null, key: s.key ?? "default", idx, under: Array.from({ length: idx }, (_, i) => under[i] ?? "") };
+  const each = (list: unknown): string[] => Array.from({ length: idx }, (_, i) => (Array.isArray(list) ? (list[i] as string | undefined) : undefined) ?? "");
+  return { usr: s.usr ?? null, key: s.key ?? "default", idx, under: each(s.under), keys: each(s.keys) };
 }
 
-/** Lays `screens` here, each over the one before it, on top of `under`. The last is the one to be seen. */
-function lay(screens: string[], under: string[], usr: unknown = null, key = newKey()): void {
-  screens.forEach((url, i) => {
-    const seen = i === screens.length - 1;
-    const beneath = [...under, ...screens.slice(0, i)];
-    const place: Place = { usr: seen ? usr : null, key: seen ? key : newKey(), idx: beneath.length, under: beneath };
-    if (i === 0) window.history.replaceState(place, "", url);
-    else window.history.pushState(place, "", url);
-  });
+/** What was passed along to the places beneath: their own state cannot be read from here. */
+const passed = new Map<string, unknown>();
+
+/** The screens beneath the one that is open, the lowest first. */
+const beneath = (place: Pick<Place, "under" | "keys"> = here()): Layer[] =>
+  place.under.map((path, i) => layer(path, passed.get(place.keys[i]!), place.keys[i]));
+
+/** The screen that is open. */
+const open = (): Layer => layer(address(), here().usr, here().key);
+
+function put(how: "pushState" | "replaceState", { path, key, usr }: Layer, under: Layer[]): void {
+  const place: Place = { usr, key, idx: under.length, under: under.map((l) => l.path), keys: under.map((l) => l.key) };
+  window.history[how](place, "", path);
+  if (usr != null) passed.set(key, usr);
+}
+
+/**
+ * Lays `screens` one over the other on top of `under`, the first in the place
+ * that is open, or (`over`) on top of it. The last is the one to be seen.
+ */
+function lay(screens: Layer[], under: Layer[], over = false): void {
+  screens.forEach((screen, i) => put(i === 0 && !over ? "replaceState" : "pushState", screen, [...under, ...screens.slice(0, i)]));
 }
 
 /** The place the app knows it is in: an address that comes from outside the app is told apart from it. */
-let last: Place & { path: string } = { usr: null, key: "default", idx: 0, under: [], path: "/" };
+let last: Place & { path: string } = { usr: null, key: "default", idx: 0, under: [], keys: [], path: "/" };
 let action: NavigationType = MOVE.pop;
 let listener: ((move: Move) => void) | null = null;
 let openedFromOutside: (() => void) | null = null;
@@ -69,7 +99,14 @@ function tell(next: NavigationType): void {
 export function currentMove(): Move {
   const { usr, key } = here();
   const { pathname, search, hash } = window.location;
-  return { action, location: { pathname, search, hash, state: usr, key } };
+  return { action, location: { pathname, search, hash, state: usr, key }, live: livePlaces() };
+}
+
+function livePlaces(): ReadonlySet<string> {
+  const { key, keys } = here();
+  const live = new Set([...keys, key]);
+  for (const screens of tabs.values()) for (const screen of screens) live.add(screen.key);
+  return live;
 }
 
 /** The router listens here (one at a time). */
@@ -82,8 +119,8 @@ export function listenToMoves(next: (move: Move) => void): () => void {
 
 // ── Where each screen was left ───────────────────────────────────────────────
 
-/** How far a screen was scrolled, and what stood on it there. */
-export type Left = { y: number; spot?: Spot };
+/** How far a screen was scrolled, what stood on it there, and the rows of its long list (keepRows). */
+export type Left = { y: number; spot?: Spot; rows?: unknown };
 
 const LEFT_KEY = "athar_left_v1";
 /** Places remembered at most. */
@@ -130,6 +167,20 @@ function noteLeft(): void {
   }
 }
 
+/**
+ * A long list as it was left, by its place: the height of every row seen. Only
+ * the rows on screen exist, so without them the way back into the middle of a
+ * book would find other hadiths there.
+ */
+const rows = new Map<string, unknown>();
+const ROWS_KEPT = 8;
+export function keepRows(key: string, state: unknown): void {
+  rows.delete(key);
+  rows.set(key, state);
+  if (rows.size > ROWS_KEPT) rows.delete(rows.keys().next().value!);
+}
+export const keptRows = (key: string): unknown => rows.get(key) ?? savedPlaces().get(key)?.rows;
+
 /** The place `key` is on screen now. Returns where it was left; undefined for one not seen before. */
 export function placeShown(key: string): Left | undefined {
   shown = key;
@@ -173,11 +224,10 @@ function push(to: To, state: unknown = null, left?: Left): void {
     return;
   }
   noteLeft();
-  const { idx, under } = here();
-  const place: Place = { usr: state, key: newKey(), idx: idx + 1, under: [...under, address()] };
-  if (left) savedPlaces().set(place.key, left);
+  const next = layer(url, state);
+  if (left) savedPlaces().set(next.key, left);
   try {
-    window.history.pushState(place, "", url);
+    put("pushState", next, [...beneath(), open()]);
   } catch (error) {
     if (error instanceof DOMException && error.name === "DataCloneError") throw error;
     // Safari allows so many in a few seconds, and then none: the page is loaded instead, as React Router does.
@@ -192,13 +242,17 @@ function replace(to: To, state: unknown = null, left?: Left): void {
   const url = urlOf(to);
   const stays = screenOf(url.pathname) === screenOf(address());
   if (!stays) noteLeft();
-  const { key: old, idx, under } = here();
-  const place: Place = { usr: state, key: newKey(), idx, under };
-  window.history.replaceState(place, "", url.href);
+  const { key: old } = here();
+  const next = layer(url.href, state);
+  put("replaceState", next, beneath());
   // The place that was here is no more.
   savedPlaces().delete(old);
-  if (left) savedPlaces().set(place.key, left);
-  if (stays && shown === old) shown = place.key;
+  passed.delete(old);
+  if (left) savedPlaces().set(next.key, left);
+  if (stays && shown === old) shown = next.key;
+  const tab = roots.get(old);
+  if (stays && tab) roots.set(next.key, tab);
+  roots.delete(old);
   tell(MOVE.replace);
 }
 
@@ -223,9 +277,9 @@ function travel(steps: number, then?: () => void): void {
  */
 function lost(): void {
   if (!trip) return;
-  const { idx, under } = here();
-  const to = Math.max(0, idx + trip.steps);
-  lay([under[to] || screenAbove(address())], under.slice(0, to));
+  const under = beneath();
+  const to = Math.max(0, under.length + trip.steps);
+  lay([under[to]?.path ? under[to] : layer(screenAbove(address()))], under.slice(0, to));
   onPop();
 }
 
@@ -244,6 +298,11 @@ function onPop(): void {
     adopt();
     return;
   }
+  // The first screen of a place of the bar, left by back: it waits, as it is, for its place to be touched again.
+  for (const screen of [...beneath(last), layer(last.path, last.usr, last.key)].slice(here().idx + 1)) {
+    const tab = roots.get(screen.key);
+    if (tab && !tabs.has(tab)) tabs.set(tab, [screen]);
+  }
   if (arrived?.then) {
     last = { ...here(), path: address() };
     const { key } = last;
@@ -260,24 +319,25 @@ function onPop(): void {
  * part of this page: it gets its depth.
  */
 function adopt(): void {
-  const { idx, under, path } = last;
+  const { idx, path, key, usr } = last;
+  const under = [...beneath(last), layer(path, usr, key)];
   const to = address();
   const samePage = screenOf(to) === screenOf(path);
-  lay([to], [...under, path]);
+  lay([layer(to)], under);
   if (samePage && path === screenOf(path) && !window.location.hash) {
     // The page that is open, asked for something else (`/ask?review=1`): in its place, not on top of itself.
     travel(-1, () => replace(to));
     return;
   }
   if (!samePage) openedFromOutside?.();
-  if (to === "/" && (under[0] ?? path) === "/") {
+  if (to === "/" && under[0]!.path === "/") {
     // The home lies beneath: back to it.
     travel(-(idx + 1));
     return;
   }
   // Over the home, with the screen above it in between, as when it opens the app.
   const above = screenAbove(to);
-  if (screenOf(path) === "/" && above !== "/") lay([above, to], [...under, path]);
+  if (screenOf(path) === "/" && above !== "/") lay([layer(above), layer(to)], under);
   tell(MOVE.pop);
 }
 
@@ -294,37 +354,62 @@ export const appNavigator: Navigator = {
 };
 
 let started = false;
+let inApp = false;
 /**
  * Before the app draws. In the phone apps (`app`), a screen opened first by a
  * widget, a shortcut or a shared link gets the screen above it and the home
  * laid beneath, as Android and iOS ask: back then goes up through them, and
  * from the home out of the app. A website's visitor came from another page, so
- * nothing is laid beneath theirs.
+ * nothing is laid beneath theirs. `reopened`: the phone had closed the app by
+ * itself, and it opens on what was open in it.
  */
-export function startAppHistory(options: { app: boolean; onOpenedFromOutside?: () => void }): void {
+export function startAppHistory(options: { app: boolean; reopened?: boolean; onOpenedFromOutside?: () => void }): void {
   if (started) return;
   started = true;
+  inApp = options.app;
   openedFromOutside = options.onOpenedFromOutside ?? null;
   // Where each place was left is found again by the app (useScrollPlace), once the page is there.
   // Apple's browsers and web views go on finding it too: told not to, the swipe back uncovers a
   // blank page, not the picture of the one beneath, and can hold the screen still for seconds.
   if (!/^Apple/.test(navigator.vendor)) window.history.scrollRestoration = "manual";
   const state = window.history.state as Partial<Place> | null;
+  const again = inApp ? takeLastOpen() : null;
   if (typeof state?.idx !== "number") {
     const path = address();
     const above = screenAbove(path);
-    const beneath = !options.app || screenOf(path) === "/" ? [] : above === "/" ? ["/"] : ["/", above];
-    lay([...beneath, path], [], state?.usr, "default");
+    if (again && options.reopened && path === "/") {
+      for (const [key, left] of again.left) savedPlaces().set(key, left);
+      for (const [tab, screens] of again.tabs) tabs.set(tab, screens);
+      lay(again.screens, []);
+    } else {
+      const under = !inApp || screenOf(path) === "/" ? [] : above === "/" ? ["/"] : ["/", above];
+      lay([...under.map((screen) => layer(screen)), layer(path, state?.usr, "default")], []);
+    }
   }
   last = { ...here(), path: address() };
   window.addEventListener("popstate", onPop);
-  window.addEventListener("pagehide", noteLeft);
+  window.addEventListener("pagehide", away);
+  document.addEventListener("visibilitychange", away);
+}
+
+/** Out of sight: the phone may close the app from now on, without another word. */
+function away(event: Event): void {
+  if (event.type === "visibilitychange" && document.visibilityState !== "hidden") return;
+  noteLeft();
+  // A browser opens its own tabs again.
+  if (!inApp) return;
+  const leftAt = (key: string): Left | undefined => {
+    const left = savedPlaces().get(key);
+    return left && rows.has(key) ? { ...left, rows: rows.get(key) } : left;
+  };
+  rememberOpen({ screens: [...beneath(), open()], tabs: [...tabs], leftAt });
 }
 
 /** Tests only: as if the page had just been opened. */
 export function resetAppHistoryForTests(): void {
   window.removeEventListener("popstate", onPop);
-  window.removeEventListener("pagehide", noteLeft);
+  window.removeEventListener("pagehide", away);
+  document.removeEventListener("visibilitychange", away);
   if (trip) window.clearTimeout(trip.timer);
   started = false;
   trip = null;
@@ -333,6 +418,10 @@ export function resetAppHistoryForTests(): void {
   places = null;
   shown = null;
   leftAt.clear();
+  passed.clear();
+  rows.clear();
+  tabs.clear();
+  roots.clear();
   action = MOVE.pop;
 }
 
@@ -421,28 +510,79 @@ export function openSibling(path: string, prefix: string): void {
   });
 }
 
+/** What is open in each place of the bottom bar while another is looked at: its screens, the lowest first. */
+const tabs = new Map<string, Layer[]>();
+/** The first screens of those places, opened by the bar: their keys, and the place each is of. */
+const roots = new Map<string, string>();
+
 /**
  * A place of the bottom bar. They stand side by side, so they never pile up
- * under back: one press from any of them is the home. Each opens where it was
- * left. The one already open goes back to its first screen, and from there to
- * the top of the page.
+ * under back: one press from any of them is the home. Each opens with what was
+ * open in it, as it was left. The one already open goes back to its first
+ * screen, and from there to the top of the page.
  */
 export function openTab(root: string, tabOf: (path: string) => string): void {
   settled(() => {
     const now = screenOf(address());
-    const at = tabOf(now) === tabOf(root) ? depthOf(root) : -1;
-    // (A talk is «اسأل أثر» too, `/ask?talk=…`, and lies above its first screen.)
-    if (address() === root || (now === root && at < 0)) scrollToTop();
-    else if (at >= 0) travel(at - here().idx);
-    else takeTab(root);
+    const tab = tabOf(root);
+    if (tabOf(now) === tab) {
+      const at = depthOf(root);
+      // (A talk is «اسأل أثر» too, `/ask?talk=…`, and lies above its first screen.)
+      if (address() === root || (now === root && at < 0)) scrollToTop();
+      else if (at >= 0) travel(at - here().idx);
+      else takeTab([firstOf(root, tab)]);
+      return;
+    }
+    keepTab(tabOf);
+    const kept = tabs.get(tab);
+    tabs.delete(tab);
+    const { idx, under } = here();
+    if (kept) takeTab(kept);
+    // The lowest screen of all is of this place (the home, most often): back to it.
+    else if (idx > 0 && tabOf(screenOf(under[0]!)) === tab) travel(-idx);
+    else takeTab([firstOf(root, tab)]);
   });
 }
 
-/** Opens `root` as the only screen over the home. */
-function takeTab(root: string): void {
-  const { idx, under } = here();
-  if (idx > 0 && screenOf(under[0]!) === root) travel(-idx);
-  else if (idx > 1) travel(1 - idx, () => takeTab(root));
-  else if (idx === 1) replace(root, null, leftAt.get(root));
-  else push(root, null, leftAt.get(root));
+/** The first screen of a place of the bar: the one that waits, or a new one at the words it was last left at. */
+function firstOf(root: string, tab: string): Layer {
+  const waits = tabs.get(tab)?.[0];
+  tabs.delete(tab);
+  if (waits && screenOf(waits.path) === root) return waits;
+  const first = layer(root);
+  const left = leftAt.get(root);
+  if (left) savedPlaces().set(first.key, left);
+  roots.set(first.key, tab);
+  return first;
+}
+
+/**
+ * Keeps what is open in the place that is left: its own run of screens at the
+ * top. The lowest screen of all is not of it: that one stays where it is. A
+ * page of no place (`tabOf` gives "") is left for good.
+ */
+function keepTab(tabOf: (path: string) => string): void {
+  const screens = [...beneath(), open()];
+  const tab = tabOf(screenOf(address()));
+  let first = screens.length;
+  while (first > 1 && tabOf(screenOf(screens[first - 1]!.path)) === tab) first--;
+  if (!tab) return;
+  if (first < screens.length) tabs.set(tab, screens.slice(first));
+  // Its lowest screen is what is left (the home): that is what it opens on, whatever was open there before.
+  else tabs.delete(tab);
+}
+
+/** Puts `screens` over the lowest screen of all, in place of what is there. */
+function takeTab(screens: Layer[]): void {
+  const { idx } = here();
+  const one = screens.length === 1;
+  // One takes the place of the one that is there; more are laid from the lowest up, each a new step.
+  if (idx > 1 || (idx === 1 && !one)) {
+    travel((one ? 1 : 0) - idx, () => takeTab(screens));
+    return;
+  }
+  noteLeft();
+  if (idx === 0) withoutBackPictures(() => lay(screens, [open()], true));
+  else lay(screens, beneath());
+  tell(idx === 0 ? MOVE.push : MOVE.replace);
 }

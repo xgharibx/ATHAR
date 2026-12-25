@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ArrowLeft, Clock, Sunrise, CloudSun, Moon, RotateCw } from "lucide-react";
 import { buildPrayerSchedule } from "@/lib/prayerSchedule";
 import { PrayerCountdown } from "./PrayerCountdown";
+import { useReread } from "@/hooks/useOnReturn";
 
 function formatPrayerCacheTime(cachedAt?: string): string {
   if (!cachedAt) return "";
@@ -25,7 +26,7 @@ function formatPrayerCacheTime(cachedAt?: string): string {
 export function PrayerWidget() {
   const navigate = useNavigate();
   const { data, isLoading, error, isFetching, refetch } = usePrayerTimes();
-  const [nowTs, setNowTs] = React.useState(() => Date.now());
+  const [nowTs, setNowTs] = useReread(() => Date.now());
 
   React.useEffect(() => {
     const id = globalThis.setInterval(() => setNowTs(Date.now()), 30_000);
@@ -38,7 +39,7 @@ export function PrayerWidget() {
   const isCached = !!data?.__fromCache;
   const cachedAtLabel = formatPrayerCacheTime(data?.__cachedAt);
   const sourceLabel = data?.__sourceLabel;
-  const [isOnline, setIsOnline] = React.useState(() => navigator.onLine);
+  const [isOnline, setIsOnline] = useReread(() => navigator.onLine);
   React.useEffect(() => {
     const update = () => setIsOnline(navigator.onLine);
     window.addEventListener("online", update);

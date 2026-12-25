@@ -15,6 +15,7 @@ import {
 } from "@/lib/wird";
 import { NumberField } from "@/components/ui/NumberField";
 import { goBack } from "@/lib/backStack";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 const KIND_LABEL: Record<WirdKind, string> = { quran: "قرآن", dhikr: "ذكر", task: "عمل" };
 const AUTO_LABEL: Record<WirdAuto, string> = {
@@ -63,7 +64,7 @@ export function WirdPage() {
   }, [days, historicalDay]);
   // The strip runs oldest to newest and can be wider than the screen: bring the
   // chosen day (today, at first) into view instead of leaving it off the edge.
-  React.useEffect(() => {
+  useAsItOpens(() => {
     stripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [day, today]);
   const [draft, setDraft] = React.useState<Draft | null>(null);

@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { fetchSharhHadith, type SharhHadith } from "@/lib/hadithSharhAPI";
 import { Expand } from "@/components/ui/Expand";
 import { clearInk } from "@/lib/ink";
+import { useLoadedFor } from "@/hooks/useLoadedFor";
 
 export function SharhSection({
   sharhId,
@@ -27,23 +28,8 @@ export function SharhSection({
   onAsk?: () => void;
 }) {
   const navigate = useNavigate();
-  const [data, setData] = React.useState<SharhHadith | null>(null);
-  const [loading, setLoading] = React.useState(false);
-  const [errored, setErrored] = React.useState(false);
+  const { value: data, loading, failed: errored } = useLoadedFor<SharhHadith>(sharhId, () => fetchSharhHadith(sharhId!));
   const [expanded, setExpanded] = React.useState(true);
-
-  React.useEffect(() => {
-    let alive = true;
-    setData(null);
-    setErrored(false);
-    if (!sharhId) return;
-    setLoading(true);
-    fetchSharhHadith(sharhId)
-      .then((h) => { if (alive) setData(h); })
-      .catch(() => { if (alive) setErrored(true); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [sharhId]);
 
   // No confident sharh match for this hadith — be honest, don't hide it.
   if (!sharhId) {

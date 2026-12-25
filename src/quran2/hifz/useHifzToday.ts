@@ -2,14 +2,15 @@ import * as React from "react";
 import { useQ2Store } from "../store";
 import { dayKey } from "../hooks";
 import { buildPlan, newPagesToday } from "./plan";
+import { useReread } from "@/hooks/useOnReturn";
 
 /** Today's memorisation plan, from the store. */
 export function useHifzToday() {
   const hifz = useQ2Store((s) => s.hifz);
   const prefs = useQ2Store((s) => s.prefs);
   const learnedLog = useQ2Store((s) => s.learnedLog);
-  // The plan is for "now"; it is taken again when the app comes back to the screen.
-  const [now, setNow] = React.useState(() => Date.now());
+  // The plan is for "now"; it is taken again when the app, or its page, comes back to the screen.
+  const [now, setNow] = useReread(() => Date.now());
   React.useEffect(() => {
     const refresh = () => document.visibilityState === "visible" && setNow(Date.now());
     document.addEventListener("visibilitychange", refresh);

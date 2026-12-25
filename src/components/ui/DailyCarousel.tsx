@@ -18,6 +18,7 @@ import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import "@/styles/dailyCarousel.css";
 import { Num } from "@/components/ui/Num";
 import { ink } from "@/lib/ink";
+import { findOnGlass } from "@/lib/onGlass";
 
 
 function dateIndex(dateKey: string, length: number, offset = 0): number {
@@ -108,7 +109,7 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
   const settlePointerActivation = React.useCallback(() => {
     const pointerActivationWasPending = pointerActivatingRotationControl.current;
     clearPointerActivation();
-    const rotationControl = document.querySelector<HTMLElement>("[data-rotation-toggle]");
+    const rotationControl = findOnGlass("[data-rotation-toggle]");
     if (pointerActivationWasPending && rotationControl?.contains(document.activeElement)) setAutoRotate(false);
   }, [clearPointerActivation]);
   const setSlideInert = React.useCallback((slide: HTMLDivElement | null, index: number) => {
@@ -189,12 +190,16 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
   const [showHadithExplanation, setShowHadithExplanation] = React.useState(false);
   const hadith = hadithOverride ?? dailyHadith;
 
+  // (The day's own is loaded once: coming back to the home does not take it away for a moment.)
+  const dailyFor = React.useRef<string | null>(null);
   React.useEffect(() => {
+    if (dailyFor.current === dateKey) return;
     let alive = true;
     setHadithLoading(true);
     fetchDailyHadith(dateKey)
       .then((h) => {
         if (!alive) return;
+        dailyFor.current = dateKey;
         setDailyHadith(h);
       })
       // Offline with nothing cached: the card keeps its empty state.
@@ -220,8 +225,11 @@ export function DailyCarousel({ dateKey }: { dateKey: string }) {
   // null) persists hadithOverrideId: null and clobbers the very value this
   // effect is about to restore.
   const hasRestoredRef = React.useRef(false);
+  const restoredFor = React.useRef<string | null>(null);
   React.useEffect(() => {
+    if (hasRestoredRef.current && restoredFor.current === dateKey) return;
     let alive = true;
+    restoredFor.current = dateKey;
     hasRestoredRef.current = false;
     const persisted = readPersistedShuffle(dateKey);
     if (!persisted?.hadithOverrideId) {

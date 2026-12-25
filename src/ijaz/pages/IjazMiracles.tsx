@@ -21,6 +21,7 @@ import { useIsMobile } from '@/ijaz/hooks/useIsMobile';
 
 import ParticleField from '@/ijaz/components/effects/ParticleField';
 import SacredGeometry from '@/ijaz/components/effects/SacredGeometry';
+import { GoesOn } from '@/components/ui/GoesOn';
 
 export default function MiraclesPage() {
   const isMobile = useIsMobile();
@@ -149,8 +150,7 @@ export default function MiraclesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatePresence mode="popLayout">
               {filteredMiracles.map((miracle, i) => (
-                <motion.div
-                  key={miracle.id}
+                <GoesOn key={miracle.id}><motion.div
                   layout
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -159,7 +159,7 @@ export default function MiraclesPage() {
                   className="holographic-card rounded-xl overflow-hidden"
                 >
                   <MiracleCard miracle={miracle} index={i} />
-                </motion.div>
+                </motion.div></GoesOn>
               ))}
             </AnimatePresence>
           </div>

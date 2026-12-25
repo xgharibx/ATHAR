@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LogicNode } from '@/ijaz/types';
 import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
 import { SEC } from "@/lib/motion";
+import { GoesOn } from '@/components/ui/GoesOn';
 
 // Logic tree data from "بصائر" (Basaar) book
 const logicNodes: LogicNode[] = [
@@ -221,7 +222,7 @@ function LogicNodeCard({ node, depth = 0 }: { node: LogicNode; depth?: number })
           {/* Expanded Content */}
           <AnimatePresence>
             {isExpanded && (
-              <motion.div
+              <GoesOn><motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
@@ -241,7 +242,7 @@ function LogicNodeCard({ node, depth = 0 }: { node: LogicNode; depth?: number })
                     المصدر: {node.source}
                   </p>
                 </div>
-              </motion.div>
+              </motion.div></GoesOn>
             )}
           </AnimatePresence>
         </div>

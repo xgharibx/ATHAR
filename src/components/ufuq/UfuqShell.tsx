@@ -5,8 +5,9 @@
  */
 import * as React from "react";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { useAlongScroll } from "@/hooks/useScrollRestoration";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Moon, Pause, Play, Radio, Search, Settings2, Sun, Trophy, X } from "lucide-react";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
@@ -22,10 +23,10 @@ import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 import { isUfuqTabRoot, ufuqTabFor, ufuqTitleFor, UFUQ_TABS, type UfuqTabId } from "@/components/ufuq/ufuqNav";
 
 import { LiveGardenLazy } from "@/components/ufuq/ufuqLazy";
-import { CURVE, SEC } from "@/lib/motion";
 import { goBack } from "@/lib/backStack";
 import { openTab } from "@/lib/appHistory";
 import { plainClick, UpLink } from "@/components/UpLink";
+import { useReread } from "@/hooks/useOnReturn";
 
 const CommandPalette = React.lazy(() =>
   import("@/components/layout/CommandPalette").then((m) => ({ default: m.CommandPalette })),
@@ -49,12 +50,7 @@ const TAB_ICONS: Record<UfuqTabId, (props: { active?: boolean; size?: number }) 
 
 function useScrolled(threshold = 8) {
   const [scrolled, setScrolled] = React.useState(false);
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [threshold]);
+  useAlongScroll(React.useCallback(() => setScrolled(window.scrollY > threshold), [threshold]));
   return scrolled;
 }
 
@@ -172,7 +168,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
 }
 
 function useRadio() {
-  const [state, setState] = React.useState(getRadioState);
+  const [state, setState] = useReread(getRadioState);
   React.useEffect(() => subscribeRadio(() => setState(getRadioState())), []);
   return state;
 }
@@ -226,7 +222,8 @@ function UfuqTabBar() {
     khatmaStartISO && khatmaDays && isKhatmaDateWithinPlan(today, khatmaStartISO, khatmaDays) && !khatmaDone?.[today],
   );
   return (
-    <div className={`u-tabbar-wrap ${hiddenByScroll ? "is-hidden" : ""}`}>
+    // (`layoutScroll`: the bar stays in its place while the page scrolls. The pill is measured without the page's scroll then; it flew across the page on the way back to one that had been scrolled.)
+    <motion.div layoutScroll className={`u-tabbar-wrap ${hiddenByScroll ? "is-hidden" : ""}`}>
       <div className="u-tabbar-stack">
         <ListenMiniPlayer variant="ufuq" />
         <NowPlaying />
@@ -264,11 +261,11 @@ function UfuqTabBar() {
           })}
         </nav>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-export function UfuqShell() {
+export function UfuqShell({ children }: { children: React.ReactNode }) {
   usePrefetchSearch();
   const location = useLocation();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
@@ -313,16 +310,7 @@ export function UfuqShell() {
       ) : null}
       <UfuqTopBar onSearch={() => setPaletteOpen(true)} />
       <main id="main-content" tabIndex={-1} aria-label="المحتوى الرئيسي" className="u-main focus:outline-hidden">
-        {/* The new page appears at once and fades in; it never waits for the old one to fade out. */}
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: SEC.quick, ease: CURVE.out }}
-            className="route-page-wrapper"
-          >
-            <Outlet />
-          </motion.div>
+        {children}
       </main>
       <React.Suspense fallback={null}>
         <QuickTasbeehFab variant="ufuq" />

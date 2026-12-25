@@ -47,6 +47,7 @@ import { WEEKLY_CHALLENGES, challengeOfWeek, challengeStatus, weekStartOf } from
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { useCameBack } from "@/hooks/useScrollRestoration";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 
 const COOLDOWN_MS = 45_000;
@@ -61,7 +62,7 @@ export function LeaderboardPage() {
   const khatmaParam = searchParams.get("khatma");
   const khatmaInvite = khatmaParam && isKhatmaCode(khatmaParam) ? normalizeKhatmaCode(khatmaParam) : null;
   const cameBack = useCameBack();
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (!khatmaInvite || cameBack) return;
     const timer = window.setTimeout(() => document.getElementById("group-khatma")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
     return () => window.clearTimeout(timer);

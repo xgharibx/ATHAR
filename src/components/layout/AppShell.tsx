@@ -1,12 +1,12 @@
 import * as React from "react";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { Menu, Search, Settings2, House, BookOpenText, Heart, LineChart, X, ChevronLeft, CircleDot, Sun, Moon, Clock, BookMarked, Clapperboard, Trophy, Sparkles, Atom } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { motion } from "framer-motion";
 
 import { NoorBackground } from "@/components/background/NoorBackground";
 import { FloatingNav } from "@/components/layout/FloatingNav";
+import { useCompactTitle } from "@/components/layout/useCompactTitle";
 import { useAdhkarDB } from "@/data/useAdhkarDB";
 import { coerceCount } from "@/data/types";
 import { useNoorStore } from "@/store/noorStore";
@@ -20,8 +20,8 @@ import { ListenMiniPlayer } from "@/components/listen/MiniPlayer";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
+import { wasPut } from "@/hooks/useScrollRestoration";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
-import { SEC } from "@/lib/motion";
 import { UpLink } from "@/components/UpLink";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
@@ -394,57 +394,19 @@ function SidebarContent(props: { onNavigate?: () => void; mobile?: boolean }) {
   );
 }
 
-
 /**
  * Two frames for the same pages: the classic one below, or «أفق» (the new
  * design, src/components/ufuq/UfuqShell.tsx) when the person has chosen it in
  * Settings. The classic frame is unchanged.
  */
-/**
- * iOS's large title: on an inner page, once the page's own heading has
- * scrolled under the top bar, its title takes the middle of the bar (where
- * the design switch sits); scrolling back up brings the switch back. Not on
- * the home, which always keeps the switch.
- */
-function useCompactTitle(pathname: string, topBar: React.RefObject<HTMLElement | null>): string | null {
-  // Kept with the page it belongs to, so a new page starts with none.
-  const [shown, setShown] = React.useState<{ path: string; text: string | null }>({ path: "", text: null });
-  React.useEffect(() => {
-    if (pathname === "/") return;
-    let io: IntersectionObserver | null = null;
-    let timer = 0;
-    let tries = 0;
-    const attach = () => {
-      const h1 = document.querySelector<HTMLElement>("#main-content h1:not(.sr-only)");
-      if (!h1 || h1.getBoundingClientRect().height < 2) {
-        // A page's code may still be arriving.
-        if (tries++ < 12) timer = window.setTimeout(attach, 250);
-        return;
-      }
-      const text = (h1.textContent ?? "").trim().replace(/\s+/g, " ");
-      if (!text || typeof IntersectionObserver === "undefined") return;
-      const top = Math.round(topBar.current?.getBoundingClientRect().bottom ?? 80);
-      io = new IntersectionObserver(
-        ([entry]) => setShown({ path: pathname, text: entry && !entry.isIntersecting && entry.boundingClientRect.top < top ? text : null }),
-        { rootMargin: `-${top}px 0px 0px 0px` },
-      );
-      io.observe(h1);
-    };
-    attach();
-    return () => {
-      window.clearTimeout(timer);
-      io?.disconnect();
-    };
-  }, [pathname, topBar]);
-  return shown.path === pathname ? shown.text : null;
-}
-
-export function AppShell() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   // The floating buttons step aside while the page scrolls, so they never sit
   // over what is being read; they come back as soon as it stops.
   React.useEffect(() => {
     let timer = 0;
-    const onScroll = () => {
+    const onScroll = (e: Event) => {
+      // A page that is come back to is put where it was left: nobody scrolls.
+      if (e.target === document && wasPut(window.scrollY)) return;
       // Only when it changes: re-adding a class that is already there still
       // rewrites the attribute, once per scroll event for the whole fling.
       if (!document.body.classList.contains("is-scrolling")) document.body.classList.add("is-scrolling");
@@ -460,17 +422,17 @@ export function AppShell() {
   }, []);
   usePrefetchSearch();
   const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
-  return ufuq ? <UfuqShell /> : <ClassicAppShell />;
+  return ufuq ? <UfuqShell>{children}</UfuqShell> : <ClassicAppShell>{children}</ClassicAppShell>;
 }
 
-function ClassicAppShell() {
+function ClassicAppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const wide = useWideScreen();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [isPrimaryShell, setIsPrimaryShell] = React.useState(true);
   const [footerExpanded, setFooterExpanded] = React.useState(false);
   const topBarRef = React.useRef<HTMLElement>(null);
-  const compactTitle = useCompactTitle(location.pathname, topBarRef);
+  const { text: compactTitle, put: titlePut } = useCompactTitle(location.pathname, topBarRef);
 
   // Measure top bar height and expose it as --topbar-h so children can position below it
   React.useEffect(() => {
@@ -645,11 +607,11 @@ function ClassicAppShell() {
             {/* One tap to «أفق», in the middle of the bar; on an inner page
                 scrolled past its heading, the page's title takes its place. */}
             <div className="flex-1 flex justify-center min-w-0 relative">
-              <div className={cn("transition-[opacity,transform] duration-(--dur-open) ease-(--spring)", compactTitle ? "opacity-0 scale-95 pointer-events-none" : "opacity-100")} aria-hidden={compactTitle ? true : undefined}>
+              <div className={cn("bar-middle transition-[opacity,transform] duration-(--dur-open) ease-(--spring)", compactTitle ? "opacity-0 scale-95 pointer-events-none" : "opacity-100")} aria-hidden={compactTitle ? true : undefined}>
                 <DesignSwitch />
               </div>
               {compactTitle ? (
-                <div className="absolute inset-0 grid place-items-center px-1 text-[15px] font-semibold truncate compact-title-in" aria-hidden="true">
+                <div className={cn("absolute inset-0 grid place-items-center px-1 text-[15px] font-semibold truncate", !titlePut && "compact-title-in")} aria-hidden="true">
                   <span className="truncate max-w-full">{compactTitle}</span>
                 </div>
               ) : null}
@@ -713,16 +675,8 @@ function ClassicAppShell() {
 
           {/* Main */}
           <main id="main-content" tabIndex={-1} aria-label="المحتوى الرئيسي" className="col-span-12 xl:col-span-9 2xl:col-span-10 focus:outline-hidden">
-            {/* The new page appears at once and fades in; it never waits for the old one to fade out. */}
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: SEC.quick, ease: "easeOut" }}
-                className="route-page-wrapper"
-              >
-                <Outlet />
-              </motion.div>
+            {/* The screens: the one on the glass, and those kept alive beneath it (KeptScreens.tsx). */}
+            {children}
           </main>
         </div>
 

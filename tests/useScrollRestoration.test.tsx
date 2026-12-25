@@ -6,7 +6,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRouter } from "@/components/AppRouter";
-import { useScrollPlace } from "@/hooks/useScrollRestoration";
+import { DhikrScrollChrome } from "@/components/dhikr/DhikrScrollChrome";
+import { FloatingNav } from "@/components/layout/FloatingNav";
+import { useCompactTitle } from "@/components/layout/useCompactTitle";
+import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { onPut, useAlongScroll, useScrollPlace, wasPut } from "@/hooks/useScrollRestoration";
 import { resetAppHistoryForTests, startAppHistory } from "@/lib/appHistory";
 import { goBack } from "@/lib/backStack";
 
@@ -16,12 +20,14 @@ let scrollY = 0;
 /** The page's height, on a screen 800 high. */
 let height = 3000;
 let navigate: ReturnType<typeof useNavigate>;
+/** What the app draws around its pages. */
+let around: React.ReactNode = null;
 
 function Screen() {
   const { pathname } = useLocation();
   navigate = useNavigate();
   useScrollPlace();
-  return <main>{pathname}</main>;
+  return <>{around}<main>{pathname}</main></>;
 }
 
 const start = (path: string) => {
@@ -40,6 +46,7 @@ const back = () => act(async () => {
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   window.sessionStorage.clear();
+  around = null;
   scrollY = 0;
   height = 3000;
   Object.defineProperty(window, "scrollY", { configurable: true, get: () => scrollY });
@@ -50,9 +57,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   host.remove();
   resetAppHistoryForTests();
+  vi.unstubAllGlobals();
 });
 
 describe("where a page stands", () => {
@@ -126,6 +135,48 @@ describe("where a page stands", () => {
     expect(scrollY).toBe(0);
   });
 
+  it.each([["finds it however late the page comes", false], ["but not once a finger was there", true]])("%s", async (_, finger) => {
+    const watching = new Set<() => void>();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(private readonly tell: () => void) {}
+      observe() { watching.add(this.tell); }
+      disconnect() { watching.delete(this.tell); }
+    });
+    start("/");
+    scrollY = 1200;
+    await go("/asma");
+    height = 800;
+    vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
+    const moves = vi.fn();
+    const stop = onPut(moves);
+    await back();
+    vi.advanceTimersByTime(5000);
+    // Nothing there yet; it is no longer looked for in every frame, and the bars were told once, not each time.
+    expect([scrollY, vi.getTimerCount(), moves.mock.calls.length]).toEqual([0, 0, 1]);
+    stop();
+    if (finger) window.dispatchEvent(new Event("touchstart"));
+    height = 3000;
+    for (const tell of [...watching]) tell();
+    expect(scrollY).toBe(finger ? 0 : 1200);
+    vi.advanceTimersByTime(1000);
+    expect(watching.size).toBe(0);
+  });
+
+  it("stands at its top too while the page above still glides, and a new page goes where it wants", async () => {
+    start("/search");
+    await go("/c/evening");
+    vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
+    await back();
+    scrollY = 14;
+    vi.advanceTimersByTime(50);
+    expect(scrollY).toBe(0);
+    vi.advanceTimersByTime(1000);
+    await go("/settings");
+    scrollY = 640;
+    vi.advanceTimersByTime(1000);
+    expect(scrollY).toBe(640);
+  });
+
   it("leaves the first screen and a page that only changes its own address where they are", async () => {
     const spy = vi.fn();
     Object.defineProperty(window, "scrollTo", { configurable: true, value: spy });
@@ -142,5 +193,124 @@ describe("where a page stands", () => {
       start("/c/evening");
       expect(scrollY).toBe(0);
     }
+  });
+});
+
+// jsdom sends no scroll event by itself: what is right here is right before the page is drawn.
+describe("the bars over a page that is put in its place", () => {
+  const scroll = (y: number) => act(async () => {
+    scrollY = y;
+    window.dispatchEvent(new Event("scroll"));
+    await new Promise((done) => setTimeout(done, 40));
+  });
+
+  it("are as they should be there at once, on the way on and on the way back", async () => {
+    const drawn: string[] = [];
+    function Bar() {
+      const [past, setPast] = React.useState(false);
+      const bar = React.useRef<HTMLElement>(null);
+      useAlongScroll(React.useCallback(() => {
+        setPast(window.scrollY > 8);
+        drawn.push(`${window.scrollY}${bar.current!.hasAttribute("data-put") ? " at once" : ""}`);
+      }, []));
+      return <header ref={bar} data-app-topbar="" className={past ? "is-scrolled" : ""} />;
+    }
+    around = <Bar />;
+    start("/");
+    const bar = () => host.querySelector("[data-app-topbar]")!;
+    await scroll(1200);
+    expect(bar().className).toBe("is-scrolled");
+    drawn.length = 0;
+    await go("/hadith");
+    expect(bar().className).toBe("");
+    await back();
+    expect(bar().className).toBe("is-scrolled");
+    expect(drawn).toEqual(["0 at once", "1200 at once"]);
+    // From then on they move with the person's scrolling, softly.
+    await vi.waitFor(() => expect(bar().hasAttribute("data-put")).toBe(false));
+  });
+
+  it("do not take that for scrolling: the bar at the foot stays", async () => {
+    Element.prototype.scrollIntoView ??= () => undefined;
+    let away = false;
+    function Foot() {
+      away = useHideOnScroll();
+      return <FloatingNav />;
+    }
+    around = <Foot />;
+    start("/");
+    const classic = () => host.querySelector(".floating-nav-row")!.getAttribute("aria-hidden");
+    const atOnce: boolean[] = [];
+    const stop = onPut(() => atOnce.push(host.querySelector(".floating-nav-row")!.hasAttribute("data-put")));
+    await scroll(900);
+    expect([away, classic()]).toEqual([true, "true"]);
+    // There as the page is drawn, before any scroll event. It comes in softly over a page that is opened, and is simply there over one that is come back to.
+    await go("/sources");
+    expect([away, classic()]).toEqual([false, null]);
+    await back();
+    await scroll(900);
+    expect([away, classic()]).toEqual([false, null]);
+    expect(atOnce).toEqual([false, true]);
+    stop();
+    // A finger on the glass: now it is a person who scrolls.
+    expect(wasPut(900)).toBe(true);
+    window.dispatchEvent(new Event("touchstart"));
+    expect(wasPut(900)).toBe(false);
+    await scroll(1100);
+    expect([away, classic()]).toEqual([true, "true"]);
+  });
+
+  it("have the page's title in the classic design", async () => {
+    function Bar() {
+      const { pathname } = useLocation();
+      const { text, put } = useCompactTitle(pathname, React.useRef(null));
+      return (
+        <>
+          <output>{`${text} ${put}`}</output>
+          <div className="screen"><h1 ref={(h1) => { if (h1) h1.getBoundingClientRect = () => ({ bottom: 200 - scrollY, height: 40 }) as DOMRect; }}>{pathname === "/" ? "أثر" : `باب ${pathname}`}</h1></div>
+        </>
+      );
+    }
+    around = <Bar />;
+    start("/hadith");
+    const title = () => host.querySelector("output")!.textContent;
+    scrollY = 640;
+    await go("/hadith/bukhari");
+    expect(title()).toBe("null true");
+    await back();
+    expect(title()).toBe("باب /hadith true");
+    // The home keeps the design switch.
+    scrollY = 640;
+    await go("/");
+    scrollY = 640;
+    await go("/sources");
+    await back();
+    expect([scrollY, title()]).toEqual([640, "null true"]);
+  });
+
+  it("the adhkar's progress is there too, and the app's bar aside", async () => {
+    const header = { current: Object.assign(document.createElement("div"), { getBoundingClientRect: () => ({ bottom: 300 - scrollY }) as DOMRect }) };
+    function Adhkar() {
+      const { pathname } = useLocation();
+      return (
+        <React.Activity mode={pathname === "/c/morning" ? "visible" : "hidden"}>
+          <DhikrScrollChrome headerRef={header} title="أذكار الصباح" icon="☀" accent="#c8a24a" percent={40} onBackToTop={() => undefined} />
+        </React.Activity>
+      );
+    }
+    around = <Adhkar />;
+    start("/c/morning");
+    const seen = () => [document.querySelector('[data-testid="dhikr-progress-pill"]')!.classList.contains("is-shown"), document.body.classList.contains("dhikr-scrolled")];
+    await scroll(900);
+    // It moves: the pill waits until it is still.
+    expect(seen()).toEqual([false, true]);
+    await act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+    expect(seen()).toEqual([true, true]);
+    await go("/sources");
+    expect(document.body.classList.contains("dhikr-scrolled")).toBe(false);
+    await back();
+    expect(seen()).toEqual([true, true]);
+    await scroll(900);
+    expect(seen()).toEqual([true, true]);
   });
 });

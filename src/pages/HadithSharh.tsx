@@ -86,20 +86,26 @@ export function HadithSharhPage() {
     }
   }, []);
 
-  // Load per view
+  // Load per view (once: a view that has loaded is as it was when the page is come back to)
+  const loaded = React.useRef<View | null>(null);
   React.useEffect(() => {
+    if (loaded.current === view) return;
     const requestId = ++viewRequestId.current;
     const isCurrent = () => viewRequestId.current === requestId;
+    const load = (task: () => Promise<void>) => void run(async () => {
+      await task();
+      if (isCurrent()) loaded.current = view;
+    }, isCurrent);
 
     if (view.kind === "roots") {
       setChildren([]);
-      void run(async () => {
+      load(async () => {
         const nextRoots = await fetchSharhRoots();
         if (isCurrent()) setRoots(nextRoots);
-      }, isCurrent);
+      });
     } else if (view.kind === "category") {
       setChildren([]);
-      void run(async () => {
+      load(async () => {
         const kids = await fetchSharhChildren(view.root.id);
         if (!isCurrent()) return;
         if (kids.length === 0) {
@@ -108,22 +114,22 @@ export function HadithSharhPage() {
           return;
         }
         setChildren(kids);
-      }, isCurrent);
+      });
     } else if (view.kind === "list") {
       setItems([]);
       setPage(1);
-      void run(async () => {
+      load(async () => {
         const p = await fetchSharhList(view.category.id, 1);
         if (!isCurrent()) return;
         setItems(p.items);
         setHasMore(p.hasMore);
-      }, isCurrent);
+      });
     } else if (view.kind === "hadith") {
       setHadith(null);
-      void run(async () => {
+      load(async () => {
         const nextHadith = await fetchSharhHadith(view.id);
         if (isCurrent()) setHadith(nextHadith);
-      }, isCurrent);
+      });
     }
     return () => {
       if (viewRequestId.current === requestId) viewRequestId.current++;

@@ -221,18 +221,25 @@ describe("the places of the bottom bar", () => {
     expect(await pressBackOut()).toEqual(["/"]);
   });
 
-  it("open where they were left", async () => {
+  it("open on what was open in them, where it was left", async () => {
     open("/");
     tab("/explore");
     reads(640);
+    const explore = key();
     go("/asma");
     reads(90);
+    const asma = key();
     tab("/quran");
     await arrivesAt("/quran");
     reads(0);
     tab("/explore");
-    expect(at()).toBe("/explore");
-    expect(placeShown(key())?.y).toBe(640);
+    await arrivesAt("/asma");
+    expect([key(), placeShown(key())?.y, depth()]).toEqual([asma, 90, 2]);
+    // Touched once more: its first screen, at its own place.
+    tab("/explore");
+    await arrivesAt("/explore");
+    expect([key(), placeShown(key())?.y, depth()]).toEqual([explore, 640, 1]);
+    expect(await pressBackOut()).toEqual(["/"]);
   });
 
   it("are not opened at the scroll of a page that was still on screen", async () => {

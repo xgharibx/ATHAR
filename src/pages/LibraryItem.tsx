@@ -15,6 +15,7 @@ import { hadithNumberLabel } from "@/data/hadithNumbers";
 import { GradeChip } from "@/components/hadith/GradeChip";
 import { getSharhIdFor } from "@/lib/hadithSharhLinks";
 import { HADITH_BOOKS_STATIC } from "@/data/hadithTypes";
+import { useLoadedFor } from "@/hooks/useLoadedFor";
 import { useNoorStore } from "@/store/noorStore";
 import { useTakhrij } from "@/lib/useTakhrij";
 import { TakhrijCard } from "@/components/hadith/TakhrijCard";
@@ -32,6 +33,8 @@ const GRADE_LABELS: Record<string, string> = {
   sahih: "صحيح",
   hasan: "حسن",
 };
+
+const NO_LINKS: LibraryHadithLink[] = [];
 
 export function LibraryItemPage() {
   const navigate = useNavigate();
@@ -52,14 +55,7 @@ export function LibraryItemPage() {
   // (isnad, grading, sharh explanation, bookmarks) instead of staying on
   // this thin card. Matched offline by text, not guessed; see
   // libraryHadithLinks.ts.
-  const [hadithLinks, setHadithLinks] = React.useState<LibraryHadithLink[]>([]);
-  React.useEffect(() => {
-    let alive = true;
-    setHadithLinks([]);
-    if (entry?.kind !== "hadith" || !params.entryId) return;
-    getLibraryHadithLinks(params.entryId).then((links) => { if (alive) setHadithLinks(links); });
-    return () => { alive = false; };
-  }, [entry?.kind, params.entryId]);
+  const hadithLinks = useLoadedFor(entry?.kind === "hadith" ? params.entryId ?? null : null, () => getLibraryHadithLinks(params.entryId!)).value ?? NO_LINKS;
 
   // Real, cited grading from dorar.net for this curated card — only once we
   // know it maps to a real book/number (hadithLinks above). Same hook and
@@ -80,14 +76,7 @@ export function LibraryItemPage() {
   const bookCite = bookHadith && primaryLink ? `${bookTitle}، ح${hadithNumberLabel(bookHadith)}` : "";
   const shownText = bookText ?? entry?.arabic ?? "";
 
-  const [sharhId, setSharhId] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    let alive = true;
-    setSharhId(null);
-    if (!primaryLink) return;
-    getSharhIdFor(primaryLink.bookKey, primaryLink.n).then((id) => { if (alive) setSharhId(id); });
-    return () => { alive = false; };
-  }, [primaryLink]);
+  const { value: sharhId } = useLoadedFor(primaryLink && `${primaryLink.bookKey}:${primaryLink.n}`, () => getSharhIdFor(primaryLink!.bookKey, primaryLink!.n));
 
   const related = React.useMemo(() => {
     if (!data || !entry) return [];

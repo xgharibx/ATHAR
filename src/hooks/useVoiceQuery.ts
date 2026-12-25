@@ -24,8 +24,6 @@ export function useVoiceQuery(onHeard: (text: string) => void) {
     void speechAvailable().then((ok) => alive && setCanListen(ok)).catch(() => undefined);
     return () => {
       alive = false;
-      clearTimeout(quietRef.current);
-      stopRef.current?.();
     };
   }, []);
   const stop = React.useCallback(() => {
@@ -34,6 +32,8 @@ export function useVoiceQuery(onHeard: (text: string) => void) {
     stopRef.current = null;
     setListening(false);
   }, []);
+  // Leaving the page ends it, and says so: the page may be come back to.
+  React.useEffect(() => stop, [stop]);
   const toggle = async () => {
     if (listening) {
       stop();

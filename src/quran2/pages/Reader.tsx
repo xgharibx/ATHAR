@@ -23,6 +23,8 @@ import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { NumberField } from "@/components/ui/NumberField";
 import { goBack } from "@/lib/backStack";
 import { useCameBack } from "@/hooks/useScrollRestoration";
+import { useAsItOpens } from "@/hooks/useOnReturn";
+import { allOnGlass } from "@/lib/onGlass";
 
 const RATES = [0.75, 1, 1.25, 1.5];
 const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
@@ -296,14 +298,17 @@ export default function Q2Reader() {
 
   // Open at the ayah asked for, and mark it (coming back to the page, it stands where it was left).
   const cameBack = useCameBack();
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (!surah || !target || cameBack) return;
     const el = document.getElementById(`q2-a${target}`);
     if (!el) return;
     el.scrollIntoView({ block: "center" });
     el.classList.add("is-target");
     const id = window.setTimeout(() => el.classList.remove("is-target"), 2600);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      el.classList.remove("is-target");
+    };
   }, [surah, target, cameBack]);
 
   // Remember where you stopped: the first ayah at the top of the screen. It is
@@ -318,7 +323,7 @@ export default function Q2Reader() {
     const record = () => {
       // The page-block first, then the ayahs inside it: blocks off screen are not laid out
       // (content-visibility), and measuring their ayahs would lay them all out again.
-      const blocks = document.querySelectorAll<HTMLElement>(".q2-text");
+      const blocks = allOnGlass(".q2-text");
       for (const block of blocks) {
         if (block.getBoundingClientRect().bottom <= 80) continue;
         for (const el of block.querySelectorAll<HTMLElement>(".q2-ayah")) {

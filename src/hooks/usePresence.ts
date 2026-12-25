@@ -10,8 +10,18 @@ export function usePresence(open: boolean, exitMs: number = DUR_CLOSE): { mounte
   const [mounted, setMounted] = React.useState(open);
   if (open && !mounted) setMounted(true);
   const leaving = mounted && !open;
-  React.useEffect(() => {
-    if (!leaving) return;
+  const began = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!leaving) {
+      began.current = false;
+      return;
+    }
+    // It was closing as its page was left (for the one it leads to): when that is come back to, it is gone.
+    if (began.current) {
+      setMounted(false);
+      return;
+    }
+    began.current = true;
     const timer = window.setTimeout(() => setMounted(false), reducedMotion() ? 0 : exitMs);
     return () => window.clearTimeout(timer);
   }, [leaving, exitMs]);

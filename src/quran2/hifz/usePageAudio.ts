@@ -436,6 +436,10 @@ export function usePageAudio(
     return () => {
       nativeStop();
       clearGap();
+      // The page may be come back to: it says that nothing plays any more.
+      pending.current = null;
+      setPhase("idle");
+      setCurrent(null);
       cancelAnimationFrame(frame);
       audio.pause();
       audio.removeEventListener("timeupdate", onTime);

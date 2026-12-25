@@ -4,6 +4,7 @@ import { ArrowUp } from "lucide-react";
 import type { SkyWindow } from "@/components/icons/skyWindows";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { useAlongScroll, wasPut } from "@/hooks/useScrollRestoration";
 import { ink } from "@/lib/ink";
 
 /**
@@ -31,37 +32,28 @@ export const DhikrScrollChrome = React.memo(function DhikrScrollChrome(props: {
   const [scrolling, setScrolling] = React.useState(false);
   const [showBackToTop, setShowBackToTop] = React.useState(false);
 
-  React.useEffect(() => {
-    let idleTimer: number | null = null;
-    const check = () => {
-      const y = window.scrollY;
-      const el = headerRef.current;
-      if (el) {
-        // Past the header once its lower edge is under the sticky top bar.
-        const topbarH = parseFloat(document.documentElement.style.getPropertyValue("--topbar-h") || "80");
-        setPastHeader(el.getBoundingClientRect().bottom <= topbarH);
-      }
-      setShowBackToTop(y > 400);
-      // Scrolling until a short pause after the last scroll event; never at the very top.
-      if (idleTimer !== null) window.clearTimeout(idleTimer);
-      if (y > 4) {
-        setScrolling(true);
-        idleTimer = window.setTimeout(() => setScrolling(false), 380);
-      } else {
-        idleTimer = null;
-        setScrolling(false);
-      }
-    };
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", check);
-      if (idleTimer !== null) window.clearTimeout(idleTimer);
-    };
+  const idleTimer = React.useRef(0);
+  const check = React.useCallback(() => {
+    const y = window.scrollY;
+    const el = headerRef.current;
+    if (el) {
+      // Past the header once its lower edge is under the sticky top bar.
+      const topbarH = parseFloat(document.documentElement.style.getPropertyValue("--topbar-h") || "80");
+      setPastHeader(el.getBoundingClientRect().bottom <= topbarH);
+    }
+    setShowBackToTop(y > 400);
+    // Scrolling until a short pause after the last scroll event; never at the very
+    // top, nor when the page was put where it was left.
+    window.clearTimeout(idleTimer.current);
+    const moves = y > 4 && !wasPut(y);
+    setScrolling(moves);
+    if (moves) idleTimer.current = window.setTimeout(() => setScrolling(false), 380);
   }, [headerRef]);
+  useAlongScroll(check);
+  React.useEffect(() => () => window.clearTimeout(idleTimer.current), []);
 
   // Once the header card is under the top bar, the app's own bar steps aside.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     document.body.classList.toggle("dhikr-scrolled", pastHeader);
     return () => { document.body.classList.remove("dhikr-scrolled"); };
   }, [pastHeader]);

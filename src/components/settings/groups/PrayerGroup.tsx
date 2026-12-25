@@ -15,6 +15,7 @@ import { PrayerSilenceCard } from "@/components/settings/PrayerSilenceCard";
 import { WatchAlertsCard } from "@/components/settings/WatchAlertsCard";
 import { Segmented, SettingsRow, SettingsSection, SoundChoices, Stepper, ToggleRow } from "@/components/settings/SettingsUI";
 import { ensureNotificationsAllowed, usePlatform, useSoundPreview } from "@/components/settings/settingsHooks";
+import { useReread } from "@/hooks/useOnReturn";
 
 const PRAYER_NAMES: Record<(typeof ADJUSTABLE_PRAYERS)[number], string> = {
   Fajr: "الفجر",
@@ -45,7 +46,7 @@ function hijriToday(): string {
 }
 
 function useSavedLocation() {
-  const [coords, setCoords] = React.useState(readCachedPrayerCoordinates);
+  const [coords, setCoords] = useReread(readCachedPrayerCoordinates);
   React.useEffect(() => {
     const refresh = () => setCoords(readCachedPrayerCoordinates());
     window.addEventListener(PRAYER_LOCATION_CHANGED_EVENT, refresh);

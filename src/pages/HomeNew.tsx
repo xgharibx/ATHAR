@@ -38,6 +38,8 @@ import { countHaptic } from "@/lib/haptics";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { AdhkarLoadStatus } from "@/components/home/AdhkarLoadStatus";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { useNow } from "@/hooks/useNow";
+import { useReread } from "@/hooks/useOnReturn";
 
 /*
  * «الكلاسيكي الجديد» — the home as one day, in three movements:
@@ -72,22 +74,8 @@ function parseMinutes(raw: string | undefined): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
-function useNow(intervalMs = 30_000): Date {
-  const [now, setNow] = React.useState(() => new Date());
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), intervalMs);
-    const onVisible = () => document.visibilityState === "visible" && setNow(new Date());
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [intervalMs]);
-  return now;
-}
-
 function useRadio() {
-  const [state, setState] = React.useState(getRadioState);
+  const [state, setState] = useReread(getRadioState);
   React.useEffect(() => subscribeRadio(() => setState(getRadioState())), []);
   return state;
 }

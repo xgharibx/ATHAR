@@ -61,10 +61,16 @@ export function Cover(props: {
   useCardStack(props.open);
   useSheetDrag({ sheet: ref, handle: props.handleRef ?? noHandle, enabled: props.open && mounted, onClose: close });
 
-  // In: from below the screen to its place.
+  // In: from below the screen to its place. (Once: a page that is come back to finds its cover in place.)
+  const arrived = React.useRef(false);
   React.useLayoutEffect(() => {
     const el = ref.current;
-    if (!props.open || !el) return;
+    if (!props.open || !el) {
+      arrived.current = false;
+      return;
+    }
+    if (arrived.current) return;
+    arrived.current = true;
     if (reducedMotion()) {
       el.style.transition = "";
       el.style.transform = "";

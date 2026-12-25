@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { arDigits } from "../data/arabic";
 import { useBackClose } from "@/lib/backStack";
+import { findOnGlass } from "@/lib/onGlass";
 import { useScrollLock } from "@/lib/scrollLock";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
 
@@ -64,7 +65,7 @@ export function Q2Sheet({ open, onClose, label, children }: {
   }, [open, mounted]);
 
   if (!mounted) return null;
-  const host = document.querySelector(".q2") ?? document.body;
+  const host = findOnGlass(".q2") ?? document.body;
   return createPortal(
     <>
       <div ref={backRef} className={`q2-sheet-back${leaving ? " is-leaving" : ""}`} onClick={close} aria-hidden="true" />

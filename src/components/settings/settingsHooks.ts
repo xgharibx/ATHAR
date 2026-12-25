@@ -12,6 +12,8 @@ import {
   type REMINDER_SOUND_OPTIONS,
 } from "@/lib/reminders";
 import { useCameBack } from "@/hooks/useScrollRestoration";
+import { useAsItOpens } from "@/hooks/useOnReturn";
+import { findOnGlass } from "@/lib/onGlass";
 
 export type Platform = "ios" | "android" | "web";
 
@@ -75,7 +77,7 @@ type PrayerSound = (typeof PRAYER_SOUND_OPTIONS)[number]["id"];
 /** One sound preview at a time, stopped when the page closes. */
 export function useSoundPreview() {
   const [playing, setPlaying] = React.useState<string | null>(null);
-  React.useEffect(() => () => { stopSoundPreview(); }, []);
+  React.useEffect(() => () => { stopSoundPreview(); setPlaying(null); }, []);
   const toggle = React.useCallback(async (key: string, play: (onDone: () => void) => Promise<void>) => {
     if (playing === key) {
       stopSoundPreview();
@@ -100,11 +102,11 @@ export function useSoundPreview() {
 /** Brings a row reached from search into view and makes it glow for a moment. */
 export function useSettingHighlight(hash: string) {
   const cameBack = useCameBack();
-  React.useEffect(() => {
+  useAsItOpens(() => {
     const id = hash.replace(/^#/, "");
     if (!id || cameBack) return;
     const timer = window.setTimeout(() => {
-      const el = document.getElementById(id);
+      const el = findOnGlass(`#${CSS.escape(id)}`);
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("is-highlighted");

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useLocation, NavLink } from "react-router-dom";
+import { useLocation, NavLink } from "react-router-dom";
 import { ArrowRight, Home, Search, BookOpen, Sparkles, Clock, Zap, Languages } from "lucide-react";
 import { useIjazPrefs } from "@/ijaz/lib/ijazPrefs";
 import { PageStars } from "@/components/background/PageStars";
@@ -24,7 +24,7 @@ const IJAZ_NAV = [
   { path: "/ijaz/journey", label: "الرحلة", icon: Zap },
 ] as const;
 
-export function IjazShell() {
+export function IjazShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   const [isMobile, setIsMobile] = React.useState(() =>
@@ -137,7 +137,7 @@ export function IjazShell() {
             </div>
           }
         >
-          <Outlet />
+          {children}
         </React.Suspense>
       </main>
     </div>

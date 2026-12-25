@@ -1,8 +1,9 @@
 import * as React from "react";
+import { useReread } from "@/hooks/useOnReturn";
 
 /** Keeps hour-based UI current at the next local-hour boundary and on resume. */
 export function useCurrentHour(): number {
-  const [hour, setHour] = React.useState(() => new Date().getHours());
+  const [hour, setHour] = useReread(() => new Date().getHours());
 
   React.useEffect(() => {
     let timeoutId: number | null = null;

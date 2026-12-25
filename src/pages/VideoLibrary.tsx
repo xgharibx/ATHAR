@@ -33,6 +33,7 @@ import { SkyIcon } from "@/components/icons/SkyIcon";
 import { clearInk } from "@/lib/ink";
 import { upTo } from "@/lib/appHistory";
 import { goBack, usePageMode } from "@/lib/backStack";
+import { useAsItOpens, useOnChange } from "@/hooks/useOnReturn";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -644,7 +645,7 @@ function VideoHome({
   const [showAllSearchCourses, setShowAllSearchCourses] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (searchOpen) inputRef.current?.focus();
   }, [searchOpen]);
   const closeSearch = () => {
@@ -655,7 +656,11 @@ function VideoHome({
   usePageMode(searchOpen, closeSearch);
 
   // Reset filters + show-all when query changes
-  React.useEffect(() => { setSearchChannelFilter(null); setShowAllSearchVideos(false); setShowAllSearchCourses(false); }, [q]);
+  useOnChange(q, () => {
+    setSearchChannelFilter(null);
+    setShowAllSearchVideos(false);
+    setShowAllSearchCourses(false);
+  });
 
   const fuse = React.useMemo(() => {
     const records = [
@@ -1177,7 +1182,7 @@ function SheikhScreen({
   const PAGE_SIZE = 40;
 
   // Reset pagination when filter or sort changes
-  React.useEffect(() => { setVideoPage(1); }, [topicFilter, channelId, sortKey]);
+  useOnChange(`${topicFilter} ${channelId} ${sortKey}`, () => setVideoPage(1));
 
   // Hooks must be called unconditionally — before any early return
   const [sheikhAvatarErr, setSheikhAvatarErr] = React.useState(false);
@@ -1892,7 +1897,7 @@ function TopicScreen({
   const [sortKey, setSortKey] = React.useState<"default" | "newest" | "oldest" | "duration-desc" | "duration-asc" | "alpha">("default");
   const PAGE_SIZE = 40;
 
-  React.useEffect(() => { setVideoPage(1); }, [channelFilter, topicId, sortKey]);
+  useOnChange(`${channelFilter} ${topicId} ${sortKey}`, () => setVideoPage(1));
 
   // Hooks must be before early return (Rules of Hooks)
   const topicVideos = React.useMemo(

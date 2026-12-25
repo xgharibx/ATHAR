@@ -21,7 +21,7 @@ describe("reader performance", () => {
 
   it("finds where you stopped by measuring page blocks first, not every ayah", () => {
     const reader = read("src/quran2/pages/Reader.tsx");
-    expect(reader).toContain('document.querySelectorAll<HTMLElement>(".q2-text")');
+    expect(reader).toContain('allOnGlass(".q2-text")');
   });
 
   it("does not put the knowledge sections' texts in the bundle every launch reads", () => {

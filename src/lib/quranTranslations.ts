@@ -17,6 +17,7 @@ import {
 import { getEnglishText as getSahihEnglishText, type QuranExtras } from "@/data/quranExtras";
 import { loadEnglishTranslationCache, type QuranEnglishTranslation } from "@/lib/quranTranslationLocal";
 import { getSurahAyahCount, globalAyahNumber, locateGlobalAyah } from "@/data/quranSurahCounts";
+import { useLoadedFor } from "@/hooks/useLoadedFor";
 
 export type TranslationId = "saheeh" | "yusuf_ali" | "jalandhry";
 
@@ -257,22 +258,9 @@ export function useTranslationForAyah(
   ayahIndex: number,
   extras: QuranExtras | null,
 ): string | null {
-  const [text, setText] = React.useState<string | null>(null);
   React.useEffect(() => { registerSaheehExtras(extras); }, [extras]);
-  React.useEffect(() => {
-    let cancelled = false;
-    setText(null);
-    if (id === "saheeh") {
-      const result = getSahihEnglishText(extras, globalAyahNumber(surahId, ayahIndex));
-      if (!cancelled) setText(result);
-      return () => { cancelled = true; };
-    }
-    void getTranslationForAyah(id, surahId, ayahIndex)
-      .then((result) => { if (!cancelled) setText(result); })
-      .catch(() => { if (!cancelled) setText(null); });
-    return () => { cancelled = true; };
-  }, [id, surahId, ayahIndex, extras]);
-  return text;
+  const { value } = useLoadedFor(id === "saheeh" ? null : `${id}:${surahId}:${ayahIndex}`, () => getTranslationForAyah(id, surahId, ayahIndex));
+  return id === "saheeh" ? getSahihEnglishText(extras, globalAyahNumber(surahId, ayahIndex)) : value;
 }
 
 export type TranslationSizeInfo = {

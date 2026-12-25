@@ -5,6 +5,8 @@
  * screen is asked for as the widgets do it. Each case was once a dead end, a
  * pile of screens or a sheet left open; src/lib/appHistory.ts says what back
  * means, and tests/appHistory.test.tsx checks the same in a browser's stead.
+ * And what the app remembers: a page left open in a tab, and the page that was
+ * open when Android closed the app in the background (tests/keptScreens.test.tsx).
  *
  *   CHECK=tools/scripts/back-check/check.mjs FONT_SCALE=1.0 DENSITY=420 \
  *     tools/scripts/big-text-check/device.sh <app-debug.apk> <output folder>
@@ -114,12 +116,64 @@ const tap = async (selector, then) => {
   await sleep(700);
 };
 const tab = (name, path) => tap(`.u-tab[aria-label^="${name}"]`, path);
+/** The page that is seen, and not those that wait beneath it (src/components/KeptScreens.tsx). */
+const SEEN = `document.querySelector(".kept.frame[data-on] .screen[data-on]")`;
+/** The words that stand there, a little above the middle and aside from it (between two columns there are none). */
+async function words() {
+  const said = await evaluate(`document.elementsFromPoint(innerWidth * 0.3, innerHeight * 0.45).find((e) => ${SEEN}.contains(e) && e.offsetHeight < innerHeight / 2 && e.textContent.trim())?.textContent.trim().slice(0, 40)`);
+  if (!said) throw new Error("no words on the screen to compare");
+  return said;
+}
+/** Android closes the app as it does when it needs the memory: out of sight, and without a word to it. */
+async function closedByThePhone() {
+  adb("shell", "input", "keyevent", "KEYCODE_HOME");
+  // Time for its saved state, and for the page's storage to reach the disk.
+  await sleep(9000);
+  for (let i = 0; i < 20; i++) {
+    adb("shell", "am", "kill", PACKAGE);
+    await sleep(1000);
+    let running = "";
+    try { running = adb("shell", "pidof", PACKAGE).trim(); } catch { /* none */ }
+    if (!running) return;
+  }
+  throw new Error("Android would not close the app");
+}
 
 const CASES = [
   ["a widget opens the closed app: up through the screens above, then out", async () => { await open("/hadith/bukhari/7"); return pressOut(); }, ["/hadith/bukhari", "/", "OUT"]],
   ["and after going in and coming back (the button was dead here)", async () => { await open("/quran"); await tap('[aria-label="البحث في القرآن"]', "/quran/search"); return pressOut(); }, ["/quran", "/", "OUT"]],
   ["the five tabs: one press is the home, the next leaves", async () => { await open(); await tab("القرآن", "/quran"); await tab("الصلاة", "/prayer-times"); await tab("السبحة", "/sebha"); await tab("اكتشف", "/explore"); return pressOut(); }, ["/", "OUT"]],
   ["a widget over a page being read: back to it", async () => { await open(); await tab("اكتشف", "/explore"); widget("/qadaa"); await drawn("/qadaa"); await sleep(1200); return pressOut(); }, ["/explore", "/", "OUT"]],
+  ["a page left open in a tab, with what was typed in it", async () => {
+    await open();
+    await tab("القرآن", "/quran");
+    await tap('[aria-label="البحث في القرآن"]', "/quran/search");
+    await evaluate(`(() => { const box = ${SEEN}.querySelector("input"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(box, "صبر"); box.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await sleep(600);
+    await tab("الصلاة", "/prayer-times");
+    await tab("القرآن", "/quran/search");
+    return [await evaluate(`${SEEN}.querySelector("input").value`), ...await pressOut()];
+  }, ["صبر", "/quran", "/", "OUT"]],
+  ["Android closed it in the background: opened again where it was", async () => {
+    await open();
+    await tab("اكتشف", "/explore");
+    await evaluate(`[...${SEEN}.querySelectorAll("a, button")].find((e) => e.textContent.includes("أسماء الله الحسنى")).click()`);
+    await drawn("/asma");
+    await sleep(1200);
+    await evaluate("scrollTo(0, 1500)");
+    await sleep(900);
+    const left = await words();
+    console.log(`  (left at «${left}», ${await evaluate("Math.round(scrollY)")} down)`);
+    await closedByThePhone();
+    // By its icon, as a person opens it.
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", `${PACKAGE}/.AtharActivity`);
+    await connect();
+    await until("!!document.querySelector('.screen[data-on]')?.textContent?.trim()", "the app opened again", 90_000);
+    await until(`!!${SEEN}?.querySelector("h1, h2, h3")`, "its page", 60_000);
+    await sleep(3500);
+    const found = await words();
+    return [await place(), found === left ? "the same words" : `«${left}», now «${found}»`, ...await pressOut()];
+  }, ["/asma", "the same words", "/explore", "/", "OUT"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 

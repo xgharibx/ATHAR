@@ -11,6 +11,7 @@ import { Expand } from "@/components/ui/Expand";
 import { SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk } from "@/lib/ink";
 import { goBack } from "@/lib/backStack";
+import { useReread } from "@/hooks/useOnReturn";
 
 
 /** Shared shape for every knowledge-library entry (mirrors ProphetStory). */
@@ -252,7 +253,7 @@ export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfi
   const { entries, title, icon, accent, bookmarkKey, unitLabel, searchPlaceholder } = config;
   const [query, setQuery] = React.useState("");
   const [showBookmarksOnly, setShowBookmarksOnly] = React.useState(false);
-  const [bookmarks, setBookmarks] = React.useState<Set<string>>(() => loadBookmarks(bookmarkKey));
+  const [bookmarks, setBookmarks] = useReread<Set<string>>(() => loadBookmarks(bookmarkKey));
 
   const toggleBookmark = React.useCallback((id: string) => {
     const wasBookmarked = bookmarks.has(id);

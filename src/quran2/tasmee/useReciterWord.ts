@@ -45,6 +45,7 @@ export function useReciterWord(reciter: number) {
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
       el.removeEventListener("ended", onPause);
+      setPlaying(null);
     };
   }, []);
 

@@ -31,6 +31,7 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { DUR_CLOSE, DUR_OPEN, DUR_QUICK, EASE_OUT, EASE_STANDARD, SEC } from "@/lib/motion";
 import { SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 // D8: parse hadith grade from benefit text
 function parseHadithGrade(benefit: string): { grade: string; color: string } | null {
@@ -265,7 +266,7 @@ function DhikrCardImpl(props: DhikrCardProps) {
   }, [done]);
 
   // Auto-scroll / highlight when focused from search
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (!props.autoFocus || !cardRef.current) return;
     cardRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
     const el = cardRef.current;
