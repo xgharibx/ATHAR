@@ -50,6 +50,10 @@ export const SHELVES: Record<string, { name: string; ids: number[]; books?: numb
   fiqh: { name: "الفقه المقارن", ids: [18, 19], books: [11430, 384, 9849, 30065, 21739] },
   // اللجنة الدائمة، ابن باز، ابن عثيمين، دار الإفتاء المصرية، الشبكة الإسلامية
   fatwas: { name: "الفتاوى", ids: [22], books: [21772, 8381, 21537, 12293, 107, 2300, 432, 27107] },
+  // مجموع فتاوى ومقالات متنوعة، فتاوى نور على الدرب
+  ibn_baz: { name: "فتاوى ابن باز", ids: [22], books: [21537, 107] },
+  // مجموع فتاوى ورسائل، فتاوى نور على الدرب، الشرح الممتع، لقاء الباب المفتوح، فقه العبادات
+  ibn_uthaymeen: { name: "فتاوى ابن عثيمين", ids: [22], books: [12293, 2300, 10649, 7687, 21823] },
   // شرح النووي على مسلم، شرح رياض الصالحين لابن عثيمين، تطريز رياض الصالحين
   hadith_explained: { name: "شروح الحديث", ids: [7], books: [1711, 9260, 21543] },
   history: { name: "التاريخ والتراجم", ids: [25, 26] },
@@ -62,6 +66,8 @@ export const SHELVES: Record<string, { name: string; ids: number[]; books?: numb
 };
 export const SCHOOLS = { hanafi: "الحنفية", maliki: "المالكية", shafii: "الشافعية", hanbali: "الحنابلة" } as const;
 
+/** Two muftis whose fatwas people ask for by name, beside those of Dar al-Ifta. Each speaks from his own books alone. */
+export const MUFTIS = { ibn_baz: "ابن باز", ibn_uthaymeen: "ابن عثيمين" } as const;
 /** A standard work belongs to its school however it was come by. */
 const SCHOOL_OF = new Map(Object.entries(SCHOOLS).flatMap(([shelf, school]) => (SHELVES[shelf]!.books ?? []).map((book) => [book, school] as const)));
 export const COMPARED = "كتب الفقه المقارن (تجمع المذاهب)";
@@ -154,8 +160,8 @@ export class Shamela {
     if (books) {
       const strict = await this.ask("shamela_find_scoped", { ...(keywords.length > 1 ? { queries: keywords } : { query: keywords[0] }), book_ids: books, difficulty, limit: 12 });
       const found = await this.choose(strict, keywords, { most, size, books, school: shelf in SCHOOLS ? SCHOOLS[shelf as keyof typeof SCHOOLS] : undefined });
-      // A school's view is taken from its own books or not at all.
-      if (found.length >= 2 || shelf in SCHOOLS) return found;
+      // A school's view, or a mufti's, is taken from its own books or not at all.
+      if (found.length >= 2 || shelf in SCHOOLS || shelf in MUFTIS) return found;
     }
     const wide = await this.ask("shamela_find", {
       keywords, difficulty,
@@ -199,7 +205,41 @@ export class Shamela {
   /** What each of the four schools says in its own books, side by side, and what the works that compare them say. */
   async schools(phrases: string[], each = 2): Promise<Array<{ school: string; passages: Passage[]; missing?: string }>> {
     return Promise.all([...Object.entries(SCHOOLS), ["fiqh", COMPARED] as const].map(async ([shelf, school]) => {
-      try { return { school, passages: await this.find(phrases, { shelf, most: shelf === "fiqh" ? 3 : each, size: shelf === "fiqh" ? 760 : 480 }) }; } catch (e) { return { school, passages: [], missing: (e as Error).message }; }
+      try { return { school, passages: shelf === "fiqh" ? await this.compared(phrases) : await this.find(phrases, { shelf, most: each, size: 480 }) }; } catch (e) { return { school, passages: [], missing: (e as Error).message }; }
+    }));
+  }
+
+  /**
+   * What the works that compare the schools say of a matter. They give the
+   * schools one after another, and often over the turn of a page: the part
+   * that names the most of them is taken, from the page that was found or the
+   * one beside it.
+   */
+  async compared(phrases: string[], most = 3): Promise<Passage[]> {
+    const found = await this.find(phrases, { shelf: "fiqh", most: 4, size: 760 }), all = found.map((p) => ({ ...p, ...cutSchools(p.page.text, phrases, 1_400) }));
+    const thin = all.filter((p) => p.named < 3).slice(0, 2), beside = [...new Set(thin.flatMap((p) => [p.page.previous, p.page.next]))].filter((id): id is string => Boolean(id) && !found.some((f) => f.page.id === id));
+    const near = await Promise.all(beside.map((id) => this.open(id).catch(() => null)));
+    for (const page of near) if (page) { const c = cutSchools(page.text, phrases, 1_400); if (c.named >= 3 && c.cover >= 0.5) all.push({ page, ...c }); }
+    return all.sort((a, b) => b.named - a.named || b.cover - a.cover).slice(0, most).map(({ page, part, cover }) => ({ page, part, cover }));
+  }
+
+  /**
+   * What two muftis answered, each in his own books. A page of theirs holds a
+   * question and its answer: the part that is shown goes on to the answer,
+   * and on to the next page where the answer stands there.
+   */
+  async muftis(phrases: string[], each = 2): Promise<Array<{ who: string; passages: Passage[]; missing?: string }>> {
+    return Promise.all(Object.entries(MUFTIS).map(async ([shelf, who]) => {
+      try {
+        const found = await this.find(phrases, { shelf, most: each, size: 700 });
+        const whole = await Promise.all(found.map(async (p): Promise<Passage[]> => {
+          const { part, answered } = cutAnswer(p.page.text, phrases, 900), mine = { ...p, part };
+          if (answered || !p.page.next) return [mine];
+          const next = await this.open(p.page.next).catch(() => null);
+          return next ? [mine, { page: next, part: next.text.length > 900 ? `${next.text.slice(0, 900).replace(/\s+\S*$/, "")} …` : next.text, cover: p.cover }] : [mine];
+        }));
+        return { who, passages: whole.flat() };
+      } catch (e) { return { who, passages: [], missing: (e as Error).message }; }
     }));
   }
 
@@ -233,6 +273,38 @@ function spot(folded: string[], phrase: string): Spot | null {
     if (!best || cover > best.cover || (cover === best.cover && slack < best.slack)) best = { at: i, cover, slack };
   }
   return best;
+}
+
+const NAMED = [/^(?:و|ف|ب|ل|ك)?(?:ال|لل)?(?:حنفيه|حنفيين|احناف)$/, /^(?:و|ف|ب|ل|ك)?(?:ال|لل)?(?:مالكيه|مالك|مالكيين)$/, /^(?:و|ف|ب|ل|ك)?(?:ال|لل)?(?:شافعيه|شافعي|شافعيين)$/, /^(?:و|ف|ب|ل|ك)?(?:ال|لل)?(?:حنابله|احمد|حنبليه)$/];
+/** The part of a page around a matter that names the most schools: «ذهب المالكية والشافعية والحنابلة إلى …، وذهب الحنفية إلى …». */
+export function cutSchools(text: string, phrases: string[], size: number): { part: string; cover: number; named: number } {
+  const words = text.split(" "), folded = words.map((w) => fold(w)), stems = folded.map(stem);
+  const spots = phrases.map((p) => spot(stems, p)).filter((x): x is Spot => x !== null).sort((x, y) => y.cover - x.cover || x.slack - y.slack || x.at - y.at), best = spots[0], cover = best?.cover ?? 0;
+  const of = folded.map((w, i) => { const k = NAMED.findIndex((r) => r.test(w)); return k >= 0 ? k : w === "حنيفه" && /^(?:و|ف|ل|ب|ك)?اب[ويا]$/.test(folded[i - 1] ?? "") ? 0 : -1; }), count = (from: number, to: number) => new Set(of.slice(from, to).filter((k) => k >= 0)).size;
+  if (text.length <= size) return { part: text, cover, named: count(0, words.length) };
+  const at = best?.at ?? 0, long = (from: number) => { let n = 0, i = from; while (i < words.length && n < size) n += words[i++]!.length + 1; return i; };
+  // Windows that begin where a sentence does, before the words that were looked for, and still reach them.
+  let from = 0, to = long(0), named = -1;
+  for (let i = Math.max(0, at - 160); i <= at; i++) { if (i && !/[.؟!:؛\n]$/.test(words[i - 1] ?? "") && i !== at) continue; const end = long(i); if (end <= at + 4) continue; const n = count(i, end); if (n >= named) { from = i; to = end; named = n; } }
+  return { part: `${from ? "… " : ""}${words.slice(from, to).join(" ")}${to < words.length ? " …" : ""}`, cover, named: Math.max(0, named) };
+}
+
+/** Where the answer begins on a page of questions and answers: «ج:», «الجواب», «فأجاب رحمه الله». */
+const ANSWER = /^(?:ج|ج\d*|الجواب|جواب|فاجاب|اجاب|واجاب)$/;
+/** The part of a mufti's page: the question, and then his answer, however long the question is. `answered`: an answer stands on this page. */
+export function cutAnswer(text: string, phrases: string[], size: number): { part: string; answered: boolean } {
+  const words = text.split(" "), folded = words.map((w) => fold(w)), stems = folded.map(stem);
+  const best = phrases.map((p) => spot(stems, p)).filter((x): x is Spot => x !== null).sort((x, y) => y.cover - x.cover || x.slack - y.slack || x.at - y.at)[0];
+  const at = best?.at ?? 0, asks = folded.findIndex((w, i) => i >= Math.max(0, at - 2) && ANSWER.test(w)), before = folded.slice(0, at).some((w) => ANSWER.test(w)), rest = words.slice(at).join(" ").length;
+  // The phrase may stand in the answer itself, after the question was asked. A talk that was written down has no such mark: enough words after the question are its answer.
+  const answered = asks >= 0 ? words.slice(asks).join(" ").length > 60 : before || rest > 420;
+  if (text.length <= size) return { part: text, answered };
+  if (asks >= 0 && words.slice(at, asks).join(" ").length > size * 0.35) {
+    const from = Math.max(0, at - 6), head = words.slice(from, from + 34).join(" "), room = size - head.length; let to = asks, n = 0;
+    while (to < words.length && n < room) n += words[to++]!.length + 1;
+    return { part: `${from ? "… " : ""}${head} … ${words.slice(asks, to).join(" ")}${to < words.length ? " …" : ""}`, answered };
+  }
+  return { part: cut(text, phrases, size).part, answered };
 }
 
 /**

@@ -11,6 +11,7 @@ import { usePrayerTimes } from "@/hooks/usePrayerTimes";
 import type { ReportPlace } from "@/lib/companionReport";
 import type { PrayerTimings } from "@/lib/prayerSchedule";
 import { Answer } from "./Answer";
+import { talkAt, UNDER } from "./arrived";
 import { allowAsking, mayAsk } from "./consent";
 import { useKeeps } from "./revise";
 import { BehindSheet, LeaveSheet } from "./Sheets";
@@ -55,7 +56,7 @@ export default function AskHere({ subject, offers, label, place, about }: AskHer
         <article className="grid content-start gap-3" aria-label={turn.question}>
           <h3 className="a2-asked flex items-start gap-2 px-1"><Fingerprint className="mt-1.5 h-4 w-4 shrink-0 text-(--a2-gold)" aria-hidden="true" />{turn.question.startsWith(`${subject}: `) ? turn.question.slice(subject.length + 2) : turn.question}</h3>
           <Answer turn={turn} last hands={hands} send={send} open={setSource} behind={setBehind} go={go} keeps={keeps} place={place} about={about} />
-          {asking ? null : <button type="button" className="a2-chip mx-auto min-h-11!" onClick={() => navigate("/ask")}><MessagesSquare aria-hidden="true" /> أكمل في «اسأل أثر»</button>}
+          {asking ? null : <button type="button" className="a2-chip mx-auto min-h-11!" onClick={() => { navigate("/ask"); navigate(talkAt(talk.id), { state: UNDER }); }}><MessagesSquare aria-hidden="true" /> أكمل في «اسأل أثر»</button>}
         </article>
       ) : null}
       <SourceSheet opened={source} onClose={() => setSource(null)} />

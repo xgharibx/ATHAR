@@ -43,7 +43,7 @@ export function rowsOf(sum: Sum): Array<[string, string]> {
 
 /** What a look was, in the person's words. */
 export function stepName(step: Step): string {
-  const names: Record<string, string> = { search_quran: "بحث في القرآن", search_hadith: "بحث في كتب الحديث", search_fatwas: "بحث في فتاوى دار الإفتاء", search_books: "بحث في كتب العلماء", check_text: "قارن النص بالكتب", open: "فتح النصوص", calculate: "حسب بالكود", my_day: "نظر في يومك", do: "نفّذ طلبك" };
+  const names: Record<string, string> = { search_quran: "بحث في القرآن", search_hadith: "بحث في كتب الحديث", search_fatwas: "بحث في فتاوى دار الإفتاء", search_books: "بحث في كتب العلماء", check_text: "قارن النص بالكتب", open: "فتح النصوص", calculate: "حسب بالكود", my_day: "نظر في يومك", do: "نفّذ طلبك", four_schools: "بحث في كتب المذاهب الأربعة", muftis: "بحث في فتاوى ابن باز وابن عثيمين" };
   return names[step.tool] ?? "بحث";
 }
 

@@ -14,6 +14,6 @@ export function offersFor(world: { timings?: PrayerTimings; prayed: Partial<Reco
     ...(world.told ? [] : [{ icon: CalendarDays, name: "كيف كان أسبوعك؟", note: "صلواتك وقراءتك، على هاتفك وحده", say: "كيف كان أسبوعي؟" }]),
     due && !world.prayed[due] ? { icon: Clock3, name: `سجّل أني صليت ${PRAYER_LABELS[due]}`, note: `دخل وقتها ${format12h(world.timings![due])}`, say: `سجّل أني صليت ${PRAYER_LABELS[due]}` } : { icon: Clock3, name: "متى الصلاة القادمة؟", note: "بمواقيت المكان الذي أنت فيه", say: "متى الصلاة القادمة؟" },
     !friday && world.heard ? { icon: BookOpenText, name: `أكمل ${world.heard}`, note: "من حيث توقّفت", say: "كمّل التلاوة" } : { icon: BookOpenText, name: "شغّل سورة الكهف", note: friday ? "اليوم الجمعة" : "بصوت القارئ الذي تحب", say: "شغّل سورة الكهف" },
-    { icon: ShieldCheck, name: "تحقّق قبل أن تنشر", note: "رسالة وصلتك، أو صورة منها", say: CHECK_THIS },
+    { icon: ShieldCheck, name: "تحقّق قبل أن تنشر", note: "رسالة أو منشور أو صورة، أيًّا كان كلامها", say: CHECK_THIS },
   ];
 }

@@ -25,8 +25,14 @@ export type Row = { who: string; text: string; from: string[]; view?: string };
 /** A row as one sentence: its view is weighed with it. */
 export const rowWords = (r: Row): string => `${r.who}: ${r.view ? `${r.view}. ` : ""}${r.text}`;
 /** `said`, `stands`, `alt`: for a verdict on a saying: the saying, where it stands, and a sound hadith to offer in its place. */
-export type Piece = { type: string; text?: string; id?: string; from?: string[]; rows?: Row[]; title?: string; options?: string[]; said?: string; stands?: string; alt?: string };
-export const PIECES = ["say", "claim", "verse", "hadith", "fatwa", "book", "compare", "verdict", "card", "ask", "unknown"] as const;
+export type Piece = { type: string; text?: string; id?: string; from?: string[]; rows?: Row[]; title?: string; options?: string[]; said?: string; stands?: string; alt?: string; /** For a comparison: whose view was looked for and not found. */ gone?: string[]; /** For the gist of a text that came: what sort of text it is. */ kind?: string };
+export const PIECES = ["say", "claim", "verse", "hadith", "fatwa", "book", "compare", "verdict", "card", "ask", "unknown", "gist", "point"] as const;
+/** What sort of text came. */
+export const KINDS: Record<string, string> = { explanation: "شرح", ruling: "كلام في حكم", story: "قصة", quote: "قول منسوب لعالم", promise: "وعد أو تحذير", supplication: "دعاء", opinion: "رأي أو خاطرة", question: "سؤال", advice: "نصيحة", news: "خبر", mixed: "كلام متفرّق", other: "نص" };
+/** Where one statement of a text that came stands. The sentence under it says by what. */
+export const POINTS: Record<string, string> = { right: "يوافق المصادر", wrong: "يخالف المصادر", detail: "فيه تفصيل", unfounded: "لم أجد له مصدرًا", opinion: "رأي صاحبه", outside: "ليس مما في كتبي", unsure: "لم أتثبّت منه" };
+/** What Athar itself may give a statement. «لم أتثبّت منه» is written by code alone, over one that was looked for and could not be stood on a text. */
+export const STANDINGS = Object.keys(POINTS).filter((k) => k !== "unsure");
 /** What the app writes over a verdict. The sentence under it says who judged so. */
 export const STANDS: Record<string, string> = { sound: "حديث ثابت", weak: "حديث ضعيف", fabricated: "لا تصح نسبته إلى النبي ﷺ", disputed: "اختلف العلماء في صحته", unknown: "لم أجد له مصدرًا" };
 
@@ -162,16 +168,20 @@ export function callsAstray(text: string): boolean {
 const SENT_TO = / (?:و|ف)?(?:اسال|اسالي|استفت|استفتي|ارجع|ارجعي|راجع|راجعي|يرجع|ترجع|الرجوع|مراجعه|مرجعها|مرجعه|اعرض|اعرضي|عرض|تواصل|ask|contact|refer to|consult|check with)(?: \S+){0,6}? (?:دار الافتا(?: المصريه)?|dar al ?ifta(?: al misriyya)?)(?= )/g;
 /** Whether a sentence speaks of a saying, and not only of a ruling. */
 const SAYING = / (?:و|ف|ب|ل)?(?:ال)?(?:حديث|احاديث|روايه|روايات|سند|سنده|اسناد|اسناده|لفظ|رواه|اخرجه|اثر|مرفوعا|موقوفا|hadith|narration|narrated|chain|saying) /;
+/** A book of fiqh may name a school by its imam alone: «وبه قال مالك», «وعن أحمد». */
+const IMAMS: Record<string, RegExp> = { "الحنفية": / (?:و|ف|ب|ل|ك)?اب[ويا] حنيفه /, "المالكية": / (?:و|ف|ب|ل|ك)?مالك /, "الشافعية": / (?:و|ف|ب|ل|ك)?(?:ال|لل)شافعي /, "الحنابلة": / (?:و|ف|ب|ل|ك)?احمد / };
 /** What is wrong with a sentence against its sources, as far as code can tell; nothing when it stands. */
+/** «لا يصح تكفير من لا يصدقه، وقد حذّر الحديث منه»: what does not hold there is an act, and no hadith. */
+const NO_GRADE = /(?<= )(?:و|ف)?(?:لا|لم) (?:يصح|تصح|يثبت) (?:تكفير|التكفير|رمي|الحكم|اتهام|التسرع|اطلاق|الجزم|تعميم|ان (?:يكفر|يحكم|يقال|يطلق|يرمي))(?= )/g;
 export function weighWords(text: string, sources: Source[], asked: string): string | null {
   const whole = all(sources), folded = ` ${fold(whole)} `, said = ` ${fold(text)} `, question = ` ${fold(asked)} `;
   if (callsAstray(text)) return "it calls a group of Muslims unbelievers or astray: Athar says that of no one, and quotes no one who does";
   const strange = strangeNumbers(text, sources, asked).filter((n) => !counted(text, n));
   if (strange.length) return `the number ${strange.slice(0, 3).join(", ")} is not in the texts it names: when it is a sum, work it out with calculate and name its id too`;
-  for (const [name, pattern] of NAMES) if (pattern.test(said.replace(SENT_TO, " ")) && !pattern.test(folded) && !pattern.test(question)) return `${name} is named, but not in the texts it names`;
+  for (const [name, pattern] of NAMES) if (pattern.test(said.replace(SENT_TO, " ")) && !pattern.test(folded) && !pattern.test(question) && !(IMAMS[name] && sources.some((s) => s.kind === "book" && IMAMS[name]!.test(` ${fold(s.text)} `)))) return `${name} is named, but not in the texts it names`;
   // «لا يصح التسرّع في التكفير» grades no hadith, and «في هذا الموضوع» calls nothing fabricated.
-  const graded = SAYING.test(said);
-  for (const [what, claim, proof] of STRONG) if ((graded || !what.includes("grading")) && claim.test(said) && !proof.test(folded)) return `it states ${what}, which its texts do not`;
+  const graded = SAYING.test(said), sayings = said.replace(NO_GRADE, " ");
+  for (const [what, claim, proof] of STRONG) if ((graded || !what.includes("grading")) && claim.test(what.includes("grading") ? sayings : said) && !proof.test(folded)) return `it states ${what}, which its texts do not`;
   for (const m of text.matchAll(QUOTED)) {
     const quote = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
     if (m[1]) return "an ayah was typed: show it with a verse piece";
@@ -278,6 +288,53 @@ function weighVerdict(p: Piece, opened: Map<string, Source>, asked: string, look
   return weighWords(text, sources, asked);
 }
 
+/** A sentence that gives a ruling, or says how a statement stands before the texts. */
+const RULES_ON = / (?:و|ف|ب|ل)?(?:حلال|حرام|محرم|محرمه|مكروه|مكروهه|واجب|واجبه|فرض|مستحب|مستحبه|سنه|يجوز|لا يجوز|جايز|جايزه|بدعه|اثم|ياثم|يثاب|صحيح شرعا|يوافق (?:ال)?(?:شرع|دين|سنه|نص\S*)|يخالف (?:ال)?(?:شرع|دين|سنه|نص\S*)) /;
+/** «ووجدت حديثًا آخر ضعّفه الألباني», beside what was not found: that has a source to show, or is not said. */
+const FOUND_MORE = / (?:و|ف|لكن )?(?:وجدت|ثبت|ثابت|صح|صححه|صححوه|حسنه|ضعفه|ضعفوه|ضعف|ورد|وارد|الموجود|والصحيح|الصحيح ان|قال (?:ابن|الامام|الشيخ)) /;
+/** The bones of a word: «كافر» and «تكفير» have the same, and so have «مايصدقش» and «يصدق». */
+const bones = (w: string): string => { const own = /^ما(.{3,})ش$/.exec(w)?.[1] ?? w.replace(/^[وفبلك]?(?:ال|لل)(?=.{3})/, ""), bare = own.replace(/[اويتمهء]/g, ""); return bare.length >= 3 ? bare : own; };
+/** Whether a statement was looked for: some of its words, or the bones of one that tells. */
+const lookedFor = (said: string, searched: string[]): boolean => { const all = searched.join(" "); if (sharedWords(said, all) >= 0.25) return true; const there = new Set(fold(all).split(" ").map(bones)); return fold(said).split(" ").some((w) => { const b = bones(w); return b.length >= 3 && b !== w && there.has(b); }); };
+/** Nobody knows who wrote a text that came: a woman is not made of him, nor a man of her. */
+const HER = / (?:و|ف|ل|ب)?(?:الكاتبه|كاتبته|كاتبتها|صاحبته|صاحبه (?:النص|المنشور|الرساله)|المرسله|الناشره) /;
+const UNKNOWN_WRITER = "nobody knows who wrote it: speak of the text and not of a woman who wrote it, as in «يقول المنشور إن …»";
+/** One statement of a text that came. `searched`: the words that were looked for in this talk. */
+export function weighPoint(p: Piece, opened: Map<string, Source>, asked: string, searched: string[]): string | null {
+  const said = p.said ?? "", text = p.text ?? "", stands = p.stands ?? "";
+  if (!said) return "it needs said: the statement itself, copied from the text";
+  if (said.length > 420) return "said is too long: at most 25 words of the statement";
+  if (sharedWords(said, asked) < 0.8) return "said is not in the text that came: copy the statement from it letter for letter";
+  if (!STANDINGS.includes(stands)) return `stands must be one of: ${STANDINGS.join(", ")}`;
+  if (!text) return "it has no words: say in one sentence what the books say of it";
+  if (text.length > 420) return "it is too long: one sentence under thirty words";
+  if (HER.test(` ${fold(text)} `)) return UNKNOWN_WRITER;
+  const lost = (p.from ?? []).find((id) => !opened.has(id));
+  if (lost) return `${lost} was not opened in this talk: find it or open it first`;
+  const sources = (p.from ?? []).map((id) => opened.get(id)!);
+  if (stands === "unfounded") {
+    if (DENIES.test(` ${fold(text)} `)) return "not found is not the same as wrong: say only that you did not find it, and where you looked";
+    if (FOUND_MORE.test(` ${fold(text)} `) || text.length > 200) return "it says more than that it was not found, and no text stands behind the rest: say only that you did not find it, and where you looked. What you did find belongs to a point of its own, with from";
+    return lookedFor(said, searched) ? null : "look for this statement in the books, in its own words, before you say that it was not found";
+  }
+  if (stands === "opinion" || stands === "outside") {
+    if (sources.length) return weighWords(text, sources, asked);
+    if (telephone(text) && CALLS.test(` ${fold(text)} `)) return NO_NUMBER;
+    return RULES_ON.test(` ${fold(text)} `) || text.match(QUOTED)?.some((q) => fold(q).split(" ").length > 5 && sharedWords(q, asked) < 0.8) ? "it says something of religion without a source: say only whose opinion it is or who can tell, or give it another stands with the texts that say so" : null;
+  }
+  if (!sources.length) return "it needs the ids of the texts that say so, in from";
+  return weighWords(text, sources, asked);
+}
+/** What a text that came is about: told, and not judged. */
+export function weighGist(p: Piece): string | null {
+  const text = p.text ?? "";
+  if (!Object.hasOwn(KINDS, p.kind ?? "")) return `kind must be one of: ${Object.keys(KINDS).join(", ")}`;
+  if (!text) return "it has no words: tell in one sentence what the text says";
+  if (text.length > 260) return "it is too long: one sentence of at most 25 words";
+  if (HER.test(` ${fold(text)} `)) return UNKNOWN_WRITER;
+  return callsAstray(text) ? "it calls a group of Muslims unbelievers or astray: tell what the text is about without its judgement on them" : null;
+}
+
 const NO_VIEW = / (?:و|ف)?(?:(?:لا|لم) (?:يذكر|يبين|يفصل|يوضح|يحدد|يصرح|يتعرض|يتناول)(?: \S+)? (?:النص|الكتاب|المصدر)|(?:لكن )?(?:النص|الكتاب|المصدر)(?: \S+)? (?:لا|لم) (?:يذكر|يبين|يفصل|يوضح|يحدد|يصرح|يتعرض|يتناول)|لم يرد في النص|لم اجد|لا نص|غير مذكور|not established|(?:text|passage|page|book) does not|do not state|not stated|not found|no text|could not find) /;
 /** What is wrong with one row of a comparison. */
 export function weighRow(r: Row, opened: Map<string, Source>, asked: string): string | null {
@@ -290,7 +347,7 @@ export function weighRow(r: Row, opened: Map<string, Source>, asked: string): st
   return weighWords(rowWords(r), r.from.map((id) => opened.get(id)!), asked);
 }
 /** Everything code can say about one piece. `looked`: the sayings that were looked for with check_text. */
-export function weigh(piece: Piece, opened: Map<string, Source>, asked: string, options: { care?: boolean; looked?: string[] } = {}): string | null {
+export function weigh(piece: Piece, opened: Map<string, Source>, asked: string, options: { care?: boolean; looked?: string[]; /** A text that came is looked into; and the words that were searched for it. */ review?: string[] } = {}): string | null {
   const { type } = piece ?? {}, text = String(piece?.text ?? "").trim();
   if (!(PIECES as readonly string[]).includes(type)) return "there is no such type of piece";
   if (options.care) return text ? weighCare(piece) : "it has no words";
@@ -305,6 +362,7 @@ export function weigh(piece: Piece, opened: Map<string, Source>, asked: string, 
     const kind = type === "card" ? "sum" : type;
     return s.kind === kind ? null : `${piece.id} is a ${s.kind}, not a ${kind}`;
   }
+  if (type === "gist" || type === "point") return !options.review ? "there is no such type of piece" : type === "gist" ? weighGist(piece) : weighPoint(piece, opened, asked, options.review);
   if (type === "verdict") return weighVerdict(piece, opened, asked, options.looked ?? []);
   if (type === "compare") {
     if (!Array.isArray(piece.rows) || piece.rows.length < 2) return "a comparison needs at least two rows";

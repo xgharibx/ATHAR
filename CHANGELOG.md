@@ -4,6 +4,34 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.159 (build 172): «اسأل أثر» brings the schools and the scholars, and reads any text
+
+- **The four schools and the scholars stand under every answer about a ruling,** without being
+  asked for: «المذاهب الأربعة», with who holds what at a glance, and «من فتاوى العلماء», with
+  Dar al-Ifta, Ibn Baz and Ibn Uthaymeen, each from his own books by volume and page. Every
+  row is weighed against its page like any other sentence. Where they differ the first line
+  says so, and a name whose view was not found is told, and not guessed.
+- **«تحقّق قبل أن تنشر» reads any text,** and not only a hadith or an ayah: a post, an
+  explanation, an opinion, a story, words given to a scholar, sentences that have nothing to
+  do with one another, written or in a picture. It says what sort of text it is, and then
+  where each statement in it stands: it agrees with the sources, goes against them, needs a
+  word, has no source that was found, or is its writer's own opinion, each with its source.
+  Beside an opinion stands an ayah or a sound hadith on its subject. Somebody's question is
+  answered as a question, and a cure is left to a doctor.
+- **What is said about an ayah is no longer passed over in silence.** «الآية (لا إكراه في
+  الدين) منسوخة بإجماع العلماء» was called sound, for the ayah in it is real. Of 720 texts
+  with words added beside an ayah or a hadith, the phone noticed 240, and now notices all.
+- **«اسأل أثر» always opens empty, and back leads to the empty page,** and from there out.
+  Each text that is checked or shared is a talk of its own, and does not wait for an answer
+  that is being written. The last talk is one touch away. An answer goes on while you are
+  elsewhere in the app, and says when it is there. A talk opens where you left it, what you
+  were writing waits for you, a question can be put in other words, and past talks stand
+  under their days.
+- A text is sent only when «تحقّق من الرسالة» is pressed, without telephone numbers, mail
+  addresses and account names. «على هاتفي فقط» keeps it on the phone. The privacy page says so.
+- On Android the sheets of «أفق» are solid: since 1.2.158 the words of the page showed
+  through between their own.
+
 ## 1.2.158 (build 171): «أفق» moves while you scroll, and is as light as the classic
 
 - **The garden no longer stops when the page moves.** 1.2.155 had made scrolling light by

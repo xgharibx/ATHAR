@@ -21,6 +21,7 @@ import { sharePicture, shareWords } from "./share";
 import type { Opened } from "./Source";
 import type { Turn } from "./talks";
 import { asText } from "./tell";
+import { Reviewed } from "./Reviewed";
 import type { useTalk } from "./useTalk";
 import { Looking, Verdict } from "./Verdict";
 
@@ -46,7 +47,7 @@ export type AnswerProps = {
   turn: Turn;
   /** The last of its talk: what may be asked next stands under it. */
   last: boolean;
-  hands: Pick<ReturnType<typeof useTalk>, "undo" | "choose" | "letGo" | "again">;
+  hands: Pick<ReturnType<typeof useTalk>, "undo" | "choose" | "letGo" | "again"> & { /** Athar reads the rest of a message; the page asks for leave first where it was not given. */ readOn?: (turn: string) => void };
   /** `straight`: past the phone's own front door. */
   send: (text: string, straight?: boolean) => void;
   open: (o: Opened) => void;
@@ -55,13 +56,13 @@ export type AnswerProps = {
   keeps?: Keep[] | null;
   place: ReportPlace; about?: string;
 };
-export function Answer({ turn, last, hands: { undo, choose, letGo, again }, send, open, behind, go, keeps, place, about }: AnswerProps) {
-  const trouble = turn.trouble ? TROUBLE[turn.trouble] : null, ended = turn.state !== "asking" && turn.state !== "leave", said = turn.shown.length > 0, phone = turn.by === "phone", going = turn.state === "asking" && !phone;
+export function Answer({ turn, last, hands: { undo, choose, letGo, again, readOn }, send, open, behind, go, keeps, place, about }: AnswerProps) {
+  const trouble = turn.trouble ? TROUBLE[turn.trouble] : null, ended = turn.state !== "asking" && turn.state !== "leave", said = turn.shown.length > 0, phone = turn.by === "phone", read = turn.review === "done", going = turn.state === "asking" && (!phone || turn.review === "going");
   // While nothing has come, the steps alone say what is being done: no empty card stands under them.
-  const something = !going || said || Boolean(turn.deeds?.length);
+  const something = !going || said || Boolean(turn.deeds?.length) || Boolean(turn.check);
   return (
     <>
-      {going ? <Going turn={turn} /> : turn.by === "athar" && !turn.care ? <Traces turn={turn} /> : null}
+      {going ? <Going turn={turn} /> : (turn.by === "athar" || read) && !turn.care ? <Traces turn={turn} /> : null}
       <div className={something ? "a2-card u-card p-4" : "sr-only"} aria-live="polite" aria-busy={turn.state === "asking"}>
         {turn.by === "librarian" ? (
           <div className="mb-4">
@@ -71,11 +72,12 @@ export function Answer({ turn, last, hands: { undo, choose, letGo, again }, send
         ) : null}
         {turn.deeds?.length ? <div className={`a2-pieces${said ? " mb-4" : ""}`}>{turn.deeds.map((d) => <DeedCard key={d.id} deed={d} onUndo={() => undo(turn.id, d.id)} go={go} />)}</div> : null}
         {turn.cards ? <DayCards cards={turn.cards} go={go} choose={choose} /> : null}
-        {turn.message && turn.state === "asking" ? <Looking /> : null}
-        {turn.check ? <Verdict check={turn.check} message={turn.message} pictured={turn.pictured} open={open} ask={(q) => send(q, true)} /> : null}
-        <Pieces turn={turn} open={open} ask={send} />
+        {turn.message && turn.state === "asking" && !turn.check ? <Looking /> : null}
+        {turn.check && turn.message && !turn.care ? <Reviewed turn={turn} open={open} ask={(q) => send(q, true)} read={() => readOn?.(turn.id)} />
+          : turn.check && !turn.care ? <Verdict check={turn.check} pictured={turn.pictured} open={open} ask={(q) => send(q, true)} /> : null}
+        {turn.message && !turn.care ? null : <Pieces turn={turn} open={open} ask={send} />}
         {turn.state === "leave" && turn.needs ? <LeaveCard needs={turn.needs} onAnswer={(granted, always) => letGo(turn.id, granted, always)} /> : null}
-        {phone && ended && (turn.deeds?.length || turn.cards || turn.check) ? <p className="a2-note mt-3">{turn.check ? "قارنها أثر بكتب التطبيق على هاتفك. لم يُرسل شيء، ولم يشارك ذكاء اصطناعي." : turn.cards ? "قرأه أثر من سجلّك على هاتفك. لم يُرسل شيء، ولم يشارك ذكاء اصطناعي." : "على هاتفك وحده: لم يُرسل شيء، ولم يشارك ذكاء اصطناعي."}</p> : null}
+        {phone && ended && (turn.deeds?.length || turn.cards || turn.check) ? <p className="a2-note mt-3">{read ? "قارن هاتفك آياتها وأحاديثها بكتبه، وقرأ الذكاء الاصطناعي بقية كلامها، ووُزن كل حكم فيه بمصدره." : turn.check ? `قارنها أثر بكتب التطبيق على هاتفك.${turn.review === "failed" || turn.review === "stopped" ? "" : " لم يُرسل شيء، ولم يشارك ذكاء اصطناعي."}` : turn.cards ? "قرأه أثر من سجلّك على هاتفك. لم يُرسل شيء، ولم يشارك ذكاء اصطناعي." : "على هاتفك وحده: لم يُرسل شيء، ولم يشارك ذكاء اصطناعي."}</p> : null}
         {turn.titles?.length ? (
           <section className="mt-4">
             <h3 className="a2-label">فتاوى رسمية قريبة، تُقرأ في موقع دار الإفتاء</h3>
@@ -87,7 +89,7 @@ export function Answer({ turn, last, hands: { undo, choose, letGo, again }, send
         {turn.state === "failed" && turn.by === "athar" && trouble ? <p className="a2-unknown mt-4">{trouble.text} ما فوق هذا السطر وُزن قبل أن ينقطع.</p> : null}
         {turn.state === "failed" && turn.message ? <p className="a2-unknown">لم تُفتح كتب التطبيق الآن. أعد المحاولة بعد لحظات.</p> : null}
         {turn.state === "failed" && turn.by === "librarian" ? <p className="a2-unknown">ولم تُفتح كتب التطبيق الآن أيضًا.</p> : null}
-        {ended && turn.by === "athar" && !turn.care && turn.weighed ? <button type="button" className="a2-scale mt-5" onClick={() => behind(turn)}><Fingerprint aria-hidden="true" /><span className="flex-1">{scaleLine(turn)}</span><span className="a2-note">كيف؟</span></button> : null}
+        {ended && (turn.by === "athar" || read) && !turn.care && turn.weighed ? <button type="button" className="a2-scale mt-5" onClick={() => behind(turn)}><Fingerprint aria-hidden="true" /><span className="flex-1">{scaleLine(turn)}</span><span className="a2-note">كيف؟</span></button> : null}
         {ended && (!(phone && turn.shown.some((s) => s.piece.type === "ask")) || turn.cards) ? (
           <div className="a2-steps mt-4">
             {phone && !turn.message && !turn.shown.some((s) => s.piece.type === "ask") ? <button type="button" className="a2-chip" onClick={() => send(turn.question, true)}><MessagesSquare aria-hidden="true" /> لم أقصد هذا، اسأل أثر</button> : null}
@@ -99,6 +101,7 @@ export function Answer({ turn, last, hands: { undo, choose, letGo, again }, send
                 {turn.by === "athar" ? <button type="button" className="a2-chip" onClick={() => void sharePicture(turn).then((ok) => { if (!ok) toast.error("تعذّر صنع الصورة"); })}><ImageIcon aria-hidden="true" /> صورة</button> : null}
               </>
             ) : null}
+            {read && !turn.care ? <button type="button" className="a2-chip" onClick={() => void writeClipboard(asText(turn)).then(() => toast.success("نُسخ ما قاله أثر"), () => toast.error("تعذّر النسخ"))}><Copy aria-hidden="true" /> نسخ</button> : null}
             {turn.state !== "done" || (turn.by === "librarian" && trouble?.again) ? <button type="button" className="a2-chip is-gold" onClick={() => again(turn.id)}><RotateCcw aria-hidden="true" /> أعد السؤال</button> : null}
             {(said && !phone) || turn.check ? <ReportReply answer={asText(turn, { links: true })} question={turn.question} place={place} about={about} className="a2-chip" /> : null}
           </div>

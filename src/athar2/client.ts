@@ -1,6 +1,7 @@
 /** Asks Athar's server, and hands on each line of the answer as it comes. */
 import { getSession } from "@/lib/authClient";
 import { ACTIONS, type Phone, RECORDS } from "../../supabase/functions/athar2/phone";
+import type { Known } from "../../supabase/functions/athar2/rules";
 import type { ErrorCode, Line, Piece } from "./types";
 
 const DEFAULT_URL = "https://ojstudhmcypoqfnwugbf.functions.supabase.co/athar2";
@@ -38,6 +39,8 @@ const SILENCE = 35_000;
 
 type Heard = { signal?: AbortSignal; on: (line: Line) => void; fetcher?: typeof fetch };
 export const askAthar = (messages: Said[], { beside, ...heard }: Heard & { beside?: Beside }): Promise<void> => send({ messages, phone: { ...HERE, ...beside } }, heard);
+/** A message that came to them, to be read whole: what sort of text it is, and where each of its statements stands. It goes alone, with what the phone found in it. */
+export const askReview = (text: string, known: Known[], heard: Heard): Promise<void> => send({ review: { text, known } }, heard);
 /** The words in a picture (a JPEG, in base 64), as they are written in it. The picture goes alone: no talk goes with it. */
 export async function askToRead(data: string, options: Omit<Heard, "on"> = {}): Promise<{ text: string; unsure: boolean }> {
   let read: { text: string; unsure: boolean } | null = null;

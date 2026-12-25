@@ -1888,6 +1888,10 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 :root[data-design="ufuq"][data-glass="plain"] :is(.u-topbar.is-scrolled, .u-tabbar, .u-now-playing, .dhikr-progress-pill, .ls-mini) {
   background: var(--u-glass-plain);
 }
+/* Sheets too: with nothing blurred behind them, the words of the page showed through between their own (livingSky.css does the same for the classic design). */
+:root[data-design="ufuq"][data-glass="plain"] [role="dialog"][class*="bg-[color-mix"] {
+  background-color: var(--bg);
+}
 
 /* ─────────────────────────── Clear cards ─────────────────────────── */
 

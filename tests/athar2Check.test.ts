@@ -8,6 +8,8 @@ import { modelNamed, nothing } from "../supabase/functions/athar2/models";
 import type { Speaker } from "../supabase/functions/athar2/providers";
 import type { Desk } from "../supabase/functions/athar2/tools";
 import { fold } from "../supabase/functions/athar2/words";
+import { adviceOf } from "../src/athar2/judge";
+import { worthReading } from "../src/athar2/reading";
 
 let books: Library;
 beforeAll(async () => { books = await Library.open(async (name) => new Uint8Array(fs.readFileSync(`public/data/${name}`))); await checkSaying(books, "إن الله مع الصابرين", "quran"); }, 60_000);
@@ -200,4 +202,23 @@ describe("Athar's own verdict on a saying", () => {
     const told = async (saying: string) => (await run([[["check_text", { text: saying }]], [["reply", { pieces: [{ type: "unknown", text: "لم أجد." }] }]]], false, saying)).seen[0]!.replace(/[\u064B-\u0652]/g, "");
     expect(await told("يدخل الجنة قتات")).toMatch(/«لا» stands right before these words in the book, and the saying leaves it out/); expect(await told("كل أمتي يدخلون الجنة")).toMatch(/the sentence is not over: «إلا من أبى»/); expect(await told("ومن يتوكل على الله يجعل له مخرجا")).toMatch(/not as the mushaf has it: «يتوكل على» is not there:\n\[65:2\]/); expect(await told("من غشنا فليس منا")).toMatch(/this hadith has all of its words:\n\[muslim:101\]/);
   });
+});
+
+describe("what is said of a text, in the very sentence that brings it", () => {
+  it.each<[string, string]>([
+    ["الآية (لا إكراه في الدين) منسوخة بآية السيف بإجماع العلماء", "منسوخة بآية السيف بإجماع العلماء"],
+    ["قوله تعالى: (وأعدوا لهم ما استطعتم من قوة) نزلت في غزوة أحد، والمقصود بالقوة هنا الرمي. وسورة الأنفال سورة مكية.", "نزلت في غزوة أحد، والمقصود بالقوة هنا الرمي وسورة الأنفال سورة مكية"],
+    ["قال تعالى: ﴿وجعلنا من الماء كل شيء حي﴾ وده إعجاز علمي لأن جسم الإنسان ٩٠٪ ماء", "وده إعجاز علمي لأن جسم الإنسان ٩٠٪ ماء"],
+    ["قال رسول الله ﷺ: «إنما الأعمال بالنيات» رواه البخاري، وهذا يدل على أن النية شرط في الأكل", "وهذا يدل على أن النية شرط في الأكل"],
+    ["ومن قرأها مئة مرة لم يمرض أبدا لقوله تعالى ﴿وننزل من القرآن ما هو شفاء ورحمة للمؤمنين﴾", "ومن قرأها مئة مرة لم يمرض أبدا"],
+  ])("«%s» is not passed over in silence", async (message, rest) => {
+    const c = await checkMessage(books, message); expect(c.findings.map((f) => f.found)).toEqual([expect.stringMatching(/^(?:whole|verse)$/)]); expect(c.rest).toBe(rest);
+    // It is sent to be read, and until it is, the message is not called sound.
+    expect(worthReading(c, message)).toBe(true); expect(adviceOf(c).text).toBe("ما وجدته فيها ثابت، ولم أنظر في غيره");
+  });
+  it.each([
+    "عن أبي هريرة رضي الله عنه أن رسول الله ﷺ قال: «من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه» رواه البخاري ومسلم في صحيحيهما", "عن عائشة رضي الله عنها قالت: قال رسول الله ﷺ: «تهادوا تحابوا»".replace("تهادوا تحابوا", "يا عائشة إن الله رفيق يحب الرفق في الأمر كله"),
+    "عن البراء بن عازب\nقال رسول الله ﷺ:\nما من مسلمين يلتقيان فيتصافحان إلا غفر لهما قبل أن يفترقا\nأخرجه أبو داود في سننه", "السلام عليكم ورحمة الله وبركاته\nصباح الخير يا جماعة\nقال رسول الله ﷺ: «الدين النصيحة»", "قال تعالى: ﴿واستعينوا بالصبر والصلاة﴾ [البقرة: ٤٥] صدق الله العظيم\nانشرها ولك الأجر",
+  ])("who told it, its source and a greeting are nothing to read: %s", async (message) => { const c = await checkMessage(books, message); expect(c.findings.length).toBe(1); expect(worthReading(c, message)).toBe(false); });
+  it("a hamza is written where it is written: «النسائي», «عائشة», «الملائكة»", async () => { expect(isSource("أخرجه النسائي في سننه")).toBe(true); expect(apart("عن أم المؤمنين عائشة رضي الله عنها\nقال رسول الله ﷺ:\nالدين النصيحة").runs.flatMap((r) => r.pieces.map((x) => x.text))).toEqual(["الدين النصيحة"]); expect((await checkMessage(books, "صباح الخير\nمن كتبها على بابه حفظته الملائكة سبعين سنة")).findings.map((f) => f.found)).toEqual(["none"]); });
 });

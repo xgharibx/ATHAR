@@ -5,7 +5,7 @@
  * its sign and its colour say.
  */
 import * as React from "react";
-import { BookOpenText, Check, Copy, Fingerprint, type LucideIcon, Search, Send, TriangleAlert, X } from "lucide-react";
+import { BookOpenText, Check, Copy, Fingerprint, type LucideIcon, MessageCircle, Search, Send, TriangleAlert, X } from "lucide-react";
 import toast from "react-hot-toast";
 import type { Finding } from "../../supabase/functions/athar2/check";
 import { arNum } from "@/lib/formatNumber";
@@ -17,7 +17,7 @@ import { LitAt, type Opened } from "./Source";
 import { adviceOf, askForeign, askWhence, type Check as Checked, cutAround, furtherOf, judge, REPLY_OPENS, type ReplyLine, replyTo, replyWords, type Tone } from "./judge";
 
 type Open = (o: Opened) => void;
-const SIGN: Record<Tone, LucideIcon> = { ok: Check, no: X, mind: TriangleAlert, unknown: Search };
+const SIGN: Record<Tone, LucideIcon> = { ok: Check, no: X, mind: TriangleAlert, unknown: Search, said: MessageCircle };
 export function Sign({ tone }: { tone: Tone }) { const Icon = SIGN[tone]; return <span className={`a2-sign is-${tone}`} aria-hidden="true"><Icon /></span>; }
 
 /** The message's own words, with those that are not in the book marked. */
@@ -28,7 +28,7 @@ function Said({ words }: { words: Finding["words"] }) {
 }
 
 /** One saying: what it comes to, the words as they came, and the text as its book has it. */
-function Found({ finding: f, at, of, open, ask }: { finding: Finding; at: number; of: number; open: Open; ask: (question: string) => void }) {
+export function Found({ finding: f, at, of, open, ask }: { finding: Finding; at: number; of: number; open: Open; ask: (question: string) => void }) {
   const { tone, head, notes } = judge(f), further = furtherOf(f), odd = f.words.some((w) => w.odd), first = f.items[0], hadith = first?.kind === "hadith" ? first : null, kinds = new Set(hadith?.rulings.map((r) => gradeOf(r.ruling))), differ = kinds.has("sound") && kinds.has("weak");
   // The words as they came are shown where they differ from the book, or where there is no book to show.
   const came = !first || odd || Boolean(f.lost?.length) || f.found === "misquoted";
@@ -56,15 +56,25 @@ function Found({ finding: f, at, of, open, ask }: { finding: Finding; at: number
   );
 }
 
+/** The one line for the whole message, with the hadith it rests on when it rests on one. */
+export function Advice({ advice, check, open }: { advice: { tone: Tone; text: string; cited: boolean }; check: Checked; open: Open }) {
+  const source = check.source;
+  return (
+    <p className={`a2-verdict is-${advice.tone}`}>
+      <Sign tone={advice.tone} />
+      <span className="flex-1">{advice.text}{advice.cited && source ? <button type="button" className="a2-mark" onClick={() => open({ item: source, marks: [], lit: check.sourceLit ?? [] })} aria-label={`لماذا؟ ${source.name}`}><Fingerprint aria-hidden="true" /></button> : null}</span>
+    </p>
+  );
+}
+/** A model that reads a picture may write the right word of an ayah over a wrong one. */
+export const FromPicture = () => <p className="a2-unknown">قرأ الذكاء الاصطناعي هذه الكلمات من صورة، وقد يكتب الصواب مكان خطأ فيها. فقارن الصورة بالنص هنا كلمةً كلمة.</p>;
+
 export function Verdict({ check, message = "", pictured, open, ask }: { check: Checked; message?: string; pictured?: boolean; open: Open; ask: (question: string) => void }) {
-  const advice = adviceOf(check), of = check.findings.length, lines = replyTo(check), source = check.source;
+  const of = check.findings.length, lines = replyTo(check);
   return (
     <div className="a2-pieces">
-      <p className={`a2-verdict is-${advice.tone}`}>
-        <Sign tone={advice.tone} />
-        <span className="flex-1">{advice.text}{advice.cited && source ? <button type="button" className="a2-mark" onClick={() => open({ item: source, marks: [], lit: check.sourceLit ?? [] })} aria-label={`لماذا؟ ${source.name}`}><Fingerprint aria-hidden="true" /></button> : null}</span>
-      </p>
-      {pictured && check.findings.some((f) => f.items.length) ? <p className="a2-unknown">قرأ الذكاء الاصطناعي هذه الكلمات من صورة، وقد يكتب الصواب مكان خطأ فيها. فقارن الصورة بالنص هنا كلمةً كلمة.</p> : null}
+      <Advice advice={adviceOf(check)} check={check} open={open} />
+      {pictured && check.findings.some((f) => f.items.length) ? <FromPicture /> : null}
       {check.findings.map((f, i) => <Found key={`${i}-${f.said.slice(0, 20)}`} finding={f} at={i + 1} of={of} open={open} ask={ask} />)}
       {!of && message.length > 30 ? <button type="button" className="a2-chip is-gold min-h-11!" onClick={() => ask((check.foreign ? askForeign : askWhence)(message))}><Search aria-hidden="true" /> اسأل أثر عنها</button> : null}
       {check.rest && of ? <p className="a2-unknown">وفي الرسالة كلام آخر لم أنظر فيه: «{check.rest.length > 110 ? `${check.rest.slice(0, 110).replace(/\s+\S*$/, "")} …` : check.rest}»</p> : null}

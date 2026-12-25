@@ -4,7 +4,7 @@ import fs from "node:fs";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AskHere from "@/athar2/AskHere";
 import { AskPage } from "@/athar2/AskPage";
@@ -37,8 +37,8 @@ const ANSWER: Line[] = [
 type Ask = (messages: unknown, o: { on: (l: Line) => void; signal: AbortSignal }) => Promise<void>;
 const answers = (lines: Line[]): Ask => async (_, { on }) => { for (const l of lines) on(l); };
 
-let box: HTMLElement, root: Root, where = "";
-function Where() { const l = useLocation(); where = l.pathname + l.search; return null; }
+let box: HTMLElement, root: Root, where = "", go: (n: number) => Promise<void>;
+function Where() { const l = useLocation(), n = useNavigate(); where = l.pathname + l.search; React.useEffect(() => { go = async (by) => { await act(async () => { void n(by); await new Promise((r) => setTimeout(r, 5)); }); }; }, [n]); return null; }
 const show = async (path: string, page: React.ReactNode = <Routes><Route path="/ask" element={<AskPage />} /><Route path="*" element={null} /></Routes>) => {
   await act(async () => { root.render(<MemoryRouter initialEntries={[path]}><Where />{page}</MemoryRouter>); });
   await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
@@ -69,14 +69,14 @@ describe("the first question", () => {
     expect(server.ask).not.toHaveBeenCalled(); expect(mayAsk()).toBe(false);
     // The question is still there to be sent, and not lost.
     expect(document.querySelector("textarea")!.value).toBe("ينفع أطلع زكاة الفطر فلوس؟");
-    await press("اسأل"); await press("موافق، اسأل");
+    await press("اسأل"); await press("موافق");
     expect(server.ask).toHaveBeenCalledTimes(1); expect(mayAsk()).toBe(true);
   });
   it("that came from elsewhere in the app waits for the same leave", async () => {
     await show("/ask?ask=%D8%B3%D8%A4%D8%A7%D9%84");
     expect(server.ask).not.toHaveBeenCalled();
     expect(where).toBe("/ask");
-    await press("موافق، اسأل");
+    await press("موافق");
     expect(server.ask.mock.calls[0]![0]).toEqual([{ role: "user", text: "سؤال" }]);
   });
 });
@@ -106,7 +106,7 @@ describe("an answer", () => {
     expect((await listTalks())[0]!.turns[0]!.shown.length).toBe(1);
     await press("سؤال جديد");
     expect(text()).not.toContain("أجازت دار الإفتاء");
-    await press("محادثاتك السابقة"); await press(/ينفع أطلع زكاة الفطر فلوس؟.*202|ينفع أطلع زكاة الفطر فلوس؟.*٢٠٢/);
+    await press("محادثاتك السابقة"); await press(/^ينفع أطلع زكاة الفطر فلوس؟.*[٠-٩]/);
     expect(text()).toContain("أجازت دار الإفتاء إخراجها نقودًا.");
   });
   it("carries what came before to the next question", async () => {
@@ -170,9 +170,9 @@ describe("a clear command", () => {
   it("opens a page of the app, and the talk is there when they come back", async () => {
     await show("/ask"); await asks("افتح سورة الملك"); await wait();
     expect(where).toBe("/quran/read/67");
-    await act(async () => root.unmount()); root = createRoot(box);
-    await show("/ask"); expect(text()).toContain("افتح سورة الملك");
-    leaveLately(); await act(async () => root.unmount()); root = createRoot(box); await show("/ask"); expect(document.querySelectorAll("article")).toHaveLength(0);
+    await go(-1); expect(where).toMatch(/^\/ask\?talk=/); expect(document.querySelector("article h2")!.textContent).toBe("افتح سورة الملك");
+    // Even with nothing left in the memory of the page, its address brings it from the phone's store.
+    const address = where; leaveLately(); await act(async () => root.unmount()); root = createRoot(box); await show(address); await wait(30); expect(document.querySelector("article h2")!.textContent).toBe("افتح سورة الملك");
   });
   it("draws the week, and adds what was not prayed to the qadaa only when they say it was not, with a way back", async () => {
     const days = Object.fromEntries(["17", "18", "19", "20", "21", "22"].map((d) => [`2026-12-${d}`, { Fajr: d !== "19", Dhuhr: true, Asr: true, Maghrib: true, Isha: d !== "18" }]));
@@ -184,7 +184,7 @@ describe("a clear command", () => {
     await press("تراجع"); expect(useNoorStore.getState().qadaaOwed["p:isha"] ?? 0).toBe(1); expect(useNoorStore.getState().qadaaOwed["p:fajr"]).toBe(3);
   });
   it("leaves room for a message they received, and sends nothing before it is pasted", async () => {
-    await show("/ask"); await press(/^تحقّق قبل أن تنشر/); const sheet = document.querySelector("[role=dialog]")!; expect(sheet.textContent).toContain("الصق رسالة وصلتك، أو اختر صورة منها"); expect(sheet.querySelector("textarea")!.value).toBe(""); expect(document.querySelectorAll("article")).toHaveLength(0); expect(server.ask).not.toHaveBeenCalled();
+    await show("/ask"); await press(/^تحقّق قبل أن تنشر/); const sheet = document.querySelector("[role=dialog]")!; expect(sheet.textContent).toContain("الصق أي كلام وصلك أو رأيته"); expect(sheet.querySelector("textarea")!.value).toBe(""); expect(document.querySelectorAll("article")).toHaveLength(0); expect(server.ask).not.toHaveBeenCalled();
   });
   it("asks which it is when an hour could be two, and its answer is a command", async () => {
     await show("/ask"); await asks("ذكرني أتصل بأمي بكرة الساعة ٥"); await wait();
@@ -261,7 +261,7 @@ describe("its doors in the app", () => {
     const q = `قرأت هذا الحديث، ساعدني أن أعيشه: «${"كلمة ".repeat(60)}»`;
     await show(`/ask?straight=1&ask=${encodeURIComponent(q)}`); await wait();
     expect((server.ask.mock.calls[0]![0] as Array<{ text?: string }>).at(-1)!.text).toBe(q.trim());
-    expect(where).toBe("/ask");
+    expect(where).toMatch(/^\/ask\?talk=/);
   });
 });
 
@@ -270,7 +270,7 @@ describe("a question from inside a reader", () => {
   const said = (n: number) => (server.ask.mock.calls[n]![0] as Array<{ text?: string }>).map((m) => m.text);
   it("waits for the same leave, names its text once, and is answered in its place with its sources", async () => {
     await show("/quran", here); await press("ما سبب نزولها؟");
-    expect(server.ask).not.toHaveBeenCalled(); await press("موافق، اسأل"); await wait();
+    expect(server.ask).not.toHaveBeenCalled(); await press("موافق"); await wait();
     expect(said(0)).toEqual(["عن الآية ٢٥٥ من سورة البقرة: ما سبب نزولها؟"]);
     expect(document.querySelector("article h3")!.textContent).toBe("ما سبب نزولها؟");
     expect(text()).toContain("أجازت دار الإفتاء إخراجها نقودًا."); expect(document.querySelectorAll(".a2-mark").length).toBeGreaterThan(0); expect(where).toBe("/quran");
@@ -281,7 +281,7 @@ describe("a question from inside a reader", () => {
     await press("اسأل"); await wait();
     expect(said(1).filter(Boolean)).toEqual(["عن الآية ٢٥٥ من سورة البقرة: ما سبب نزولها؟", "وما فضلها؟"]);
     await press("أكمل في «اسأل أثر»"); await wait();
-    expect(where).toBe("/ask"); expect([...document.querySelectorAll("article h2")].map((h) => h.textContent)).toEqual(["عن الآية ٢٥٥ من سورة البقرة: ما سبب نزولها؟", "وما فضلها؟"]);
+    expect(where).toMatch(/^\/ask\?talk=/); expect([...document.querySelectorAll("article h2")].map((h) => h.textContent)).toEqual(["عن الآية ٢٥٥ من سورة البقرة: ما سبب نزولها؟", "وما فضلها؟"]);
     expect(await listTalks()).toHaveLength(1);
   });
   it("begins a talk of its own, whatever was being asked before", async () => {

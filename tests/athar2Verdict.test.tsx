@@ -11,8 +11,8 @@ import { checkMessage } from "../supabase/functions/athar2/check";
 import { Library } from "../supabase/functions/athar2/library";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-const { server, sent, canvas } = vi.hoisted(() => ({ server: { ask: vi.fn(), read: vi.fn() }, sent: { pictures: [] as string[], words: [] as string[], fails: false }, canvas: { drawn: [] as number[][] } }));
-vi.mock("@/athar2/client", async (original) => ({ ...(await original<typeof import("@/athar2/client")>()), askAthar: server.ask, askToRead: server.read }));
+const { server, sent, canvas } = vi.hoisted(() => ({ server: { ask: vi.fn(), read: vi.fn(), review: vi.fn() }, sent: { pictures: [] as string[], words: [] as string[], fails: false }, canvas: { drawn: [] as number[][] } }));
+vi.mock("@/athar2/client", async (original) => ({ ...(await original<typeof import("@/athar2/client")>()), askAthar: server.ask, askToRead: server.read, askReview: server.review }));
 vi.mock("html-to-image", () => ({ toPng: async (node: HTMLElement) => { if (sent.fails) throw new Error("no picture"); return `data:text/plain,${encodeURIComponent(node.textContent ?? "")}`; } }));
 vi.mock("@/lib/shareTargets", async (original) => ({ ...(await original<object>()), shareImageBlob: async (blob: Blob, o: { text?: string }) => { sent.pictures.push(await blob.text()); sent.words.push(o.text ?? ""); return "shared"; }, shareOrCopy: async (text: string) => { sent.words.push(text); return "shared"; } }));
 vi.mock("@/lib/nativeUI", async (original) => ({ ...(await original<object>()), writeClipboard: async (t: string) => { sent.words.push(t); } }));
@@ -26,7 +26,8 @@ import { adviceOf, clauseOf, furtherOf, judge, replyFor, replyTo, replyWords, sa
 import { lookInto, openLibrary, sayingIn } from "@/athar2/librarian";
 import { MESSAGE_MOST, TEXT_MOST } from "@/athar2/outside";
 import { LEAST, moved, WHOLE } from "@/athar2/pictures";
-import { asSaid, clearTalks, listTalks } from "@/athar2/talks";
+import { asSaid } from "@/athar2/said";
+import { clearTalks, listTalks } from "@/athar2/talks";
 import { asText } from "@/athar2/tell";
 import { leaveLately } from "@/athar2/useTalk";
 import type { Hadith, Item } from "@/athar2/types";
@@ -122,21 +123,22 @@ const show = async () => { host = document.body.appendChild(document.createEleme
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim().startsWith(name)), press = async (name: string) => { const b = button(name); if (!b) throw new Error(`no button «${name}»`); await act(async () => { b.click(); }); await wait(); };
 const sheet = () => document.querySelector("[role=dialog]"), box = () => sheet()!.querySelector("textarea")!, fill = (words: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box(), words); box().dispatchEvent(new Event("input", { bubbles: true })); });
 const text = () => document.body.textContent ?? "", asked = () => (server.ask.mock.calls.at(-1)?.[0] as Array<{ text?: string }> | undefined)?.at(-1)?.text;
-const looks = async (message: string) => { await press("تحقّق من رسالة أو صورة"); await fill(message); await press("تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); };
+/** `alone`: on the phone, and no further. */
+const looks = async (message: string, alone = true) => { await press("تحقّق من رسالة أو صورة"); await fill(message); await press(alone ? "على هاتفي فقط" : "تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); };
 beforeEach(async () => {
   Element.prototype.scrollIntoView = () => {}; (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   globalThis.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as unknown as typeof matchMedia;
   HTMLCanvasElement.prototype.getContext = (() => ({ fillRect() {}, drawImage: (...a: unknown[]) => canvas.drawn.push(a.slice(1).map(Number)) })) as never; HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,/9j/AAAA";
   Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", { configurable: true, get: () => 1000 }); Object.defineProperty(HTMLImageElement.prototype, "naturalHeight", { configurable: true, get: () => 2000 }); Object.defineProperty(HTMLImageElement.prototype, "src", { configurable: true, set(this: HTMLImageElement, v: string) { this.setAttribute("src", v); setTimeout(() => this.onload?.(new Event("load"))); }, get(this: HTMLImageElement) { return this.getAttribute("src") ?? ""; } });
   URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = () => {};
-  localStorage.clear(); leaveLately(); await clearTalks(); allowAsking(); server.ask.mockReset().mockResolvedValue(undefined); server.read.mockReset(); Object.assign(sent, { pictures: [], words: [], fails: false }); canvas.drawn = [];
+  localStorage.clear(); leaveLately(); await clearTalks(); allowAsking(); server.ask.mockReset().mockResolvedValue(undefined); server.review.mockReset().mockResolvedValue(undefined); server.read.mockReset(); Object.assign(sent, { pictures: [], words: [], fails: false }); canvas.drawn = [];
 });
 afterEach(async () => { await act(async () => { root?.unmount(); }); root = null; document.body.innerHTML = ""; });
 
 describe("a message on Athar's page", () => {
   it("is held against the books on the phone, and nothing is sent", async () => {
     await show(); await looks("🌹 قال رسول الله ﷺ: اطلبوا العلم ولو في الصين\nوقال تعالى: ومن يتوكل على الله يجعل له مخرجا\nانشرها ولك الأجر، أمانة في عنقك");
-    expect(server.ask).not.toHaveBeenCalled(); expect(text()).toContain("لا تنشرها كما هي"); expect(document.querySelectorAll(".a2-found")).toHaveLength(2); expect(text()).toContain("لم يُرسل شيء، ولم يشارك ذكاء اصطناعي"); expect(text()).not.toContain("لم أقصد هذا، اسأل أثر");
+    expect(server.ask).not.toHaveBeenCalled(); expect(server.review).not.toHaveBeenCalled(); expect(text()).toContain("لا تنشرها كما هي"); expect(document.querySelectorAll(".a2-found")).toHaveLength(2); expect(text()).toContain("لم يُرسل شيء، ولم يشارك ذكاء اصطناعي"); expect(text()).not.toContain("لم أقصد هذا، اسأل أثر");
     // What is not in the ayah is marked, and said to be so for one who hears the page.
     expect([...document.querySelectorAll(".a2-odd")].map((m) => m.textContent)).toEqual(["يتوكل على (ليست في النص)"]); expect(document.querySelectorAll(".a2-source mark").length).toBeGreaterThan(0);
   });
@@ -144,7 +146,7 @@ describe("a message on Athar's page", () => {
     await show(); const main = document.querySelector<HTMLTextAreaElement>("textarea[aria-label='سؤالك']")!, message = "قال رسول الله ﷺ: من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدم من ذنبه. انشرها"; await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(main, message); main.dispatchEvent(new Event("input", { bubbles: true })); }); await press("اسأل");
     expect(server.ask).not.toHaveBeenCalled(); expect(box().value).toBe(message); expect(main.value).toBe(message); await press("تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("حديث ثابت"); expect(main.value).toBe("");
   });
-  it("in another language it says why it can't, and Athar can be asked", async () => { await show(); await looks("The Prophet said: Seek knowledge even unto China"); expect(text()).toContain("ليست بالعربية، فلا أستطيع أن أقارنها بكتب التطبيق"); expect(text()).not.toContain("رد جاهز ترسله"); await press("اسأل أثر عنها"); expect(asked()).toBe("Is this an authentic hadith? «The Prophet said: Seek knowledge even unto China»"); });
+  it("in another language it says why it can't, and Athar can be asked", async () => { await show(); await looks("The Prophet said: Seek knowledge even unto China"); expect(text()).toContain("ليست بالعربية، فلا أستطيع أن أقارنها بكتب التطبيق"); expect(text()).not.toContain("رد جاهز ترسله"); await press("ليقرأها أثر"); expect(server.review.mock.calls[0]!.slice(0, 2)).toEqual(["The Prophet said: Seek knowledge even unto China", []]); });
   it("only the saying that was not found goes to Athar, and only when they ask", async () => {
     await show(); await looks("خالتي فاطمة تقول: قال رسول الله ﷺ: اطلبوا العلم ولو في الصين\nورقمي ٠١٠١٢٣٤٥٦٧"); await press("ابحث عن حكمه في كتب أوسع");
     expect(asked()).toBe("هل يصح هذا الحديث؟ «اطلبوا العلم ولو في الصين»"); expect(JSON.stringify(server.ask.mock.calls)).not.toMatch(/فاطمة|٠١٠١٢٣٤٥٦٧/); expect(JSON.stringify(server.ask.mock.calls[0]![0])).toContain("نظر الهاتف وحده في رسالة وصلت الشخص");
@@ -154,11 +156,12 @@ describe("a message on Athar's page", () => {
   });
   it("is kept with the talk, named by its own words, and can be told in full", async () => {
     await show(); await looks("الدعاء مخ العبادة"); const [talk] = await listTalks(); expect(talk!.title).toBe("رسالة: الدعاء مخ العبادة"); expect(talk!.turns[0]!.check!.findings[0]!.items[0]!.id).toBe("tirmidhi:3371");
-    expect(asText(talk!.turns[0]!)).toContain("«الدعاء مخ العبادة»\nحديث ضعيف (جامع الترمذي ٣٣٧١)"); expect(asText({ ...talk!.turns[0]!, message: "خالتي فاطمة ٠١٠١٢٣٤٥٦٧ تقول…" })).not.toMatch(/فاطمة|٠١٠/); expect(JSON.stringify(asSaid(talk!.turns, "وبعدين؟"))).not.toContain("الدعاء مخ العبادة");
+    expect(asText(talk!.turns[0]!)).toContain("«الدعاء مخ العبادة»\nحديث ضعيف (جامع الترمذي ٣٣٧١)"); expect(asText({ ...talk!.turns[0]!, message: "خالتي فاطمة ٠١٠١٢٣٤٥٦٧ تقول…" })).not.toMatch(/فاطمة|٠١٠/); // What they wanted to stay on the phone stays there when they ask on; what they did not, goes with the question, and with what the phone found in it.
+    expect(JSON.stringify(asSaid([{ ...talk!.turns[0]!, review: "alone" }], "وبعدين؟"))).not.toContain("الدعاء مخ العبادة"); const on = JSON.stringify(asSaid([{ ...talk!.turns[0]!, review: undefined }], "وبعدين؟")); expect(on).toContain("وصلني هذا الكلام، فانظر فيه: «الدعاء مخ العبادة»"); expect(on).toContain("حديث ضعيف (جامع الترمذي ٣٣٧١)");
   });
   it("folds a long one, and says how much may be asked at once", async () => {
     const long = `قال رسول الله ﷺ: «الكلمة الطيبة صدقة». ${"هذا كلام طويل من مرسل الرسالة. ".repeat(60)}`; await show(); await press("تحقّق من رسالة أو صورة"); await fill(long); expect(long.length).toBeGreaterThan(TEXT_MOST); expect(button("تحقّق من الرسالة")!.disabled).toBe(false); expect(button("ما معنى هذا الكلام؟")!.disabled).toBe(true);
-    await press("تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("اعرض الرسالة كاملة"); expect(text()).toContain("وفي الرسالة كلام آخر لم أنظر فيه"); await press("تحقّق من رسالة أو صورة"); await fill("ق".repeat(MESSAGE_MOST + 3)); expect(button("تحقّق من الرسالة")!.disabled).toBe(true); expect(text()).toContain("احذف منه ٣ أحرف");
+    await press("على هاتفي فقط"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("اعرض الرسالة كاملة"); expect(text()).toContain("وفي الرسالة كلام آخر لم أنظر فيه"); await press("تحقّق من رسالة أو صورة"); await fill("ق".repeat(MESSAGE_MOST + 3)); expect(button("تحقّق من الرسالة")!.disabled).toBe(true); expect(text()).toContain("احذف منه ٣ أحرف");
   });
   it("with no internet, a question about a saying is looked up the same way", async () => {
     server.ask.mockRejectedValue(new AskError("offline")); await show(); const b = document.querySelector<HTMLTextAreaElement>("textarea[aria-label='سؤالك']")!; await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(b, "هل يصح حديث «الدعاء مخ العبادة»؟"); b.dispatchEvent(new Event("input", { bubbles: true })); }); await press("اسأل"); await until(() => document.querySelector(".a2-verdict"));
@@ -172,18 +175,17 @@ describe("a picture of a message", () => {
   it("is framed first, and only what is inside the frame is sent, after a touch", async () => {
     server.read.mockResolvedValue({ text: "قال رسول الله ﷺ:\nالدعاء مخ العبادة", unsure: false }); await show(); await press("تحقّق من رسالة أو صورة"); await pick();
     expect(text()).toContain("ما خارج الإطار لا يُرسل"); expect(server.read).not.toHaveBeenCalled(); const top = button("الحد الأعلى")!; expect(top.getAttribute("role")).toBe("slider"); await act(async () => { for (let i = 0; i < 5; i++) top.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })); }); expect(top.getAttribute("aria-valuenow")).toBe("10");
-    canvas.drawn = []; await press("اقرأ الكلام من الصورة"); await until(() => sheet()?.querySelector("textarea")); expect(canvas.drawn[0]!.slice(0, 4)).toEqual([0, 200, 1000, 1800]); expect(server.read).toHaveBeenCalledTimes(1); expect(box().value).toBe("قال رسول الله ﷺ:\nالدعاء مخ العبادة"); expect(text()).toContain("قارنه بالصورة كلمةً كلمة"); expect(server.ask).not.toHaveBeenCalled();
+    canvas.drawn = []; await press("أراجع كلامها أولًا"); await until(() => sheet()?.querySelector("textarea")); expect(canvas.drawn[0]!.slice(0, 4)).toEqual([0, 200, 1000, 1800]); expect(server.read).toHaveBeenCalledTimes(1); expect(box().value).toBe("قال رسول الله ﷺ:\nالدعاء مخ العبادة"); expect(text()).toContain("قارنه بالصورة كلمةً كلمة"); expect(server.ask).not.toHaveBeenCalled();
     await press("تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("حديث ضعيف"); expect(text()).toContain("فقارن الصورة بالنص هنا كلمةً كلمة");
   });
   it("an ayah that a model read from it is never simply called right: it may have written the right word over a wrong one", async () => {
     // The picture had «لا تفهمون». GPT-6 Luna wrote «لا تعلمون», as the mushaf has it.
-    const AYAH = "وعسى أن تكرهوا شيئا وهو خير لكم والله يعلم وأنتم لا تعلمون"; server.read.mockResolvedValue({ text: AYAH, unsure: false }); await show(); await press("تحقّق من رسالة أو صورة"); await pick(); await press("اقرأ الكلام من الصورة"); await until(() => sheet()?.querySelector("textarea"));
-    await press("تحقّق من الرسالة"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("قرأ الذكاء الاصطناعي هذه الكلمات من صورة، وقد يكتب الصواب مكان خطأ فيها"); expect(document.querySelector(".a2-found .a2-verse")).not.toBeNull();
+    const AYAH = "وعسى أن تكرهوا شيئا وهو خير لكم والله يعلم وأنتم لا تعلمون"; server.read.mockResolvedValue({ text: AYAH, unsure: false }); await show(); await press("تحقّق من رسالة أو صورة"); await pick(); await press("اقرأها وتحقّق منها"); await until(() => document.querySelector(".a2-verdict")); expect(text()).toContain("قرأ الذكاء الاصطناعي هذه الكلمات من صورة، وقد يكتب الصواب مكان خطأ فيها"); expect(document.querySelector(".a2-found .a2-verse")).not.toBeNull();
     // Typed or pasted, it needs no such word.
-    await looks(AYAH); await until(() => document.querySelectorAll(".a2-verdict").length > 1); expect(text().split("قرأ الذكاء الاصطناعي هذه الكلمات")).toHaveLength(2);
+    await looks(AYAH); await until(() => document.querySelector(".a2-verdict") && !text().includes("قرأ الذكاء الاصطناعي هذه الكلمات")); expect(document.querySelector(".a2-found .a2-verse")).not.toBeNull(); expect(text()).not.toContain("قرأ الذكاء الاصطناعي هذه الكلمات");
   });
   it("says so when it cannot be read, or has no words, and leaves the way to type them", async () => {
-    server.read.mockRejectedValueOnce(new AskError("offline")).mockResolvedValueOnce({ text: "", unsure: false }); await show(); await press("تحقّق من رسالة أو صورة"); await pick(); await press("اقرأ الكلام من الصورة"); expect(text()).toContain("لا يوجد اتصال بالإنترنت"); await press("اقرأ الكلام من الصورة"); expect(text()).toContain("لم أجد في هذا الجزء كلامًا يُقرأ"); await press("أكتبه بنفسي"); expect(box()).toBeTruthy();
+    server.read.mockRejectedValueOnce(new AskError("offline")).mockResolvedValueOnce({ text: "", unsure: false }); await show(); await press("تحقّق من رسالة أو صورة"); await pick(); await press("اقرأها وتحقّق منها"); expect(text()).toContain("لا يوجد اتصال بالإنترنت"); await press("اقرأها وتحقّق منها"); expect(text()).toContain("لم أجد في هذا الجزء كلامًا يُقرأ"); await press("أكتبه بنفسي"); expect(box()).toBeTruthy();
   });
   it("pulling its edge down moves the edge, and not the sheet", async () => { await show(); await press("تحقّق من رسالة أو صورة"); await pick(); expect(document.querySelector(".a2-cut")!.closest("[data-sheet-no-drag]")).not.toBeNull(); expect(fs.readFileSync("src/hooks/useSheetDrag.ts", "utf8")).toContain("[data-sheet-no-drag]"); });
   it("the frame never closes on itself", () => { expect(moved(WHOLE, "top", 2).top).toBeCloseTo(1 - LEAST); expect(moved({ ...WHOLE, bottom: 0.5 }, "top", 0.9).top).toBeCloseTo(0.5 - LEAST); expect(moved(WHOLE, "left", -1)).toEqual(WHOLE); });
