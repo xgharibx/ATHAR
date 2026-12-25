@@ -11,6 +11,7 @@ import { useNoorStore } from "@/store/noorStore";
 import { UfuqHomeLazy } from "@/components/ufuq/ufuqLazy";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { FirstRunPermissions } from "@/components/onboarding/FirstRunPermissions";
+import { AnswerArrived } from "@/components/companion/AnswerArrived";
 import { AppDialogHost } from "@/components/ui/AppDialogs";
 import { AppLockGate } from "@/components/security/AppLockGate";
 import { getLocalDateKey, getNextIbadahBoundary, getNextLocalMidnight, shiftDateKey } from "@/lib/dayBoundaries";
@@ -635,6 +636,7 @@ function AppContent() {
       {/* Once on a new phone: the permissions still missing, also when onboarding was skipped or restored as done. */}
       {onboardingDone && <FirstRunPermissions />}
       <AppLockGate />
+      <AnswerArrived />
       <AppDialogHost />
       <LeaderboardSyncBridge />
       <PwaInstallBanner />

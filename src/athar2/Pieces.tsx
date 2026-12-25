@@ -46,6 +46,7 @@ function Compare({ shown: { piece: p, marks }, of, open }: { shown: Shown; of: (
           <p className="a2-note">{of(r.from).map((s) => s.name).join("؛ ")}</p>
         </div>
       ); })}
+      {p.gone?.length ? <p className="a2-note mt-2">لم أجد فيما فتحته قولًا في هذا لـ: {p.gone.join("، ")}.</p> : null}
     </section>
   );
 }
@@ -82,10 +83,14 @@ function VerdictPiece({ shown: { piece: p, marks }, items, of, open }: { shown: 
   );
 }
 
-function Piece({ shown, items, own, lead, open, ask }: { shown: Shown; items: Record<string, Item>; own: Own | null; lead: boolean; open: Open; ask: (text: string) => void }) {
+function Piece({ shown, items, own, lead, differs, open, ask }: { shown: Shown; items: Record<string, Item>; own: Own | null; lead: boolean; /** The views laid under the answer are not one. */ differs: boolean; open: Open; ask: (text: string) => void }) {
   const { piece: p, marks } = shown, of = (ids: string[] | undefined) => (ids ?? []).map((id) => (id === "my_day" ? own : items[id])).filter((i): i is Item | Own => Boolean(i)), item = p.id ? items[p.id] : undefined;
   switch (p.type) {
-    case "claim": return <Words text={p.text ?? ""} sources={of(p.from)} marks={marks} open={open} className={lead ? "a2-lead" : "a2-words"} />;
+    case "claim": {
+      // The sentence that leads is somebody's: whose fatwa or book it is stands under it, and not only behind its mark.
+      const from = lead ? [...new Set(of(p.from).filter((i) => i.kind === "fatwa" || i.kind === "book").map((i) => i.name))].slice(0, 2).join("؛ ") : "";
+      return <><Words text={p.text ?? ""} sources={of(p.from)} marks={marks} open={open} className={lead ? "a2-lead" : "a2-words"} />{from ? <p className="a2-note mt-1">{from}{differs && !/خلاف|اختلف/.test(p.text ?? "") ? <>. <b>وفي المسألة خلاف، وأقوال العلماء هنا:</b></> : null}</p> : null}</>;
+    }
     case "say": return <p className="a2-words whitespace-pre-line">{p.text}</p>;
     case "unknown": return <p className="a2-unknown">{p.text}</p>;
     case "verse": return item?.kind === "verse" ? <VerseFigure verse={item} open={open} /> : null;
@@ -111,15 +116,17 @@ function Piece({ shown, items, own, lead, open, ask }: { shown: Shown; items: Re
   }
 }
 
-/** `bare`: only the answer, without the card to send back. */
-export function Pieces({ turn, open, ask, bare = false }: { turn: Turn; open: Open; ask: (text: string) => void; bare?: boolean }) {
+/** `bare`: only the answer, without the card to send back. `plain`: no sentence leads the others. */
+export function Pieces({ turn, open, ask, bare = false, plain = false }: { turn: Turn; open: Open; ask: (text: string) => void; bare?: boolean; plain?: boolean }) {
   // A verdict leads by itself: a sentence leads only where there is none.
-  const verdicts = turn.shown.filter((s) => s.piece.type === "verdict"), first = verdicts.length ? undefined : turn.shown.find((s) => s.piece.type === "claim")?.n, own: Own | null = turn.sent?.day.length ? { kind: "record", id: "my_day", name: "من سجلّك في أثر، كما أُرسل", text: turn.sent.day.map((d) => d.line).join("\n") } : null;
+  const verdicts = turn.shown.filter((s) => s.piece.type === "verdict"), first = verdicts.length || plain ? undefined : turn.shown.find((s) => s.piece.type === "claim")?.n, own: Own | null = turn.sent?.day.length ? { kind: "record", id: "my_day", name: "من سجلّك في أثر، كما أُرسل", text: turn.sent.day.map((d) => d.line).join("\n") } : null;
+  // The house's own answer leads, and is not left to stand for everyone's where the schools or the scholars hold another.
+  const differs = turn.shown.some(({ piece: p }) => p.type === "compare" && new Set((p.rows ?? []).flatMap((r) => r.view ?? [])).size > 1);
   // Said by the app, whatever the answer says: a fatwa carried is not a fatwa given.
-  const carried = turn.by === "athar" && turn.state === "done" && turn.shown.some(({ piece: p }) => [p.id, ...(p.from ?? []), ...(p.rows ?? []).flatMap((r) => r.from)].some((id) => id && turn.items[id]?.kind === "fatwa"));
+  const carried = (turn.by === "athar" || turn.review === "done") && turn.state === "done" && turn.shown.some(({ piece: p }) => [p.id, ...(p.from ?? []), ...(p.rows ?? []).flatMap((r) => r.from)].some((id) => id && turn.items[id]?.kind === "fatwa"));
   return (
     <div className="a2-pieces">
-      {turn.shown.map((s) => <div className="a2-piece" key={s.n}><Piece shown={s} items={turn.items} own={own} lead={s.n === first} open={open} ask={ask} /></div>)}
+      {turn.shown.map((s) => <div className="a2-piece" key={s.n}><Piece shown={s} items={turn.items} own={own} lead={s.n === first} differs={differs} open={open} ask={ask} /></div>)}
       {verdicts.length && turn.state === "done" && !bare ? <Reply lines={verdicts.slice(0, 4).flatMap((s) => replyFor(s.piece, turn.items))} /> : null}
       {carried ? <p className="a2-unknown">هذا نقل عن فتوى منشورة، وليس فتوى في حالتك. ولحالتك الخاصة اسأل دار الإفتاء.</p> : null}
     </div>

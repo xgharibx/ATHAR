@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askAthar, AskError, TROUBLE } from "@/athar2/client";
 import { allowAsking, mayAsk, withdrawAsking } from "@/athar2/consent";
 import { placeOf, rowsOf, stepName, type Sum } from "@/athar2/read";
-import { asSaid, clearTalks, copyTalksBetweenOwners, deleteTalk, getTalk, listTalks, saveTalk, type Talk, titleOf, type Turn } from "@/athar2/talks";
+import { asSaid } from "@/athar2/said";
+import { clearTalks, copyTalksBetweenOwners, deleteTalk, getTalk, listTalks, saveTalk, type Talk, titleOf, type Turn } from "@/athar2/talks";
 import type { Item, Line, Piece } from "@/athar2/types";
 import { asText } from "@/athar2/tell";
 import { fromTheShelves, grow } from "@/athar2/useTalk";
@@ -214,6 +215,6 @@ describe("the app before «اسأل أثر» is opened", () => {
     const outside = fs.readdirSync("src", { recursive: true, encoding: "utf8" }).map((f) => `src/${f.replaceAll("\\", "/")}`).filter((f) => /\.tsx?$/.test(f) && !f.startsWith("src/athar2/"));
     const follow = (f: string) => { if (seen.has(f)) return; seen.add(f); for (const n of needs(f)) if (/athar2\//.test(n)) follow(n); };
     for (const f of outside) for (const n of needs(f)) if (/athar2\//.test(n)) follow(n);
-    expect([...seen].sort()).toEqual(["src/athar2/consent.ts", "src/athar2/keeps.ts", "src/athar2/talks.ts"]);
+    expect([...seen].sort()).toEqual(["src/athar2/arrived.ts", "src/athar2/consent.ts", "src/athar2/keeps.ts", "src/athar2/talks.ts"]);
   });
 });

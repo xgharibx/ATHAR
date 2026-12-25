@@ -6,7 +6,7 @@
 import Dexie, { type Table } from "dexie";
 import { accountScopedDatabaseName, type AccountStorageOwner, getAccountStorageOwner } from "@/lib/accountStorageScope";
 import type { RecordName } from "../../supabase/functions/athar2/phone";
-import type { AskTrouble, Said } from "./client";
+import type { AskTrouble } from "./client";
 import type { DayCard } from "./day";
 import type { Deed } from "./hand";
 import type { FoundTitle } from "./librarian";
@@ -42,6 +42,12 @@ export type Turn = {
   sent?: Sent;
   /** A message that came to the person, looked into on the phone: its words, and what came of it. */
   message?: string; check?: Check;
+  /**
+   * Whether Athar read that message too, beyond what the phone could settle.
+   * `offered`: it waits for their word. `alone`: they wanted it on the phone
+   * and no further. Its sentences are among `shown`.
+   */
+  review?: "going" | "done" | "offered" | "alone" | "stopped" | "failed";
   /** A model read that message out of a picture: it may have written the right word of an ayah over a wrong one. */
   pictured?: boolean;
   /** It kept an answer of this talk to be asked about again: which one. */
@@ -69,9 +75,9 @@ export async function listTalks(owner?: AccountStorageOwner): Promise<Talk[]> {
   try { const all = await db(owner).talks.orderBy("updatedAt").reverse().toArray(); return [...all.filter((t) => t.pinned), ...all.filter((t) => !t.pinned)]; } catch { return []; }
 }
 /** An answer that was being written when the app closed did not end: it is shown as it stopped. A record that was waiting for leave is asked about anew. */
-export const rested = (talk: Talk): Talk => ({ ...talk, turns: talk.turns.map((t) => (t.state === "asking" || t.state === "leave" ? { ...t, state: "stopped", needs: undefined, deeds: t.deeds?.filter((d) => d.state !== "doing") } : t)) });
+export const rested = (talk: Talk): Talk => ({ ...talk, turns: talk.turns.map((t) => (t.state === "asking" && t.check ? { ...t, state: "done", review: "stopped" } : t.state === "asking" || t.state === "leave" ? { ...t, state: "stopped", needs: undefined, deeds: t.deeds?.filter((d) => d.state !== "doing") } : t)) });
 export async function getTalk(id: string): Promise<Talk | null> { try { const t = await db().talks.get(id); return t ? rested(t) : null; } catch { return null; } }
-export async function saveTalk(talk: Talk): Promise<void> { try { await db().talks.put(talk); } catch { /* a full or private storage: the talk goes on, unkept */ } }
+export async function saveTalk(talk: Talk, owner?: AccountStorageOwner): Promise<void> { try { await db(owner).talks.put(talk); } catch { /* a full or private storage: the talk goes on, unkept */ } }
 export async function deleteTalk(id: string): Promise<void> { try { await db().talks.delete(id); } catch { /* it was not there */ } }
 export async function clearTalks(): Promise<void> { try { await db().talks.clear(); } catch { /* nothing to clear */ } }
 /** A guest's talks, copied into their account when they choose it. The guest's own copy stays, and the newer of two copies wins. */
@@ -81,14 +87,3 @@ export async function copyTalksBetweenOwners(from: AccountStorageOwner, to: Acco
   await db(to).talks.bulkPut(mine.filter((t) => (there.get(t.id) ?? -1) < t.updatedAt));
 }
 
-/** The talk so far, as the server reads it: words and ids only. What the librarian brought is not an answer of Athar's. */
-export function asSaid(turns: Turn[], question: string): Said[] {
-  const said: Said[] = [];
-  for (const t of turns) {
-    // A card of the person's day is named, and what it says is not told: it was not sent.
-    const did = [...(t.deeds ?? []).filter((d) => d.state === "done").map((d) => d.says), ...(t.cards ?? []).map((c) => `عُرض على الهاتف وحده: ${c.title}`), ...(t.check ? ["نظر الهاتف وحده في رسالة وصلت الشخص"] : [])], pieces = t.by === "athar" ? t.shown.map((s) => s.piece) : [];
-    if (!pieces.length && !did.length) continue;
-    said.push({ role: "user", text: t.question }, { role: "athar", pieces, ...(did.length ? { did } : {}) });
-  }
-  return [...said.slice(-14), { role: "user", text: question }];
-}

@@ -88,12 +88,12 @@ export function HearingLeaveSheet({ open, ear, asks, onAllow, onClose }: { open:
 /** Before the first question leaves the phone: where it goes, in plain words. */
 export function LeaveSheet({ open, onAllow, onClose }: { open: boolean; onAllow: () => void; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} ariaLabel="قبل سؤالك الأول" portalClassName="z-(--z-cover-sheet)">
+    <Modal open={open} onClose={onClose} ariaLabel="قبل أول مرة" portalClassName="z-(--z-cover-sheet)">
       <div className="a2 overflow-y-auto px-5 pb-7 pt-3" dir="rtl">
-        <h2 className="a2-lead flex items-center gap-2"><Fingerprint className="h-6 w-6 text-(--a2-gold)" aria-hidden="true" /> قبل سؤالك الأول</h2>
+        <h2 className="a2-lead flex items-center gap-2"><Fingerprint className="h-6 w-6 text-(--a2-gold)" aria-hidden="true" /> قبل أول مرة</h2>
         <Dialog.Description asChild>
           <div className="a2-words mt-2 stack-y-2">
-            <p>ليجيبك أثر، يُرسل سؤالك وما سبقه في هذه المحادثة وما طلبت أن يتذكّره عنك إلى OpenAI، وقد يُعالج خارج بلدك.</p>
+            <p>ليجيبك أثر، يُرسل سؤالك، أو الكلام الذي تريد أن يراجعه، وما سبقه في هذه المحادثة وما طلبت أن يتذكّره عنك إلى OpenAI، وقد يُعالج خارج بلدك.</p>
             <p>وتُرسل كلمات البحث وحدها، لا سؤالك، إلى المكتبة الشاملة. وتُفتح الفتوى التي تناسبه من موقع دار الإفتاء المصرية.</p>
             <p>ولا يرى شيئًا من سجلّك، كصلواتك وختمتك، إلا بعد أن ترى نصّه وتأذن.</p>
             <p>محادثاتك محفوظة على جهازك فقط. فلا تكتب في سؤالك ما لا تحب أن يُرسل.</p>
@@ -102,7 +102,7 @@ export function LeaveSheet({ open, onAllow, onClose }: { open: boolean; onAllow:
         <a href="https://www.athark.org/privacy.html" target="_blank" rel="noopener noreferrer" className="a2-note inline-flex min-h-11 items-center underline underline-offset-4">سياسة الخصوصية</a>
         <div className="mt-2 flex gap-2">
           <button type="button" onClick={onClose} className="min-h-12 flex-1 rounded-2xl border border-(--stroke) a2-btn px-4 font-semibold">ليس الآن</button>
-          <button type="button" onClick={onAllow} className="min-h-12 flex-1 rounded-2xl bg-(--accent) a2-btn px-4 font-bold text-(--on-accent)">موافق، اسأل</button>
+          <button type="button" onClick={onAllow} className="min-h-12 flex-1 rounded-2xl bg-(--accent) a2-btn px-4 font-bold text-(--on-accent)">موافق</button>
         </div>
       </div>
     </Modal>

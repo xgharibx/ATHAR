@@ -43,6 +43,14 @@ describe("the project", () => {
   });
 });
 
+describe("a picture on an iPhone", () => {
+  it("has a reason for the camera: iOS offers «Take Photo» in every picture picker, and closes an app that gives none", () => {
+    const pickers = fs.readdirSync("src/athar2").filter((f) => f.endsWith(".tsx") && read(`src/athar2/${f}`).includes('accept="image/*"')); expect(pickers).toContain("Received.tsx");
+    expect(read("ios/App/App/Info.plist")).toMatch(/<key>NSCameraUsageDescription<\/key>\n\t<string>[^<]{40,}<\/string>/);
+    expect(read("ios/App/App/ar.lproj/InfoPlist.strings")).toMatch(/^"NSCameraUsageDescription" = "[^"]{40,}";$/m);
+  });
+});
+
 describe("one language on both phones", () => {
   const doors = read("ios/App/App/AskDoors.swift"), store = read("ios/App/App/PrayerLogStore.swift"), java = (f: string) => read(`android/app/src/main/java/com/athar/adhkar/${f}.java`), app = read("src/lib/outsidePrayers.ts");
   it("the same names for what they keep and what they say", () => {

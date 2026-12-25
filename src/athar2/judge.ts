@@ -4,14 +4,15 @@
  * it. What was not found is «لم أجده», never «لا يصح».
  */
 import { type checkMessage, type Finding, isMadeUp, type Standing } from "../../supabase/functions/athar2/check";
+import { sharedWords } from "../../supabase/functions/athar2/weigh";
 import { fold, stem, stems } from "../../supabase/functions/athar2/words";
 import { STANDS } from "../../supabase/functions/athar2/weigh";
 import type { Ayah, Hadith, Item, Piece } from "./types";
 
 /** `source`: the hadith that the advice rests on, when it rests on one, with its words. */
 export type Check = Awaited<ReturnType<typeof checkMessage>> & { source?: Hadith; sourceLit?: Finding["lit"] };
-/** Good to pass on with its source; not as it stands; read this first; not known. */
-export type Tone = "ok" | "no" | "mind" | "unknown";
+/** Good to pass on with its source; not as it stands; read this first; not known; and `said`: somebody's own words, to be taken for what they are. */
+export type Tone = "ok" | "no" | "mind" | "unknown" | "said";
 export type Judged = { tone: Tone; head: string; notes: string[] };
 
 const hadithOf = (f: Finding): Hadith | null => { const i = f.items[0]; return i?.kind === "hadith" ? i : null; };
@@ -85,6 +86,33 @@ export function adviceOf(check: Pick<Check, "findings" | "rest" | "foreign">): {
   return { tone: "ok", text: check.rest ? "ما وجدته فيها ثابت، ولم أنظر في غيره" : tones.length > 1 ? "ما فيها ثابت، فانشرها بمصادره" : "ثابت، فانشره بمصدره", cited: false };
 }
 
+// ---- what Athar read in it, beyond what the phone could settle
+export const POINT_TONE: Record<string, Tone> = { right: "ok", wrong: "no", detail: "mind", unfounded: "unknown", unsure: "unknown", opinion: "said", outside: "said" };
+type Read = Array<{ piece: Piece }>;
+/** What the phone found and is still to be shown: a saying that Athar has judged by wider books, or a plain sentence that it read, does not stand there a second time as «not found». */
+export function stillFound(findings: Finding[], shown: Read): Finding[] {
+  const judged = shown.flatMap(({ piece: p }) => (p.said && (p.type === "verdict" || p.type === "point") ? [p.said] : []));
+  return findings.filter((f) => f.found !== "none" || (f.as !== "plain" && !judged.some((s) => sharedWords(s, f.said) >= 0.6 || sharedWords(f.said, s) >= 0.6)));
+}
+// What stands before the word is counted letter by letter: a loose star here would hold the phone still on «لللللللل».
+const HEALS = /(?:^| )[وف]?[بل]?(?:ال|ل)?(?:علاج|يعالج|تعالج|يشفي|تشفي|شفا|يقضي علي|سرطان|سكري|مريض السكر|ضغط الدم|الكبد|الكلي|فيروس|كورونا|مرض|امراض|دوا|ادويه|جلطه|جلطات|جرعه|مناعه)(?= |$)/;
+/** It speaks of a cure, and the books of religion do not: whoever is ill must not go by it. */
+export const speaksOfCures = (message: string, shown: Read): boolean => HEALS.test(fold(message)) && shown.some(({ piece: p }) => p.type === "point" && (p.stands === "outside" || p.stands === "unfounded" || p.stands === "unsure"));
+/** One line for the whole message, once Athar has read it too. */
+export function adviceAfter(check: Pick<Check, "findings">, shown: Read): { tone: Tone; text: string; cited: boolean } {
+  const found = stillFound(check.findings, shown), points = shown.flatMap(({ piece: p }) => (p.type === "point" ? [POINT_TONE[p.stands ?? ""] ?? "unknown"] : [])), sayings = shown.flatMap(({ piece: p }) => (p.type === "verdict" ? [TONE_OF[p.stands ?? "unknown"] ?? "unknown"] : [])), kind = shown.find(({ piece: p }) => p.type === "gist")?.piece.kind;
+  const tones: Tone[] = [...found.map((f) => judge(f).tone), ...sayings, ...points];
+  if (kind === "question" && !tones.includes("no")) return { tone: "said", text: "هذا سؤال، وهذا ما وجدته فيه", cited: false };
+  if (tones.includes("no")) return { tone: "no", text: "لا تنشرها كما هي", cited: true };
+  if (sayings.includes("unknown") || found.some((f) => judge(f).tone === "unknown")) return { tone: "unknown", text: "لا تنشرها قبل أن تعرف مصدرها", cited: true };
+  if (tones.includes("mind")) return { tone: "mind", text: "اقرأ هذا قبل أن تنشرها", cited: false };
+  if (tones.includes("unknown")) return { tone: "unknown", text: "فيها كلام لم أجد له مصدرًا", cited: false };
+  if (tones.includes("ok")) return { tone: "ok", text: tones.includes("said") ? "ما فيها من الدين صحيح، والباقي كلام صاحبها" : "ما فيها صحيح، فانشرها بمصادرها", cited: false };
+  if (shown.some(({ piece: p }) => p.type === "point" && p.stands === "opinion")) return { tone: "said", text: "رأي صاحبها، وليس فيها حكم ولا حديث", cited: false };
+  if (points.length) return { tone: "said", text: "ليس فيها كلام في الدين أزنه بكتبي", cited: false };
+  return adviceOf({ findings: found, rest: "", foreign: undefined });
+}
+
 /** A message in another language can still be asked about: Athar looks for what it says in the Arabic books. */
 export const askForeign = (message: string): string => `Is this an authentic hadith? «${message.replace(/\s+/g, " ").trim().slice(0, 900)}»`;
 /** A text that brings neither an ayah nor a hadith that the phone knows. */
@@ -153,6 +181,17 @@ export function replyFor(p: Piece, items: Record<string, Item>): ReplyLine[] {
     { said: brief(p.said ?? "", 16), says: stands === "unknown" ? "لم أجد له مصدرًا. فهل تعرف مصدره؟" : p.text ?? STANDS[stands]!, ...(names ? { name: names } : {}) },
     ...(alt?.kind === "hadith" ? [{ says: "والثابت في هذا المعنى:", text: sayingOf(alt, touching(alt, p.said ?? "")), name: [alt.name, byWhom(alt)].filter(Boolean).join("، ") }] : []),
   ];
+}
+/** What goes back about a message that Athar read: its sayings, and those of its statements that need a word. */
+/** What needs a word comes first, and alone: to whoever sent it, a list of all that is right in it says little. */
+export function replyAfter(check: Pick<Check, "findings">, shown: Read, items: Record<string, Item>, cures = false): ReplyLine[] {
+  const name = (p: Piece): string => [...new Set((p.from ?? []).map((id) => items[id]?.name).filter(Boolean))].slice(0, 2).join("؛ ");
+  const all: Array<{ tone: Tone; lines: ReplyLine[] }> = [
+    ...stillFound(check.findings, shown).map((f) => ({ tone: judge(f).tone, lines: [lineOf(f)] })),
+    ...shown.flatMap(({ piece: p }) => (p.type === "verdict" ? [{ tone: TONE_OF[p.stands ?? "unknown"] ?? "unknown", lines: replyFor(p, items) }] : p.type !== "point" || p.stands === "opinion" || p.stands === "outside" ? [] : [{ tone: POINT_TONE[p.stands ?? ""] ?? "unknown", lines: [{ said: brief(p.said ?? "", 14), says: p.stands === "unfounded" ? "لم أجد له مصدرًا. فهل تعرف مصدره؟" : p.stands === "unsure" ? "لم أستطع أن أتثبّت منه. فهل تعرف مصدره؟" : p.text ?? "", ...(name(p) ? { name: name(p) } : {}) }] }])),
+  ];
+  const word = all.filter((x) => x.tone !== "ok"), told = word.length && word.length < all.length ? [...word.flatMap((x) => x.lines).slice(0, 5), { says: "وما بقي مما نظرتُ فيه منها يوافق المصادر." }] : all.flatMap((x) => x.lines).slice(0, 5);
+  return cures ? [{ says: "ما فيها عن العلاج يُسأل عنه طبيب، فلا يُترك بسببه دواء." }, ...told] : told;
 }
 /** Where a hadith touches the matter of a saying: a word of the same root, or else where its own words begin. A long one is shown from there. */
 export function touching(h: Hadith, saying: string): Finding["lit"] {

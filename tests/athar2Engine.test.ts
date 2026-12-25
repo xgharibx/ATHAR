@@ -232,7 +232,7 @@ describe("with a real model", () => {
   it("one who gives an amount and speaks of zakat, or asks about the schools, is answered with the right tool", async () => {
     const line = async (q: string) => ((await run([LOOK, reply(good)], q)).asks[0]!.history.at(-1) as { text: string }).text;
     expect(await line("معايا ٣٠٠٠ جنيه، عليهم زكاة؟")).toContain("Call calculate"); expect(await line("ما حكم الزكاة؟")).not.toContain("Call calculate");
-    expect(await line("ما حكم الأضحية في المذاهب الأربعة؟")).toMatch(/compare/); expect(await line("ما حكم الأضحية؟")).not.toMatch(/compare/);
+    expect(await line("ما حكم الأضحية في المذاهب الأربعة؟")).toMatch(/four_schools/); expect(await line("ما حكم الأضحية؟")).not.toMatch(/four_schools/);
   });
 });
 

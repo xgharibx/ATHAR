@@ -1,7 +1,8 @@
 /** The page before the first question: what there is for this person now, read on their phone alone, and things to ask. */
 import * as React from "react";
-import { CalendarClock, CalendarHeart, ChevronLeft, Fingerprint, LayoutGrid, type LucideIcon, Mic, Undo2, Watch } from "lucide-react";
+import { CalendarClock, CalendarHeart, ChevronLeft, Fingerprint, LayoutGrid, type LucideIcon, MessagesSquare, Mic, Undo2, Watch } from "lucide-react";
 import { getLocalDateKey } from "@/lib/dayBoundaries";
+import { arCount } from "@/lib/formatNumber";
 import { useListenStore } from "@/lib/listen/store";
 import { PRAYER_LABELS, type PrayerTimings } from "@/lib/prayerSchedule";
 import { type OutsidePrayer, undoOutside, useOutsidePrayers } from "@/lib/outsidePrayers";
@@ -10,10 +11,31 @@ import { FRIDAY, fridayDue } from "./fridays";
 import type { Keep } from "./keeps";
 import { offersFor } from "./offers";
 import { dueOf, questions } from "./revise";
+import { onWay } from "./running";
+import { listTalks } from "./talks";
 
 const TRY = ["ينفع أطلع زكاة الفطر فلوس؟", "القنوت في الفجر، ماذا تقول المذاهب الأربعة؟", "«حب الوطن من الإيمان»، هل هو حديث؟", "كم زكاة ٢٠٠ ألف جنيه مرّ عليها عام؟", "ذكّرني بالضحى كل يوم الساعة ٩ صباحًا"];
 
 const PLACES: Record<OutsidePrayer["from"], { icon: LucideIcon; where: string }> = { widget: { icon: LayoutGrid, where: "من الشاشة الرئيسية" }, watch: { icon: Watch, where: "من الساعة" }, siri: { icon: Mic, where: "بصوتك، مع سيري" } };
+
+const AGO = (ms: number): string => { const m = Math.round(ms / 60_000); return m < 2 ? "قبل لحظات" : m < 60 ? `قبل ${arCount(m, { one: "دقيقة", two: "دقيقتين", few: "دقائق" })}` : m < 90 ? "قبل ساعة" : `قبل ${arCount(Math.round(m / 60), { one: "ساعة", two: "ساعتين", few: "ساعات" })}`; };
+/** The last talk is one touch away, and an answer that is still being written says so. The page itself always opens empty. */
+function GoOn({ open }: { open: (id: string) => void }) {
+  const going = React.useSyncExternalStore(onWay.subscribe, onWay.get, onWay.get), [last, setLast] = React.useState<{ id: string; title: string; at: number } | null>(null), writing = going.map((g) => g.id).join();
+  React.useEffect(() => { let here = true; void listTalks().then((all) => { const t = all.filter((x) => x.turns.length).sort((a, b) => b.updatedAt - a.updatedAt)[0]; if (here) setLast(t && Date.now() - t.updatedAt < 24 * 3_600_000 ? { id: t.id, title: t.title, at: t.updatedAt } : null); }); return () => { here = false; }; }, [writing]);
+  const rows = [...going.map((g) => ({ ...g, note: "يكتب أثر جوابه الآن…", now: true })), ...(last && !going.some((g) => g.id === last.id) ? [{ ...last, note: `${/^رسالة: /.test(last.title) ? "آخر ما تحقّقت منه" : "آخر محادثة"}، ${AGO(Date.now() - last.at)}`, now: false }] : [])].slice(0, 2);
+  return rows.length ? (
+    <div className="a2-card u-card p-2">
+      {rows.map((r) => (
+        <button type="button" key={r.id} onClick={() => open(r.id)} className="a2-offer" aria-label={`${r.now ? "" : "أكمل: "}${r.title.replace(/^رسالة: /, "")}`}>
+          <span className="a2-tile" aria-hidden="true">{r.now ? <Fingerprint className="a2-looking" /> : <MessagesSquare />}</span>
+          <span className="min-w-0 flex-1"><strong className="a2-words line-clamp-1 font-semibold">{r.title.replace(/^رسالة: /, "")}</strong><span className="a2-note block">{r.note}</span></span>
+          <ChevronLeft className="h-4 w-4 shrink-0 text-(--muted)" aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  ) : null;
+}
 
 /** What waits for them today, above the rest: the week, on its Friday, and what they asked to be asked about again. */
 function Waiting({ keeps, send, review }: { keeps: Keep[]; send: (text: string) => void; review: () => void }) {
@@ -33,10 +55,11 @@ function Waiting({ keeps, send, review }: { keeps: Keep[]; send: (text: string) 
   ) : null;
 }
 
-export function Welcome({ timings, send, keeps, review }: { timings?: PrayerTimings; send: (text: string) => void; keeps: Keep[]; review: () => void }) {
+export function Welcome({ timings, send, keeps, review, open }: { timings?: PrayerTimings; send: (text: string) => void; keeps: Keep[]; review: () => void; /** Opens a talk by its id. */ open: (id: string) => void }) {
   const prayed = useNoorStore((s) => s.prayerLog[getLocalDateKey(new Date())]) ?? {}, heard = useListenStore((s) => s.history[0]?.track.title ?? null), outside = useOutsidePrayers();
   return (
     <>
+      <GoOn open={open} />
       <Waiting keeps={keeps} send={send} review={review} />
       <div className="a2-card u-card p-2">
         <h2 className="a2-note px-3 pt-1.5">لك الآن، من هاتفك وحده</h2>

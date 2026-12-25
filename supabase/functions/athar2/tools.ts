@@ -10,9 +10,9 @@ import type { Prices } from "./prices.ts";
 import { checkSaying, type Finding, speakerOf, standingOf } from "./check.ts";
 import { around, type Ayah, type Hadith, type Library } from "./library.ts";
 import type { Tool } from "./providers.ts";
-import { COMPARED, type Page, type Passage, SCHOOLS, type Shamela, SHELVES } from "./shamela.ts";
-import { SURAHS } from "./texts.ts";
-import { PIECES, type Source, STANDS } from "./weigh.ts";
+import { COMPARED, MUFTIS, type Page, type Passage, SCHOOLS, type Shamela, SHELVES } from "./shamela.ts";
+import { MADINAN, SURAHS } from "./texts.ts";
+import { KINDS, PIECES, type Source, STANDINGS, STANDS } from "./weigh.ts";
 import { fold, stem } from "./words.ts";
 
 export type Item = Hadith | Ayah | Fatwa | Page | ({ kind: "sum"; id: string; name: string } & { sum: Sum });
@@ -28,7 +28,7 @@ const strings = (description: string, more: Record<string, unknown> = {}) => ({ 
 const shape = (properties: Record<string, unknown>, required: string[]) => ({ type: "object", properties, required, additionalProperties: false });
 
 const PIECE = {
-  type: text("say: a few words that state nothing about religion. claim: one sentence with the ids of the texts that say it. verse, hadith: shows that text from the app's book. fatwa, book: shows that page's own words. compare: views side by side. verdict: where one saying stands, whenever its soundness is asked about. card: shows a result of calculate. ask: one short question back. unknown: what was looked for and not found", { enum: PIECES }),
+  type: text("say: a few words that state nothing about religion. claim: one sentence with the ids of the texts that say it. verse, hadith: shows that text from the app's book. fatwa, book: shows that page's own words. compare: views side by side. verdict: where one saying stands, whenever its soundness is asked about. card: shows a result of calculate. ask: one short question back. unknown: what was looked for and not found", { enum: PIECES.filter((p) => p !== "gist" && p !== "point") }),
   text: text("The words, for say, claim, ask and unknown. For verdict: one sentence with who judged the saying and how; for one that was not found, only that it was not found"),
   said: text("For verdict: the saying itself, copied from the person's words"),
   stands: text("For verdict: where it stands by the texts in from. unknown when the books brought nothing", { enum: Object.keys(STANDS) }),
@@ -43,13 +43,26 @@ const PIECE = {
 export const TOOLS: Tool[] = [
   { name: "search_quran", description: "Finds ayahs by words, in the Quran's text and in al-Tafsir al-Muyassar. Use the wording of the ayah itself, or of its meaning.", schema: shape({ query: text("Arabic words") }, ["query"]) },
   { name: "search_hadith", description: "Finds hadith by words in the nine books of the app, each with the scholars' rulings and the other books that have it. Use the wording the hadith itself would have, not the person's question.", schema: shape({ query: text("Arabic words") }, ["query"]) },
-  { name: "search_fatwas", description: "Finds official fatwas of Dar al-Ifta al-Misriyya and opens the closest ones. The first place to look for what is allowed, required or valid, and for matters of today.", schema: shape({ query: text("The matter in a few Arabic words, as the title of a fatwa would put it, such as نقل الدم أثناء الصيام"), other: strings("Up to three other titles it could have, in other words: a wider matter it falls under, or an older name for it", { maxItems: 3 }) }, ["query"]) },
+  { name: "search_fatwas", description: "Finds official fatwas of Dar al-Ifta al-Misriyya and opens the closest ones. The first place to look for what is allowed, required or valid, and for matters of today.", schema: shape({ query: text("The matter in a few Arabic words, as the title of a fatwa would put it, such as نقل الدم أثناء الصيام"), other: strings("Up to three other titles it could have, in other words: a wider matter it falls under, or an older name for it", { maxItems: 3 }), in_books: strings("For every question about a ruling: three short phrases of 2 to 5 words for this very matter, each in other words, as the old books of fiqh write it and not as people say it today: إخراج القيمة في زكاة الفطر and not زكاة الفطر نقدا, سماع الغناء and not حكم الأغاني, زكاة الحلي and not زكاة الذهب الملبوس. With them the app itself looks up what the four schools, Ibn Baz and Ibn Uthaymeen say in their own books, and lays it under your answer. Leave it out only when it is no ruling, or is someone's own divorce, inheritance or custody", { maxItems: 3 }) }, ["query"]) },
   { name: "search_books", description: "Finds passages in al-Maktaba al-Shamela: tafsirs, each school's own books, the seerah, books that grade hadith, and other muftis' fatwas, by volume and page. The shelf four_schools asks the books of all four schools at once.", schema: shape({ phrases: strings("One to four short Arabic phrases of 2 to 7 words, each worded as a book would word it", { minItems: 1, maxItems: 4 }), shelf: text("Where to look", { enum: ["four_schools", ...Object.keys(SHELVES)] }), author: text("Only when one author's book is wanted, such as ابن كثير"), book: text("Only when one book is wanted, such as زاد المعاد") }, ["phrases", "shelf"]) },
   { name: "check_text", description: "Compares a saying someone heard or was sent with the Quran, the nine books of hadith, and the books that grade well-known sayings. Use it whenever the question is whether a saying is a hadith or is sound.", schema: shape({ text: text("The saying itself, without the words around it") }, ["text"]) },
   { name: "open", description: "Opens texts in full: an ayah or a range (2:255, 2:255-257), a whole short surah (112), a hadith with all its rulings and its explanation (bukhari:1933), a fatwa (dar:20631), a page of al-Shamela (sh:6910/1091).", schema: shape({ ids: strings("Up to six ids", { maxItems: 6 }) }, ["ids"]) },
   { name: "calculate", description: "Works out zakat, shares of inheritance, an amount shared out over days and over times in each day (the pages of a khatma, prayers to make up), plain arithmetic, and dates of the Hijri year. Every sum is done here.", schema: shape({ what: text("What to work out", { enum: ["zakat", "inheritance", "share", "arithmetic", "date"] }), kind: text("zakat: on what", { enum: ["money", "gold", "silver", "crops"] }), amount: number("zakat: money, grams or kilos. share: the whole amount"), days: number("share: over how many days"), times: number("share: how many times in each day, if they asked"), debts: number("zakat: debts due now"), karat: number("zakat on gold: karat"), currency: text("zakat on money: its currency, such as EGP, SAR or USD"), gram: number("zakat: the price of a gram of 21-carat gold, only if the person gave it"), watering: text("zakat on crops: watered by rain, at a cost, or both", { enum: ["rain", "paid", "half"] }), estate: number("inheritance: the whole estate, if known"), husband: number("inheritance: 1 if a husband is alive"), wives: number("how many wives"), father: number("1 if alive"), mother: number("1 if alive"), sons: number("how many"), daughters: number("how many"), full_brothers: number("how many"), full_sisters: number("how many"), grandmother: number("1 if alive"), expression: text("arithmetic: numbers with + - * / ( )"), of: text("date: which day", { enum: ["today", ...DATES] }) }, ["what"]) },
   { name: "reply", description: "Gives the finished answer, in pieces, in the order they are read. Call it once, alone, when you are ready.", schema: shape({ pieces: { type: "array", description: "The answer", items: shape(PIECE, ["type"]) }, next: strings("After the pieces: up to two short questions they may want to ask next, which your books could answer", { maxItems: 2 }) }, ["pieces"]) },
 ];
+/** The pieces of a review: what sort of text came, and where each of its statements stands. */
+const REVIEWED = {
+  type: text("gist: what sort of text it is and what it says, once and first. point: one statement of the text and where it stands. verdict: a saying given to the Prophet that the phone did not find. verse, hadith: a text to show: one that sets a wrong statement right, or one that speaks plainly of the subject of an opinion or a thought. claim: a sentence that answers, when the text is itself a question", { enum: ["gist", "point", "verdict", "verse", "hadith", "claim"] }),
+  kind: text("For gist: what sort of text it is", { enum: Object.keys(KINDS) }),
+  said: text("For point: the statement, copied from the text letter for letter, at most 25 words of it. For verdict: the saying itself, copied from the text"),
+  stands: text("For point: right, wrong, detail, unfounded, opinion or outside. For verdict: sound, weak, fabricated, disputed or unknown", { enum: [...STANDINGS, ...Object.keys(STANDS)] }),
+  text: text("The words: one sentence. For gist, what the text says, judging nothing. For point, what the books say of it. For verdict, who judged the saying and how. For verse and hadith beside an opinion or a thought: the matter that both speak of, in two to six words"),
+  from: strings("For point (right, wrong, detail), claim and verdict: ids of the texts that say so"),
+  id: text("For verse and hadith: the text to show, such as 2:255 or bukhari:1933"),
+  alt: text("For verdict: when the saying does not stand, the id of a sound hadith on the same matter, if you found one"),
+};
+export const REVIEW_TOOLS: Tool[] = [...TOOLS.filter((t) => t.name !== "reply" && t.name !== "calculate"), { name: "reply", description: "Gives the finished review, in pieces, in the order they are read. Call it once, alone, when you are ready.", schema: shape({ pieces: { type: "array", description: "The review", items: shape(REVIEWED, ["type"]) }, next: strings("After the pieces: up to two short questions they may want to ask next, which your books could answer", { maxItems: 2 }) }, ["pieces", "next"]) }];
+export const REVIEW_MEND: Tool = { name: "mend", description: "Sends new versions of the pieces that were turned back, and only those.", schema: shape({ pieces: { type: "array", items: shape({ n: number("The number of the piece it replaces"), drop: { type: "boolean", description: "true to leave this piece out" }, ...REVIEWED }, ["n"]) } }, ["pieces"]) };
 /** Offered only after a reply that had pieces turned back. */
 export const MEND: Tool = { name: "mend", description: "Sends new versions of the pieces that were turned back, and only those.", schema: shape({ pieces: { type: "array", items: shape({ n: number("The number of the piece it replaces"), drop: { type: "boolean", description: "true to leave this piece out" }, ...PIECE }, ["n"]) } }, ["pieces"]) };
 
@@ -70,6 +83,9 @@ const GRADED: Record<string, string> = {
 };
 const gradedBy = (id: string): string => GRADED[/^sh:(\d+)\//.exec(id)?.[1] ?? ""] ?? "";
 
+/** What one name's books have on a matter, as it is read by the one who lays the views out. */
+export type Shelf = { who: string; ids: string[]; text: string };
+
 export class Looker {
   readonly opened = new Map<string, Source>();
   /** Ids that a text was shown with, as the same hadith in another book: they may be named without being opened first. */
@@ -82,6 +98,8 @@ export class Looker {
   narrow = false;
   /** The sayings that were looked for. */
   readonly looked: string[] = [];
+  /** Every word that was searched for in this talk. */
+  readonly searched: string[] = [];
   private readonly desk: Desk;
   constructor(desk: Desk) { this.desk = desk; }
 
@@ -91,7 +109,9 @@ export class Looker {
     const item = { ...h, explanation: h.explanation ?? old?.explanation };
     this.put({ id: h.id, kind: "hadith", name: h.name, text: h.text, standing: standingOf(h), more: [h.chapter, h.grade, h.also.length ? `وهو أيضًا في: ${h.also.map((a) => a.name).join("، ")}` : "", item.explanation ? `الشرح: ${item.explanation.text} ${item.explanation.lessons.join(" ")} ${item.explanation.words.map((w) => `${w.word}: ${w.meaning}`).join("، ")}` : ""].filter(Boolean).join(" . ") }, item);
   }
-  private verse(a: Ayah): void { this.put({ id: a.id, kind: "verse", name: a.name, text: a.text, more: `من سورة ${SURAHS[a.surah - 1]}، وهي السورة رقم ${a.surah} في المصحف . التفسير الميسر: ${a.tafsir}` }, a); }
+  /** Of the surah itself: where it came down, and how many ayahs it has. */
+  private surah(n: number): string { return `سورة ${SURAHS[n - 1]} سورة ${MADINAN.has(n) ? "مدنية" : "مكية"}، وآياتها ${this.desk.library.surahSize?.(n) ?? ""}`; }
+  private verse(a: Ayah): void { this.put({ id: a.id, kind: "verse", name: a.name, text: a.text, more: `من سورة ${SURAHS[a.surah - 1]}، وهي السورة رقم ${a.surah} في المصحف . ${this.surah(a.surah)} . التفسير الميسر: ${a.tafsir}` }, a); }
   private fatwa(f: Fatwa): void { this.put({ id: f.id, kind: "fatwa", name: f.name, text: f.text, more: [f.house, f.by, f.date, f.question ? `السؤال: ${f.question}` : ""].filter(Boolean).join(" . ") }, f); }
   private page(p: Page, part?: string): void { this.put({ id: p.id, kind: "book", name: p.name, text: p.text, more: [p.author, p.school, gradedBy(p.id)].filter(Boolean).join(" . ") }, part && part !== p.text ? { ...p, part } : this.items.get(p.id)?.kind === "book" ? { ...p, part: (this.items.get(p.id) as Page).part } : p); }
   /** Whether this id can be opened on the spot: an ayah, or a hadith it was shown beside another. What it stands on is weighed all the same. */
@@ -102,13 +122,29 @@ export class Looker {
     for (const a of h.also) this.beside.add(a.id);
     return `[${h.id}] ${h.name} | ${h.grade}${h.also.length ? ` | also: ${h.also.map((a) => a.id).join(", ")}` : ""}\n${around(h.text, query, 460)}`;
   }
-  private showVerse(a: Ayah, size = 240): string { this.verse(a); return `[${a.id}] ${a.name}\n${a.text}\nالميسر: ${clip(a.tafsir, size)}`; }
+  private showVerse(a: Ayah, size = 240): string { this.verse(a); return `[${a.id}] ${a.name} | ${this.surah(a.surah)}\n${a.text}\nالميسر: ${clip(a.tafsir, size)}`; }
   private showFatwa(f: Fatwa, size: number): string { this.fatwa(f); return `[${f.id}] ${f.name} | ${f.by} | ${f.date}\nالسؤال: ${clip(f.question, 260)}\nالجواب: ${clip(f.text, size)}`; }
   private showPassage(p: Passage): string {
     this.page(p.page, p.part);
     // A page may open in the middle of a sentence whose speaker is named on the page before.
     const before = !p.part.startsWith("…") && p.page.previous ? `\n(begins at the top of its page; the page before is ${p.page.previous})` : "";
     return `[${p.page.id}] ${p.page.name}${p.page.author ? ` — ${p.page.author}` : ""}${gradedBy(p.page.id) ? ` | ${gradedBy(p.page.id)}` : ""}\n${p.part}${before}`;
+  }
+
+  /** What each of the four schools says of a matter in its own books, and what the works that compare them say. */
+  async schoolsOn(phrases: string[]): Promise<Shelf[]> {
+    const all = await this.desk.shamela.schools(phrases);
+    for (const s of all) if (s.school === COMPARED) for (const p of s.passages) this.compared.add(p.page.id);
+    return all.map((s) => ({ who: s.school, ids: s.passages.map((p) => p.page.id), text: s.passages.map((p) => this.showPassage(p)).join("\n\n") }));
+  }
+  /** What Ibn Baz and Ibn Uthaymeen answered on it. */
+  async muftisOn(phrases: string[]): Promise<Shelf[]> {
+    return (await this.desk.shamela.muftis(phrases)).map((s) => ({ who: s.who, ids: s.passages.map((p) => p.page.id), text: s.passages.map((p) => this.showPassage(p)).join("\n\n") }));
+  }
+  /** The house's fatwas that were opened for this question, the closest first. */
+  houseOn(): Shelf {
+    const list = [...this.items.values()].filter((i): i is Fatwa => i.kind === "fatwa").slice(0, 2);
+    return { who: list[0]?.house ?? "دار الإفتاء المصرية", ids: list.map((f) => f.id), text: list.map((f) => this.showFatwa(f, 1_300)).join("\n\n") };
   }
 
   /** What the works that compare the schools say of a matter, looked for by the matter's own name: they are to bear witness, and not to be read out. */
@@ -120,6 +156,7 @@ export class Looker {
   async run(name: string, input: Record<string, unknown>): Promise<{ output: string; step: Step }> {
     const began = performance.now();
     const { output, about, trouble } = await this.look(name, input);
+    if (name !== "open" && name !== "calculate") this.searched.push(about, ...[input.query, input.text].filter((v): v is string => typeof v === "string"), ...[input.other, input.in_books, input.phrases].flatMap((v) => (Array.isArray(v) ? v.map(String) : [])));
     // Looks run side by side: what this one found is what it shows.
     const found = [...new Set([...output.matchAll(/\[([a-z0-9_][\w:/-]*)\]/g)].map((m) => m[1]!))].filter((id) => this.opened.has(id)).map((id) => ({ id, name: this.opened.get(id)!.name }));
     return { output, step: { tool: name, about, found, ms: Math.round(performance.now() - began), ...(trouble ? { trouble } : {}) } };
@@ -245,4 +282,4 @@ function toldOf(f: Finding): string {
   const how = { verse: f.beside ? `an ayah, but these words are not in it: «${odd}»` : "an ayah, word for word", misquoted: `close to this ayah, but not as the mushaf has it${odd ? `: «${odd}» is not there` : ""}`, "not a verse": "", whole: "this hadith has all of its words", close: odd ? `close to this hadith, but «${odd}» is not in it` : "this hadith has its words", part: `part of it is this hadith; «${odd}» is not in it`, none: "" }[f.found];
   return [how, ...lost, whose, f.standing === "differ" ? "scholars differ over it" : ""].filter(Boolean).join("; ") + ":";
 }
-export { SCHOOLS };
+export { COMPARED, MUFTIS, SCHOOLS };

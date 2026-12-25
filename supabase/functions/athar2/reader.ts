@@ -10,7 +10,7 @@ import { cut } from "./shamela.ts";
 import { locate, type Source, strangeNumbers } from "./weigh.ts";
 import { fold } from "./words.ts";
 
-export type Sentence = { n: number; text: string; sources: Source[] };
+export type Sentence = { n: number; text: string; sources: Source[]; /** A row that answers this question: a name, its position in a few words, and a sentence. */ answers?: string; /** It judges a statement that someone wrote. */ judges?: { said: string; as: string }; /** It names the matter for which a text is laid beside a post that says this. */ beside?: string };
 export type Mark = { id: string; words: string; in: "text" | "more" };
 export type Judged = { n: number; ok: boolean; why?: string; mark?: Mark };
 
@@ -63,7 +63,7 @@ export function sheet(sentences: Sentence[], asked: string): string {
   });
   const lines = sentences.map((s) => {
     const counts = strangeNumbers(s.text, s.sources, asked);
-    return `${s.n}. ${s.text}  [${s.sources.map((x) => x.id).join(", ")}]${counts.length ? `  (the number ${counts.join(", ")} is not written in the texts: yes only if they list exactly that many)` : ""}`;
+    return `${s.n}. ${s.text}  [${s.sources.map((x) => x.id).join(", ")}]${counts.length ? `  (the number ${counts.join(", ")} is not written in the texts: yes only if they list exactly that many)` : ""}${s.judges ? `  (it judges a statement in a text that came, «${s.judges.said.slice(0, 300)}», as ${s.judges.as}: yes only when the texts say what the sentence says, and that is what makes the statement so)` : ""}${s.beside ? `  (it names a matter. This text is to be laid beside a post, as what the Quran or the Prophet says of a matter that the post touches: «${s.beside.slice(0, 300)}». yes when the text itself speaks plainly of the matter named, and the post touches that matter: the text need not speak of the post's own case. no when either of them has to be stretched to fit)` : ""}${s.answers ? `  (a row that gives one name's view on the matter of «${s.answers.slice(0, 200)}»: yes when the texts give that name's own view as the row states it, on this matter or on a part of it that the row names. No when the row speaks of something else, such as how or where the thing is done, or gives a lesser report, or another's view, as this name's own)` : ""}`;
   });
   return `${shown.join("\n\n")}\n\nThe sentences:\n${lines.join("\n")}`;
 }
@@ -91,9 +91,9 @@ export const WITNESS: Tool = {
 };
 const ROOM = 3_800;
 /** The references that speak most of this matter, and the rows. */
-export function witnessSheet(rows: Sentence[], references: Source[]): string {
+export function witnessSheet(rows: Sentence[], references: Source[], room = ROOM): string {
   const about = rows.map((r) => r.text);
-  const shown = references.map((s) => `<reference id="${s.id}" name="${s.name.replace(/"/g, "'")}">\n${s.text.length > ROOM ? cut(s.text, about, ROOM).part : s.text}\n</reference>`);
+  const shown = references.map((s) => `<reference id="${s.id}" name="${s.name.replace(/"/g, "'")}">\n${s.text.length > room ? cut(s.text, about, room).part : s.text}\n</reference>`);
   return `${shown.join("\n\n")}\n\nThe rows:\n${rows.map((r) => `${r.n}. ${r.text}`).join("\n")}`;
 }
 /** The rows that a neutral reference goes against, each with the reference's own words. What can't be found in the reference is no witness. */
