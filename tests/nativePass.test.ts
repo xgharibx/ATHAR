@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const plugin = {
-  setBackSwipe: vi.fn(async () => undefined),
   copyText: vi.fn(async () => ({ systemConfirms: true })),
   pickDate: vi.fn(async () => ({ value: "2026-11-20" })),
   pickTime: vi.fn(async () => ({ value: "05:30" })),
@@ -110,12 +109,6 @@ describe("native controls", () => {
     const { writeClipboard } = await import("@/lib/nativeUI");
     expect(await writeClipboard("ذكر")).toBe(true);
     expect(plugin.copyText).toHaveBeenCalledWith({ text: "ذكر" });
-  });
-
-  it("turns the back swipe off and on", async () => {
-    const { setBackSwipe } = await import("@/lib/nativeUI");
-    await setBackSwipe(false);
-    expect(plugin.setBackSwipe).toHaveBeenCalledWith({ enabled: false });
   });
 });
 

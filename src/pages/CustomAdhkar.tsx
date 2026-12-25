@@ -9,11 +9,11 @@ import { createRandomId } from "@/lib/randomId";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { NumberField } from "@/components/ui/NumberField";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { goBack } from "@/lib/backStack";
 
 // ─── Small item row in the create/edit form ──────────────────────────────────
 function ItemRow({
@@ -365,7 +365,6 @@ function PackCard({
 // ─── Main page ───────────────────────────────────────────────────────────────
 export function CustomAdhkarPage() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const customPacks = useNoorStore((s) => s.customPacks);
   const addCustomPack = useNoorStore((s) => s.addCustomPack);
   const updateCustomPack = useNoorStore((s) => s.updateCustomPack);
@@ -400,7 +399,7 @@ export function CustomAdhkarPage() {
       {/* Header */}
       <div className="flex items-center gap-3 px-1">
         <button type="button"
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="p-2 rounded-xl hover:bg-(--card) transition-colors opacity-60 hover:opacity-100"
           aria-label="رجوع"
         >

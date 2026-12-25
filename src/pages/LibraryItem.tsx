@@ -16,13 +16,14 @@ import { GradeChip } from "@/components/hadith/GradeChip";
 import { getSharhIdFor } from "@/lib/hadithSharhLinks";
 import { HADITH_BOOKS_STATIC } from "@/data/hadithTypes";
 import { useNoorStore } from "@/store/noorStore";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useTakhrij } from "@/lib/useTakhrij";
 import { TakhrijCard } from "@/components/hadith/TakhrijCard";
 import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { clearInk } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
+import { upTo } from "@/lib/appHistory";
 
 
 /** The grades the curated cards state; a card with no stated grade shows none. */
@@ -34,7 +35,6 @@ const GRADE_LABELS: Record<string, string> = {
 
 export function LibraryItemPage() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const params = useParams<{ collectionId: string; entryId: string }>();
   const { data, isLoading } = useIslamicLibraryDB();
   const [copied, setCopied] = React.useState(false);
@@ -110,7 +110,7 @@ export function LibraryItemPage() {
     return (
       <Card className="p-5" dir="rtl">
         <div className="font-semibold">لم يتم العثور على المادة</div>
-        <Button className="mt-4" onClick={() => navigate("/library")}>العودة للمكتبة</Button>
+        <Button className="mt-4" onClick={() => upTo("/library")}>العودة للمكتبة</Button>
       </Card>
     );
   }
@@ -145,7 +145,7 @@ export function LibraryItemPage() {
         <div className="absolute inset-x-0 top-0 h-1" style={{ background: entry.collectionAccent }} />
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2 min-w-0">
-            <IconButton data-page-back="" aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
+            <IconButton data-page-back="" aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <BookOpenText size={18} aria-hidden="true" style={{ color: clearInk(entry.collectionAccent) }} />

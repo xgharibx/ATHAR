@@ -49,6 +49,11 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
   sounds Android carries in `res/raw`, and packs iPhone data files as `.gz`.
 - The Madina page fonts (604, about 93 MB) are not in the apps: phones fetch
   them after first open (`src/quran2/data/madinaAutoDownload.ts`).
+- Back is one thing: the phone's button, the swipe and the arrows all go
+  through `src/lib/backStack.ts` (what is open closes first) and
+  `src/lib/appHistory.ts` (tabs, links up, sessions). Never `navigate(-1)` or
+  `history.*` in a screen (a test checks this). On phones:
+  `tools/scripts/back-check/` (`back-check.yml`).
 - Pin GitHub Actions to full commit SHAs (a test checks this).
 
 ## Releasing (every user-facing change)
@@ -80,7 +85,7 @@ Build (`npm run build`), serve `dist` with an SPA fallback, and drive it with
 Playwright at phone size. Seed `localStorage`:
 
 - `noor_store_v1`: onboarding done, `designMode`, theme.
-- `athar_first_run_permissions_v1 = "done"`.
+- `athar:permissions-asked:v1 = ["notifications","location","exactAlarm"]`.
 - `athar_design_switch_seen = "1"`.
 
 To look like the iPhone app, set `window.CapacitorCustomPlatform = { name:

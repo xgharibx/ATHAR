@@ -21,6 +21,7 @@ import DeepDivePanel from '@/ijaz/components/ui/DeepDivePanel';
 import ParticleField from '@/ijaz/components/effects/ParticleField';
 import SacredGeometry from '@/ijaz/components/effects/SacredGeometry';
 import { shareOrCopy } from "@/lib/shareTargets";
+import { UpLink } from '@/components/UpLink';
 
 /* Category -> particle variant mapping */
 const categoryParticle: Record<string, 'stars' | 'gold-dust' | 'divine-light' | 'nebula' | 'geometric'> = {
@@ -48,14 +49,6 @@ export default function MiracleDetailPage() {
     const t = setTimeout(() => markRead(canonical), 4000);
     return () => clearTimeout(t);
   }, [canonical, markRead]);
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, [slug]);
 
   // An address that was merged into another miracle moves to it.
   if (miracle && miracle.slug !== slug) {
@@ -371,7 +364,7 @@ export default function MiracleDetailPage() {
                       </svg>
                       {'المزيد من'} {getCategoryLabel(miracle.category)}
                     </Link>
-                    <Link
+                    <UpLink
                       to="/ijaz/miracles"
                       className="flex items-center gap-2 text-sm font-tajawal text-text-secondary hover:text-gold-primary transition-colors group"
                     >
@@ -379,7 +372,7 @@ export default function MiracleDetailPage() {
                         <path d="m9 18 6-6-6-6" />
                       </svg>
                       {'جميع المعجزات'}
-                    </Link>
+                    </UpLink>
                   </div>
                 </div>
               </ScrollReveal>
@@ -389,7 +382,7 @@ export default function MiracleDetailPage() {
           {/* Previous / next, in the book's order */}
           <nav aria-label="التنقل بين المعجزات" className="mt-16 grid grid-cols-2 gap-3">
             {prev ? (
-              <Link to={`/ijaz/miracles/${prev.slug}`} className="glass-premium rounded-2xl p-4 flex items-center gap-2 hover:bg-white/5 transition">
+              <Link replace to={`/ijaz/miracles/${prev.slug}`} className="glass-premium rounded-2xl p-4 flex items-center gap-2 hover:bg-white/5 transition">
                 <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-text-muted" />
                 <span className="min-w-0">
                   <span className="block text-xs text-text-muted font-tajawal">السابقة</span>
@@ -398,7 +391,7 @@ export default function MiracleDetailPage() {
               </Link>
             ) : <span />}
             {next ? (
-              <Link to={`/ijaz/miracles/${next.slug}`} className="glass-premium rounded-2xl p-4 flex items-center justify-end gap-2 text-left hover:bg-white/5 transition">
+              <Link replace to={`/ijaz/miracles/${next.slug}`} className="glass-premium rounded-2xl p-4 flex items-center justify-end gap-2 text-left hover:bg-white/5 transition">
                 <span className="min-w-0">
                   <span className="block text-xs text-text-muted font-tajawal">التالية</span>
                   <span className="block truncate font-amiri text-base text-gold-primary">{next.titleAr}</span>

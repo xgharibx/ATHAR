@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/data/useAdhkarDB", () => ({ useAdhkarDB: () => mocks.adhkarQuery }));
 vi.mock("@/data/useQuranDB", () => ({ useQuranDB: () => ({ data: undefined }) }));
 vi.mock("@/data/useHadithBook", () => ({ useHadithPack: () => ({ data: undefined }) }));
-vi.mock("@/hooks/useScrollRestoration", () => ({ useScrollRestoration: () => undefined }));
 
 import { FavoritesPage } from "@/pages/Favorites";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";

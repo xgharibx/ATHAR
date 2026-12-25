@@ -6,7 +6,7 @@
 import * as React from "react";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Moon, Pause, Play, Radio, Search, Settings2, Sun, Trophy, X } from "lucide-react";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
@@ -23,6 +23,9 @@ import { isUfuqTabRoot, ufuqTabFor, ufuqTitleFor, UFUQ_TABS, type UfuqTabId } fr
 
 import { LiveGardenLazy } from "@/components/ufuq/ufuqLazy";
 import { CURVE, SEC } from "@/lib/motion";
+import { goBack } from "@/lib/backStack";
+import { openTab } from "@/lib/appHistory";
+import { plainClick, UpLink } from "@/components/UpLink";
 
 const CommandPalette = React.lazy(() =>
   import("@/components/layout/CommandPalette").then((m) => ({ default: m.CommandPalette })),
@@ -63,7 +66,7 @@ function useScrolled(threshold = 8) {
 function UfuqBrand({ compact = false }: { compact?: boolean }) {
   const base = import.meta.env.BASE_URL ?? "/";
   return (
-    <NavLink to="/" className={`u-brand${compact ? " is-compact" : ""}`} aria-label="أثر — همسة تطمئن قلبك، وتترك أثرًا">
+    <UpLink to="/" className={`u-brand${compact ? " is-compact" : ""}`} aria-label="أثر — همسة تطمئن قلبك، وتترك أثرًا">
       <span
         className="u-brand-mark"
         aria-hidden="true"
@@ -82,7 +85,7 @@ function UfuqBrand({ compact = false }: { compact?: boolean }) {
           وتترك أثرًا
         </span>
       )}
-    </NavLink>
+    </UpLink>
   );
 }
 
@@ -116,7 +119,6 @@ function DayNightToggle() {
 
 function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const scrolled = useScrolled();
   const root = isUfuqTabRoot(location.pathname);
   const title = ufuqTitleFor(location.pathname);
@@ -133,7 +135,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
                 type="button"
                 className="u-icon-btn"
                 aria-label="رجوع"
-                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+                onClick={goBack}
               >
                 <ChevronRight size={22} aria-hidden="true" />
               </button>
@@ -159,9 +161,9 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
           <button type="button" className="u-icon-btn" data-app-search="" aria-label="بحث" onClick={onSearch}>
             <Search size={19} aria-hidden="true" />
           </button>
-          <NavLink to="/settings" className="u-icon-btn" aria-label="الإعدادات">
+          <UpLink to="/settings" className="u-icon-btn" aria-label="الإعدادات">
             <Settings2 size={19} aria-hidden="true" />
-          </NavLink>
+          </UpLink>
         </div>
       </div>
       <OfflineBanner />
@@ -238,6 +240,11 @@ function UfuqTabBar() {
                 to={tab.path}
                 end={tab.path === "/"}
                 className="u-tab"
+                onClick={(e) => {
+                  if (!plainClick(e)) return;
+                  e.preventDefault();
+                  openTab(tab.path, ufuqTabFor);
+                }}
                 aria-current={active ? "page" : undefined}
                 aria-label={tab.id === "quran" && quranDue ? `${tab.label} — ورد اليوم لم يكتمل` : tab.label}
                 tabIndex={hiddenByScroll ? -1 : undefined}

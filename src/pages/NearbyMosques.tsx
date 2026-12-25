@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, MapPin, RefreshCw, Share2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -8,6 +7,7 @@ import { directionsUrl, mapsAppLabel, openDirectionsOnAndroid, webMapsUrl } from
 import { deviceLocationSupported, getDeviceLocation, type DeviceLocationError } from "@/lib/deviceLocation";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { goBack } from "@/lib/backStack";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,7 +75,6 @@ function haversine(lat1: number, lon1: number, lat2: number, lon2: number): numb
 // ─── NearbyMosquesPage ────────────────────────────────────────────────────────
 
 export function NearbyMosquesPage() {
-  const navigate = useNavigate();
   const [geo, setGeo] = React.useState<GeoState>({ status: "idle" });
   const [mosques, setMosques] = React.useState<Mosque[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -186,7 +185,7 @@ export function NearbyMosquesPage() {
           <span className="text-2xl" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>
           <h1 className="text-xl font-bold">المساجد القريبة</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
+        <Button variant="outline" size="sm" onClick={goBack}>
           <ArrowRight size={15} aria-hidden="true" />
           رجوع
         </Button>

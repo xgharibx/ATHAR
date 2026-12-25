@@ -18,7 +18,6 @@ import { useTodayKey } from "@/hooks/useTodayKey";
 import { usePrayerTimes } from "@/hooks/usePrayerTimes";
 import { TOTAL_QURAN_AYAHS, SURAH_JUZ, SURAH_REVELATION } from "@/lib/quranMeta";
 import { DAILY_CHECKLIST_ITEMS } from "@/data/dailyGrowth";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { arNum } from "@/lib/formatNumber";
 import { Capacitor } from "@capacitor/core";
 import { shareImageBlob } from "@/lib/shareTargets";
@@ -27,6 +26,7 @@ import { showServiceWorkerNotification, WEB_ATHAR_NOTIFICATION_TAG_PREFIX } from
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
 import { clearInk } from "@/lib/ink";
+import { upTo } from "@/lib/appHistory";
 
 
 function computeStreak(activity: Record<string, number>) {
@@ -198,7 +198,6 @@ function buildHeatmap(
 
 export function InsightsPage() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const activity = useNoorStore((s) => s.activity);
   const dailyWirdDone = useNoorStore((s) => s.dailyWirdDone);
   const progressMap = useNoorStore((s) => s.progress);
@@ -1033,7 +1032,7 @@ export function InsightsPage() {
           {/* Adhkar */}
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => upTo("/")}
             className="flex flex-col items-center rounded-2xl bg-(--card) border border-(--stroke) px-2 py-3 gap-0.5 transition hover:bg-(--card-2) active:scale-[.97]"
           >
             <span className="text-lg leading-none mb-0.5" aria-hidden="true"><SkyIcon>📿</SkyIcon></span>
@@ -1080,7 +1079,7 @@ export function InsightsPage() {
           {/* Checklist */}
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => upTo("/")}
             className="flex flex-col items-center rounded-2xl bg-(--card) border border-(--stroke) px-2 py-3 gap-0.5 transition hover:bg-(--card-2) active:scale-[.97]"
           >
             <span className="text-lg leading-none mb-0.5"><SkyIcon>✅</SkyIcon></span>

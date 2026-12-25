@@ -47,7 +47,7 @@ import { buildLeaderboardScoreStatsForDay } from "@/lib/leaderboardScores";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { DailyCarousel } from "@/components/ui/DailyCarousel";
 import { AdhkarLoadStatus } from "@/components/home/AdhkarLoadStatus";
-import { useScrollRestoration, useElementScrollRestoration } from "@/hooks/useScrollRestoration";
+import { useElementScrollRestoration } from "@/hooks/useScrollRestoration";
 import { toArabicNumeral } from "@/lib/quranMeta";
 import { arNum } from "@/lib/formatNumber";
 import { countCompletedKhatmaDays, getKhatmaTimeline } from "@/lib/quranKhatma";
@@ -257,7 +257,6 @@ export function HomePage() {
   const customPacks = useNoorStore((s) => s.customPacks);
 
   // ── Scroll restoration ──────────────────────────────────────
-  useScrollRestoration();
   const stripScrollRef = useElementScrollRestoration<HTMLDivElement>("home-strip");
   // ── Strip drag-and-drop ────────────────────────────────────
   const [liveStripIds, setLiveStripIds] = React.useState<string[] | null>(null);

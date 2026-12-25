@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ArrowRight, ChevronRight, Users, Search, X, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { COMPANIONS, COMPANION_CATEGORIES, type Companion, type CompanionChapter } from "@/data/companions";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { goBack } from "@/lib/backStack";
 
 const COMPANION_BOOKMARKS_KEY = "noor_companion_bookmarks";
 
@@ -26,8 +26,6 @@ function saveCompanionBookmarks(s: Set<string>) {
 }
 
 export default function Companions() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState<Companion["category"] | "all">("all");
   // Deep-linked from a narrator tap in the hadith reader (?open=<id>) opens straight to that companion's bio.
@@ -81,7 +79,7 @@ export default function Companions() {
         <Card className="relative overflow-hidden p-5">
           <div className="pointer-events-none absolute inset-0 dhikr-card-stars" aria-hidden />
           <div className="flex items-center gap-3 mb-4">
-            <IconButton aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
+            <IconButton aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Users size={19} aria-hidden="true" className="text-(--accent)" />

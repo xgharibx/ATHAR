@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Eye, GraduationCap, Headphones, Mic, MicOff, Pause, Repeat, X } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useQ2Meta, useQ2Text } from "../hooks";
@@ -17,6 +17,8 @@ import { Q2Loading } from "../components/ui";
 import { Rosette } from "../components/Mishkat";
 import { QuranPrint } from "../components/QuranPrint";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { goBack } from "@/lib/backStack";
+import { endAt } from "@/lib/appHistory";
 
 type Item = { page: number; kind: "new" | "near" | "far" };
 
@@ -34,7 +36,6 @@ function inDays(days: number): string {
 }
 
 export default function Q2HifzSession() {
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const text = useQ2Text();
   const meta = useQ2Meta();
@@ -171,7 +172,7 @@ export default function Q2HifzSession() {
             {forgot ? `، منها ${arCount(forgot, "صفحة", "صفحتان", "صفحات", "صفحة")} ستعود إليك غدًا` : ""}. زادك الله حفظًا وفهمًا.
           </p>
         ) : null}
-        <button type="button" className="q2-btn q2-press" style={{ marginTop: 22 }} onClick={() => navigate("/quran/hifz", { replace: true })}>
+        <button type="button" className="q2-btn q2-press" style={{ marginTop: 22 }} onClick={() => endAt("/quran/hifz")}>
           إلى خريطة حفظك
         </button>
       </main>
@@ -182,7 +183,7 @@ export default function Q2HifzSession() {
   return (
     <div>
       <header className="q2-top">
-        <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate("/quran/hifz")} aria-label="إنهاء الجلسة">
+        <button type="button" className="q2-icon-btn q2-press" onClick={goBack} aria-label="إنهاء الجلسة">
           <X size={20} aria-hidden="true" />
         </button>
         <div className="q2-top-title" style={{ fontSize: 16 }}>

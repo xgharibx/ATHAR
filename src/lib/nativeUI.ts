@@ -7,7 +7,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 type NativeUIPlugin = {
-  setBackSwipe(o: { enabled: boolean }): Promise<void>;
   copyText(o: { text: string }): Promise<{ systemConfirms: boolean }>;
   pickDate(o: { value?: string; min?: string; max?: string; clearable?: boolean }): Promise<{ value: string }>;
   pickTime(o: { value?: string }): Promise<{ value: string }>;
@@ -63,12 +62,6 @@ export function setCanvasColor(color: string): void {
   if (!hasNativeUI()) return;
   canvasColor = color;
   void NativeUI.setCanvasColor({ color }).catch(() => { canvasColor = ""; });
-}
-
-/** iPhone: the edge swipe that goes back. Off on screens that swipe sideways themselves. */
-export async function setBackSwipe(enabled: boolean): Promise<void> {
-  if (!hasNativeUI() || nativePlatform() !== "ios") return;
-  await NativeUI.setBackSwipe({ enabled }).catch(() => undefined);
 }
 
 /**

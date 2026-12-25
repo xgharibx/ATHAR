@@ -1,7 +1,7 @@
 import * as React from "react";
 import { arNum } from "@/lib/formatNumber";
 import Fuse from "fuse.js";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, type NavigateFunction } from "react-router-dom";
 import {
   ArrowRight,
   Bookmark,
@@ -29,9 +29,10 @@ import type {
 import { stripDiacritics } from "@/lib/arabic";
 import { cn, contrastText } from "@/lib/utils";
 import { useNoorStore } from "@/store/noorStore";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { clearInk } from "@/lib/ink";
+import { upTo } from "@/lib/appHistory";
+import { goBack, usePageMode } from "@/lib/backStack";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -634,7 +635,7 @@ function VideoHome({
   progress: Record<string, VideoLibraryProgress>;
   bookmarks: Record<string, boolean>;
   lastVideoId: string | null;
-  navigate: (path: string) => void;
+  navigate: NavigateFunction;
 }) {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
@@ -646,6 +647,12 @@ function VideoHome({
   React.useEffect(() => {
     if (searchOpen) inputRef.current?.focus();
   }, [searchOpen]);
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQ("");
+  };
+  // Back closes the search before it leaves the page.
+  usePageMode(searchOpen, closeSearch);
 
   // Reset filters + show-all when query changes
   React.useEffect(() => { setSearchChannelFilter(null); setShowAllSearchVideos(false); setShowAllSearchCourses(false); }, [q]);
@@ -757,10 +764,7 @@ function VideoHome({
               type="button"
               aria-label={searchOpen ? "إغلاق البحث" : "بحث"}
               aria-pressed={searchOpen}
-              onClick={() => {
-                setSearchOpen(!searchOpen);
-                if (searchOpen) setQ("");
-              }}
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
               className={cn(
                 "w-11 h-11 rounded-2xl glass border border-(--stroke) flex items-center justify-center shrink-0 press-effect transition-all",
                 searchOpen && "bg-accent-20 border-accent-50",
@@ -1164,7 +1168,7 @@ function SheikhScreen({
   channelId: string;
   progress: Record<string, VideoLibraryProgress>;
   bookmarks: Record<string, boolean>;
-  navigate: (path: string) => void;
+  navigate: NavigateFunction;
 }) {
   const channel = data.channelById.get(channelId);
   const [topicFilter, setTopicFilter] = React.useState<string | null>(null);
@@ -1229,7 +1233,7 @@ function SheikhScreen({
         <div className="relative">
           <button
             type="button"
-            onClick={() => navigate("/video-library")}
+            onClick={() => upTo("/video-library")}
             className="flex items-center gap-1.5 min-h-8 text-xs opacity-50 hover:opacity-80 mb-3.5 transition-opacity press-effect"
           >
             <ArrowRight size={14} aria-hidden="true" />
@@ -1438,7 +1442,7 @@ function CourseScreen({
   data: DBPayload;
   courseId: string;
   progress: Record<string, VideoLibraryProgress>;
-  navigate: (path: string) => void;
+  navigate: NavigateFunction;
   activeVideoId?: string;
 }) {
   const [lessonPage, setLessonPage] = React.useState(1);
@@ -1492,7 +1496,7 @@ function CourseScreen({
           <div className="flex items-center gap-1.5 text-[11px] opacity-50 mb-4 flex-wrap">
             <button
               type="button"
-              onClick={() => navigate("/video-library")}
+              onClick={() => upTo("/video-library")}
               className="min-h-8 hover:opacity-80 transition-opacity press-effect"
             >
               المكتبة
@@ -1502,7 +1506,7 @@ function CourseScreen({
                 <ChevronLeft size={11} aria-hidden="true" />
                 <button
                   type="button"
-                  onClick={() => navigate(`/video-library/${channel.id}`)}
+                  onClick={() => upTo(`/video-library/${channel.id}`)}
                   className="min-h-8 hover:opacity-80 transition-opacity press-effect"
                 >
                   {channel.displayName}
@@ -1646,7 +1650,7 @@ function WatchScreen({
   videoId: string;
   progress: Record<string, VideoLibraryProgress>;
   bookmarks: Record<string, boolean>;
-  navigate: (path: string) => void;
+  navigate: NavigateFunction;
   setVideoProgress: (id: string, p: { seconds: number; duration: number; completed?: boolean }) => void;
   markVideoComplete: (id: string, duration: number) => void;
   toggleVideoBookmark: (id: string) => void;
@@ -1701,7 +1705,7 @@ function WatchScreen({
       <div className="page-enter stack-y-3" dir="rtl">
         <button
           type="button"
-          onClick={() => navigate("/video-library")}
+          onClick={() => upTo("/video-library")}
           className="flex items-center gap-2 text-sm opacity-55 hover:opacity-80 transition-opacity press-effect"
         >
           <ArrowRight size={16} aria-hidden="true" />
@@ -1724,7 +1728,7 @@ function WatchScreen({
       <div className="flex items-center gap-1.5 text-[11px] opacity-45 flex-wrap">
         <button
           type="button"
-          onClick={() => navigate("/video-library")}
+          onClick={() => upTo("/video-library")}
           className="min-h-8 hover:opacity-80 transition-opacity press-effect"
         >
           المكتبة
@@ -1734,7 +1738,7 @@ function WatchScreen({
             <ChevronLeft size={10} aria-hidden="true" />
             <button
               type="button"
-              onClick={() => navigate(`/video-library/${channel.id}`)}
+              onClick={() => upTo(`/video-library/${channel.id}`)}
               className="min-h-8 hover:opacity-80 transition-opacity press-effect"
             >
               {channel.displayName}
@@ -1746,7 +1750,7 @@ function WatchScreen({
             <ChevronLeft size={10} aria-hidden="true" />
             <button
               type="button"
-              onClick={() => navigate(`/video-library/course/${course.id}`)}
+              onClick={() => upTo(`/video-library/course/${course.id}`)}
               className="min-h-8 hover:opacity-80 transition-opacity press-effect max-w-[130px] truncate"
             >
               {course.title}
@@ -1762,19 +1766,11 @@ function WatchScreen({
         course={course}
         progress={progress[video.id]}
         bookmarked={!!bookmarks[video.id]}
-        onClose={() =>
-          navigate(
-            course
-              ? `/video-library/course/${course.id}`
-              : channel
-              ? `/video-library/${channel.id}`
-              : "/video-library",
-          )
-        }
+        onClose={goBack}
         onBookmark={() => toggleVideoBookmark(video.id)}
         onComplete={() => markVideoComplete(video.id, video.durationSeconds)}
-        onNext={nextVideo ? () => navigate(`/video-library/watch/${nextVideo.id}`) : undefined}
-        onPrev={prevVideo ? () => navigate(`/video-library/watch/${prevVideo.id}`) : undefined}
+        onNext={nextVideo ? () => navigate(`/video-library/watch/${nextVideo.id}`, { replace: true }) : undefined}
+        onPrev={prevVideo ? () => navigate(`/video-library/watch/${prevVideo.id}`, { replace: true }) : undefined}
         onProgress={(seconds, duration, completed) => {
           setVideoLastVideo(video.id);
           setVideoProgress(video.id, { seconds, duration, completed });
@@ -1888,7 +1884,7 @@ function TopicScreen({
   topicId: string;
   progress: Record<string, VideoLibraryProgress>;
   bookmarks: Record<string, boolean>;
-  navigate: (path: string) => void;
+  navigate: NavigateFunction;
 }) {
   const topic = data.topicById.get(topicId);
   const [channelFilter, setChannelFilter] = React.useState<string | null>(null);
@@ -1948,7 +1944,7 @@ function TopicScreen({
         <div className="relative">
           <button
             type="button"
-            onClick={() => navigate("/video-library")}
+            onClick={() => upTo("/video-library")}
             className="flex items-center gap-1.5 min-h-8 text-xs opacity-50 hover:opacity-80 mb-3 transition-opacity press-effect"
           >
             <ArrowRight size={14} aria-hidden="true" /><span>المكتبة</span>
@@ -2102,7 +2098,6 @@ function TopicScreen({
 
 export function VideoLibraryPage() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const params = useParams<{ channelId?: string; courseId?: string; videoId?: string; topicId?: string }>();
   const { data, isLoading, error } = useVideoLibraryDB();
   const progress = useNoorStore((s) => s.videoLibraryProgress);

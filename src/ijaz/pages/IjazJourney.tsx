@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { ScrollReveal } from '@/ijaz/components/effects/ScrollAnimations';
 import { AnimatedGradientText } from '@/ijaz/components/effects/TextEffects';
 import { CURVE, SEC } from "@/lib/motion";
+import { UpLink } from '@/components/UpLink';
 
 /* Dynamic imports — no SSR */
 
@@ -284,9 +285,9 @@ export default function JourneyPage() {
         className="fixed top-0 left-0 right-0 z-(--z-overlay) bg-vanta/60 backdrop-blur-2xl border-b border-border-subtle/30"
       >
         <div className="container mx-auto px-6 py-3 flex items-center justify-between">
-          <Link to="/ijaz" className="text-gold-primary font-amiri text-lg font-bold hover:text-gold-light transition-colors">
+          <UpLink to="/ijaz" className="text-gold-primary font-amiri text-lg font-bold hover:text-gold-light transition-colors">
             {'الإعجاز العلمي'}
-          </Link>
+          </UpLink>
           <div className="flex items-center gap-4">
             <span className="text-text-muted text-xs font-tajawal">
               {arNum(currentStep + 1)} من {arNum(journeySteps.length)}

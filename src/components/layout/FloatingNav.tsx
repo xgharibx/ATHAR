@@ -1,13 +1,14 @@
 import * as React from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { House, BookOpenText, Sparkles, BookMarked, Atom, Trophy, MoreVertical, Clapperboard, BarChart3, Heart, Zap, TimerReset } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { useNoorStore } from "@/store/noorStore";
 import { warmYouTubeApi } from "@/lib/youtubePlayer";
 import { useQadaa } from "@/hooks/useQadaa";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { useBackClose } from "@/lib/backStack";
+import { openTab } from "@/lib/appHistory";
+import { plainClick } from "@/components/UpLink";
 import { usePresence } from "@/hooks/usePresence";
 import { DUR_QUICK } from "@/lib/motion";
 import { Num } from "@/components/ui/Num";
@@ -37,6 +38,16 @@ const MORE_ITEMS = [
   { path: "/favorites", label: "المفضلة", icon: Heart },
 ] as const;
 
+const QADAA_PATH = "/qadaa";
+/** Every place the bar opens: they stand side by side under back (appHistory.ts). */
+const BAR_PLACES: readonly string[] = [...NAV_ITEMS, ...MORE_ITEMS].map((item) => item.path as string).concat(QADAA_PATH);
+
+/** Which of them a page belongs to; "" for a page reached through another. */
+function barPlaceOf(path: string): string {
+  if (path === "/" || path.startsWith("/c/")) return "/";
+  return BAR_PLACES.find((place) => place !== "/" && (path === place || path.startsWith(`${place}/`))) ?? "";
+}
+
 const CSS_HIDDEN_NAV_MODES = [
   "quran-focus-mode",
   "focus-mode",
@@ -51,7 +62,6 @@ function hasCssHiddenNavSurface(): boolean {
 
 export function FloatingNav() {
   const location = useLocation();
-  const navigate = useNavigate();
   const [hidden, setHidden] = React.useState(false);
   const [surfaceHidden, setSurfaceHidden] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
@@ -208,6 +218,11 @@ export function FloatingNav() {
               key={item.path}
               to={item.path}
               className={`floating-nav-item ${active ? "active" : ""}`}
+              onClick={(e) => {
+                if (!plainClick(e)) return;
+                e.preventDefault();
+                openTab(item.path, barPlaceOf);
+              }}
               tabIndex={navUnavailable ? -1 : undefined}
               aria-label={
                 item.path === "/quran" && khatmaDueToday
@@ -269,7 +284,7 @@ export function FloatingNav() {
                 autoFocus={i === 0}
                 onClick={() => {
                   setMoreOpen(false);
-                  navigate(item.path);
+                  openTab(item.path, barPlaceOf);
                 }}
                 className={`floating-nav-more-item ${active ? "active" : ""}`}
                 tabIndex={navUnavailable ? -1 : undefined}
@@ -323,7 +338,7 @@ export function FloatingNav() {
       <button
         type="button"
         onClick={() => {
-          navigate("/qadaa");
+          openTab(QADAA_PATH, barPlaceOf);
         }}
         className={`floating-nav-dots floating-nav-qadaa ${qadaaActive ? "active" : ""}`}
         tabIndex={navUnavailable ? -1 : undefined}

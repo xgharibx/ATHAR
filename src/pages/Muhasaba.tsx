@@ -1,18 +1,17 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronRight, Check, SlidersHorizontal } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { arNum } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useNoorStore, ibadahDayKeyOf } from "@/store/noorStore";
 import { SECTIONS, deedsFor, type Deed, type Gender } from "@/data/muhasabaCatalog";
 import { addDays, parseISO } from "@/lib/qadaa";
 import {
   appliesOn, coverage, dayScore, fraction, levelOf, nextRung, steadyDays, trendOf, weeklyScores,
 } from "@/lib/muhasaba";
+import { goBack } from "@/lib/backStack";
 
 const WEEKDAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const CORE = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -42,8 +41,6 @@ function Ring({ value, children }: { value: number; children: React.ReactNode })
 }
 
 export function MuhasabaPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
 
   const log = useNoorStore((s) => s.muhasabaLog);
   const gender = useNoorStore((s) => s.muhasabaGender);
@@ -78,7 +75,7 @@ export function MuhasabaPage() {
 
   const header = (
     <div className="flex items-center gap-3">
-      <button type="button" onClick={() => navigate(-1)} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
+      <button type="button" onClick={goBack} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
         <ChevronRight size={20} />
       </button>
       <div className="flex-1">

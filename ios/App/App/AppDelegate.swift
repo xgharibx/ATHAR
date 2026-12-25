@@ -220,10 +220,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 }
                 return
             }
-            let script = "(function(){var r=document.querySelector('#root');if(!r||!r.firstChild)return 'wait';var p=\(json);if(location.pathname!==p){history.pushState({},'',p);window.dispatchEvent(new PopStateEvent('popstate'));}return 'ok';})()"
+            let script = "(function(){var r=document.querySelector('#root');if(!r||!r.firstChild)return 'wait';var p=\(json);if(location.pathname===p)return 'ok';history.pushState({},'',p);return 'moved';})()"
             webView.evaluateJavaScript(script) { result, _ in
-                if result as? String != "ok", attempt < 25 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deliverRoute(route, attempt: attempt + 1) }
+                switch (result as? String) ?? "wait" {
+                case "ok":
+                    break
+                case "moved":
+                    // Only now is the app told. It may lay the screen above in between (src/lib/appHistory.ts):
+                    // that one has not been seen, and a picture taken for it would show the page just left.
+                    BackSwipePlugin.withoutPictures(in: webView) { done in
+                        webView.evaluateJavaScript("window.dispatchEvent(new PopStateEvent('popstate'))") { _, _ in done() }
+                    }
+                default:
+                    if attempt < 25 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { deliverRoute(route, attempt: attempt + 1) }
+                    }
                 }
             }
         }

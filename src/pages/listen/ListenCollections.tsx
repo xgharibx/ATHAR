@@ -27,6 +27,7 @@ import { downloadedRecitationBytes } from "@/lib/nativeRecitation";
 import { useListenCatalog } from "@/lib/listen/useListen";
 import { TrackRow } from "@/components/listen/TrackRow";
 import { askConfirm, askText } from "@/lib/appDialogs";
+import { pageBack } from "@/lib/appHistory";
 
 function Loading() {
   return (
@@ -270,7 +271,6 @@ export function ListenFavoritesPage() {
 
 export function ListenPlaylistPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const playlist = useListenStore((s) => s.playlists.find((p) => p.id === id));
   const renamePlaylist = useListenStore((s) => s.renamePlaylist);
   const deletePlaylist = useListenStore((s) => s.deletePlaylist);
@@ -295,7 +295,7 @@ export function ListenPlaylistPage() {
           onClick={async () => {
             if (await askConfirm({ title: `حذف «${playlist.name}»؟`, confirmLabel: "حذف", danger: true })) {
               deletePlaylist(playlist.id);
-              navigate("/listen", { replace: true });
+              pageBack();
             }
           }}
         >

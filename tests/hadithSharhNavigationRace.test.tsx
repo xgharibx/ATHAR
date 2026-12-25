@@ -16,7 +16,6 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
   useSearchParams: () => [new URLSearchParams()],
 }));
-vi.mock("@/hooks/useScrollRestoration", () => ({ useScrollRestoration: () => {} }));
 vi.mock("@/lib/hadithSharhAPI", () => api);
 vi.mock("react-hot-toast", () => ({ toast: { success: vi.fn() } }));
 
@@ -159,6 +158,10 @@ describe("Hadith Sharh category navigation", () => {
     await click(rootA.title);
     await flush();
     await click("كل أحاديث القسم");
+    // One level up is the category it was opened from, and from there the start.
+    await clickBack();
+    await flush();
+    expect(container?.textContent).toContain(childA.title);
     await clickBack();
     await click(rootB.title);
     await flush();

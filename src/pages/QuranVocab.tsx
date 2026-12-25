@@ -1,16 +1,15 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Shuffle, RotateCcw, CheckCircle2, BookOpen, Share2, Copy, Star, List, CreditCard, Search, X as XIcon, HelpCircle, ChevronLeft } from "lucide-react";
 import { QURAN_VOCAB, type VocabWord } from "@/data/quranVocab";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { arNum } from "@/lib/formatNumber";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk, ink } from "@/lib/ink";
+import { goBack, usePageMode } from "@/lib/backStack";
 
 
 const LEARNED_KEY = "noor_vocab_learned";
@@ -85,8 +84,6 @@ function getDailyWordId(): number {
 }
 
 export function QuranVocabPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [reviewMode, setReviewMode] = React.useState(false);
   const [tierFilter, setTierFilter] = React.useState<"all" | "top" | "mid" | "rare" | "misunderstood">("all");
   const [browseMode, setBrowseMode] = React.useState(false);
@@ -103,6 +100,10 @@ export function QuranVocabPage() {
   const [flipped, setFlipped] = React.useState(false);
   const [seen, setSeen] = React.useState<Set<number>>(new Set());
   const [learned, setLearned] = React.useState<Set<number>>(() => loadLearned());
+  // Back leaves the list, the review or the quiz before it leaves the page.
+  usePageMode(reviewMode, () => setReviewMode(false));
+  usePageMode(browseMode, () => setBrowseMode(false));
+  usePageMode(quizMode, () => setQuizMode(false));
   const [vocabStreak, setVocabStreak] = React.useState<number>(() => computeVocabStreak());
 
   const dailyWordId = React.useMemo(() => getDailyWordId(), []);
@@ -308,7 +309,7 @@ export function QuranVocabPage() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

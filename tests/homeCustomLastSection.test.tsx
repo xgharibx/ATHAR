@@ -29,7 +29,6 @@ vi.mock("@/hooks/usePrayerTimes", () => ({
 vi.mock("@/hooks/useTodayKey", () => ({ useTodayKey: () => "2026-11-09" }));
 vi.mock("@/hooks/useStartupReady", () => ({ useStartupReady: () => undefined }));
 vi.mock("@/hooks/useScrollRestoration", () => ({
-  useScrollRestoration: () => undefined,
   useElementScrollRestoration: () => ({ current: null }),
 }));
 vi.mock("@/components/ui/NewBadge", () => ({

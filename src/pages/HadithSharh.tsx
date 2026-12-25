@@ -22,22 +22,22 @@ import {
   type SharhListItem,
 } from "@/lib/hadithSharhAPI";
 import { verdictColor } from "@/lib/dorarTakhrij";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { westernToArabicDigits } from "@/lib/formatNumber";
 import { HADITH, countAr } from "@/lib/arabicCount";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { foldHadithSearch } from "@/lib/fullHadithSearch";
 import { clearInk } from "@/lib/ink";
+import { goBack, usePageMode } from "@/lib/backStack";
 
 
+/** The levels of the page. `up` is the one it was opened from: back leads there (none for a hadith a link opened). */
 type View =
-  | { kind: "roots" }
-  | { kind: "category"; root: SharhCategory }
-  | { kind: "list"; category: SharhCategory }
-  | { kind: "hadith"; id: string; backTo?: SharhCategory };
+  | { kind: "roots"; up?: undefined }
+  | { kind: "category"; root: SharhCategory; up: View }
+  | { kind: "list"; category: SharhCategory; up: View }
+  | { kind: "hadith"; id: string; up?: View };
 
 export function HadithSharhPage() {
-  useScrollRestoration();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -104,7 +104,7 @@ export function HadithSharhPage() {
         if (!isCurrent()) return;
         if (kids.length === 0) {
           // Leaf root — jump straight to its hadith list
-          setView({ kind: "list", category: view.root });
+          setView({ kind: "list", category: view.root, up: view.up });
           return;
         }
         setChildren(kids);
@@ -152,21 +152,17 @@ export function HadithSharhPage() {
     } catch { /* user cancelled */ }
   }, []);
 
-  const back = () => {
-    if (view.kind === "hadith" && view.backTo) setView({ kind: "list", category: view.backTo });
-    else if (view.kind === "list") setView({ kind: "roots" });
-    else if (view.kind === "category") {
-      setChildren([]);
-      setView({ kind: "roots" });
-    }
-    else navigate("/library");
-  };
+  // Back goes one level up before it leaves the page.
+  const { up } = view;
+  usePageMode(up !== undefined, () => {
+    if (up) setView(up);
+  });
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-28 pt-4" dir="rtl">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <button type="button" onClick={back} aria-label="رجوع" data-page-back=""
+        <button type="button" onClick={goBack} aria-label="رجوع" data-page-back=""
           className="rounded-xl border border-(--stroke) bg-(--card) p-2.5 hover:bg-(--card-2) transition">
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -204,7 +200,7 @@ export function HadithSharhPage() {
               {term.length < 2 && <p className="text-xs font-semibold text-(--muted)">شروح محفوظة على جهازك</p>}
               {bundledShown.map((x) => (
                 <button type="button" key={x.id} role="listitem"
-                  onClick={() => setView({ kind: "hadith", id: x.id })}
+                  onClick={() => setView({ kind: "hadith", id: x.id, up: view })}
                   className="rounded-2xl border border-(--stroke) bg-(--card) px-4 py-3 text-start transition hover:bg-(--card-2)">
                   <div className="text-sm font-semibold leading-7 line-clamp-2">{x.title || x.text}</div>
                 </button>
@@ -222,7 +218,7 @@ export function HadithSharhPage() {
             <button type="button" key={c.id}
               onClick={() => {
                 setChildren([]);
-                setView({ kind: "category", root: c });
+                setView({ kind: "category", root: c, up: view });
               }}
               className="flex items-center justify-between gap-3 rounded-2xl border border-(--stroke) bg-(--card) px-4 py-3.5 text-start transition hover:bg-(--card-2)">
               <div>
@@ -242,13 +238,13 @@ export function HadithSharhPage() {
         <div className="mt-5 grid gap-2">
           <div className="text-sm font-bold text-(--accent)">{view.root.title}</div>
           <button type="button"
-            onClick={() => setView({ kind: "list", category: view.root })}
+            onClick={() => setView({ kind: "list", category: view.root, up: view })}
             className="rounded-2xl border border-accent-35 bg-accent-15 px-4 py-3 text-start text-sm font-semibold transition hover:opacity-90">
             كل أحاديث القسم
           </button>
           {children.map((c) => (
             <button type="button" key={c.id}
-              onClick={() => setView({ kind: "list", category: c })}
+              onClick={() => setView({ kind: "list", category: c, up: view })}
               className="flex items-center justify-between gap-3 rounded-2xl border border-(--stroke) bg-(--card) px-4 py-3 text-start transition hover:bg-(--card-2)">
               <div>
                 <div className="text-sm">{c.title}</div>
@@ -268,7 +264,7 @@ export function HadithSharhPage() {
           <div className="text-sm font-bold text-(--accent)">{view.category.title}</div>
           {items.map((h) => (
             <button type="button" key={h.id}
-              onClick={() => setView({ kind: "hadith", id: h.id, backTo: view.category })}
+              onClick={() => setView({ kind: "hadith", id: h.id, up: view })}
               className="flex items-center justify-between gap-3 rounded-2xl border border-(--stroke) bg-(--card) px-4 py-3 text-start transition hover:bg-(--card-2)">
               <div className="text-sm leading-7">{h.title}</div>
               <BookOpenText className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />

@@ -5,7 +5,6 @@
  * Route: /hadith/memo
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, BrainCircuit, Check, CheckCircle, ChevronLeft, ChevronRight, Copy, Plus, Share2 } from "lucide-react";
 import { useHadithPack, loadHadithsByKey } from "@/data/useHadithBook";
 import { HADITH_BOOKS_STATIC, MEMO_MASTERED_DAYS, hadithRef, nextMemoCard, type HadithItem } from "@/data/hadithTypes";
@@ -18,12 +17,12 @@ import { Card } from "@/components/ui/Card";
 import { ReviewTodayCard } from "@/components/ReviewTodayCard";
 import { IconButton } from "@/components/ui/IconButton";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { arNum } from "@/lib/formatNumber";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { clearInk } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 
 /* ------------------------------------------------------------------ */
@@ -128,8 +127,6 @@ function FlipCard({
 type DeckCard = { bookKey: string; item: HadithItem };
 
 export function HadithMemoPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [deckBook, setDeckBook] = useState<"nawawi" | "qudsi">("nawawi");
   const { data: nawawi } = useHadithPack(deckBook); // the "add" tab browses one of the two forties
   const accentColor = "var(--accent)";
@@ -221,7 +218,7 @@ export function HadithMemoPage() {
       <div className="relative z-10 px-4 pt-4">
         <Card className="relative overflow-hidden p-5">
           <div className="flex items-center gap-3">
-            <IconButton data-page-back="" aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
+            <IconButton data-page-back="" aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <BrainCircuit size={19} aria-hidden="true" style={{ color: clearInk(accentColor) }} />

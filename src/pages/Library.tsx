@@ -4,10 +4,10 @@ import { ArrowRight, BookOpenText } from "lucide-react";
 
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { cn } from "@/lib/utils";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 type LibrarySection = {
   id: string;
@@ -244,7 +244,6 @@ function LibraryHubCard({ section }: { section: LibrarySection }) {
 }
 
 function LibraryHubView() {
-  const navigate = useNavigate();
   const featured = LIBRARY_SECTIONS.filter((section) => section.featured);
   const sections = LIBRARY_SECTIONS.filter((section) => !section.featured);
 
@@ -260,7 +259,7 @@ function LibraryHubView() {
           aria-hidden="true"
         />
         <div className="relative flex items-start gap-3">
-          <IconButton aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
+          <IconButton aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center gap-2">
               <BookOpenText size={19} aria-hidden="true" className="text-(--accent)" />
@@ -289,6 +288,5 @@ function LibraryHubView() {
 
 
 export function LibraryPage() {
-  useScrollRestoration();
   return <LibraryHubView />;
 }

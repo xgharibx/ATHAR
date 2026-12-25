@@ -15,7 +15,7 @@
  * hears the last seconds and finds them in the passage.
  */
 import * as React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { AlignRight, ArrowRight, BookOpen, Cpu, Headphones, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { Capacitor } from "@capacitor/core";
@@ -40,6 +40,7 @@ import { TajweedEngineCard } from "../tasmee/TajweedEngineCard";
 import { TasmeeMadina, type WordLook } from "../tasmee/TasmeeMadina";
 import { useEngineInstalled } from "../tasmee/useEngineInstalled";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { goBack } from "@/lib/backStack";
 
 type Ayah = { s: number; a: number; words: Array<{ n: number; text: string; after?: string }>; before?: string };
 type Phase = "ready" | "listening" | "judging" | "done";
@@ -83,7 +84,6 @@ function byWord(verdicts: AyahVerdict[]): Map<string, WordVerdict> {
 }
 
 export default function Q2TasmeeSession() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const text = useQ2Text();
   const meta = useQ2Meta();
@@ -512,7 +512,7 @@ export default function Q2TasmeeSession() {
   return (
     <div>
       <header className="q2-top">
-        <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate("/quran/tasmee")} aria-label="رجوع">
+        <button type="button" className="q2-icon-btn q2-press" onClick={goBack} aria-label="رجوع">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         <h1 className="q2-top-title"><QuranPrint />التسميع، {passage.label}</h1>

@@ -16,7 +16,6 @@ import { SkyIcon } from "@/components/icons/SkyIcon";
 import { usePrayerTimes, formatPrayerHijriDate } from "@/hooks/usePrayerTimes";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { useCurrentHour } from "@/hooks/useCurrentHour";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useNoorStore } from "@/store/noorStore";
 import { buildPrayerSchedule, type PrayerTimings } from "@/lib/prayerSchedule";
 import { formatHijri, getTodayIslamicInfo } from "@/lib/hijri";
@@ -426,7 +425,6 @@ const TILES = [
 
 export function UfuqHome() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const { data, isLoading } = useAdhkarDB();
   useStartupReady(!isLoading);
   const hour = useCurrentHour();

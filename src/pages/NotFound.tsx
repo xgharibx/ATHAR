@@ -1,8 +1,10 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { House, Search, ArrowRight } from "lucide-react";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { goBack } from "@/lib/backStack";
+import { UpLink } from "@/components/UpLink";
 
 export function NotFoundPage() {
   const navigate = useNavigate();
@@ -30,17 +32,17 @@ export function NotFoundPage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-2.5">
-            <Link to="/">
+            <UpLink to="/">
               <Button className="w-full justify-center">
                 <House size={16} aria-hidden="true" />
                 العودة للرئيسية
               </Button>
-            </Link>
+            </UpLink>
             <Button variant="secondary" className="w-full justify-center" onClick={() => navigate("/search")}>
               <Search size={16} aria-hidden="true" />
               البحث في الأذكار
             </Button>
-            <Button variant="outline" className="w-full justify-center" onClick={() => navigate(-1)}>
+            <Button variant="outline" className="w-full justify-center" onClick={goBack}>
               <ArrowRight size={16} aria-hidden="true" />
               الصفحة السابقة
             </Button>

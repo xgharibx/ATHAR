@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+/**
+ * Android's back button on a real phone screen (an emulator, set up by
+ * ../big-text-check/device.sh): the key itself is pressed, and a widget's
+ * screen is asked for as the widgets do it. Each case was once a dead end, a
+ * pile of screens or a sheet left open; src/lib/appHistory.ts says what back
+ * means, and tests/appHistory.test.tsx checks the same in a browser's stead.
+ *
+ *   CHECK=tools/scripts/back-check/check.mjs FONT_SCALE=1.0 DENSITY=420 \
+ *     tools/scripts/big-text-check/device.sh <app-debug.apk> <output folder>
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const out = process.argv[2] ?? "back-check";
+mkdirSync(out, { recursive: true });
+const PACKAGE = "com.athar.adhkar";
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const adb = (...args) => execFileSync("adb", args, { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 }).toString();
+const within = (ms, promise, what) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`${what}: no answer in ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(timer));
+};
+
+// ── The page, over the web view's DevTools (a debug build has them on) ───────
+
+let socket;
+let nextId = 1;
+const pending = new Map();
+/** The app was started anew: its web view has a DevTools socket of its own. */
+async function connect() {
+  try { socket?.close(); } catch { /* closed with the app */ }
+  for (let i = 0; i < 60; i++) {
+    try {
+      const pid = adb("shell", "pidof", PACKAGE).trim().split(/\s+/)[0];
+      adb("forward", "tcp:9222", `localabstract:webview_devtools_remote_${pid}`);
+      const list = await (await fetch("http://127.0.0.1:9222/json")).json();
+      const page = list.find((t) => t.type === "page" && t.url.startsWith("https://localhost"));
+      if (page) {
+        socket = new WebSocket(page.webSocketDebuggerUrl);
+        socket.addEventListener("message", (event) => {
+          const msg = JSON.parse(event.data);
+          const answer = pending.get(msg.id);
+          pending.delete(msg.id);
+          if (typeof answer === "function") answer(msg);
+        });
+        await within(10_000, new Promise((resolve, reject) => { socket.addEventListener("open", resolve, { once: true }); socket.addEventListener("error", reject, { once: true }); }), "the page's DevTools");
+        return;
+      }
+    } catch { /* not up yet */ }
+    await sleep(1000);
+  }
+  throw new Error("No Athar web view to talk to");
+}
+async function send(method, params = {}, ms = 20_000) {
+  const id = nextId++;
+  socket.send(JSON.stringify({ id, method, params }));
+  return within(ms, new Promise((resolve) => pending.set(id, resolve)), method).finally(() => pending.delete(id));
+}
+async function evaluate(expression, ms) {
+  const { result } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, ms);
+  if (result?.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails).slice(0, 300));
+  return result?.result?.value;
+}
+/** Asks the page until it says yes. (A page that is left while it is asked never answers: it is asked again.) */
+async function until(expression, what, ms = 30_000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { if (await evaluate(expression, 5_000)) return; } catch { /* between two pages */ }
+    if (socket.readyState !== WebSocket.OPEN) await connect();
+    await sleep(250);
+  }
+  throw new Error(`${what}: not after ${ms / 1000} s`);
+}
+const place = () => evaluate("location.pathname");
+const drawn = (path) => until(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector("main, .q2")?.textContent?.trim()`, `${path} on screen`, 60_000);
+
+// ── The phone ────────────────────────────────────────────────────────────────
+
+const inFront = () => /(topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*com\.athar\.adhkar\//.test(adb("shell", "dumpsys", "activity", "activities"));
+/** As a widget, a shortcut or a notification opens a screen (AtharWidgetProvider.EXTRA_ROUTE). */
+const widget = (route) => adb("shell", "am", "start", "-W", "-n", `${PACKAGE}/.AtharActivity`, ...(route ? ["--es", "athar_route", route] : []));
+/** The app closed, then opened: from its icon, or by a widget on `route`. */
+async function open(route) {
+  adb("shell", "am", "force-stop", PACKAGE);
+  await sleep(1000);
+  widget(route);
+  await connect();
+  await drawn(route ?? "/");
+  await sleep(2500);
+}
+/** The phone's back button. Tells where it led: a screen, or out of the app. */
+async function back() {
+  const from = await place();
+  const sheets = await evaluate("document.querySelectorAll('[role=dialog]').length");
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  for (let i = 0; i < 24; i++) {
+    await sleep(250);
+    if (!inFront()) return "OUT";
+    if ((await place()) !== from) { await sleep(700); return place(); }
+    if ((await evaluate("document.querySelectorAll('[role=dialog]').length")) < sheets) return "closed";
+  }
+  return "NOTHING";
+}
+async function pressOut() {
+  const steps = [];
+  for (let i = 0; i < 10 && steps.at(-1) !== "OUT" && steps.at(-1) !== "NOTHING"; i++) steps.push(await back());
+  return steps;
+}
+const tap = async (selector, then) => {
+  await until(`!!document.querySelector(${JSON.stringify(selector)})`, `${selector} on screen`);
+  await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  if (then) await drawn(then);
+  await sleep(700);
+};
+const tab = (name, path) => tap(`.u-tab[aria-label^="${name}"]`, path);
+
+const CASES = [
+  ["a widget opens the closed app: up through the screens above, then out", async () => { await open("/hadith/bukhari/7"); return pressOut(); }, ["/hadith/bukhari", "/", "OUT"]],
+  ["and after going in and coming back (the button was dead here)", async () => { await open("/quran"); await tap('[aria-label="البحث في القرآن"]', "/quran/search"); return pressOut(); }, ["/quran", "/", "OUT"]],
+  ["the five tabs: one press is the home, the next leaves", async () => { await open(); await tab("القرآن", "/quran"); await tab("الصلاة", "/prayer-times"); await tab("السبحة", "/sebha"); await tab("اكتشف", "/explore"); return pressOut(); }, ["/", "OUT"]],
+  ["a widget over a page being read: back to it", async () => { await open(); await tab("اكتشف", "/explore"); widget("/qadaa"); await drawn("/qadaa"); await sleep(1200); return pressOut(); }, ["/explore", "/", "OUT"]],
+  ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
+];
+
+// The first run done: put there before the app's own code runs, for the app that
+// is open would write its own over it. Then time for it to reach the disk.
+await connect();
+await until("document.readyState === 'complete' && !!document.querySelector('#root')?.firstChild", "the app", 90_000);
+await send("Page.enable");
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+  localStorage.setItem("noor_store_v1", JSON.stringify({ state: { onboardingDone: true, prefs: { designMode: "ufuq", ufuqLook: "plain", theme: "forest" } }, version: 40 }));
+  localStorage.setItem("athar_design_switch_seen", "1");
+  localStorage.setItem("athar:permissions-asked:v1", JSON.stringify(["notifications", "location", "exactAlarm"]));
+  localStorage.setItem("noor_swipe_hint_shown", "1");
+` });
+// The page that is open goes on answering for a while on a slow phone: it is told from the new one.
+await evaluate("window.beforeReload = true");
+await send("Page.reload");
+await until("!window.beforeReload && document.readyState === 'complete'", "the app opened anew", 90_000);
+await drawn("/");
+await until("document.querySelectorAll('[role=dialog]').length === 0", "nothing open at the start");
+await sleep(9000);
+
+const report = [];
+for (const [name, run, want] of CASES) {
+  let got;
+  // One more try for a phone that hung, never for a wrong answer.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try { got = await run(); break; } catch (error) { got = [`${String(error).slice(0, 200)}`]; console.log(`  (attempt ${attempt}: ${got[0]})`); }
+  }
+  const right = JSON.stringify(got) === JSON.stringify(want);
+  console.log(`${right ? "✓" : "✗"} ${name}\n    ${got.join(" → ")}${right ? "" : `\n    wanted: ${want.join(" → ")}`}`);
+  report.push({ name, got, want, right });
+  if (!right) try { writeFileSync(`${out}/${report.length}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 })); } catch { /* no picture */ }
+  writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
+}
+try { socket.close(); } catch { /* closed with the app */ }
+const wrong = report.filter((c) => !c.right).length;
+console.log(wrong ? `${wrong} of ${CASES.length} wrong` : `All ${CASES.length} right`);
+process.exitCode = wrong ? 1 : 0;

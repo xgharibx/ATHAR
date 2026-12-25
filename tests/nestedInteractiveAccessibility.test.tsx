@@ -9,7 +9,6 @@ const surahs = [{ id: 1, name: "الفاتحة", englishName: "Al-Fatihah", ayah
 
 vi.mock("@/data/useQuranDB", () => ({ useQuranDB: () => ({ data: surahs, isLoading: false, error: null }) }));
 vi.mock("@/data/quranLoad", () => ({ loadQuranPageMap: () => new Promise(() => {}) }));
-vi.mock("@/hooks/useScrollRestoration", () => ({ useScrollRestoration: () => {} }));
 vi.mock("@/data/quranExtras", async () => {
   const actual = await vi.importActual<typeof import("@/data/quranExtras")>("@/data/quranExtras");
   return {

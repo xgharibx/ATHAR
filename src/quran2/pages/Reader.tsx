@@ -21,6 +21,8 @@ import { QuranPrint } from "../components/QuranPrint";
 import { LOOK_CHOICES, useQuranLook } from "../look";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { NumberField } from "@/components/ui/NumberField";
+import { goBack } from "@/lib/backStack";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 const RATES = [0.75, 1, 1.25, 1.5];
 const REPEATS: Array<{ mode: RepeatMode; label: string }> = [
@@ -292,16 +294,17 @@ export default function Q2Reader() {
     return () => window.clearInterval(id);
   }, [player.view.sleep]);
 
-  // Open at the ayah asked for, and mark it.
+  // Open at the ayah asked for, and mark it (coming back to the page, it stands where it was left).
+  const cameBack = useCameBack();
   React.useEffect(() => {
-    if (!surah || !target) return;
+    if (!surah || !target || cameBack) return;
     const el = document.getElementById(`q2-a${target}`);
     if (!el) return;
     el.scrollIntoView({ block: "center" });
     el.classList.add("is-target");
     const id = window.setTimeout(() => el.classList.remove("is-target"), 2600);
     return () => window.clearTimeout(id);
-  }, [surah, target]);
+  }, [surah, target, cameBack]);
 
   // Remember where you stopped: the first ayah at the top of the screen. It is
   // read every frame but saved once the page is still (and on leaving): saving
@@ -585,7 +588,7 @@ export default function Q2Reader() {
   return (
     <div className={`q2-reader${bars ? "" : " is-calm"}`} style={{ "--q2-scale": prefs.scale } as React.CSSProperties}>
       <header className="q2-top" inert={!bars}>
-        <button type="button" className="q2-icon-btn q2-press" onClick={() => navigate(-1)} aria-label="رجوع">
+        <button type="button" className="q2-icon-btn q2-press" onClick={goBack} aria-label="رجوع">
           <ArrowRight size={20} aria-hidden="true" />
         </button>
         <button type="button" className="q2-icon-btn q2-press" disabled={s >= 114} onClick={() => navigate(`/quran/read/${s + 1}`, { replace: true })} aria-label="السورة التالية">

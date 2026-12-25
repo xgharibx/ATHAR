@@ -19,7 +19,6 @@ vi.mock("@/data/useAdhkarDB", () => ({ useAdhkarDB: () => mocks.adhkarQuery }));
 vi.mock("@/data/useQuranDB", () => ({ useQuranDB: () => ({ data: undefined }) }));
 vi.mock("@/data/useIslamicLibraryDB", () => ({ useIslamicLibraryDB: () => ({ data: undefined }) }));
 vi.mock("@/data/useHadithBook", () => ({ useHadithPack: () => ({ data: undefined, isLoading: false }) }));
-vi.mock("@/hooks/useScrollRestoration", () => ({ useScrollRestoration: () => undefined }));
 
 import { SearchPage } from "@/pages/Search";
 import { useNoorStore } from "@/store/noorStore";

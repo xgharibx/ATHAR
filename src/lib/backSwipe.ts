@@ -1,9 +1,11 @@
 /**
  * The iPhone's swipe from the edge to go back (BackSwipePlugin in the iOS
- * app). On everywhere a sideways swipe means nothing else; off on the home,
+ * app), over the app's own history. This is the only place that turns it on or
+ * off. On everywhere a sideways swipe means nothing else; off on the home,
  * on the Madina page and the reader (pages turn sideways) and on adhkar
- * (a swipe on a card completes it). The website and Android keep their own
- * back gestures.
+ * (a swipe on a card completes it). A hadith keeps it: its next and previous
+ * turn with a swipe on the text, not from the edge. The website and Android
+ * keep their own back gestures.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 

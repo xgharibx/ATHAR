@@ -1,6 +1,6 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { useStartupReady } from "@/hooks/useStartupReady";
+import { goBack } from "@/lib/backStack";
 
 type Category = "problem" | "feature" | "suggestion" | "content" | "other";
 const categories: Array<{ value: Category; label: string }> = [
@@ -17,12 +17,10 @@ export function FeedbackPage() {
   // Opened first (a link, or the app reopening on this page), it must lift
   // the launch screen itself: it is shown outside the app's usual frame.
   useStartupReady();
-  const navigate = useNavigate();
   /** Back into the app, where the reader came from, without reloading it. */
   const backToApp = (event: React.MouseEvent) => {
     event.preventDefault();
-    if (window.history.length > 1) navigate(-1);
-    else navigate("/", { replace: true });
+    goBack();
   };
   const [category, setCategory] = React.useState<Category>("suggestion");
   const [message, setMessage] = React.useState("");

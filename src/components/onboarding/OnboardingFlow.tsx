@@ -145,7 +145,7 @@ export function OnboardingFlow() {
   const showLaterButton = step === 1 || ("prayerReminders" in current && current.prayerReminders);
 
   return (
-    <FocusManagedDialog className="onboarding-overlay" aria-labelledby="onboarding-title" onClose={handleSkip} onClick={(e) => e.stopPropagation()} dir="rtl">
+    <FocusManagedDialog className="onboarding-overlay" aria-labelledby="onboarding-title" onClose={handleSkip} stays onClick={(e) => e.stopPropagation()} dir="rtl">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}

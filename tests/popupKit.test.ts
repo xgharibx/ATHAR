@@ -106,7 +106,7 @@ describe("motion values", () => {
 });
 
 describe("back closes what is open first", () => {
-  it("closes the newest first, then reports nothing open", () => {
+  it("closes the newest first, then leaves back to the screens (none beneath the home)", () => {
     const closed: string[] = [];
     const offA = pushBack(() => closed.push("sheet"));
     const offB = pushBack(() => closed.push("menu"));
@@ -118,15 +118,16 @@ describe("back closes what is open first", () => {
     expect(closed).toEqual(["menu", "sheet"]);
     offA();
     expect(openCount()).toBe(0);
-    expect(window.__atharBack?.()).toBe("none");
+    expect(window.__atharBack?.()).toBe("root");
   });
 
   it("is asked by Android's back button before the page goes back", () => {
     const java = read("android/app/src/main/java/com/athar/adhkar/AtharActivity.java");
     const js = java.slice(java.indexOf("private void handleAtharBackPressed()"));
-    expect(js.indexOf("window.__atharBack()==='closed'")).toBeGreaterThan(0);
-    expect(js.indexOf("window.__atharBack()==='closed'")).toBeLessThan(js.indexOf("history.back()"));
-    expect(read("src/main.tsx")).toContain('import "@/lib/backStack";');
+    // The page answers, and only a page that is not the app's own falls to the browser's history.
+    expect(js.indexOf("if(window.__atharBack){return window.__atharBack();}")).toBeGreaterThan(0);
+    expect(js.indexOf("window.__atharBack()")).toBeLessThan(js.indexOf("history.back()"));
+    expect(read("src/main.tsx")).toContain('from "@/lib/backStack";');
   });
 
   it("is registered by every sheet, cover, menu and dialog in the app", () => {
@@ -155,7 +156,7 @@ describe("one of each, shared by every surface", () => {
   });
 
   it("one Escape: the back stack's, so no surface on the kit listens for it itself", () => {
-    expect(read("src/lib/backStack.ts")).toContain('if (e.key !== "Escape" || e.isComposing || stack.length === 0) return;');
+    expect(read("src/lib/backStack.ts")).toContain('if (e.key !== "Escape" || e.isComposing || openCount() === 0) return;');
     for (const p of [
       "src/components/ui/Cover.tsx", "src/components/ui/SidePanel.tsx", "src/components/ui/FocusManagedDialog.tsx",
       "src/components/ui/PressMenu.tsx", "src/quran2/components/ui.tsx", "src/components/listen/FullPlayer.tsx",
@@ -213,7 +214,7 @@ describe("option C: each phone feels like itself", () => {
     expect(java).toContain("window.__atharBackPreview&&window.__atharBackPreview(");
     expect(read("android/app/src/main/AndroidManifest.xml")).toContain('android:enableOnBackInvokedCallback="true"');
     // Every kit surface hands its element to the back stack to move.
-    expect(read("src/components/ui/Modal.tsx")).toContain("useBackClose(props.open, dragClose, { ref: sheetRef });");
+    expect(read("src/components/ui/Modal.tsx")).toContain("useBackClose(props.open, dragClose, { ref: sheetRef, stays: props.stays });");
     expect(read("src/components/ui/Cover.tsx")).toContain("useBackClose(props.open, close, { ref });");
     expect(read("src/quran2/components/ui.tsx")).toContain("useBackClose(open, close, { ref });");
     expect(read("src/components/ui/SidePanel.tsx")).toContain('useBackClose(props.open, close, { ref: panelRef, toward: "start" });');

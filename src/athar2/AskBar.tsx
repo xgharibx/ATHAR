@@ -3,13 +3,13 @@
  * search and theme, as the Quran's do. «أفق»'s bar has its own way back.
  */
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, History, SquarePen } from "lucide-react";
 import { useTopbarSlot } from "@/hooks/useTopbarSlot";
 import { useNoorStore } from "@/store/noorStore";
+import { goBack } from "@/lib/backStack";
 
 export function AskBar({ talking, onNew, onTalks }: { talking: boolean; onNew: () => void; onTalks: () => void }) {
-  const navigate = useNavigate(), ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
+  const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
   const toolsSlot = useTopbarSlot("tools"), startSlot = useTopbarSlot("start");
   const button = ufuq ? "u-icon-btn" : "a2-top-btn", size = ufuq ? 19 : 18;
   const tools = (
@@ -18,7 +18,7 @@ export function AskBar({ talking, onNew, onTalks }: { talking: boolean; onNew: (
       <button type="button" className={button} onClick={onTalks} aria-label="محادثاتك السابقة"><History size={size} aria-hidden="true" /></button>
     </div>
   );
-  const back = ufuq ? null : <button type="button" className="a2-top-btn a2-top-back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} aria-label="رجوع"><ArrowRight size={size} aria-hidden="true" /></button>;
+  const back = ufuq ? null : <button type="button" className="a2-top-btn a2-top-back" onClick={goBack} aria-label="رجوع"><ArrowRight size={size} aria-hidden="true" /></button>;
   return (
     <>
       {back && startSlot ? createPortal(back, startSlot) : back}

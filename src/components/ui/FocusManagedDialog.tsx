@@ -4,6 +4,8 @@ import { getFocusableElements, trapTab } from "@/lib/focusTrap";
 
 type FocusManagedDialogProps = Omit<React.HTMLAttributes<HTMLDivElement>, "onKeyDown"> & {
   onClose: () => void;
+  /** Stays open when a widget or a notification opens another screen (closeEverything). */
+  stays?: boolean;
 };
 
 /**
@@ -22,12 +24,12 @@ export const sheetEventProps = {
 };
 
 /** A lightweight non-portal dialog wrapper for existing overlay sheets. */
-export function FocusManagedDialog({ onClose, children, ...props }: FocusManagedDialogProps) {
+export function FocusManagedDialog({ onClose, stays, children, ...props }: FocusManagedDialogProps) {
   const dialogRef = React.useRef<HTMLDivElement | null>(null);
   const onCloseRef = React.useRef(onClose);
   onCloseRef.current = onClose;
   // Back and Escape close it (src/lib/backStack.ts).
-  useBackClose(true, () => onCloseRef.current());
+  useBackClose(true, () => onCloseRef.current(), { stays });
 
   React.useEffect(() => {
     const dialog = dialogRef.current;

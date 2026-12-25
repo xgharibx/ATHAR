@@ -1,21 +1,18 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Circle, Share2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { WUDU_STEPS } from "@/data/wuduGuide";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { clearInk, ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 const timesLabel = (times: number) => `يُكرَّر ${arCount(times, { one: "مرة", two: "مرتين", few: "مرات" })}`;
 
 export function WuduGuidePage() {
-  const navigate = useNavigate();
   const [done, setDone] = React.useState<Set<number>>(new Set());
-  useScrollRestoration();
   // The phone is often propped up by the basin while the hands are wet: the
   // screen stays on while the guide is open.
   useKeepScreenAwake(true);
@@ -55,7 +52,7 @@ export function WuduGuidePage() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

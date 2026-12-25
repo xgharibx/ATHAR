@@ -11,6 +11,7 @@ import {
   type PRAYER_SOUND_OPTIONS,
   type REMINDER_SOUND_OPTIONS,
 } from "@/lib/reminders";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 export type Platform = "ios" | "android" | "web";
 
@@ -98,9 +99,10 @@ export function useSoundPreview() {
 
 /** Brings a row reached from search into view and makes it glow for a moment. */
 export function useSettingHighlight(hash: string) {
+  const cameBack = useCameBack();
   React.useEffect(() => {
     const id = hash.replace(/^#/, "");
-    if (!id) return;
+    if (!id || cameBack) return;
     const timer = window.setTimeout(() => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -109,5 +111,5 @@ export function useSettingHighlight(hash: string) {
       window.setTimeout(() => el.classList.remove("is-highlighted"), 1800);
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [hash]);
+  }, [hash, cameBack]);
 }

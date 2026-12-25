@@ -38,6 +38,8 @@ export function Modal(props: {
   maxHeightClass?: string;
   /** Focus the sheet itself on open, not its first button (no focus outline on a button nobody chose). */
   focusSheetOnOpen?: boolean;
+  /** Stays open when a widget or a notification opens another screen (closeEverything). */
+  stays?: boolean;
 }) {
   const restoreFocusRef = React.useRef<HTMLElement | null>(null);
   const sheetRef = React.useRef<HTMLDivElement>(null);
@@ -73,7 +75,7 @@ export function Modal(props: {
   });
   const dragClose = React.useCallback(() => onCloseRef.current(), []);
   // Android's back button closes the sheet on top first.
-  useBackClose(props.open, dragClose, { ref: sheetRef });
+  useBackClose(props.open, dragClose, { ref: sheetRef, stays: props.stays });
   useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
   useScrollLock(props.open);

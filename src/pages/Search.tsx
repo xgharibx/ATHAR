@@ -23,7 +23,6 @@ import { cn, contrastText } from "@/lib/utils";
 import { stripDiacritics } from "@/lib/arabic";
 import { HADITH_BOOKS_STATIC } from "@/data/hadithTypes";
 import { HadithSearchPanel } from "@/components/hadith/HadithSearchPanel";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { arNum } from "@/lib/formatNumber";
 
@@ -68,7 +67,6 @@ export function SearchPage() {
       return "";
     }
   });
-  useScrollRestoration();
   const voice = useVoiceQuery(setQ);
   const [searchTab, setSearchTab] = React.useState<"adhkar" | "quran" | "library" | "hadith">("adhkar");
   const [recentSearches, setRecentSearches] = React.useState<string[]>(() => loadRecent());

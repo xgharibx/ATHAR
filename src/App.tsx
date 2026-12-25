@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
-import { setBackSwipe } from "@/lib/nativeUI";
 
 import { useApplyTheme } from "@/hooks/useApplyTheme";
 import { AppShell } from "@/components/layout/AppShell";
@@ -40,7 +39,7 @@ import { isRamadan } from "@/lib/ramadan";
 import { indexAppForSpotlight } from "@/lib/spotlight";
 import { followTravel } from "@/lib/travelLocation";
 import { startContinueReadingShortcut } from "@/lib/continueReading";
-import { resetScrollForRouteChange } from "@/hooks/useScrollRestoration";
+import { useScrollPlace } from "@/hooks/useScrollRestoration";
 import { FeedbackPage } from "@/pages/Feedback";
 
 /** Wraps a lazy route element with Suspense + per-route RouteErrorBoundary */
@@ -276,15 +275,7 @@ function AppContent() {
   const morningStarted = useNoorStore((s) => sectionStarted(s.progress, s.migratedDhikrStateKeys, "morning"));
   const eveningStarted = useNoorStore((s) => sectionStarted(s.progress, s.migratedDhikrStateKeys, "evening"));
   const location = useLocation();
-  const previousScrollPathname = React.useRef(location.pathname);
   const prayerTimes = usePrayerTimes();
-
-  // iPhone: the edge swipe goes back, except where the screen swipes sideways
-  // itself (turning Mushaf pages, the next and previous hadith).
-  const swipesSideways = /^\/(mushaf|quran\/page)(\/|$)|^\/hadith\/[^/]+\/[^/]+$/.test(location.pathname);
-  React.useEffect(() => {
-    void setBackSwipe(!swipesSideways);
-  }, [swipesSideways]);
 
   React.useEffect(() => {
     const reconcile = () => setReminderScheduleRevision((revision) => revision + 1);
@@ -376,13 +367,8 @@ function AppContent() {
     };
   }, [sectionCompletions, morningStarted, eveningStarted]);
 
-  // Persist the outgoing page before resetting the shared window scroll. Its
-  // exit animation may keep the old route mounted for 180ms.
-  React.useLayoutEffect(() => {
-    const previousPathname = previousScrollPathname.current;
-    resetScrollForRouteChange(location.pathname, previousPathname);
-    previousScrollPathname.current = location.pathname;
-  }, [location.pathname]);
+  // Going back finds each page where it was left; one opened anew starts at its top.
+  useScrollPlace();
 
   // The iPhone's edge swipe back: on where a sideways swipe means nothing else.
   React.useEffect(() => syncBackSwipe(location.pathname), [location.pathname]);

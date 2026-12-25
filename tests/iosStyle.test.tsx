@@ -78,7 +78,9 @@ describe("iOS-style touches", () => {
     expect(backSwipeAllowed("/settings")).toBe(true);
     const swift = read("ios/App/App/AtharBridgeViewController.swift");
     expect(swift).toMatch(/registerPluginInstance\(BackSwipePlugin\(\)\)/);
-    expect(swift).toMatch(/allowsBackForwardNavigationGestures = enabled/);
+    // Turned off at its edges: WebKit keeps the picture shown under the swipe only while the whole of it is allowed.
+    expect(swift).toMatch(/allowsBackForwardNavigationGestures = true[\s\S]*edge\.isEnabled = enabled/);
+    expect(swift).toMatch(/if edges\.isEmpty \{ webView\.allowsBackForwardNavigationGestures = enabled \}/);
     expect(read("src/App.tsx")).toMatch(/syncBackSwipe\(location\.pathname\)/);
   });
 

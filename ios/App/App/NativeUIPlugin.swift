@@ -5,8 +5,6 @@ import WebKit
 /**
  * The iPhone's own controls where the app used web ones:
  *
- *   setBackSwipe({ enabled })            edge swipe to go back (follows the
- *                                        layout direction: from the right in Arabic)
  *   copyText({ text })                   the system pasteboard
  *   pickDate({ value?, min?, max? })     the system calendar  → { value: "yyyy-MM-dd" }
  *   pickTime({ value? })                 the system time wheel → { value: "HH:mm" }
@@ -32,7 +30,6 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
     public let identifier = "NativeUIPlugin"
     public let jsName = "NativeUI"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "setBackSwipe", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "copyText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickDate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickTime", returnType: CAPPluginReturnPromise),
@@ -169,16 +166,6 @@ public class NativeUIPlugin: CAPPlugin, CAPBridgedPlugin, UIAdaptivePresentation
                 webView.scrollView.backgroundColor = color
             }
             self.bridge?.viewController?.view.backgroundColor = color
-            call.resolve()
-        }
-    }
-
-    // MARK: Back swipe
-
-    @objc func setBackSwipe(_ call: CAPPluginCall) {
-        let enabled = call.getBool("enabled") ?? true
-        DispatchQueue.main.async {
-            self.bridge?.webView?.allowsBackForwardNavigationGestures = enabled
             call.resolve()
         }
     }

@@ -1,4 +1,4 @@
-import { Link, useParams, Navigate } from 'react-router-dom';
+import { useParams, Navigate } from 'react-router-dom';
 import { categories } from '@/ijaz/data/categories';
 import { getMiraclesByCategory } from '@/ijaz/data/miracles';
 import MiracleCard from '@/ijaz/components/ui/MiracleCard';
@@ -8,6 +8,7 @@ import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
 import { MIRACLE } from '@/ijaz/lib/utils';
 import { arNum } from '@/lib/formatNumber';
 import { countAr } from '@/lib/arabicCount';
+import { UpLink } from '@/components/UpLink';
 
 export default function CategoryPage() {
   const { category: categoryId } = useParams<{ category: string }>();
@@ -50,13 +51,13 @@ export default function CategoryPage() {
 
         <div className="relative z-10 container mx-auto px-6 pb-12">
           <nav className="flex items-center gap-2 text-sm font-tajawal text-text-muted mb-4">
-            <Link to="/ijaz" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
+            <UpLink to="/ijaz" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
               الرئيسية
-            </Link>
+            </UpLink>
             <span>/</span>
-            <Link to="/ijaz/miracles" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
+            <UpLink to="/ijaz/miracles" className="inline-flex items-center min-h-8 hover:text-gold-primary transition-colors">
               المعجزات
-            </Link>
+            </UpLink>
             <span>/</span>
             <span className="text-gold-primary">{category.nameAr}</span>
           </nav>
@@ -99,7 +100,7 @@ export default function CategoryPage() {
           )}
 
           <div className="text-center mt-12">
-            <Link
+            <UpLink
               to="/ijaz/miracles"
               className="inline-flex items-center gap-2 text-gold-primary font-tajawal hover:text-gold-light transition-colors"
             >
@@ -107,7 +108,7 @@ export default function CategoryPage() {
                 <path d="m15 18-6-6 6-6" />
               </svg>
               العودة لجميع المعجزات
-            </Link>
+            </UpLink>
           </div>
         </div>
       </section>
