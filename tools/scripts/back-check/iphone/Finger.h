@@ -3,9 +3,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// A finger on the simulator that is still moving when it is lifted, as a
-/// person's is. XCTest's own drags come to rest first, and iOS then takes the
-/// page of a swipe back: in Safari as well as in Athar.
+/// A finger on the simulator that moves as a person's does: slowly at first, and
+/// still moving when it is lifted. XCTest's own drags come to rest first, and iOS
+/// then takes the page of a swipe back: in Safari as well as in Athar.
 @interface Finger : NSObject
 /// Tells what went wrong, or nothing.
 + (nullable NSString *)flickFrom:(CGPoint)from to:(CGPoint)to seconds:(double)seconds;

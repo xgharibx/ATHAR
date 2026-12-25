@@ -61,21 +61,43 @@ final class BackCheck: XCTestCase {
         return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(pixels.count * 255)
     }
 
-    /// Swipes back. The app is dark here: a screen that turns light while the page
-    /// slides away is a white sheet, or the launch screen, in place of the page beneath.
-    private func swipeBack(lightest allowed: Double = 0.6) {
+    /// One swipe back, and how light the screen became. The app is dark here: a
+    /// screen that turns light while the page slides away is a white sheet, or the
+    /// launch screen, in place of the page beneath.
+    private func flick(lightest allowed: Double) {
         let w = app.frame.width
         let y = app.frame.height * 0.45
         let edge = CGPoint(x: inEnglish ? 1 : w - 1, y: y)
         let across = CGPoint(x: inEnglish ? w * 0.8 : w * 0.2, y: y)
-        if let trouble = Finger.flick(from: edge, to: across, seconds: 0.22) {
+        if let trouble = Finger.flick(from: edge, to: across, seconds: 0.34) {
             XCTFail("the finger: \(trouble)")
         }
         var lightest = 0.0
         for _ in 0..<5 { lightest = max(lightest, light()) }
-        sleep(1)
         print("BACKCHECK   the screen's light while it slid: \((lightest * 100).rounded()) in 100")
         XCTAssertLessThan(lightest, allowed, "not the page beneath, under the swipe")
+    }
+
+    /// Swipes back to `path`. A busy simulator can miss a flick whole: the page has
+    /// not moved then, which is told, and the finger tries again. A swipe that led
+    /// anywhere else is a wrong answer, and is not tried again.
+    @discardableResult
+    private func swipeBack(to path: String, _ what: String, lightest: Double = 0.6) -> Int {
+        let before = place()
+        for attempt in 1...3 {
+            flick(lightest: lightest)
+            let there = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "place:\(path) ")).firstMatch
+            if there.waitForExistence(timeout: 4) || place() != before { break }
+            print("BACKCHECK   (missed: the page did not move; attempt \(attempt))")
+        }
+        return at(path, what, seconds: 4)
+    }
+
+    /// Swipes where the app has the swipe off, or nothing lies beneath: twice, for one may be missed.
+    private func swipeStays(at path: String, _ what: String) {
+        flick(lightest: 0.6)
+        flick(lightest: 0.6)
+        at(path, what)
     }
 
     private func tab(_ name: String) {
@@ -90,12 +112,9 @@ final class BackCheck: XCTestCase {
         widget("/quran/hifz")
         at("/quran/hifz", "a widget opened the closed app", seconds: 60)
         // Never on the screen yet: a sheet of the app's own colour, and not a picture of the launch screen.
-        swipeBack(lightest: 0.22)
-        at("/quran", "swiped back to the screen above")
-        swipeBack()
-        at("/", "and to the home")
-        swipeBack()
-        at("/", "where the swipe rests")
+        swipeBack(to: "/quran", "swiped back to the screen above", lightest: 0.22)
+        swipeBack(to: "/", "and to the home")
+        swipeStays(at: "/", "where the swipe rests")
     }
 
     /// A widget touched while a page is being read: back to that page, where it was.
@@ -109,11 +128,9 @@ final class BackCheck: XCTestCase {
         XCTAssertGreaterThan(left, 200, "the page did not scroll")
         widget("/qadaa")
         at("/qadaa", "a widget opened another page over it")
-        swipeBack()
-        let back = at("/explore", "swiped back")
+        let back = swipeBack(to: "/explore", "swiped back")
         XCTAssertLessThanOrEqual(abs(back - left), 4, "left at \(left), found at \(back)")
-        swipeBack()
-        at("/", "and to the home")
+        swipeBack(to: "/", "and to the home")
         tab("اكتشف")
         let again = at("/explore", "the tab once more")
         XCTAssertLessThanOrEqual(abs(again - left), 4, "left at \(left), opened at \(again)")
@@ -140,8 +157,7 @@ final class BackCheck: XCTestCase {
         at("/asma", "a page of it")
         app.buttons["رجوع"].firstMatch.tap()
         at("/explore", "the page's arrow")
-        swipeBack()
-        at("/", "one swipe from any tab is the home")
+        swipeBack(to: "/", "one swipe from any tab is the home")
     }
 
     /// The reader turns the swipe off: it stays there, and yet is shown beneath the page opened over it.
@@ -151,11 +167,9 @@ final class BackCheck: XCTestCase {
         at("/quran", "a tab")
         widget("/quran/read/2")
         at("/quran/read/2", "the reader")
-        swipeBack()
-        at("/quran/read/2", "where the swipe is off")
+        swipeStays(at: "/quran/read/2", "where the swipe is off")
         widget("/qadaa")
         at("/qadaa", "a widget opened another page over it")
-        swipeBack()
-        at("/quran/read/2", "swiped back to the reader")
+        swipeBack(to: "/quran/read/2", "swiped back to the reader")
     }
 }

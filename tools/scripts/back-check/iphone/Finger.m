@@ -1,4 +1,5 @@
 #import "Finger.h"
+#import <math.h>
 #import <objc/message.h>
 
 // XCTest makes every touch out of these two. They are not in its headers: found
@@ -22,11 +23,12 @@
     if (!Path || !Record) return @"this Xcode makes its touches out of something else";
 
     id<AtharTouchPath> path = [(id<AtharTouchPath>)[Path alloc] initForTouchAtPoint:from offset:0];
-    const double rest = 0.04;
-    const int steps = MAX(6, (int)(seconds / 0.012));
+    // Slowly off the edge, where iOS tells a swipe back from a touch, and fast at the end.
+    const double rest = 0.06;
+    const int steps = MAX(10, (int)(seconds / 0.01));
     for (int i = 1; i <= steps; i++) {
-        const double part = (double)i / steps;
-        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) atOffset:rest + seconds * part];
+        const double time = (double)i / steps, way = 0.15 * time + 0.85 * pow(time, 2.4);
+        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way) atOffset:rest + seconds * time];
     }
     [path liftUpAtOffset:rest + seconds + 0.001];
 
