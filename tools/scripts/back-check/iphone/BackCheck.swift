@@ -8,6 +8,8 @@ import XCTest
 /// («place:/explore y:640»): iphone.sh adds that to the copy it installs.
 final class BackCheck: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.athar.adhkar")
+    /// The phone in Arabic reads from right to left, and its swipe back starts at the right edge; in English at the left.
+    private var inEnglish = false
 
     override func setUp() {
         continueAfterFailure = false
@@ -32,16 +34,29 @@ final class BackCheck: XCTestCase {
         return Int(y) ?? -1
     }
 
+    private func openApp(inEnglish english: Bool = false) {
+        inEnglish = english
+        app.terminate()
+        app.launchArguments = english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] : []
+        app.launch()
+        at("/", "opened\(english ? " in English" : "")", seconds: 60)
+        sleep(1)
+    }
+
     /// As a widget opens a screen: a link of the app's own.
     private func widget(_ path: String) {
         app.open(URL(string: "app.athar://open\(path)")!)
     }
 
-    /// Back with a swipe from the right edge: the app reads from right to left.
     private func swipeBack() {
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.998, dy: 0.45))
-        let across = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.45))
-        edge.press(forDuration: 0.05, thenDragTo: across, withVelocity: .default, thenHoldForDuration: 0)
+        let w = app.frame.width
+        let y = app.frame.height * 0.45
+        let edge = CGPoint(x: inEnglish ? 1 : w - 1, y: y)
+        let across = CGPoint(x: inEnglish ? w * 0.8 : w * 0.2, y: y)
+        if let trouble = Finger.flick(from: edge, to: across, seconds: 0.22) {
+            XCTFail("the finger: \(trouble)")
+        }
+        sleep(1)
     }
 
     private func tab(_ name: String) {
@@ -64,10 +79,7 @@ final class BackCheck: XCTestCase {
     }
 
     /// A widget touched while a page is being read: back to that page, where it was.
-    func testWidgetOverAPage() {
-        app.terminate()
-        app.launch()
-        at("/", "opened", seconds: 60)
+    private func overAPage() {
         tab("اكتشف")
         at("/explore", "a tab")
         app.swipeUp()
@@ -78,18 +90,28 @@ final class BackCheck: XCTestCase {
         widget("/qadaa")
         at("/qadaa", "a widget opened another page over it")
         swipeBack()
-        sleep(2)
         let back = at("/explore", "swiped back")
         XCTAssertLessThanOrEqual(abs(back - left), 4, "left at \(left), found at \(back)")
         swipeBack()
         at("/", "and to the home")
+        tab("اكتشف")
+        let again = at("/explore", "the tab once more")
+        XCTAssertLessThanOrEqual(abs(again - left), 4, "left at \(left), opened at \(again)")
+    }
+
+    func testWidgetOverAPage() {
+        openApp()
+        overAPage()
+    }
+
+    func testWidgetOverAPageInEnglish() {
+        openApp(inEnglish: true)
+        overAPage()
     }
 
     /// The tabs stand side by side, and the arrow on a page is the same way back.
     func testTabsAndTheArrow() {
-        app.terminate()
-        app.launch()
-        at("/", "opened", seconds: 60)
+        openApp()
         for (name, path) in [("القرآن", "/quran"), ("الصلاة", "/prayer-times"), ("اكتشف", "/explore")] {
             tab(name)
             at(path, "the tab \(name)")
@@ -102,59 +124,44 @@ final class BackCheck: XCTestCase {
         at("/", "one swipe from any tab is the home")
     }
 
-    // ── A closer look (to be taken out again): what each way of swiping does ──
-
-    private typealias Way = (name: String, from: CGFloat, to: CGFloat, speed: XCUIGestureVelocity, hold: TimeInterval)
-    private let ways: [Way] = [
-        ("right edge to 0.20, default", 0.998, 0.20, .default, 0),
-        ("right edge to 0.02, fast", 0.998, 0.02, .fast, 0),
-        ("right edge to 0.02, slow", 0.998, 0.02, .slow, 0),
-        ("right edge to 0.20, held", 0.998, 0.20, .default, 0.5),
-        ("left edge to 0.80, default", 0.002, 0.80, .default, 0),
-        ("left edge to 0.98, fast", 0.002, 0.98, .fast, 0),
-    ]
-
-    private func drag(_ way: Way, on screen: XCUIApplication) {
-        let from = screen.coordinate(withNormalizedOffset: CGVector(dx: way.from, dy: 0.45))
-        let to = screen.coordinate(withNormalizedOffset: CGVector(dx: way.to, dy: 0.45))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: way.speed, thenHoldForDuration: way.hold)
-    }
+    // ── A closer look (to be taken out again): the finger, told and not judged ──
 
     private func told(_ screen: XCUIApplication, seconds: TimeInterval = 10) -> String {
         let mark = screen.images.matching(NSPredicate(format: "label BEGINSWITH 'place:'")).firstMatch
         return mark.waitForExistence(timeout: seconds) ? mark.label : "nowhere"
     }
 
-    private func tryAll(_ language: String, _ arguments: [String]) {
-        app.terminate()
-        app.launchArguments = arguments
-        app.launch()
-        print("BACKCHECK trial \(language): opened \(told(app, seconds: 60))")
-        sleep(2)
-        tab("اكتشف")
-        sleep(1)
-        app.swipeUp()
-        sleep(1)
-        for way in ways {
-            widget("/qadaa")
-            sleep(3)
-            let before = told(app)
-            drag(way, on: app)
-            sleep(3)
-            print("BACKCHECK trial \(language) | \(way.name) | \(before) → \(told(app))")
+    private func flicks(_ name: String, on screen: XCUIApplication, fromRight: Bool, before: () -> Void) {
+        for (seconds, reach) in [(0.12, 0.6), (0.22, 0.8), (0.35, 0.8), (0.6, 0.9)] {
+            before()
+            let was = told(screen)
+            let w = screen.frame.width
+            let y = screen.frame.height * 0.45
+            let far = w * CGFloat(reach)
+            let from = CGPoint(x: fromRight ? w - 1 : 1, y: y)
+            let to = CGPoint(x: fromRight ? w - far : far, y: y)
+            let trouble = Finger.flick(from: from, to: to, seconds: seconds)
+            sleep(2)
+            print("BACKCHECK trial \(name) | \(reach) of the way in \(seconds) s | \(was) → \(told(screen)) \(trouble ?? "")")
         }
-        app.launchArguments = []
     }
 
     func testTrialArabic() {
-        tryAll("arabic", [])
+        openApp()
+        tab("اكتشف")
+        sleep(1)
+        app.swipeUp()
+        flicks("arabic", on: app, fromRight: true) { widget("/qadaa"); sleep(3) }
     }
 
     func testTrialEnglish() {
-        tryAll("english", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        openApp(inEnglish: true)
+        tab("اكتشف")
+        sleep(1)
+        app.swipeUp()
+        flicks("english", on: app, fromRight: false) { widget("/qadaa"); sleep(3) }
     }
 
-    /// Safari with a page of its own: is it the app, or the simulator's finger?
     func testTrialInSafari() {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.terminate()
@@ -162,15 +169,6 @@ final class BackCheck: XCTestCase {
         print("BACKCHECK trial safari: opened \(told(safari, seconds: 60))")
         let next = safari.buttons["next"].firstMatch
         guard next.waitForExistence(timeout: 20) else { return }
-        for way in ways {
-            next.tap()
-            sleep(1)
-            next.tap()
-            sleep(1)
-            let before = told(safari)
-            drag(way, on: safari)
-            sleep(3)
-            print("BACKCHECK trial safari | \(way.name) | \(before) → \(told(safari))")
-        }
+        flicks("safari", on: safari, fromRight: true) { next.tap(); sleep(1); next.tap(); sleep(1) }
     }
 }

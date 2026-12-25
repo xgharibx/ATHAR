@@ -8,12 +8,14 @@ targets:
   BackCheck:
     type: bundle.ui-testing
     platform: iOS
-    sources: [BackCheck.swift]
+    sources: [BackCheck.swift, Finger.h, Finger.m]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.athar.adhkar.backcheck
         SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Finger.h
+        CLANG_ENABLE_OBJC_ARC: YES
         # A simulator needs no team: signed to run on this machine.
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGNING_REQUIRED: NO
