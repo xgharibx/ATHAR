@@ -52,21 +52,22 @@ async function connect() {
   }
   throw new Error("No Athar web view to talk to");
 }
-async function send(method, params = {}) {
+async function send(method, params = {}, ms = 20_000) {
   const id = nextId++;
   socket.send(JSON.stringify({ id, method, params }));
-  return within(20_000, new Promise((resolve) => pending.set(id, resolve)), method).finally(() => pending.delete(id));
+  return within(ms, new Promise((resolve) => pending.set(id, resolve)), method).finally(() => pending.delete(id));
 }
-async function evaluate(expression) {
-  const { result } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+async function evaluate(expression, ms) {
+  const { result } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, ms);
   if (result?.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails).slice(0, 300));
   return result?.result?.value;
 }
-/** Asks the page until it says yes. */
+/** Asks the page until it says yes. (A page that is left while it is asked never answers: it is asked again.) */
 async function until(expression, what, ms = 30_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    try { if (await evaluate(expression)) return; } catch { /* between two pages */ }
+    try { if (await evaluate(expression, 5_000)) return; } catch { /* between two pages */ }
+    if (socket.readyState !== WebSocket.OPEN) await connect();
     await sleep(250);
   }
   throw new Error(`${what}: not after ${ms / 1000} s`);
@@ -133,12 +134,13 @@ await send("Page.addScriptToEvaluateOnNewDocument", { source: `
   localStorage.setItem("athar:permissions-asked:v1", JSON.stringify(["notifications", "location", "exactAlarm"]));
   localStorage.setItem("noor_swipe_hint_shown", "1");
 ` });
+// The page that is open goes on answering for a while on a slow phone: it is told from the new one.
+await evaluate("window.beforeReload = true");
 await send("Page.reload");
-await sleep(3000);
+await until("!window.beforeReload && document.readyState === 'complete'", "the app opened anew", 90_000);
 await drawn("/");
+await until("document.querySelectorAll('[role=dialog]').length === 0", "nothing open at the start");
 await sleep(9000);
-const inTheWay = await evaluate("document.querySelectorAll('[role=dialog]').length");
-if (inTheWay) console.log(`(${inTheWay} sheet open at the start: the first case will close it first)`);
 
 const report = [];
 for (const [name, run, want] of CASES) {
