@@ -39,21 +39,23 @@ xcodegen generate --quiet
 xcodebuild build-for-testing -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -quiet
 xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" >"$OUT/test.log" 2>&1 &
 TESTS=$!
-# One test asks for the app to be closed as iOS closes one it needs the memory of: from outside, without a word to it.
+# What the tests say, as they say it (a run that is cut off has told that much). And one of them asks for the app
+# to be closed as iOS closes one it needs the memory of: from outside, without a word to it.
 ( tail -n +1 -F "$OUT/test.log" 2>/dev/null | while IFS= read -r line; do
+    case "$line" in *BACKCHECK*|*error:*|*"Test Case"*|*"** TEST"*) echo "$line" ;; esac
     case "$line" in *"BACKCHECK-HOST close the app"*) pkill -9 -f '/App\.app/App$' && echo "closed from outside" ;; esac
   done ) &
-CLOSER=$!
+LISTENER=$!
 # The film begins with the first test: filming while the tests start made them ten minutes late.
 for _ in $(seq 1 900); do grep -q "Test Case.*started" "$OUT/test.log" && break; kill -0 "$TESTS" 2>/dev/null || break; sleep 1; done
 xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/iphone.mp4" &
 FILM=$!
 status=0
 wait "$TESTS" || status=1
-grep -E "BACKCHECK|error:|Test Case|\*\* TEST" "$OUT/test.log" || true
+sleep 2
 grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$OUT/test.log" || status=1
-pkill -P "$CLOSER" 2>/dev/null || true
-kill "$CLOSER" 2>/dev/null || true
+pkill -P "$LISTENER" 2>/dev/null || true
+kill "$LISTENER" 2>/dev/null || true
 kill -INT "$FILM" 2>/dev/null || true
 wait "$FILM" 2>/dev/null || true
 rm -rf "$OUT/derived" "$OUT/result.xcresult"

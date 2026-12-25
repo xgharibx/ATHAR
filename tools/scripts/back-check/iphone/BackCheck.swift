@@ -191,8 +191,9 @@ final class BackCheck: XCTestCase {
         swipeBack(to: "/quran/read/2", "swiped back to the reader")
     }
 
-    /// Each place of the bar keeps what is open in it.
-    func testATabKeepsItsPage() {
+    /// Each place of the bar keeps what is open in it. (The film of the screen begins a
+    /// while after the first test, by name: not this one, whose first swipe is worth a look.)
+    func testTheTabKeepsItsPage() {
         openApp()
         tab("القرآن")
         at("/quran", "a tab")
