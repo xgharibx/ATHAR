@@ -196,19 +196,24 @@ const queryClient = new QueryClient({
   }
 });
 
+// How the phone opened the app (AtharActivity.LaunchRoute; AtharBridgeViewController on iPhone).
 // A widget tap on a closed Android app: start on the widget's page instead of
-// drawing the home screen first and then jumping (AtharActivity.LaunchRoute).
+// drawing the home screen first and then jumping. Reopened after the phone had
+// closed it by itself: start where it was.
+let reopened = false;
 try {
-  const launchRoute = (window as unknown as { AtharLaunch?: { take(): string } }).AtharLaunch?.take();
+  const launch = (window as unknown as { AtharLaunch?: { take(): string; reopened?(): boolean } }).AtharLaunch;
+  reopened = launch?.reopened?.() === true;
+  const launchRoute = launch?.take();
   if (launchRoute && /^\/[A-Za-z0-9/_-]*$/.test(launchRoute) && window.location.pathname === "/") {
     window.history.replaceState(window.history.state, "", launchRoute);
   }
 } catch {
-  // No bridge (a browser, or iPhone): nothing to do.
+  // No bridge (a browser): nothing to do.
 }
 
 // What lies beneath each screen, from the first one on: back is never a dead end (appHistory.ts).
-startAppHistory({ app: nativePlatform() !== "web", onOpenedFromOutside: closeEverything });
+startAppHistory({ app: nativePlatform() !== "web", reopened, onOpenedFromOutside: closeEverything });
 
 // On Capacitor Android, BASE_URL is "./" which breaks React Router (routes won't match).
 // Use "/" as basename for Capacitor, otherwise use Vite's BASE_URL (handles GitHub Pages /ATHAR/).

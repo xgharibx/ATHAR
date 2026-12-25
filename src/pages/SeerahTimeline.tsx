@@ -16,6 +16,7 @@ import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk, ink } from "@/lib/ink";
 import { goBack } from "@/lib/backStack";
+import { useReread } from "@/hooks/useOnReturn";
 
 const SEERAH_BOOKMARKS_KEY = "noor_seerah_bookmarks";
 
@@ -291,7 +292,7 @@ export default function SeerahTimeline() {
   const [query, setQuery] = React.useState("");
   const [activeCategory, setActiveCategory] = React.useState<SeerahBookCategory | "all">("all");
   const [showBookmarksOnly, setShowBookmarksOnly] = React.useState(false);
-  const [bookmarks, setBookmarks] = React.useState<Set<string>>(() => loadBookmarks());
+  const [bookmarks, setBookmarks] = useReread<Set<string>>(loadBookmarks);
 
   const toggleBookmark = React.useCallback((id: string) => {
     const wasBookmarked = bookmarks.has(id);

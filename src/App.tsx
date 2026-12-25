@@ -1,9 +1,10 @@
 import * as React from "react";
-import { Routes, Route, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Route, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 
 import { useApplyTheme } from "@/hooks/useApplyTheme";
 import { AppShell } from "@/components/layout/AppShell";
+import { KeptScreens, type Frame } from "@/components/KeptScreens";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { LeaderboardSyncBridge } from "@/components/leaderboard/LeaderboardSyncBridge";
 import { useNoorStore } from "@/store/noorStore";
@@ -172,6 +173,150 @@ const ListenAlbumPage = React.lazy(() => import("@/pages/listen/ListenCollection
 const ListenFavoritesPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenFavoritesPage })));
 const ListenDownloadsPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenDownloadsPage })));
 const ListenPlaylistPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenPlaylistPage })));
+
+/**
+ * The app's three frames, and the screens drawn in each. A screen stays alive
+ * beneath the one opened over it, in its own frame or in another
+ * (src/components/KeptScreens.tsx), so back finds it as it was left.
+ */
+const FRAMES: readonly Frame[] = [
+  {
+    // «القرآن الكريم»: reading, the printed page, memorising and reciting take the whole screen.
+    id: "reading",
+    around: (screens) => <S><QuranReadingShell>{screens}</QuranReadingShell></S>,
+    pages: (
+      <>
+        <Route path="quran/read/:surah" element={<S><Q2Reader /></S>} />
+        <Route path="quran/page" element={<S><Q2MushafPage /></S>} />
+        <Route path="quran/page/:page" element={<S><Q2MushafPage /></S>} />
+        <Route path="quran/hifz/session" element={<S><Q2HifzSession /></S>} />
+        <Route path="quran/tasmee/session" element={<S><Q2TasmeeSession /></S>} />
+        {/* The app's earlier Quran addresses (links, widgets, notifications, shortcuts) land in it. */}
+        <Route path="mushaf/:page?" element={<S><QuranRedirect from="mushaf" /></S>} />
+        <Route path="q2/*" element={<S><QuranRedirect from="q2" /></S>} />
+      </>
+    ),
+  },
+  {
+    // ── الإعجاز العلمي section (full-screen dark theme) ──
+    id: "ijaz",
+    around: (screens) => <IjazShell>{screens}</IjazShell>,
+    pages: (
+      <Route path="ijaz">
+        <Route index element={<S><IjazHome /></S>} />
+        <Route path="miracles" element={<S><IjazMiracles /></S>} />
+        <Route path="miracles/:slug" element={<S><IjazMiracleDetail /></S>} />
+        <Route path="categories/:category" element={<S><IjazCategory /></S>} />
+        <Route path="journey" element={<S><IjazJourney /></S>} />
+        <Route path="refute" element={<S><IjazRefute /></S>} />
+        <Route path="timeline" element={<S><IjazTimeline /></S>} />
+        <Route path="verse-explorer" element={<S><IjazVerseExplorer /></S>} />
+        <Route path="search" element={<S><IjazSearch /></S>} />
+      </Route>
+    ),
+  },
+  {
+    id: "app",
+    around: (screens) => <AppShell>{screens}</AppShell>,
+    pages: (
+      <>
+        <Route index element={<S><HomePage /></S>} />
+        <Route path="c/:id" element={<S><CategoryPage /></S>} />
+        <Route path="search" element={<S><SearchPage /></S>} />
+        <Route path="explore" element={<S><ExplorePage /></S>} />
+        <Route path="favorites" element={<S><FavoritesPage /></S>} />
+        <Route path="shorts" element={<S><ShortsPage /></S>} />
+        <Route path="quran" element={<S><Quran2Shell /></S>}>
+          <Route index element={<S><Q2Hub /></S>} />
+          <Route path="index" element={<S><Q2Index /></S>} />
+          <Route path="about" element={<Navigate to="/quran" replace />} />
+          <Route path="downloads" element={<S><Q2Downloads /></S>} />
+          <Route path="hifz" element={<S><Q2Hifz /></S>} />
+          <Route path="hifz/similar" element={<S><Q2SimilarDrill /></S>} />
+          <Route path="roots" element={<S><Q2Roots /></S>} />
+          <Route path="roots/:root" element={<S><Q2RootPage /></S>} />
+          <Route path="search" element={<S><Q2Search /></S>} />
+          <Route path="numbers" element={<S><Q2Numbers /></S>} />
+          <Route path="tafsir" element={<S><Q2TafsirHome /></S>} />
+          <Route path="tafsir/read/:surah" element={<S><Q2TafsirRead /></S>} />
+          <Route path="tafsir/:surah/:ayah" element={<S><Q2TafsirCompare /></S>} />
+          <Route path="tasmee" element={<S><Q2TasmeeHome /></S>} />
+          <Route path="marks" element={<S><Q2Marks /></S>} />
+          <Route path="khatma" element={<S><Q2Khatma /></S>} />
+          <Route path="plans" element={<Navigate to="/quran/khatma" replace />} />
+        </Route>
+        <Route path="listen" element={<S><ListenHomePage /></S>} />
+        <Route path="listen/reciters" element={<S><ListenRecitersPage /></S>} />
+        <Route path="listen/reciter/:id" element={<S><ListenReciterPage /></S>} />
+        <Route path="listen/surah/:n" element={<S><ListenSurahPage /></S>} />
+        <Route path="listen/golden" element={<S><ListenGoldenPage /></S>} />
+        <Route path="listen/qiyam" element={<S><ListenQiyamIndexPage /></S>} />
+        <Route path="listen/qiyam/:id" element={<S><ListenQiyamPage /></S>} />
+        <Route path="listen/tawasheeh" element={<S><ListenTawasheehPage /></S>} />
+        <Route path="listen/album/:id" element={<S><ListenAlbumPage /></S>} />
+        <Route path="listen/favorites" element={<S><ListenFavoritesPage /></S>} />
+        <Route path="listen/downloads" element={<S><ListenDownloadsPage /></S>} />
+        <Route path="listen/playlist/:id" element={<S><ListenPlaylistPage /></S>} />
+        <Route path="listen/stats" element={<S><ListenStatsPage /></S>} />
+        <Route path="qadaa" element={<S><QadaaPage /></S>} />
+        <Route path="wird" element={<S><WirdPage /></S>} />
+        <Route path="muhasaba" element={<S><MuhasabaPage /></S>} />
+        <Route path="adhkar/custom" element={<S><CustomAdhkarPage /></S>} />
+        <Route path="sebha" element={<S><SebhaPage /></S>} />
+        <Route path="tafsir" element={<S><QuranRedirect from="tafsir" /></S>} />
+        <Route path="companion" element={<ToAsk />} />
+        <Route path="ask" element={<S><AskPage /></S>} />
+        <Route path="reminders" element={<S><RemindersPage /></S>} />
+        <Route path="library/sharh" element={<S><HadithSharhPage /></S>} />
+        <Route path="tasmee" element={<Navigate to="/quran/tasmee" replace />} />
+        <Route path="qibla" element={<S><QiblaPage /></S>} />
+        <Route path="mosques" element={<S><NearbyMosquesPage /></S>} />
+        <Route path="prayer-times" element={<S><PrayerTimesPage /></S>} />
+        <Route path="insights" element={<S><InsightsPage /></S>} />
+        <Route path="leaderboard" element={<S><LeaderboardPage /></S>} />
+        <Route path="settings" element={<S><SettingsPage /></S>} />
+        <Route path="settings/:group" element={<S><SettingsPage /></S>} />
+        <Route path="sources" element={<S><SourcesPage /></S>} />
+        {/* C1-C7: New content pages */}
+        <Route path="asma" element={<S><AsmaAlHusnaPage /></S>} />
+        <Route path="duas" element={<S><DuasPage /></S>} />
+        <Route path="quran-vocab" element={<S><QuranVocabPage /></S>} />
+        <Route path="stories" element={<S><ProphetStoriesPage /></S>} />
+        <Route path="angels" element={<S><AngelsPage /></S>} />
+        <Route path="divine-books" element={<S><DivineBooksPage /></S>} />
+        <Route path="islam-pillars" element={<S><IslamPillarsPage /></S>} />
+        <Route path="faith-pillars" element={<S><FaithPillarsPage /></S>} />
+        <Route path="faith-branches" element={<S><FaithBranchesPage /></S>} />
+        <Route path="major-sins" element={<S><MajorSinsPage /></S>} />
+        <Route path="prayer-guide" element={<S><PrayerGuidePage /></S>} />
+        <Route path="wudu" element={<S><WuduGuidePage /></S>} />
+        <Route path="ruqyah" element={<S><RuqyahPage /></S>} />
+        <Route path="library" element={<S><LibraryPage /></S>} />
+        {/* Hadith used to have two separate pages here and at /hadith with
+            different stats and different designs — merged into one at
+            /hadith; this just keeps old links working. */}
+        <Route path="library/hadith" element={<Navigate to="/hadith" replace />} />
+        <Route path="library/:collectionId/:entryId" element={<S><LibraryItemPage /></S>} />
+        <Route path="video-library" element={<S><VideoLibraryPage /></S>} />
+        <Route path="video-library/course/:courseId" element={<S><VideoLibraryPage /></S>} />
+        <Route path="video-library/watch/:videoId" element={<S><VideoLibraryPage /></S>} />
+        <Route path="video-library/topic/:topicId" element={<S><VideoLibraryPage /></S>} />
+        <Route path="video-library/:channelId" element={<S><VideoLibraryPage /></S>} />
+        {/* Hadith pages */}
+        <Route path="hadith" element={<Outlet />}>
+          <Route index element={<S><HadithBooksPage /></S>} />
+          <Route path="memo" element={<S><HadithMemoPage /></S>} />
+          <Route path="today" element={<S><HadithTodayPage /></S>} />
+          <Route path=":bookKey" element={<S><HadithBookViewPage /></S>} />
+          <Route path=":bookKey/:hadithNumber" element={<S><HadithReaderPage /></S>} />
+        </Route>
+        <Route path="companions" element={<S><CompanionsPage /></S>} />
+        <Route path="seerah" element={<S><SeerahPage /></S>} />
+        <Route path="*" element={<S><NotFoundPage /></S>} />
+      </>
+    ),
+  },
+];
 
 export default function App() {
   const accountScope = useCloudSync();
@@ -628,126 +773,7 @@ function AppContent() {
       <PwaInstallBanner />
       {/* On a phone, the website offers the app from that phone's store. */}
       <GetTheAppPrompt />
-      <Routes>
-        {/* «القرآن الكريم»: reading, the printed page, memorising and reciting take the whole screen. */}
-        <Route element={<S><QuranReadingShell /></S>}>
-          <Route path="quran/read/:surah" element={<S><Q2Reader /></S>} />
-          <Route path="quran/page" element={<S><Q2MushafPage /></S>} />
-          <Route path="quran/page/:page" element={<S><Q2MushafPage /></S>} />
-          <Route path="quran/hifz/session" element={<S><Q2HifzSession /></S>} />
-          <Route path="quran/tasmee/session" element={<S><Q2TasmeeSession /></S>} />
-        </Route>
-        {/* The app's earlier Quran addresses (links, widgets, notifications, shortcuts) land in it. */}
-        <Route path="mushaf/:page?" element={<S><QuranRedirect from="mushaf" /></S>} />
-        <Route path="q2/*" element={<S><QuranRedirect from="q2" /></S>} />
-        {/* ── الإعجاز العلمي section (full-screen dark theme) ── */}
-        <Route path="ijaz" element={<IjazShell />}>
-          <Route index element={<S><IjazHome /></S>} />
-          <Route path="miracles" element={<S><IjazMiracles /></S>} />
-          <Route path="miracles/:slug" element={<S><IjazMiracleDetail /></S>} />
-          <Route path="categories/:category" element={<S><IjazCategory /></S>} />
-          <Route path="journey" element={<S><IjazJourney /></S>} />
-          <Route path="refute" element={<S><IjazRefute /></S>} />
-          <Route path="timeline" element={<S><IjazTimeline /></S>} />
-          <Route path="verse-explorer" element={<S><IjazVerseExplorer /></S>} />
-          <Route path="search" element={<S><IjazSearch /></S>} />
-        </Route>
-        <Route element={<AppShell />}>
-          <Route index element={<S><HomePage /></S>} />
-          <Route path="c/:id" element={<S><CategoryPage /></S>} />
-          <Route path="search" element={<S><SearchPage /></S>} />
-          <Route path="explore" element={<S><ExplorePage /></S>} />
-          <Route path="favorites" element={<S><FavoritesPage /></S>} />
-          <Route path="shorts" element={<S><ShortsPage /></S>} />
-          <Route path="quran" element={<S><Quran2Shell /></S>}>
-            <Route index element={<S><Q2Hub /></S>} />
-            <Route path="index" element={<S><Q2Index /></S>} />
-            <Route path="about" element={<Navigate to="/quran" replace />} />
-            <Route path="downloads" element={<S><Q2Downloads /></S>} />
-            <Route path="hifz" element={<S><Q2Hifz /></S>} />
-            <Route path="hifz/similar" element={<S><Q2SimilarDrill /></S>} />
-            <Route path="roots" element={<S><Q2Roots /></S>} />
-            <Route path="roots/:root" element={<S><Q2RootPage /></S>} />
-            <Route path="search" element={<S><Q2Search /></S>} />
-            <Route path="numbers" element={<S><Q2Numbers /></S>} />
-            <Route path="tafsir" element={<S><Q2TafsirHome /></S>} />
-            <Route path="tafsir/read/:surah" element={<S><Q2TafsirRead /></S>} />
-            <Route path="tafsir/:surah/:ayah" element={<S><Q2TafsirCompare /></S>} />
-            <Route path="tasmee" element={<S><Q2TasmeeHome /></S>} />
-            <Route path="marks" element={<S><Q2Marks /></S>} />
-            <Route path="khatma" element={<S><Q2Khatma /></S>} />
-            <Route path="plans" element={<Navigate to="/quran/khatma" replace />} />
-          </Route>
-          <Route path="listen" element={<S><ListenHomePage /></S>} />
-          <Route path="listen/reciters" element={<S><ListenRecitersPage /></S>} />
-          <Route path="listen/reciter/:id" element={<S><ListenReciterPage /></S>} />
-          <Route path="listen/surah/:n" element={<S><ListenSurahPage /></S>} />
-          <Route path="listen/golden" element={<S><ListenGoldenPage /></S>} />
-          <Route path="listen/qiyam" element={<S><ListenQiyamIndexPage /></S>} />
-          <Route path="listen/qiyam/:id" element={<S><ListenQiyamPage /></S>} />
-          <Route path="listen/tawasheeh" element={<S><ListenTawasheehPage /></S>} />
-          <Route path="listen/album/:id" element={<S><ListenAlbumPage /></S>} />
-          <Route path="listen/favorites" element={<S><ListenFavoritesPage /></S>} />
-          <Route path="listen/downloads" element={<S><ListenDownloadsPage /></S>} />
-          <Route path="listen/playlist/:id" element={<S><ListenPlaylistPage /></S>} />
-          <Route path="listen/stats" element={<S><ListenStatsPage /></S>} />
-          <Route path="qadaa" element={<S><QadaaPage /></S>} />
-          <Route path="wird" element={<S><WirdPage /></S>} />
-          <Route path="muhasaba" element={<S><MuhasabaPage /></S>} />
-          <Route path="adhkar/custom" element={<S><CustomAdhkarPage /></S>} />
-          <Route path="sebha" element={<S><SebhaPage /></S>} />
-          <Route path="tafsir" element={<S><QuranRedirect from="tafsir" /></S>} />
-          <Route path="companion" element={<ToAsk />} />
-          <Route path="ask" element={<S><AskPage /></S>} />
-          <Route path="reminders" element={<S><RemindersPage /></S>} />
-          <Route path="library/sharh" element={<S><HadithSharhPage /></S>} />
-          <Route path="tasmee" element={<Navigate to="/quran/tasmee" replace />} />
-          <Route path="qibla" element={<S><QiblaPage /></S>} />
-          <Route path="mosques" element={<S><NearbyMosquesPage /></S>} />
-          <Route path="prayer-times" element={<S><PrayerTimesPage /></S>} />
-          <Route path="insights" element={<S><InsightsPage /></S>} />
-          <Route path="leaderboard" element={<S><LeaderboardPage /></S>} />
-          <Route path="settings" element={<S><SettingsPage /></S>} />
-          <Route path="settings/:group" element={<S><SettingsPage /></S>} />
-          <Route path="sources" element={<S><SourcesPage /></S>} />
-          {/* C1-C7: New content pages */}
-          <Route path="asma" element={<S><AsmaAlHusnaPage /></S>} />
-          <Route path="duas" element={<S><DuasPage /></S>} />
-          <Route path="quran-vocab" element={<S><QuranVocabPage /></S>} />
-          <Route path="stories" element={<S><ProphetStoriesPage /></S>} />
-          <Route path="angels" element={<S><AngelsPage /></S>} />
-          <Route path="divine-books" element={<S><DivineBooksPage /></S>} />
-          <Route path="islam-pillars" element={<S><IslamPillarsPage /></S>} />
-          <Route path="faith-pillars" element={<S><FaithPillarsPage /></S>} />
-          <Route path="faith-branches" element={<S><FaithBranchesPage /></S>} />
-          <Route path="major-sins" element={<S><MajorSinsPage /></S>} />
-          <Route path="prayer-guide" element={<S><PrayerGuidePage /></S>} />
-          <Route path="wudu" element={<S><WuduGuidePage /></S>} />
-          <Route path="ruqyah" element={<S><RuqyahPage /></S>} />
-          <Route path="library" element={<S><LibraryPage /></S>} />
-          {/* Hadith used to have two separate pages here and at /hadith with
-              different stats and different designs — merged into one at
-              /hadith; this just keeps old links working. */}
-          <Route path="library/hadith" element={<Navigate to="/hadith" replace />} />
-          <Route path="library/:collectionId/:entryId" element={<S><LibraryItemPage /></S>} />
-          <Route path="video-library" element={<S><VideoLibraryPage /></S>} />
-          <Route path="video-library/course/:courseId" element={<S><VideoLibraryPage /></S>} />
-          <Route path="video-library/watch/:videoId" element={<S><VideoLibraryPage /></S>} />
-          <Route path="video-library/topic/:topicId" element={<S><VideoLibraryPage /></S>} />
-          <Route path="video-library/:channelId" element={<S><VideoLibraryPage /></S>} />
-          {/* Hadith pages */}
-          <Route path="hadith" element={<Outlet />}>
-            <Route index element={<S><HadithBooksPage /></S>} />
-            <Route path="memo" element={<S><HadithMemoPage /></S>} />
-            <Route path="today" element={<S><HadithTodayPage /></S>} />
-            <Route path=":bookKey" element={<S><HadithBookViewPage /></S>} />
-            <Route path=":bookKey/:hadithNumber" element={<S><HadithReaderPage /></S>} />
-          </Route>
-          <Route path="companions" element={<S><CompanionsPage /></S>} />
-          <Route path="seerah" element={<S><SeerahPage /></S>} />
-          <Route path="*" element={<S><NotFoundPage /></S>} />
-        </Route>
-      </Routes>
+      <KeptScreens frames={FRAMES} />
     </>
   );
 }

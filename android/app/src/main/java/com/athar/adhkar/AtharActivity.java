@@ -23,6 +23,14 @@ public class AtharActivity extends BridgeActivity {
      *  brought us back from the system browser, handed to JS once it's ready. */
     private String pendingAuthUrl;
 
+    /**
+     * Android closed Athar by itself while it was out of sight, and brings it
+     * back: the page opens on what was open in it (src/lib/lastOpen.ts). Closed
+     * by the person, there is no saved state, and it starts at the home.
+     */
+    private boolean reopened;
+    private LaunchRoute launch;
+
     /** Skip the cold-start onResume; React's initial effects already sync schedules. */
     private boolean hasResumed;
     private boolean authDeliveryInProgress;
@@ -32,6 +40,7 @@ public class AtharActivity extends BridgeActivity {
         // 11C: Install AndroidX SplashScreen compat — required for Android 12+ splash
         //      to transition correctly (prevents black flash and respects postSplashScreenTheme)
         SplashScreen.installSplashScreen(this);
+        reopened = savedInstanceState != null;
         // The phone's own colours for what the system draws (selection menu,
         // pickers, dialogs): from the wallpaper on Android 12 and later.
         DynamicColors.applyToActivityIfAvailable(this);
@@ -69,7 +78,8 @@ public class AtharActivity extends BridgeActivity {
         UpdateCheckWorker.schedule(this);
         PrayerTopUp.ensureScheduled(this);
 
-        pendingRoute = isReturnFromFeedback(getIntent()) ? "/" : readRoute(getIntent());
+        // (Reopened, the intent is still the one Athar was first started with: it has been answered.)
+        if (!reopened) pendingRoute = isReturnFromFeedback(getIntent()) ? "/" : readRoute(getIntent());
         pendingAuthUrl = readAuthUrl(getIntent());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -101,10 +111,8 @@ public class AtharActivity extends BridgeActivity {
     @Override
     protected void load() {
         WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
-        String launchRoute = isReturnFromFeedback(getIntent()) ? null : readRoute(getIntent());
-        if (launchRoute != null && webView != null) {
-            webView.addJavascriptInterface(new LaunchRoute(launchRoute), "AtharLaunch");
-        }
+        launch = new LaunchRoute(reopened || isReturnFromFeedback(getIntent()) ? null : readRoute(getIntent()), reopened);
+        if (webView != null) webView.addJavascriptInterface(launch, "AtharLaunch");
         // The saved-data copy, for the page to fill back a web storage the
         // system cleared, before any of the app's code reads it (index.html).
         if (webView != null) webView.addJavascriptInterface(new VaultBridge(getApplicationContext()), "AtharVault");
@@ -166,18 +174,32 @@ public class AtharActivity extends BridgeActivity {
         }
     }
 
-    /** Hands the launch route to the page once. */
+    /** Tells the page how it was opened: hands it the launch route, once, and whether the phone reopens it. */
     static final class LaunchRoute {
         private String route;
+        private boolean taken;
+        private final boolean reopened;
 
-        LaunchRoute(String route) {
+        LaunchRoute(String route, boolean reopened) {
             this.route = route;
+            this.reopened = reopened;
+        }
+
+        /** A widget touched while Athar is being reopened: its page is the one to open, if the page has not started yet. */
+        synchronized void offer(String route) {
+            if (!taken && route != null) this.route = route;
+        }
+
+        @android.webkit.JavascriptInterface
+        public boolean reopened() {
+            return reopened;
         }
 
         @android.webkit.JavascriptInterface
         public synchronized String take() {
             String value = route;
             route = null;
+            taken = true;
             return value == null ? "" : value;
         }
     }
@@ -348,6 +370,7 @@ public class AtharActivity extends BridgeActivity {
     void handleWidgetRoute(Intent intent) {
         routeDeliveryGeneration++;
         pendingRoute = readRoute(intent);
+        if (launch != null) launch.offer(pendingRoute);
         injectPendingRoute();
     }
 

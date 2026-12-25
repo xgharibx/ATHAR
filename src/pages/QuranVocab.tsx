@@ -10,6 +10,7 @@ import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk, ink } from "@/lib/ink";
 import { goBack, usePageMode } from "@/lib/backStack";
+import { useOnChange, useReread } from "@/hooks/useOnReturn";
 
 
 const LEARNED_KEY = "noor_vocab_learned";
@@ -99,14 +100,14 @@ export function QuranVocabPage() {
   const [cardIndex, setCardIndex] = React.useState(0);
   const [flipped, setFlipped] = React.useState(false);
   const [seen, setSeen] = React.useState<Set<number>>(new Set());
-  const [learned, setLearned] = React.useState<Set<number>>(() => loadLearned());
+  const [learned, setLearned] = useReread<Set<number>>(loadLearned);
   // Back leaves the list, the review or the quiz before it leaves the page.
   usePageMode(reviewMode, () => setReviewMode(false));
   usePageMode(browseMode, () => setBrowseMode(false));
   usePageMode(quizMode, () => setQuizMode(false));
-  const [vocabStreak, setVocabStreak] = React.useState<number>(() => computeVocabStreak());
+  const [vocabStreak, setVocabStreak] = useReread<number>(computeVocabStreak);
 
-  const dailyWordId = React.useMemo(() => getDailyWordId(), []);
+  const [dailyWordId] = useReread(getDailyWordId);
 
   const browseList = React.useMemo(() => {
     if (!browseQuery.trim()) return QURAN_VOCAB;
@@ -161,7 +162,7 @@ export function QuranVocabPage() {
   const dailyWordIdx = React.useMemo(() => deck.findIndex((w) => w.id === dailyWordId), [deck, dailyWordId]);
 
   // Rebuild deck when review mode or tier filter changes
-  React.useEffect(() => {
+  useOnChange(`${reviewMode} ${tierFilter}`, () => {
     let base = reviewMode
       ? QURAN_VOCAB.filter((w) => learned.has(w.id))
       : [...QURAN_VOCAB];
@@ -173,8 +174,7 @@ export function QuranVocabPage() {
     setCardIndex(0);
     setFlipped(false);
     setSeen(new Set());
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewMode, tierFilter]);
+  });
 
   const card = deck[cardIndex];
 

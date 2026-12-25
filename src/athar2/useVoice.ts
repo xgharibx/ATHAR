@@ -44,7 +44,7 @@ export function useVoice(options: Options) {
   const quietDown = React.useCallback(() => { run.current++; ear.current?.drop(); ear.current = null; level.current(0); }, []);
   const end = React.useCallback(() => { quietDown(); if (stageRef.current.at !== "off") setStage({ at: "off" }); awake.current?.(); awake.current = null; letSound(); }, [quietDown, setStage]);
   // Leaving the page ends it.
-  React.useEffect(() => () => { quietDown(); awake.current?.(); letSound(); }, [quietDown]);
+  React.useEffect(() => end, [end]);
 
   const hearRef = React.useRef<(more?: { sure?: string; which?: boolean }) => void>(() => undefined);
   /** The turn that was handed over last: a quick «نعم» may be heard before the page has drawn the question it answers. */

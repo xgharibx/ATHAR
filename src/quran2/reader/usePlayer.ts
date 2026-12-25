@@ -312,8 +312,13 @@ export function useQ2Player(options: {
         if (!t) return;
         carriedTo = null;
         runSurah = opts.current.surah;
-        if (audio.getAttribute("src") !== t.audioUrl) audio.src = t.audioUrl;
-        if (fromMs != null) audio.currentTime = fromMs / 1000;
+        let from = fromMs;
+        if (audio.getAttribute("src") !== t.audioUrl) {
+          audio.src = t.audioUrl;
+          // A new element after the page was left and come back to: on from where it had stopped.
+          from ??= last.current.ms || undefined;
+        }
+        if (from != null) audio.currentTime = from / 1000;
         audio.playbackRate = viewRef.current.rate;
         try {
           await audio.play();
@@ -520,13 +525,18 @@ export function useQ2Player(options: {
     return () => {
       backend.current?.dispose();
       backend.current = null;
+      // The page may be come back to: it says that nothing plays any more.
+      setView((v) => (v.playing || v.waiting ? { ...v, playing: false, waiting: false } : v));
     };
   }, [makeNativeBackend, makeWebBackend]);
 
   // A new surah or reciter: start from the beginning next time; unless the
-  // recitation carried on into this surah by itself, which goes on.
+  // recitation carried on into this surah by itself, which goes on. (Coming back
+  // to the page is neither: it stands where it had stopped.)
+  const timed = React.useRef<Q2SurahTiming | null | undefined>(null);
   React.useEffect(() => {
-    if (!timing) return;
+    if (!timing || timed.current === timing) return;
+    timed.current = timing;
     const b = backend.current;
     if (b?.holds(timing.audioUrl)) return;
     b?.pause();
@@ -547,9 +557,12 @@ export function useQ2Player(options: {
     backend.current?.reshape();
   }, [options.continuous]);
 
+  // The sleep timer ends with the recitation it was set for, as the page is left.
   React.useEffect(() => () => {
     if (sleepTimer.current) clearTimeout(sleepTimer.current);
-  }, []);
+    sleepTimer.current = null;
+    if (sleep.current.mode !== "off") setSleepState({ mode: "off" });
+  }, [setSleepState]);
 
   React.useEffect(() => {
     if (!("mediaSession" in navigator) || !view.playing || view.native) return;

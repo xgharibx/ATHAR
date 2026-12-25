@@ -17,9 +17,10 @@ import { resumable, useListenStore } from "@/lib/listen/store";
 import { ListenEmblem } from "@/components/listen/ListenEmblem";
 import { onOpenMediaPanel } from "@/lib/mediaPanel";
 import { Modal, ModalCloseButton } from "@/components/ui/Modal";
+import { useReread } from "@/hooks/useOnReturn";
 
 function useRadioState() {
-  const [state, setState] = React.useState(getRadioState);
+  const [state, setState] = useReread(getRadioState);
   React.useEffect(() => subscribeRadio(() => setState(getRadioState())), []);
   return state;
 }

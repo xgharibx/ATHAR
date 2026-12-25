@@ -16,6 +16,7 @@ import { UFUQ_EXPLORE_GROUPS } from "@/components/ufuq/ufuqNav";
 import { arNum } from "@/lib/formatNumber";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { useCameBack } from "@/hooks/useScrollRestoration";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 /** The collections opened most, first in the adhkar category. */
 const FEATURED_ADHKAR = ["morning", "evening", "post_prayer", "sleep", "waking"];
@@ -35,7 +36,7 @@ export function ExplorePage() {
   const rest = React.useMemo(() => sections.filter((s) => !FEATURED_ADHKAR.includes(s.id)), [sections]);
 
   const cameBack = useCameBack();
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (location.hash !== "#adhkar" || cameBack) return;
     const timer = window.setTimeout(() => {
       document.getElementById("explore-adhkar")?.scrollIntoView({ behavior: "smooth", block: "start" });

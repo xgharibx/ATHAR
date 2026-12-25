@@ -269,7 +269,8 @@ describe("the player", () => {
     const css = read("src/styles/listen.css");
     expect(css).toContain(".ls-mini.is-leaving {");
     expect(css).toContain("animation: ls-mini-in var(--dur-open) var(--ease-spring);");
-    expect(css).toContain('body:has([role="dialog"][data-state="open"]) .ls-mini:not(.is-ufuq)');
+    // (A sheet of a page that waits out of sight is still in the document: it does not count.)
+    expect(css).toMatch(/body:has\(\[role="dialog"\]\[data-state="open"\]:not\([^{]*\)\) \.ls-mini:not\(\.is-ufuq\)/);
   });
 
   it("keeps its option sheets on the shared sheet", () => {

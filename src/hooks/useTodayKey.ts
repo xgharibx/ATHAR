@@ -6,6 +6,7 @@ import {
   getNextIbadahBoundary,
   getNextLocalMidnight,
 } from "@/lib/dayBoundaries";
+import { useReread } from "@/hooks/useOnReturn";
 
 type UseTodayKeyOptions = {
   mode?: DayKeyMode;
@@ -26,7 +27,7 @@ function resolveNextBoundary(mode: DayKeyMode, fajrTime?: string | null) {
 
 export function useTodayKey(options: UseTodayKeyOptions = {}) {
   const { mode = "civil", fajrTime } = options;
-  const [todayKey, setTodayKey] = React.useState(() => resolveDateKey(mode, fajrTime));
+  const [todayKey, setTodayKey] = useReread(() => resolveDateKey(mode, fajrTime));
 
   React.useEffect(() => {
     const refresh = () => setTodayKey(resolveDateKey(mode, fajrTime));

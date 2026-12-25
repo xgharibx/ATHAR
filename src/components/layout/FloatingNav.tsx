@@ -7,6 +7,7 @@ import { useQadaa } from "@/hooks/useQadaa";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { useBackClose } from "@/lib/backStack";
+import { findOnGlass } from "@/lib/onGlass";
 import { openTab } from "@/lib/appHistory";
 import { plainClick } from "@/components/UpLink";
 import { usePresence } from "@/hooks/usePresence";
@@ -57,7 +58,7 @@ const CSS_HIDDEN_NAV_MODES = [
 
 function hasCssHiddenNavSurface(): boolean {
   return CSS_HIDDEN_NAV_MODES.some((mode) => document.body.classList.contains(mode))
-    || document.querySelector('[role="dialog"][data-state="open"], .sebha-focus') !== null;
+    || findOnGlass('[role="dialog"][data-state="open"], .sebha-focus') !== null;
 }
 
 export function FloatingNav() {

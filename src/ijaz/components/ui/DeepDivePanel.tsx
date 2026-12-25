@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CURVE, SEC } from "@/lib/motion";
+import { GoesOn } from '@/components/ui/GoesOn';
 
 // ─── Content Parser ───────────────────────────────────────────────
 // Format: separate sections with a blank line before a title,
@@ -120,7 +121,7 @@ export default function DeepDivePanel({
       {/* ── Collapsible Panel ── */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <GoesOn><motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -217,7 +218,7 @@ export default function DeepDivePanel({
                 </button>
               </div>
             </div>
-          </motion.div>
+          </motion.div></GoesOn>
         )}
       </AnimatePresence>
     </div>

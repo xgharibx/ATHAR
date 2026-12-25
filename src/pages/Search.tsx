@@ -29,6 +29,7 @@ import { arNum } from "@/lib/formatNumber";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearInk, ink } from "@/lib/ink";
+import { useOnChange, useReread } from "@/hooks/useOnReturn";
 
 // --- Recent searches helpers ---
 const RECENT_KEY = "noor_recent_searches";
@@ -69,7 +70,7 @@ export function SearchPage() {
   });
   const voice = useVoiceQuery(setQ);
   const [searchTab, setSearchTab] = React.useState<"adhkar" | "quran" | "library" | "hadith">("adhkar");
-  const [recentSearches, setRecentSearches] = React.useState<string[]>(() => loadRecent());
+  const [recentSearches, setRecentSearches] = useReread<string[]>(loadRecent);
   const [sectionFilter, setSectionFilter] = React.useState<string | null>(null);
   const [libraryFilter, setLibraryFilter] = React.useState<string | null>(null);
 
@@ -124,8 +125,11 @@ export function SearchPage() {
     return [...map.values()].sort((a, b) => b.count - a.count);
   }, [fuse, q]);
 
-  // Reset section filter when query changes
-  React.useEffect(() => { setSectionFilter(null); }, [q]);
+  // Other words: every section and collection again.
+  useOnChange(q, () => {
+    setSectionFilter(null);
+    setLibraryFilter(null);
+  });
 
   // ── Quran search ──────────────────────────────────────────────────────────
   const quranSurahFuse = React.useMemo(() => {
@@ -221,8 +225,6 @@ export function SearchPage() {
     const timer = setTimeout(() => setRecentSearches((prev) => pushRecent(q, prev)), 800);
     return () => clearTimeout(timer);
   }, [libraryResults.length, q, quranResults.length, results.length]);
-
-  React.useEffect(() => { setLibraryFilter(null); }, [q]);
 
   return (
     <div className="stack-y-4 page-enter">

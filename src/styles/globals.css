@@ -3087,13 +3087,13 @@
   body.quran-focus-mode header,
 /* A bottom sheet is the whole screen while it is open: the floating nav (z 9999)
    and the quick-tasbeeh button would otherwise sit on top of its buttons. */
-body:has([role="dialog"][data-state="open"]) .fab {
+body:has([role="dialog"][data-state="open"]:not([style*="display: none"], [style*="display: none"] *)) .fab {
     opacity: 0 !important;
     pointer-events: none !important;
     transition: opacity var(--dur-quick) ease !important;
   }
 /* The frosted nav slides away instead of fading: the iPhone can draw a fading frosted bar black for a moment. */
-body:has([role="dialog"][data-state="open"]) .floating-nav-row {
+body:has([role="dialog"][data-state="open"]:not([style*="display: none"], [style*="display: none"] *)) .floating-nav-row {
     transform: translateY(140%) !important;
     visibility: hidden !important;
     pointer-events: none !important;
@@ -7323,11 +7323,11 @@ body.shorts-open header.sticky {
 .sebha-focus-exit:active { transform: scale(0.94); }
 
 /* The floating nav and its dots would sit on top of a full-screen counter. */
-body:has(.sebha-focus) .fab {
+body:has(.sebha-focus:not(.kept:not([data-on]) *)) .fab {
   opacity: 0;
   pointer-events: none;
 }
-body:has(.sebha-focus) .floating-nav-row {
+body:has(.sebha-focus:not(.kept:not([data-on]) *)) .floating-nav-row {
   transform: translateY(140%);
   visibility: hidden;
   pointer-events: none;
@@ -7610,9 +7610,23 @@ html[data-platform="ios"] .shorts-lib.cover-card {
   }
 }
 
-/* A page inside the app's frame already fades in with it (AppShell's
-   route-page-wrapper); a second fade of its own came in later and softer
-   than the rest, so only pages outside the frame keep theirs. */
+/* The screens in the app's frames (src/components/KeptScreens.tsx).
+   A new one appears at once and fades in; it never waits for the one before to
+   fade out. One that is come back to was alive all along: it is simply there.
+   (The reader and «الإعجاز العلمي» have entrances of their own.) */
+#main-content > .screen[data-on]:not([data-back]) > .route-page-wrapper {
+  animation: screen-in var(--dur-quick) ease-out;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: var(--screen-from, none);
+  }
+}
+
+/* A page inside the app's frame already fades in with it (route-page-wrapper);
+   a second fade of its own came in later and softer than the rest, so only
+   pages outside the frames keep theirs. */
 .route-page-wrapper .page-enter {
   animation: none;
 }

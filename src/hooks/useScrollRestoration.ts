@@ -30,6 +30,10 @@ const STEADY = 4;
 /** And how long it is watched at least: Safari puts a page back by itself too, a moment later. */
 const WATCH_MS = 250;
 
+/** Where the page was last put by itself: its bars do not take that for the person's own scrolling (useHideOnScroll). */
+let putAt = -1;
+export const wasPut = (y: number): boolean => Math.abs(y - putAt) < 2;
+
 /**
  * Brings the page back to where it was left: to what stood on the screen there,
  * once that is drawn again, and until then to the same distance from its top.
@@ -42,6 +46,7 @@ function settleAt({ y, spot }: Left): () => void {
   const settle = () => {
     const way = spot && wayToSpot(spot);
     const by = way ?? y - window.scrollY;
+    putAt = window.scrollY + by;
     if (Math.abs(by) < 2) steady += 1;
     else {
       steady = 0;

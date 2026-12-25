@@ -8,6 +8,7 @@ import { ScrollReveal } from '@/ijaz/components/effects/ScrollAnimations';
 import { AnimatedGradientText } from '@/ijaz/components/effects/TextEffects';
 import { CURVE, SEC } from "@/lib/motion";
 import { UpLink } from '@/components/UpLink';
+import { GoesOn } from '@/components/ui/GoesOn';
 
 /* Dynamic imports — no SSR */
 
@@ -251,8 +252,7 @@ export default function JourneyPage() {
       {/* ===== BACKGROUND: Pure CSS stars per step (replaces WebGL for mobile performance) ===== */}
       <div className="fixed inset-0 z-0">
         <AnimatePresence mode="wait">
-          <motion.div
-            key={step.bgVariant + step.id}
+          <GoesOn key={step.bgVariant + step.id}><motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -271,7 +271,7 @@ export default function JourneyPage() {
               className="absolute inset-0"
               style={{ background: 'linear-gradient(180deg, rgba(2,6,23,0.06) 0%, rgba(2,6,23,0.30) 100%)' }}
             />
-          </motion.div>
+          </motion.div></GoesOn>
         </AnimatePresence>
         {/* Solid dark scrim — keeps text readable */}
         <div className="absolute inset-0 z-2" style={{ background: 'rgba(2,6,23,0.52)' }} />
@@ -345,8 +345,7 @@ export default function JourneyPage() {
       <div ref={containerRef} className="relative z-10 min-h-screen flex flex-col justify-center py-24 sm:py-32">
         <div className="container mx-auto px-6 max-w-3xl">
           <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={step.id}
+            <GoesOn key={step.id}><motion.div
               custom={direction}
               variants={slideVariants}
               initial="enter"
@@ -572,7 +571,7 @@ export default function JourneyPage() {
                   </div>
                 </motion.div>
               )}
-            </motion.div>
+            </motion.div></GoesOn>
           </AnimatePresence>
 
           {/* ===== MOBILE STEP DOTS ===== */}

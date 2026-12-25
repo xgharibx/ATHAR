@@ -19,6 +19,7 @@ import type { Q2Text } from "../data/text";
 import { Q2Error } from "../components/ui";
 import { forever } from "../hooks";
 import { ourN } from "./glyphWords";
+import { findOnGlass } from "@/lib/onGlass";
 
 /** How a word of the passage looks now. */
 export type WordLook = "hidden" | "cue" | "shown" | "said" | "missed" | "jali" | "khafi" | "ok";
@@ -87,7 +88,7 @@ export function TasmeeMadina({ meta, text, keys, look, lit, stuck, playing, list
     const k = keys[lit];
     if (!k) return;
     const [s, a, n] = k.split(":");
-    document.querySelector(`.q2-tasmee-madina [data-word="${s}:${a}:${n}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    findOnGlass(`.q2-tasmee-madina [data-word="${s}:${a}:${n}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [lit, keys, listening, layout.data]);
 
   const glyphClass = React.useCallback((g: MadinaGlyph) => {

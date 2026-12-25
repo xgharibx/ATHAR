@@ -1,3 +1,5 @@
+import { screenOnGlass } from "@/lib/onGlass";
+
 /**
  * What stands on the screen, so that the way back finds it again. How far the
  * page was scrolled does not say it: what is off the screen is not drawn
@@ -36,10 +38,8 @@ function scrolls(el: Element, page: Element): boolean {
   return true;
 }
 
-const page = () => document.querySelector("main") ?? document.getElementById("root");
-
 export function spotOnScreen(): Spot | undefined {
-  const root = page();
+  const root = screenOnGlass();
   if (!root || !document.elementsFromPoint) return undefined;
   const { innerWidth: w, innerHeight: h } = window;
   for (const [across, down] of [[0.5, 0.35], [0.5, 0.5], [0.7, 0.42], [0.3, 0.42], [0.5, 0.65]] as const) {
@@ -62,7 +62,8 @@ export function spotOnScreen(): Spot | undefined {
 
 /** How far the page has to scroll for it to stand where it stood; undefined while it is not there. */
 export function wayToSpot({ id, path, words, top }: Spot): number | undefined {
-  let el: Element | null | undefined = id ? document.getElementById(id) : page();
+  const root = screenOnGlass();
+  let el: Element | null | undefined = id ? root?.querySelector(`#${id}`) : root;
   for (const i of path) el = el?.children[i];
   if (!(el instanceof HTMLElement) || el.offsetHeight > window.innerHeight || wordsOf(el) !== words) return undefined;
   return depth(el) - window.scrollY - top;

@@ -5,6 +5,7 @@ import { isDarkOutside } from "@/lib/skyTimes";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { useSkyPalette } from "./useSkyPalette";
 import "@/styles/livingSky.css";
+import { findOnGlass } from "@/lib/onGlass";
 
 const LivingSky = React.lazy(() => import("@/components/background/LivingSky"));
 
@@ -34,10 +35,10 @@ function useStillWanted(): boolean {
 }
 
 const inFront = () => [
-  document.querySelector("[data-app-topbar]"),
-  document.querySelector("main"),
-  document.querySelector(".app-footer"),
-  document.querySelector("aside"),
+  findOnGlass("[data-app-topbar]"),
+  findOnGlass("main"),
+  findOnGlass(".app-footer"),
+  findOnGlass("aside"),
 ];
 
 /** After Maghrib a light theme shows a pale Moon, not a sun. */

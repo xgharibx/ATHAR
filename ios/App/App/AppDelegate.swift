@@ -88,6 +88,25 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         RecitationBackgroundDownloads.shared.reconnect()
     }
 
+    /// iOS closed Athar by itself while it was out of sight. It asks for the saved state then, and never after the
+    /// person closed it: the page opens on what was open in it (src/lib/lastOpen.ts), and otherwise at the home.
+    private(set) static var reopened = false
+
+    func application(_ application: UIApplication, shouldSaveSecureApplicationState coder: NSCoder) -> Bool {
+        true
+    }
+
+    func application(_ application: UIApplication, shouldRestoreSecureApplicationState coder: NSCoder) -> Bool {
+        Self.reopened = true
+        // The page keeps what was open itself: there is nothing for UIKit to put back.
+        return false
+    }
+
+    func application(_ application: UIApplication, willEncodeRestorableStateWith coder: NSCoder) {
+        // Athar opens with its own launch screen, as always, and not with a picture of the page that was left.
+        application.ignoreSnapshotOnNextApplicationLaunch()
+    }
+
     func applicationWillResignActive(_ application: UIApplication) {
         // The user may be heading to the home screen — hand the widgets fresh data.
         Self.mirrorWidgetDataToAppGroup()

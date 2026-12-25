@@ -9,6 +9,7 @@ import { QuranicVerse } from '@/ijaz/types';
 import { VERSE, arabicTags, verseRefAr } from '@/ijaz/lib/utils';
 import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
 import { countAr } from '@/lib/arabicCount';
+import { GoesOn } from '@/components/ui/GoesOn';
 
 // Flatten all verses from miracles + standalone verses
 function getAllVerses(): QuranicVerse[] {
@@ -148,8 +149,7 @@ export default function VerseExplorerPage() {
             <div className="sticky top-28">
               <AnimatePresence mode="wait">
                 {selectedVerse ? (
-                  <motion.div
-                    key={selectedVerse.id}
+                  <GoesOn key={selectedVerse.id}><motion.div
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: 20 }}
@@ -174,7 +174,7 @@ export default function VerseExplorerPage() {
                         </div>
                       </div>
                     )}
-                  </motion.div>
+                  </motion.div></GoesOn>
                 ) : (
                   <motion.div
                     initial={{ opacity: 0 }}

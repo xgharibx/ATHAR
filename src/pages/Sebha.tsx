@@ -54,6 +54,9 @@ import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
 import { goBack, usePageMode } from "@/lib/backStack";
+import { useNow } from "@/hooks/useNow";
+import { useAsItOpens, useOnChange } from "@/hooks/useOnReturn";
+import { useTodayKey } from "@/hooks/useTodayKey";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -285,7 +288,7 @@ function DailyGoalCard({
   const todayKey = getLocalDateKey();
   const pctDone = goal > 0 ? Math.min(100, Math.round((today / goal) * 100)) : 0;
   const completed = goal > 0 && today >= goal;
-  React.useEffect(() => { setDraft(String(goal)); }, [goal]);
+  useOnChange(goal, () => setDraft(String(goal)));
   return (
     <Card className="p-4">
       <div className="flex items-center gap-2 mb-2">
@@ -466,11 +469,7 @@ function CounterNumber({ value }: { value: number }) {
 // ─── Today's count line ─────────────────────────────────────────────────────
 
 function TodayLine({ tasbeehDailyLog }: { tasbeehDailyLog: Record<string, Record<string, number>> }) {
-  const [now, setNow] = React.useState(() => new Date());
-  React.useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow(60_000);
   const totals = React.useMemo(() => {
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const day = tasbeehDailyLog[today] ?? {};
@@ -562,10 +561,8 @@ function useVoiceTasbeeh(phrases: VoicePhrase[], onCount: (key: string) => void)
     }
   }, [starting, stop]);
 
-  React.useEffect(() => () => {
-    stopRef.current?.();
-    stopRef.current = null;
-  }, []);
+  // It does not listen on after the page is left, nor say so when it is come back to.
+  React.useEffect(() => stop, [stop]);
 
   return { supported, listening, starting, heard, toggle };
 }
@@ -762,10 +759,11 @@ export function SebhaPage() {
   const asmaHusnaCounts = useNoorStore((s) => s.asmaHusnaCounts);
 
   // Today's leaderboard tasbeeh challenge
-  const dailyChallenge = React.useMemo(() => getDailyTasbeeh(getLocalDateKey()), []);
+  const civilDay = useTodayKey();
+  const dailyChallenge = React.useMemo(() => getDailyTasbeeh(civilDay), [civilDay]);
 
   // Sync custom phrase form with stored custom dhikr
-  React.useEffect(() => {
+  useAsItOpens(() => {
     if (sebhaCustom) {
       setCustomPhraseInput(sebhaCustom.phrase);
       setCustomTargetInput(String(sebhaCustom.target));

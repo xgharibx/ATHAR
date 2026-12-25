@@ -86,6 +86,7 @@ import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { NumberField } from "@/components/ui/NumberField";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 /* ───────────────────── category helpers ───────────────────── */
 
@@ -515,7 +516,8 @@ function ReminderFormDrawer(props: {
   onSubmit: (form: FormState) => void;
 }) {
   const [form, setForm] = React.useState<FormState>(props.initial);
-  React.useEffect(() => {
+  // It opens with what is to be changed; from then on it is the person's.
+  useAsItOpens(() => {
     if (props.open) setForm({ ...props.initial, onceDate: props.initial.onceDate || todayKey() });
   }, [props.open, props.initial]);
 

@@ -63,14 +63,8 @@ function VoiceFind({ index, text, meta }: { index: Q2SearchIndex; text: Q2Text; 
     }
   }, [end]);
 
-  React.useEffect(
-    () => () => {
-      clearTimeout(quiet.current);
-      stop.current?.();
-      stop.current = null;
-    },
-    [],
-  );
+  // Leaving the page ends it.
+  React.useEffect(() => end, [end]);
 
   if (!open) {
     return (

@@ -36,20 +36,7 @@ import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { useGardenInk } from "@/components/ufuq/garden/useGardenInk";
 import { isUfuqArriving } from "@/components/ufuq/ufuqLazy";
 import { PRAYER_KEYS, durationLabel, phaseTargetLabel, skyPhaseFor, ufuqClock, ufuqGreeting, untilLabel } from "@/components/ufuq/ufuqTime";
-
-function useNow(intervalMs = 30_000) {
-  const [now, setNow] = React.useState(() => new Date());
-  React.useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), intervalMs);
-    const onVisible = () => document.visibilityState === "visible" && setNow(new Date());
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [intervalMs]);
-  return now;
-}
+import { useNow } from "@/hooks/useNow";
 
 function useSectionPercent(section: Section | undefined) {
   const progress = useNoorStore((s) => s.progress);

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { wasPut } from "@/hooks/useScrollRestoration";
 
 /**
  * True while the person reads down a page (scrolling down past the top), false
@@ -21,7 +22,9 @@ export function useHideOnScroll(enabled = true): boolean {
       requestAnimationFrame(() => {
         const y = window.scrollY;
         const delta = y - last;
-        if (delta > 48 && y > 160) setHidden(true);
+        // Come back to where it was left, the page did not move: the bar is there.
+        if (wasPut(y)) setHidden(false);
+        else if (delta > 48 && y > 160) setHidden(true);
         else if (delta < -24 || y < 80) setHidden(false);
         last = y;
         ticking = false;

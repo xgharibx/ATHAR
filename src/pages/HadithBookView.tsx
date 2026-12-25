@@ -25,6 +25,7 @@ import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
 import { goBack } from "@/lib/backStack";
 import { useCameBack } from "@/hooks/useScrollRestoration";
+import { keepRows, keptRows } from "@/lib/appHistory";
 
 
 /* ------------------------------------------------------------------ */
@@ -211,13 +212,11 @@ function BookIndex({
 
 /* ------------------------------------------------------------------ */
 
-/**
- * The lists as they were left, by their place in the app's history: the height
- * of every row seen. Only the rows on screen exist, so without them the way
- * back into the middle of a book would find other hadiths there.
- */
-const lists = new Map<string, StateSnapshot>();
-const LISTS_KEPT = 8;
+/** The rows as they were left (appHistory.ts). Read from the phone's storage, the end of the last run of them is no number. */
+function rowsOf(place: string): StateSnapshot | undefined {
+  const kept = keptRows(place) as StateSnapshot | undefined;
+  return kept && { ...kept, ranges: kept.ranges.map((r) => ({ ...r, endIndex: r.endIndex ?? Infinity })) };
+}
 
 export function HadithBookViewPage() {
   const { bookKey } = useParams<{ bookKey: string }>();
@@ -228,17 +227,16 @@ export function HadithBookViewPage() {
   const virtuoso = useRef<VirtuosoHandle>(null);
   const { key: place } = useLocation();
   const cameBack = useCameBack();
-  const [asLeft] = useState(() => (cameBack ? lists.get(place) : undefined));
-  useLayoutEffect(
-    () => () => {
-      virtuoso.current?.getState((state) => {
-        lists.delete(place);
-        lists.set(place, state);
-        if (lists.size > LISTS_KEPT) lists.delete(lists.keys().next().value!);
-      });
-    },
-    [place],
-  );
+  const [asLeft] = useState(() => (cameBack ? rowsOf(place) : undefined));
+  useLayoutEffect(() => {
+    const keep = () => virtuoso.current?.getState((state) => keepRows(place, state));
+    // Also as the app goes out of sight, for the phone may close it then; before the app's history notes what is open (so: capture).
+    document.addEventListener("visibilitychange", keep, true);
+    return () => {
+      document.removeEventListener("visibilitychange", keep, true);
+      keep();
+    };
+  }, [place]);
   const [indexOpen, setIndexOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(null);
   const topBar = useTopBarHeight();

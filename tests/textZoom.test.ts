@@ -140,6 +140,6 @@ describe("narrow screens and big text: things give way instead of breaking", () 
   });
 
   it("shows the design switch's handle alone beside the Quran's tools under 350px", () => {
-    expect(read("src/styles/ufuq.css")).toMatch(/@media \(max-width: 349px\) \{\s*\.u-topbar-row:has\(\[data-topbar-slot="tools"\] > \*\) \.ds-switch \{\s*width: 38px;/);
+    expect(read("src/styles/ufuq.css")).toMatch(/@media \(max-width: 349px\) \{\s*\.u-topbar-row:has\(\[data-topbar-slot="tools"\] > :not\(\[style\*="display: none"\]\)\) \.ds-switch \{\s*width: 38px;/);
   });
 });

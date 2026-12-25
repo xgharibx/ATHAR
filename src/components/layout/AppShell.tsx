@@ -1,9 +1,8 @@
 import * as React from "react";
 import { prefetchWhenIdle } from "@/lib/prefetch";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { Menu, Search, Settings2, House, BookOpenText, Heart, LineChart, X, ChevronLeft, CircleDot, Sun, Moon, Clock, BookMarked, Clapperboard, Trophy, Sparkles, Atom } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { motion } from "framer-motion";
 
 import { NoorBackground } from "@/components/background/NoorBackground";
 import { FloatingNav } from "@/components/layout/FloatingNav";
@@ -20,8 +19,9 @@ import { ListenMiniPlayer } from "@/components/listen/MiniPlayer";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
+import { screenOnGlass } from "@/lib/onGlass";
+import { wasPut } from "@/hooks/useScrollRestoration";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
-import { SEC } from "@/lib/motion";
 import { UpLink } from "@/components/UpLink";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
@@ -415,7 +415,7 @@ function useCompactTitle(pathname: string, topBar: React.RefObject<HTMLElement |
     let timer = 0;
     let tries = 0;
     const attach = () => {
-      const h1 = document.querySelector<HTMLElement>("#main-content h1:not(.sr-only)");
+      const h1 = screenOnGlass()?.querySelector<HTMLElement>("h1:not(.sr-only)");
       if (!h1 || h1.getBoundingClientRect().height < 2) {
         // A page's code may still be arriving.
         if (tries++ < 12) timer = window.setTimeout(attach, 250);
@@ -439,12 +439,14 @@ function useCompactTitle(pathname: string, topBar: React.RefObject<HTMLElement |
   return shown.path === pathname ? shown.text : null;
 }
 
-export function AppShell() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   // The floating buttons step aside while the page scrolls, so they never sit
   // over what is being read; they come back as soon as it stops.
   React.useEffect(() => {
     let timer = 0;
-    const onScroll = () => {
+    const onScroll = (e: Event) => {
+      // A page that is come back to is put where it was left: nobody scrolls.
+      if (e.target === document && wasPut(window.scrollY)) return;
       // Only when it changes: re-adding a class that is already there still
       // rewrites the attribute, once per scroll event for the whole fling.
       if (!document.body.classList.contains("is-scrolling")) document.body.classList.add("is-scrolling");
@@ -460,10 +462,10 @@ export function AppShell() {
   }, []);
   usePrefetchSearch();
   const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
-  return ufuq ? <UfuqShell /> : <ClassicAppShell />;
+  return ufuq ? <UfuqShell>{children}</UfuqShell> : <ClassicAppShell>{children}</ClassicAppShell>;
 }
 
-function ClassicAppShell() {
+function ClassicAppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const wide = useWideScreen();
   const [paletteOpen, setPaletteOpen] = React.useState(false);
@@ -713,16 +715,8 @@ function ClassicAppShell() {
 
           {/* Main */}
           <main id="main-content" tabIndex={-1} aria-label="المحتوى الرئيسي" className="col-span-12 xl:col-span-9 2xl:col-span-10 focus:outline-hidden">
-            {/* The new page appears at once and fades in; it never waits for the old one to fade out. */}
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: SEC.quick, ease: "easeOut" }}
-                className="route-page-wrapper"
-              >
-                <Outlet />
-              </motion.div>
+            {/* The screens: the one on the glass, and those kept alive beneath it (KeptScreens.tsx). */}
+            {children}
           </main>
         </div>
 

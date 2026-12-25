@@ -3,7 +3,9 @@ import XCTest
 
 /// The iPhone's ways back, on the app as it is installed: the swipe from the
 /// edge and the arrow on the page, over screens that a widget's link opened and
-/// over those the person opened. src/lib/appHistory.ts says where each leads.
+/// over those the person opened. src/lib/appHistory.ts says where each leads. And
+/// what the app remembers: a page left open in a tab, and the one that was open
+/// when iOS closed it in the background.
 ///
 /// The page writes where it is for this check, as a picture's description
 /// («place:/explore y:640»): iphone.sh adds that to the copy it installs.
@@ -171,5 +173,81 @@ final class BackCheck: XCTestCase {
         widget("/qadaa")
         at("/qadaa", "a widget opened another page over it")
         swipeBack(to: "/quran/read/2", "swiped back to the reader")
+    }
+
+    /// Each place of the bar keeps what is open in it.
+    func testATabKeepsItsPage() {
+        openApp()
+        tab("القرآن")
+        at("/quran", "a tab")
+        app.links["البحث في القرآن"].firstMatch.tap()
+        at("/quran/search", "a page of it")
+        tab("الصلاة")
+        at("/prayer-times", "another tab")
+        tab("القرآن")
+        at("/quran/search", "the first one again, with what was open in it")
+        // Laid in the history without having been on the screen: a sheet of the app's own colour, and no picture of another page.
+        swipeBack(to: "/quran", "swiped back to its first screen", lightest: 0.22)
+        swipeBack(to: "/", "and to the home")
+    }
+
+    private let homeScreen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    private func openByItsIcon() {
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        let icon = homeScreen.icons["Athar"].firstMatch
+        for _ in 0..<4 where !icon.isHittable { homeScreen.swipeLeft() }
+        XCTAssertTrue(icon.isHittable, "the app's icon")
+        icon.tap()
+    }
+
+    private func isGone(seconds: Int) -> Bool {
+        for _ in 0..<(seconds * 4) {
+            if app.state == .notRunning { return true }
+            usleep(250_000)
+        }
+        return false
+    }
+
+    /// A page read down, and how far.
+    private func readAPage() -> Int {
+        openApp()
+        tab("اكتشف")
+        at("/explore", "a tab")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "أسماء الله الحسنى")).firstMatch.tap()
+        at("/asma", "a page of it")
+        app.swipeUp()
+        app.swipeUp()
+        sleep(2)
+        return at("/asma", "read down")
+    }
+
+    /// iOS closes an app that is out of sight when it needs the memory: opened again, it is where it was.
+    func testIOSClosedIt() {
+        let left = readAPage()
+        XCUIDevice.shared.press(.home)
+        // Time for its saved state, and for the page's storage.
+        sleep(8)
+        print("BACKCHECK-HOST close the app")
+        fflush(stdout)
+        XCTAssertTrue(isGone(seconds: 30), "the app was not closed")
+        openByItsIcon()
+        let found = at("/asma", "opened again by its icon", seconds: 60)
+        XCTAssertLessThanOrEqual(abs(found - left), 4, "left at \(left), found at \(found)")
+        swipeBack(to: "/explore", "swiped back to what lay beneath")
+        swipeBack(to: "/", "and to the home")
+    }
+
+    /// Closed by the person, in the app switcher, it starts at the home.
+    func testThePersonClosedIt() {
+        _ = readAPage()
+        let point = { (x: Double, y: Double) in self.homeScreen.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+        point(0.5, 0.998).press(forDuration: 0.05, thenDragTo: point(0.5, 0.55), withVelocity: .slow, thenHoldForDuration: 1.5)
+        sleep(1)
+        point(0.5, 0.45).press(forDuration: 0.05, thenDragTo: point(0.5, 0.01), withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(isGone(seconds: 10), "the app was not closed in the switcher")
+        openByItsIcon()
+        at("/", "opened again by its icon", seconds: 60)
     }
 }

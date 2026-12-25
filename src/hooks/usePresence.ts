@@ -10,10 +10,13 @@ export function usePresence(open: boolean, exitMs: number = DUR_CLOSE): { mounte
   const [mounted, setMounted] = React.useState(open);
   if (open && !mounted) setMounted(true);
   const leaving = mounted && !open;
+  const exit = React.useRef(0);
   React.useEffect(() => {
+    exit.current += 1;
     if (!leaving) return;
-    const timer = window.setTimeout(() => setMounted(false), reducedMotion() ? 0 : exitMs);
-    return () => window.clearTimeout(timer);
+    const mine = exit.current;
+    // Not called off with the page (the one it leads to is opened meanwhile): coming back would show it closing once more.
+    window.setTimeout(() => { if (exit.current === mine) setMounted(false); }, reducedMotion() ? 0 : exitMs);
   }, [leaving, exitMs]);
   return { mounted, leaving };
 }

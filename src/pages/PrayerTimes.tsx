@@ -34,6 +34,8 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Expand } from "@/components/ui/Expand";
 import { goBack } from "@/lib/backStack";
+import { useNow } from "@/hooks/useNow";
+import { useReread } from "@/hooks/useOnReturn";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -1140,13 +1142,13 @@ export function PrayerTimesPage() {
   const navigate       = useNavigate();
   const prayerTimes    = usePrayerTimes();
   const reminders      = useNoorStore((s) => s.reminders);
-  const [now, setNow]  = React.useState(() => new Date());
+  const now            = useNow();
   const [manualRefreshing, setManualRefreshing] = React.useState(false);
   const [locating, setLocating] = React.useState(false);
   const [pendingLocationRefresh, setPendingLocationRefresh] = React.useState<PendingLocationRefresh | null>(null);
   const [activeTab,    setActiveTab]    = React.useState<TabKey>("today");
   const [showSettings, setShowSettings] = React.useState(false);
-  const [isOnline, setIsOnline] = React.useState(() => navigator.onLine);
+  const [isOnline, setIsOnline] = useReread(() => navigator.onLine);
   React.useEffect(() => {
     const update = () => setIsOnline(navigator.onLine);
     window.addEventListener("online", update);
@@ -1248,11 +1250,6 @@ export function PrayerTimesPage() {
     onRefresh: refreshPrayerTimes,
     enabled: true,
   });
-
-  React.useEffect(() => {
-    const id = globalThis.setInterval(() => setNow(new Date()), 30_000);
-    return () => globalThis.clearInterval(id);
-  }, []);
 
   const data     = prayerTimes.data;
   const timings  = data?.data?.timings;

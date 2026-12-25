@@ -3,7 +3,7 @@
  * React Query hooks for loading hadith packs on demand.
  * Load order: IDB cache → JSON fetch → IDB write
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { idbDeleteHadithBook, idbGetHadithPackEntry, idbGetHadithPart, idbSetHadithPack, idbSetHadithPart } from "@/lib/hadithIDB";
 import { tidyHadithMarkup } from "@/lib/hadithText";
@@ -12,6 +12,7 @@ import { parseHadithChapter, parseHadithIndex, parseHadithPack, parseHadithToc, 
 import { publicDataUrl } from "@/data/publicAssetUrl";
 import { withChapters } from "@/data/hadithChapters";
 import { normalizeHadithPack } from "@/data/hadithNumbers";
+import { useOnChange } from "@/hooks/useOnReturn";
 
 /** Approximate uncompressed file size in MB for each book (Phase 9 - progress UI) */
 export const HADITH_PACK_SIZES_MB: Record<string, number> = {
@@ -275,11 +276,11 @@ export function useHadithPackProgress(bookKey: string | undefined) {
   const [progress, setProgress] = useState(0);
   const [isFromCache, setIsFromCache] = useState(false);
 
-  // Reset when bookKey changes
-  useEffect(() => {
+  // Another book: from the start.
+  useOnChange(bookKey, () => {
     setProgress(0);
     setIsFromCache(false);
-  }, [bookKey]);
+  });
 
   const query = useQuery({
     queryKey: ["hadith-pack", bookKey],

@@ -16,6 +16,7 @@ import { SkyGl } from "./skyGl";
 import { paintMoon } from "./skyPaint";
 import { METEOR_REACH, METEOR_SECONDS, type SkyScene } from "./skyScene";
 import { SkyStill } from "./skyStill";
+import { findOnGlass } from "@/lib/onGlass";
 
 /**
  * Pictures a second at rest. Between two of them the gold dust, the quickest thing in the sky, drifts less than the
@@ -180,7 +181,7 @@ export class SkyEngine {
     if (typeof ResizeObserver === "function") {
       const sized = new ResizeObserver(() => this.onResize());
       sized.observe(this.host);
-      const main = document.querySelector("main");
+      const main = findOnGlass("main");
       // The page grew or shrank, so what is below has moved: no star may stand in it even for a moment.
       const grew = new ResizeObserver(() => this.lookNow());
       if (main) grew.observe(main);

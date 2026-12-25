@@ -5,6 +5,7 @@ import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 import { minuteOf, ORDINARY_DAY, readSkyTimes } from "@/lib/skyTimes";
 import { gardenHour, hourKey, type HourBlend } from "@/components/ufuq/garden/gardenHours";
 import type { SpriteMode } from "@/components/ufuq/garden/gardenSprites";
+import { useReread } from "@/hooks/useOnReturn";
 
 function currentMode(): SpriteMode {
   const root = document.documentElement;
@@ -30,7 +31,7 @@ function currentScene(): Scene {
 export function useGardenScene(): Scene & { live: boolean } {
   const livePref = useNoorStore((s) => s.prefs.gardenLive !== false && !s.prefs.reduceMotion);
   const [systemReduced, setSystemReduced] = React.useState(prefersReducedMotion);
-  const [scene, setScene] = React.useState<Scene>(currentScene);
+  const [scene, setScene] = useReread<Scene>(currentScene);
 
   React.useEffect(() => {
     const read = () => {

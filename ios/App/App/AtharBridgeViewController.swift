@@ -14,6 +14,12 @@ final class AtharBridgeViewController: CAPBridgeViewController {
         if let restore = NativeVault.restoreScript() {
             webView?.configuration.userContentController.addUserScript(restore)
         }
+        // How the app was opened, for the page to read as it starts (src/main.tsx).
+        if AppDelegate.reopened {
+            let told = "window.AtharLaunch={take:function(){return ''},reopened:function(){return true}};"
+            webView?.configuration.userContentController.addUserScript(WKUserScript(source: told, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        webView?.configuration.userContentController.add(BackPictures(), name: "backPictures")
 
         bridge.registerPluginInstance(AuthBridgePlugin())
         bridge.registerPluginInstance(AppleSignInPlugin())
@@ -90,12 +96,22 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Runs `work` while no pictures are taken, until it calls back.
     static func withoutPictures(in webView: WKWebView, _ work: (@escaping () -> Void) -> Void) {
-        held = true
-        webView.allowsBackForwardNavigationGestures = false
-        work {
-            held = false
-            apply(to: webView)
-        }
+        takePictures(false, in: webView)
+        work { takePictures(true, in: webView) }
+    }
+
+    fileprivate static func takePictures(_ on: Bool, in webView: WKWebView) {
+        held = !on
+        if on { apply(to: webView) } else { webView.allowsBackForwardNavigationGestures = false }
+    }
+}
+
+/// The page says when it lays screens in its history that have not been on the glass (src/lib/backSwipe.ts): iOS would
+/// take the page that is there for their picture. By a message, and not by a plugin: it arrives in step with the history.
+private final class BackPictures: NSObject, WKScriptMessageHandler {
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let webView = message.webView, let on = message.body as? Bool else { return }
+        BackSwipePlugin.takePictures(on, in: webView)
     }
 }
 

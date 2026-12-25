@@ -4,6 +4,33 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.162 (build 175): nothing is forgotten
+
+- **The page you came from waits beneath, and is as you left it.** Open a result of a search and
+  come back: the words you typed, the filter, what you had opened, how far down the list you
+  were. The page used to be made anew each time, and of 19 pages with something to type or
+  pick, one kept it. All of them do now, from one part of the app to another too (the Quran's
+  search under the reader).
+- **It is there at once, whole.** Nothing on it fades in a second time, the bars do not hide and
+  come back, and the garden behind it goes on from where it was; it used to give way to a plain
+  sky for half a second after the reader. The mark of the open tab no longer flies across the
+  page on the way back.
+- **Each place of the bottom bar keeps what is open in it.** Leave a surah's search for the prayer
+  times and touch «القرآن»: the search is there, with its words. Touch it once more for the
+  section's first screen, and again for its top.
+- **A phone that closed Athar in the background opens it where you were,** for half an hour: the
+  same page at the same words, with what lay beneath it and in the other places of the bar.
+  After that it starts at the home, and always when you closed it yourself.
+- **The reader's recitation goes on from the word it had stopped at** when you come back to the
+  page, and a sleep timer that has run out meanwhile does not stop it.
+- A note half written on a hadith, your place among the word cards and the filters of a search are
+  kept for another reason too: some pages set them back by themselves whenever they were shown.
+- Up to nine pages wait (five on a phone with little memory), and at rest: no timer, no sound, no
+  microphone and no work for the processor. A memorising or recitation session, a playing
+  video and the compass do not wait: they end when they are left, as before.
+- Android and an iPhone are told to close the app in the background, and open it again, for every
+  change to this (`tools/scripts/back-check`).
+
 ## 1.2.161 (build 174): back always works
 
 - **Back never stops working.** Opened from a widget, a reminder or a shared link, Athar had

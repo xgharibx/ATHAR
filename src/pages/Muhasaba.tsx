@@ -12,6 +12,7 @@ import {
   appliesOn, coverage, dayScore, fraction, levelOf, nextRung, steadyDays, trendOf, weeklyScores,
 } from "@/lib/muhasaba";
 import { goBack } from "@/lib/backStack";
+import { useAsItOpens } from "@/hooks/useOnReturn";
 
 const WEEKDAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const CORE = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -61,7 +62,7 @@ export function MuhasabaPage() {
   }, [days, historicalDay]);
   // The strip runs oldest to newest and can be wider than the screen: bring the
   // chosen day (today, at first) into view instead of leaving it off the edge.
-  React.useEffect(() => {
+  useAsItOpens(() => {
     stripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [day, today]);
   const [open, setOpen] = React.useState<{ deed: Deed; day: string } | null>(null);

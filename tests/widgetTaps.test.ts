@@ -8,13 +8,13 @@ const java = (name: string) => read(`android/app/src/main/java/com/athar/adhkar/
 describe("tapping the Android widgets", () => {
   it("opens a closed app straight on the widget's page, with no home screen first", () => {
     const activity = java("AtharActivity");
-    expect(activity).toContain('addJavascriptInterface(new LaunchRoute(launchRoute), "AtharLaunch")');
+    expect(activity).toMatch(/launch = new LaunchRoute\(.*readRoute\(getIntent\(\)\), reopened\);\s*if \(webView != null\) webView\.addJavascriptInterface\(launch, "AtharLaunch"\);/);
     expect(activity).toContain("protected void load()");
     expect(activity.indexOf("addJavascriptInterface")).toBeLessThan(activity.indexOf("super.load()"));
     const main = read("src/main.tsx");
-    expect(main).toContain("AtharLaunch?.take()");
+    expect(main).toContain("const launchRoute = launch?.take();");
     // Read before the app's history begins (it lays the home beneath the widget's page) and before the router is created.
-    expect(main.indexOf("AtharLaunch?.take()")).toBeLessThan(main.indexOf("startAppHistory({"));
+    expect(main.indexOf("launch?.take()")).toBeLessThan(main.indexOf("startAppHistory({"));
     expect(main.indexOf("startAppHistory({")).toBeLessThan(main.indexOf("<AppRouter"));
   });
 

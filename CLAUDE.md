@@ -54,6 +54,13 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
   `src/lib/appHistory.ts` (tabs, links up, sessions). Never `navigate(-1)` or
   `history.*` in a screen (a test checks this). On phones:
   `tools/scripts/back-check/` (`back-check.yml`).
+- Pages stay alive beneath the one opened over them, and their effects run
+  again on the way back (`src/components/KeptScreens.tsx`). So an effect never
+  sets back what the person typed or picked (a test checks this), and what
+  another page may have changed is read again: `src/hooks/useOnReturn.ts`.
+  Elements are looked for with `src/lib/onGlass.ts`, not in the whole
+  document. A page that plays, listens or measures is not kept:
+  `ENDS_OUT_OF_SIGHT` in `src/lib/keptScreens.ts`.
 - Pin GitHub Actions to full commit SHAs (a test checks this).
 
 ## Releasing (every user-facing change)

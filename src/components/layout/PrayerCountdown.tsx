@@ -4,6 +4,7 @@ import type { PrayerTimings } from "@/lib/prayerSchedule";
 import { buildPrayerSchedule, formatCountdown } from "@/lib/prayerSchedule";
 import { clamp } from "@/lib/utils";
 import { useNoorStore } from "@/store/noorStore";
+import { useReread } from "@/hooks/useOnReturn";
 
 function resolveRingStroke(phaseType: "prayer" | "moment" | "forbidden" | "wait", isImminent: boolean, isUrgent: boolean) {
   if (phaseType === "forbidden") return "rgba(255, 177, 177, 0.96)";
@@ -23,7 +24,7 @@ export function PrayerCountdown(props: Readonly<{
 
   // Build the full schedule (expensive) every 60 s or when timings/date change.
   // Using minute-granularity Date so memo only invalidates once per minute.
-  const [minuteTs, setMinuteTs] = React.useState(() => Math.floor(Date.now() / 60_000));
+  const [minuteTs, setMinuteTs] = useReread(() => Math.floor(Date.now() / 60_000));
   React.useEffect(() => {
     const id = globalThis.setInterval(() => setMinuteTs(Math.floor(Date.now() / 60_000)), 60_000);
     return () => globalThis.clearInterval(id);
@@ -34,7 +35,7 @@ export function PrayerCountdown(props: Readonly<{
   }, [timings, minuteTs]);
 
   // Live countdown ticks every second — just recompute diffSec/progress cheaply.
-  const [nowMs, setNowMs] = React.useState(() => Date.now());
+  const [nowMs, setNowMs] = useReread(() => Date.now());
   React.useEffect(() => {
     const id = globalThis.setInterval(() => setNowMs(Date.now()), 1000);
     return () => globalThis.clearInterval(id);

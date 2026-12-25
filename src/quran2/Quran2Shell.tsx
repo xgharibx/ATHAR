@@ -125,7 +125,7 @@ export function Quran2Shell() {
  * printed page, a memorisation session, a recitation. In «أفق» the garden is
  * behind it, as on every other page there.
  */
-export function QuranReadingShell() {
+export function QuranReadingShell({ children }: { children: React.ReactNode }) {
   const { look } = useQuranLook();
   const tone = useQ2Store((s) => s.prefs.nightTone ?? "green");
   // The printed page covers the whole screen: no garden drawn behind it.
@@ -140,7 +140,7 @@ export function QuranReadingShell() {
           </React.Suspense>
         </div>
       ) : null}
-      <Outlet />
+      {children}
     </div>
   );
 }

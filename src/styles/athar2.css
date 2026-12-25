@@ -34,10 +34,10 @@
   background: var(--card); border: 1px solid var(--stroke); color: inherit;
 }
 .a2-top-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-[data-app-topbar]:has(.a2-top-tools) :is([data-app-search], [data-app-theme]) { display: none !important; }
-[data-app-topbar] .glass:has(.a2-top-tools) [data-app-tools] { gap: 6px; }
-@media (max-width: 429px) { [data-app-topbar] .glass:has(.a2-top-back) .ds-switch { display: none; } }
-@media (max-width: 459px) { .u-topbar:has(.a2-top-tools) .u-brand-slogan { display: none; } }
+[data-app-topbar]:has(.a2-top-tools:not([style*="display: none"])) :is([data-app-search], [data-app-theme]) { display: none !important; }
+[data-app-topbar] .glass:has(.a2-top-tools:not([style*="display: none"])) [data-app-tools] { gap: 6px; }
+@media (max-width: 429px) { [data-app-topbar] .glass:has(.a2-top-back:not([style*="display: none"])) .ds-switch { display: none; } }
+@media (max-width: 459px) { .u-topbar:has(.a2-top-tools:not([style*="display: none"])) .u-brand-slogan { display: none; } }
 
 .a2-title { font-size: 1.5rem; line-height: 1.6; font-weight: 700; }
 .a2-title.is-small { font-size: 0.95rem; }

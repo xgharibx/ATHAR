@@ -25,6 +25,7 @@ import { OpenSky } from "@/components/ufuq/garden/sky/OpenSky";
 import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
 import { cardsOf } from "@/components/ufuq/ufuqNav";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
+import { Resting } from "@/lib/resting";
 
 /** Only «اليوم» opens onto the top of the sky. On every other page the Moon and the sun stand this far above their place, off the screen, and no word is read off them. */
 const ABOVE = 211;
@@ -111,12 +112,21 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
   /** What froze, left in its place until the garden that follows it is there. */
   const frozenRef = React.useRef<HTMLCanvasElement[]>([]);
 
+  /** With its page out of sight the garden rests, and goes on when that is come back to: it is not sown and lit anew each time. */
+  const [restingSky] = React.useState(() => new Resting<{ sky: OpenSky; chip: ChipGarden | null; size: { w: number; h: number } }>(({ sky }) => sky.destroy()));
+  const [restingGarden] = React.useState(() => new Resting<{ engine: GardenController; canvases: HTMLCanvasElement[]; size: { w: number; h: number }; restarts: number }>(({ engine, canvases }) => {
+    engine.destroy();
+    for (const el of canvases) el.remove();
+  }));
+
   React.useEffect(() => {
     const host = hostRef.current;
     if (!host || !initial.current.onChip) return;
     const { light, live, above, stage: isStage } = initial.current;
-    const size = { w: window.innerWidth, h: window.innerHeight };
-    const sky: OpenSky = new OpenSky(host, {
+    const rested = restingSky.take();
+    const size = rested?.size ?? { w: window.innerWidth, h: window.innerHeight };
+    if (rested) chipRef.current = rested.chip;
+    const sky: OpenSky = rested?.sky ?? new OpenSky(host, {
       light: light(), live, above, date: new Date(),
       onGone: () => setOnChip(false),
       front: (chip) => {
@@ -137,6 +147,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     const uncover = isStage ? coverGarden() : null;
     const offCover = isStage ? null : onGardenCover(onVisible);
     const offTouch = onGardenTouch((x, y, v) => chipRef.current?.touch(x, y, v));
+    if (rested) resize();
     onVisible();
     onScroll();
     window.addEventListener("resize", resize);
@@ -149,37 +160,38 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       offTouch();
       offCover?.();
       uncover?.();
-      sky.destroy();
+      sky.setResting(true);
+      restingSky.put({ sky, chip: chipRef.current, size });
       skyRef.current = chipRef.current = null;
     };
-  }, []);
+  }, [restingSky]);
 
   React.useEffect(() => {
     const host = hostRef.current;
+    const goesOn = restingGarden.take((rested) => !onChip && rested.restarts === restarts);
     if (!host || onChip) return;
-    // Fresh canvases on every mount: a canvas can be handed to a worker only once.
-    const bgCanvas = document.createElement("canvas");
-    const canvas = document.createElement("canvas");
-    for (const el of [bgCanvas, canvas]) {
-      el.className = "u-garden";
-      el.setAttribute("aria-hidden", "true");
-      host.appendChild(el);
+    // Fresh canvases for every new garden: a canvas can be handed to a worker only once.
+    const [bgCanvas, canvas] = goesOn?.canvases ?? [document.createElement("canvas"), document.createElement("canvas")];
+    if (!goesOn) {
+      for (const el of [bgCanvas!, canvas!]) {
+        el.className = "u-garden";
+        el.setAttribute("aria-hidden", "true");
+        host.appendChild(el);
+      }
     }
+    const canvases = [bgCanvas!, canvas!];
     let frozen = false;
-    const shown = arrive([bgCanvas, canvas], frozenRef.current.splice(0));
-    const clear = () => {
-      bgCanvas.remove();
-      canvas.remove();
-    };
-    const size = { w: window.innerWidth, h: window.innerHeight };
+    const shown = goesOn ? () => undefined : arrive(canvases, frozenRef.current.splice(0));
+    const clear = () => canvases.forEach((el) => el.remove());
+    const size = goesOn?.size ?? { w: window.innerWidth, h: window.innerHeight };
     const fit = () => {
-      for (const el of [canvas, bgCanvas]) {
+      for (const el of canvases) {
         el.style.width = `${size.w}px`;
         el.style.height = `${size.h}px`;
       }
     };
-    fit();
-    const engine = createGardenController(bgCanvas, canvas, optionsNow(), size.w, size.h, {
+    if (!goesOn) fit();
+    const engine = goesOn?.engine ?? createGardenController(bgCanvas!, canvas!, optionsNow(), size.w, size.h, {
       frozen: () => {
         frozen = true;
         setRestarts((n) => n + 1);
@@ -206,7 +218,10 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     const onVisible = () => (resting() ? engine.stop() : engine.start());
     const uncover = isStage ? coverGarden() : null;
     const offCover = isStage ? null : onGardenCover(onVisible);
-    if (resting()) engine.stop();
+    if (goesOn) {
+      resize();
+      onVisible();
+    } else if (resting()) engine.stop();
     const offTouch = onGardenTouch((x, y, v) => engine.touch(x, y, v));
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", onVisible);
@@ -216,13 +231,17 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
       document.removeEventListener("visibilitychange", onVisible);
       uncover?.();
       offCover?.();
-      engine.destroy();
       engineRef.current = null;
       shown();
-      if (frozen) frozenRef.current = [bgCanvas, canvas];
-      else clear();
+      if (frozen) {
+        engine.destroy();
+        frozenRef.current = canvases;
+        return;
+      }
+      engine.stop();
+      restingGarden.put({ engine, canvases, size, restarts });
     };
-  }, [restarts, onChip]); // eslint-disable-line react-hooks/exhaustive-deps -- optionsNow reads what is current
+  }, [restarts, onChip, restingGarden]); // eslint-disable-line react-hooks/exhaustive-deps -- optionsNow reads what is current
 
   React.useEffect(() => {
     initial.current = { mode, hour, live, stage: initial.current.stage, onChip, above, light: lightNow, shade, ...growth };

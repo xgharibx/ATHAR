@@ -514,6 +514,13 @@
   color: var(--accent);
 }
 
+/* A new page rises a little as it fades in (globals.css, screen-in). */
+@media (prefers-reduced-motion: no-preference) {
+  .u-main > .screen {
+    --screen-from: translateY(6px);
+  }
+}
+
 .u-tab-pill {
   position: absolute;
   inset: 0;
@@ -540,12 +547,12 @@
 }
 
 /* Full-screen and focus surfaces hide the bar, as they hide the classic one. */
-body:has([role="dialog"][data-state="open"]) .u-tabbar-wrap,
+body:has([role="dialog"][data-state="open"]:not([style*="display: none"], [style*="display: none"] *)) .u-tabbar-wrap,
 body.quran-focus-mode .u-tabbar-wrap,
 body.focus-mode .u-tabbar-wrap,
 body.companion-focus .u-tabbar-wrap,
 body.shorts-open .u-tabbar-wrap,
-body:has(.sebha-focus) .u-tabbar-wrap {
+body:has(.sebha-focus:not(.kept:not([data-on]) *)) .u-tabbar-wrap {
   transform: translateY(140%);
   visibility: hidden;
   pointer-events: none;
@@ -1357,13 +1364,13 @@ body.shorts-open .u-topbar {
 /* Under 350px a section's own tools in the bar (the Quran's) leave the design
    switch no room for its word: it shows its handle alone, still a switch. */
 @media (max-width: 349px) {
-  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-switch {
+  .u-topbar-row:has([data-topbar-slot="tools"] > :not([style*="display: none"])) .ds-switch {
     width: 38px;
   }
-  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-label {
+  .u-topbar-row:has([data-topbar-slot="tools"] > :not([style*="display: none"])) .ds-label {
     display: none;
   }
-  .u-topbar-row:has([data-topbar-slot="tools"] > *) .ds-switch.is-ufuq .ds-knob {
+  .u-topbar-row:has([data-topbar-slot="tools"] > :not([style*="display: none"])) .ds-switch.is-ufuq .ds-knob {
     transform: none;
   }
 }

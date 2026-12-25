@@ -17,6 +17,8 @@ import { MIRACLE, REVELATION_YEAR, yearsAr, discoveryYear, verseRefAr, yearAr } 
 import { arNum } from '@/lib/formatNumber';
 import { countAr, type CountForms } from '@/lib/arabicCount';
 import { CURVE, SEC } from "@/lib/motion";
+import { allOnGlass } from "@/lib/onGlass";
+import { GoesOn } from '@/components/ui/GoesOn';
 
 const PATHS: CountForms = { one: 'مسار واحد', two: 'مساران', few: 'مسارات', many: 'مسارًا' };
 
@@ -112,7 +114,7 @@ function FloatingNav() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const sectionEls = document.querySelectorAll('[data-section]');
+      const sectionEls = allOnGlass('[data-section]');
       sectionEls.forEach((el, i) => {
         const rect = el.getBoundingClientRect();
         if (rect.top < window.innerHeight / 2 && rect.bottom > window.innerHeight / 2) {
@@ -130,7 +132,7 @@ function FloatingNav() {
         <button
           key={i}
           onClick={() => {
-            const el = document.querySelectorAll('[data-section]')[i];
+            const el = allOnGlass('[data-section]')[i];
             el?.scrollIntoView({ behavior: 'smooth' });
           }}
           className="group relative flex items-center"
@@ -620,8 +622,7 @@ export default function HomePage() {
                 <div className="absolute inset-0 opacity-60 bg-[radial-gradient(circle_at_top,rgba(212,168,83,0.12),transparent_44%)]" />
                 <div className="absolute inset-0 dhikr-card-stars opacity-30" />
                 <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeHeroShowcase.miracleSlug}
+                  <GoesOn key={activeHeroShowcase.miracleSlug}><motion.div
                     initial={{ opacity: 0, y: isMobile ? 8 : 16, ...(isMobile ? {} : { filter: 'blur(8px)' }) }}
                     animate={{ opacity: 1, y: 0, ...(isMobile ? {} : { filter: 'blur(0px)' }) }}
                     exit={{ opacity: 0, y: isMobile ? -6 : -12, ...(isMobile ? {} : { filter: 'blur(8px)' }) }}
@@ -732,7 +733,7 @@ export default function HomePage() {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </motion.div></GoesOn>
                 </AnimatePresence>
               </div>
             </motion.div>
@@ -850,8 +851,7 @@ export default function HomePage() {
               {beforeAfterShowcases.map(
                 (item, idx) =>
                   idx === activeShowcase && (
-                    <motion.div
-                      key={item.miracleSlug}
+                    <GoesOn key={item.miracleSlug}><motion.div
                       initial={{ opacity: 0, y: isMobile ? 16 : 30, ...(isMobile ? {} : { filter: 'blur(10px)' }) }}
                       animate={{ opacity: 1, y: 0, ...(isMobile ? {} : { filter: 'blur(0px)' }) }}
                       exit={{ opacity: 0, y: isMobile ? -10 : -30, ...(isMobile ? {} : { filter: 'blur(10px)' }) }}
@@ -986,7 +986,7 @@ export default function HomePage() {
                           </div>
                         </div>
                       </Link>
-                    </motion.div>
+                    </motion.div></GoesOn>
                   ),
               )}
             </AnimatePresence>

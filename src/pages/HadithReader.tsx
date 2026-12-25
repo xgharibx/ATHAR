@@ -31,6 +31,8 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { useLoadedFor } from "@/hooks/useLoadedFor";
+import { useOnChange } from "@/hooks/useOnReturn";
 import { useHadithPrefs, withoutHarakat, TEXT_SCALE_MAX, TEXT_SCALE_MIN, type IsnadView } from "@/lib/hadithPrefs";
 import { Modal } from "@/components/ui/Modal";
 import { Switch } from "@/components/ui/Switch";
@@ -148,20 +150,13 @@ export function HadithReaderPage() {
   // Real explanation link, where hadeethenc.com happens to carry this exact
   // hadith (matched by text, not guessed — see hadithSharhLinks.ts). Most
   // hadiths won't have one; the button only shows when a match exists.
-  const [sharhId, setSharhId] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setSharhId(null);
-    if (!bookKey || !n) return;
-    getSharhIdFor(bookKey, n).then((id) => { if (alive) setSharhId(id); });
-    return () => { alive = false; };
-  }, [bookKey, n]);
+  const { value: sharhId } = useLoadedFor(bookKey && n ? noteKey : null, () => getSharhIdFor(bookKey!, n));
 
-  // Reset note editor when hadith changes
-  useEffect(() => {
+  // Another hadith: its own note.
+  useOnChange(noteKey, () => {
     setShowNoteEditor(false);
     setDraftNote("");
-  }, [bookKey, n]);
+  });
 
   const hadith = useMemo<HadithItem | undefined>(() => {
     return chapterQuery.data?.find((h) => h.n === n);

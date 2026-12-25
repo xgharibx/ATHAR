@@ -78,9 +78,12 @@ export function HadithSearchPanel({ books, query: outerQuery }: { books: HadithB
     setLoading(false);
   }, []);
 
-  // Search as the words change (a moment after typing stops).
+  // Search as the words change (a moment after typing stops). Coming back from a hadith changes nothing: the list stands as it was, however far it was opened.
+  const asked = React.useRef<{ query: string; filters: Filters } | null>(null);
   React.useEffect(() => {
+    if (asked.current?.query === query && asked.current.filters === filters) return;
     const timer = setTimeout(() => {
+      asked.current = { query, filters };
       setLimit(PAGE);
       void runSearch(query, filters, PAGE);
     }, 400);

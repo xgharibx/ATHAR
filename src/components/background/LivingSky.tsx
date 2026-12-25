@@ -10,6 +10,7 @@ import * as React from "react";
 import { eveningFigures } from "@/components/ufuq/garden/gardenMath";
 import type { SkyPalette } from "./sky/skyMath";
 import { SkyEngine } from "./sky/SkyEngine";
+import { Resting } from "@/lib/resting";
 
 export type LivingSkyProps = {
   palette: SkyPalette;
@@ -30,15 +31,17 @@ export default function LivingSky({ palette, whole = true, ready, moving, meteor
   const engine = React.useRef<SkyEngine | null>(null);
   const first = React.useRef({ palette, whole, ready, moving, meteors, dark, dayTotal, roots, onMoving });
 
+  // (Out of sight with its page it stands still by itself, and goes on when that is come back to.)
+  const [resting] = React.useState(() => new Resting<SkyEngine>((sky) => sky.destroy()));
   React.useLayoutEffect(() => {
     const date = new Date();
-    const sky = new SkyEngine(host.current!, { ...first.current, date, figures: eveningFigures(date.getMonth()) });
+    const sky = resting.take() ?? new SkyEngine(host.current!, { ...first.current, date, figures: eveningFigures(date.getMonth()) });
     engine.current = sky;
     return () => {
-      sky.destroy();
       engine.current = null;
+      resting.put(sky);
     };
-  }, []);
+  }, [resting]);
 
   React.useEffect(() => {
     first.current = { ...first.current, palette, meteors, dark, ready, moving };

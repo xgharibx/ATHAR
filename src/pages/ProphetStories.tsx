@@ -10,6 +10,7 @@ import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { ink } from "@/lib/ink";
 import { goBack } from "@/lib/backStack";
+import { useReread } from "@/hooks/useOnReturn";
 
 const STORY_BOOKMARKS_KEY = "noor_story_bookmarks";
 
@@ -240,7 +241,7 @@ function StoryCard({
 export function ProphetStoriesPage() {
   const [query, setQuery] = React.useState("");
   const [showBookmarksOnly, setShowBookmarksOnly] = React.useState(false);
-  const [bookmarks, setBookmarks] = React.useState<Set<string>>(() => loadStoryBookmarks());
+  const [bookmarks, setBookmarks] = useReread<Set<string>>(loadStoryBookmarks);
 
   const toggleBookmark = React.useCallback((id: string) => {
     const wasBookmarked = bookmarks.has(id);

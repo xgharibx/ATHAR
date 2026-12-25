@@ -420,7 +420,8 @@ export function DhikrList(props: Readonly<{
     autoReadIntervalRef.current = id;
     return () => clearInterval(id);
   }, [autoReadActive, autoReadIdx, orderedEntries.length, stopAutoRead]);
-  React.useEffect(() => () => { if (autoReadIntervalRef.current) clearInterval(autoReadIntervalRef.current); }, []);
+  // It ends with the page: coming back does not find the page moving by itself.
+  React.useEffect(() => stopAutoRead, [stopAutoRead]);
 
   // Apply / remove focus-mode class on body + compute --focus-offset for CSS
   React.useEffect(() => {

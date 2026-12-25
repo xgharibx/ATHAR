@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useReread } from "@/hooks/useOnReturn";
 
 /** The three tables added together; their "جديد" mark shows until each is opened. */
 const NEW_IDS = new Set(["wird", "muhasaba", "qadaa"]);
@@ -27,7 +28,7 @@ export function markNewSeen(id: string): void {
 }
 
 export function useIsNew(id: string): boolean {
-  const [seen, setSeen] = React.useState(() => readSeen());
+  const [seen, setSeen] = useReread(readSeen);
   React.useEffect(() => {
     const sync = () => setSeen(readSeen());
     window.addEventListener(SEEN_EVENT, sync);
