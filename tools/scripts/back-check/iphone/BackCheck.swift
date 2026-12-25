@@ -8,7 +8,7 @@ import XCTest
 /// when iOS closed it in the background.
 ///
 /// The page writes where it is for this check, as a picture's description
-/// («place:/explore y:640»): iphone.sh adds that to the copy it installs.
+/// («place:/explore y:640 words:…»): iphone.sh adds that to the copy it installs.
 final class BackCheck: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.athar.adhkar")
     /// The phone in Arabic reads from right to left, and its swipe back starts at the right edge; in English at the left.
@@ -22,8 +22,23 @@ final class BackCheck: XCTestCase {
         app.images.matching(NSPredicate(format: "label BEGINSWITH 'place:'")).firstMatch
     }
 
+    /// Where the page is, and how far down: «place:/explore y:640».
     private func place() -> String {
-        mark.exists ? mark.label : "nowhere"
+        mark.exists ? mark.label.components(separatedBy: " words:")[0] : "nowhere"
+    }
+
+    /// The words that stand on the screen, once it stands still.
+    private func words() -> String {
+        for _ in 0..<20 {
+            if mark.exists, let said = mark.label.components(separatedBy: " words:").last, !said.isEmpty { return said }
+            pause(0.5)
+        }
+        return ""
+    }
+
+    /// (Not `sleep`, while something is to be heard of the app: that comes by the run loop.)
+    private func pause(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
     }
 
     /// Waits for `path`, and tells how far the page is scrolled there.
@@ -32,8 +47,9 @@ final class BackCheck: XCTestCase {
         let here = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "place:\(path) ")).firstMatch
         XCTAssertTrue(here.waitForExistence(timeout: seconds), "\(what): \(place()), not \(path)")
         sleep(1)
-        let y = here.label.components(separatedBy: " y:").last ?? ""
-        print("BACKCHECK ✓ \(what): \(here.label)")
+        let label = here.label
+        print("BACKCHECK ✓ \(what): \(label)")
+        let y = label.components(separatedBy: " y:").last?.components(separatedBy: " ").first ?? ""
         return Int(y) ?? -1
     }
 
@@ -202,16 +218,8 @@ final class BackCheck: XCTestCase {
         icon.tap()
     }
 
-    private func isGone(seconds: Int) -> Bool {
-        for _ in 0..<(seconds * 4) {
-            if app.state == .notRunning { return true }
-            usleep(250_000)
-        }
-        return false
-    }
-
-    /// A page read down, and how far.
-    private func readAPage() -> Int {
+    /// A page read down, and the words it was left at.
+    private func readAPage() -> String {
         openApp()
         tab("اكتشف")
         at("/explore", "a tab")
@@ -220,7 +228,10 @@ final class BackCheck: XCTestCase {
         app.swipeUp()
         app.swipeUp()
         sleep(2)
-        return at("/asma", "read down")
+        XCTAssertGreaterThan(at("/asma", "read down"), 400)
+        let left = words()
+        XCTAssertFalse(left.isEmpty, "no words on the screen to compare")
+        return left
     }
 
     /// iOS closes an app that is out of sight when it needs the memory: opened again, it is where it was.
@@ -231,10 +242,13 @@ final class BackCheck: XCTestCase {
         sleep(8)
         print("BACKCHECK-HOST close the app")
         fflush(stdout)
-        XCTAssertTrue(isGone(seconds: 30), "the app was not closed")
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 60), "the app was not closed")
         openByItsIcon()
-        let found = at("/asma", "opened again by its icon", seconds: 60)
-        XCTAssertLessThanOrEqual(abs(found - left), 4, "left at \(left), found at \(found)")
+        at("/asma", "opened again by its icon", seconds: 90)
+        // The page itself may be a moment behind the app on a simulator.
+        let same = app.images.matching(NSPredicate(format: "label BEGINSWITH 'place:/asma ' AND label ENDSWITH %@", " words:\(left)")).firstMatch
+        XCTAssertTrue(same.waitForExistence(timeout: 30), "left at «\(left)», now \(mark.exists ? mark.label : "nowhere")")
+        print("BACKCHECK ✓ at the same words: \(same.label)")
         swipeBack(to: "/explore", "swiped back to what lay beneath")
         swipeBack(to: "/", "and to the home")
     }
@@ -246,8 +260,8 @@ final class BackCheck: XCTestCase {
         point(0.5, 0.998).press(forDuration: 0.05, thenDragTo: point(0.5, 0.55), withVelocity: .slow, thenHoldForDuration: 1.5)
         sleep(1)
         point(0.5, 0.45).press(forDuration: 0.05, thenDragTo: point(0.5, 0.01), withVelocity: .fast, thenHoldForDuration: 0)
-        XCTAssertTrue(isGone(seconds: 10), "the app was not closed in the switcher")
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 60), "the app was not closed in the switcher")
         openByItsIcon()
-        at("/", "opened again by its icon", seconds: 60)
+        at("/", "opened again by its icon", seconds: 90)
     }
 }

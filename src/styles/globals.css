@@ -5072,6 +5072,16 @@ body:has([role="dialog"][data-state="open"]:not([style*="display: none"], [style
       visibility 0s;
   }
 
+  /* A page was put in its place by itself (opened, or come back to): its bar is as
+     it should be there from the first frame, and does not slide or fade to it
+     while the page's words show through (useScrollRestoration.ts). Those at the
+     foot too, over a page that is come back to. */
+  [data-app-topbar][data-put],
+  [data-app-topbar][data-put] :is(.glass, .bar-middle, .u-topbar-title),
+  body [data-put]:is(.u-tabbar-wrap, .floating-nav-row, .fab) {
+    transition: none !important;
+  }
+
   /* -------------------------------------------------------
    Premium floating dhikr progress pill
    ------------------------------------------------------- */

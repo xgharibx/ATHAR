@@ -11,6 +11,7 @@ import { findOnGlass } from "@/lib/onGlass";
 import { openTab } from "@/lib/appHistory";
 import { plainClick } from "@/components/UpLink";
 import { usePresence } from "@/hooks/usePresence";
+import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { DUR_QUICK } from "@/lib/motion";
 import { Num } from "@/components/ui/Num";
 
@@ -63,7 +64,7 @@ function hasCssHiddenNavSurface(): boolean {
 
 export function FloatingNav() {
   const location = useLocation();
-  const [hidden, setHidden] = React.useState(false);
+  const hidden = useHideOnScroll(true, { down: 60, from: 120, up: 30, top: 60 });
   const [surfaceHidden, setSurfaceHidden] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
   // Back and Escape close the menu (and the focus goes back to its button).
@@ -76,8 +77,6 @@ export function FloatingNav() {
   const navRowRef = React.useRef<HTMLDivElement | null>(null);
   const moreRef = React.useRef<HTMLDivElement | null>(null);
   const moreBtnRef = React.useRef<HTMLButtonElement | null>(null);
-  const lastScrollY = React.useRef(0);
-  const ticking = React.useRef(false);
   const navUnavailable = hidden || surfaceHidden;
 
   const activity = useNoorStore((s) => s.activity);
@@ -91,32 +90,6 @@ export function FloatingNav() {
     if (!khatmaStartISO || !khatmaDays) return false;
     return isKhatmaDateWithinPlan(today, khatmaStartISO, khatmaDays) && !(khatmaDone?.[today] ?? false);
   }, [khatmaStartISO, khatmaDays, khatmaDone, today]);
-
-  React.useEffect(() => {
-    let mounted = true;
-    const onScroll = () => {
-      if (ticking.current) return;
-      ticking.current = true;
-      requestAnimationFrame(() => {
-        if (!mounted) return;
-        const y = window.scrollY;
-        const delta = y - lastScrollY.current;
-        if (delta > 60 && y > 120) {
-          setHidden(true);
-        } else if (delta < -30 || y < 60) {
-          setHidden(false);
-        }
-        lastScrollY.current = y;
-        ticking.current = false;
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      mounted = false;
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
 
   // Several full-screen and focus surfaces hide this row through CSS. Mirror
   // those existing CSS conditions into the accessibility tree so their hidden

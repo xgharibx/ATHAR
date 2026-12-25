@@ -6,6 +6,7 @@ import { useTodayKey } from "@/hooks/useTodayKey";
 import { useSkyPalette } from "./useSkyPalette";
 import "@/styles/livingSky.css";
 import { findOnGlass } from "@/lib/onGlass";
+import { useAlongScroll } from "@/hooks/useScrollRestoration";
 
 const LivingSky = React.lazy(() => import("@/components/background/LivingSky"));
 
@@ -55,6 +56,9 @@ function useDarkOutside(needed: boolean): boolean {
 }
 
 /** `home`: shooting stars pass only there, never over a page someone is reading. */
+/** Over a page that is scrolled, the top bar takes the sky's own colour (livingSky.css). */
+const markScrolled = () => void document.documentElement.toggleAttribute("data-sky-scrolled", window.scrollY > 12);
+
 export function NoorBackground({ home = false }: { home?: boolean }) {
   const reduceMotion = useNoorStore((s) => s.prefs.reduceMotion);
   const theme = useNoorStore((s) => s.prefs.theme);
@@ -113,16 +117,8 @@ export function NoorBackground({ home = false }: { home?: boolean }) {
     };
   }, [palette]);
 
-  React.useEffect(() => {
-    const root = document.documentElement;
-    const mark = () => root.toggleAttribute("data-sky-scrolled", window.scrollY > 12);
-    mark();
-    window.addEventListener("scroll", mark, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", mark);
-      root.removeAttribute("data-sky-scrolled");
-    };
-  }, []);
+  useAlongScroll(markScrolled);
+  React.useLayoutEffect(() => () => document.documentElement.removeAttribute("data-sky-scrolled"), []);
 
   const petals = React.useMemo(() => {
     if (reduceMotion) return [];

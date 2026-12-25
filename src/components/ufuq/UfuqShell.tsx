@@ -5,6 +5,7 @@
  */
 import * as React from "react";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { useAlongScroll } from "@/hooks/useScrollRestoration";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,12 +50,7 @@ const TAB_ICONS: Record<UfuqTabId, (props: { active?: boolean; size?: number }) 
 
 function useScrolled(threshold = 8) {
   const [scrolled, setScrolled] = React.useState(false);
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [threshold]);
+  useAlongScroll(React.useCallback(() => setScrolled(window.scrollY > threshold), [threshold]));
   return scrolled;
 }
 

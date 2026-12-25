@@ -85,8 +85,8 @@ export function AskPage() {
   const talkAloud = (said?: string) => { if (mayHear() && mayAsk()) voice.begin(said); else setSpeakLeave(said ? { said } : {}); };
   const box = React.useRef<HTMLTextAreaElement>(null), last = React.useRef<HTMLElement>(null);
 
-  // The chat is one quiet surface: the tab bars step aside while it is open.
-  React.useEffect(() => { document.body.classList.add("companion-focus"); return () => document.body.classList.remove("companion-focus"); }, []);
+  // The chat is one quiet surface: the tab bars step aside while it is open, from the first frame it is come back to.
+  React.useLayoutEffect(() => { document.body.classList.add("companion-focus"); return () => document.body.classList.remove("companion-focus"); }, []);
 
   /** `straight`: past the phone's front door, for a question the app itself put together, or one the phone took for something else. */
   const [received, setReceived] = React.useState<Arrived | null>(null);
