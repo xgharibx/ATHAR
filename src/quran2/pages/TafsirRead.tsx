@@ -11,6 +11,7 @@ import { Q2_TAFSIRS } from "../data/tafsir";
 import { arDigits } from "../data/arabic";
 import { ayahText } from "../data/text";
 import { Q2Error, Q2Loading } from "../components/ui";
+import { upTo } from "@/lib/appHistory";
 
 function AyahTafsir({ paragraphs }: { paragraphs: string[] }) {
   const [full, setFull] = React.useState(false);
@@ -48,7 +49,7 @@ export default function Q2TafsirRead() {
 
   return (
     <main className="q2-main">
-      <button type="button" className="q2-link" onClick={() => navigate("/quran/tafsir")}>
+      <button type="button" className="q2-link" onClick={() => upTo("/quran/tafsir")}>
         <ArrowRight size={15} aria-hidden="true" /> التفسير
       </button>
       <div className="q2-surah-head" style={{ marginTop: 8 }}>

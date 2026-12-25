@@ -1,12 +1,10 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronRight, Minus, Plus, Check } from "lucide-react";
 import toast from "react-hot-toast";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/Pickers";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useQadaa } from "@/hooks/useQadaa";
 import { useNoorStore } from "@/store/noorStore";
 import { fullDayKeys } from "@/lib/qadaaSummary";
@@ -25,6 +23,7 @@ import {
 import { QadaaSetup } from "@/components/qadaa/QadaaSetup";
 import { QadaaGuidance } from "@/components/qadaa/QadaaGuidance";
 import { NumberField } from "@/components/ui/NumberField";
+import { goBack, usePageMode } from "@/lib/backStack";
 
 const PRAYED_NAME: Record<string, string> = {
   fajr: "Fajr",
@@ -79,8 +78,6 @@ function Ring({ percent, children }: { percent: number; children: React.ReactNod
 }
 
 export function QadaaPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const q = useQadaa();
   const logQadaa = useNoorStore((s) => s.logQadaa);
   const logQadaaBatch = useNoorStore((s) => s.logQadaaBatch);
@@ -109,6 +106,8 @@ export function QadaaPage() {
   }, [q.remainingTotal, q.quotaLeftTotal, q.fastRemaining, q.configured]);
 
   const [editing, setEditing] = React.useState(false);
+  // Back leaves the editing before it leaves the page.
+  usePageMode(editing, () => setEditing(false));
   const [confirmReset, setConfirmReset] = React.useState(false);
 
   const prayedToday = React.useMemo(() => {
@@ -122,7 +121,7 @@ export function QadaaPage() {
     <div className="flex items-center gap-3">
       <button
         type="button"
-        onClick={() => navigate(-1)}
+        onClick={goBack}
         aria-label="رجوع"
         className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center"
       >

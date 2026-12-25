@@ -9,7 +9,6 @@ import { miracles } from '@/ijaz/data/miracles';
 import { categories } from '@/ijaz/data/categories';
 import { MiracleCategory } from '@/ijaz/types';
 import { AnimatedGradientText } from '@/ijaz/components/effects/TextEffects';
-import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useSearchParams } from 'react-router-dom';
 import { useIjazPrefs } from '@/ijaz/lib/ijazPrefs';
 import { MIRACLE } from '@/ijaz/lib/utils';
@@ -24,7 +23,6 @@ import ParticleField from '@/ijaz/components/effects/ParticleField';
 import SacredGeometry from '@/ijaz/components/effects/SacredGeometry';
 
 export default function MiraclesPage() {
-  useScrollRestoration();
   const isMobile = useIsMobile();
   const [selectedCategory, setSelectedCategory] = useState<MiracleCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<'order' | 'category'>('order');

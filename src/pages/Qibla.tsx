@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Compass, MapPin, RefreshCw, Share2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -8,6 +7,7 @@ import { nextAlignment, useCompassHeading } from "@/hooks/useCompassHeading";
 import { readCachedPrayerCoordinates } from "@/lib/prayerLocation";
 import { deviceLocationSupported, getDeviceLocation, type DeviceLocationError } from "@/lib/deviceLocation";
 import { shareOrCopy } from "@/lib/shareTargets";
+import { goBack } from "@/lib/backStack";
 
 // Kaaba coordinates (Adhan.js authoritative values)
 const MECCA_LAT = 21.4225241;
@@ -51,7 +51,6 @@ function initialGeo(): GeoState {
 }
 
 export function QiblaPage() {
-  const navigate = useNavigate();
   const [geo, setGeo] = React.useState<GeoState>(initialGeo);
 
   // Request geolocation
@@ -106,7 +105,7 @@ export function QiblaPage() {
           <Compass size={20} aria-hidden="true" className="text-(--accent)" />
           <h1 className="text-xl font-bold">القبلة</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
+        <Button variant="outline" size="sm" onClick={goBack}>
           <ArrowRight size={15} aria-hidden="true" />
           رجوع
         </Button>

@@ -1,10 +1,8 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, ChevronUp, Copy, Share2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Card } from "@/components/ui/Card";
 import { PRAYER_STEPS } from "@/data/prayerGuide";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
@@ -13,6 +11,7 @@ import { Expand } from "@/components/ui/Expand";
 import type { SkyWindow } from "@/components/icons/skyWindows";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 async function sharePrayerStep(step: { title: string; arabic?: string; description: string }) {
   const text = [step.title, step.arabic, step.description].filter(Boolean).join("\n\n");
@@ -23,9 +22,7 @@ async function sharePrayerStep(step: { title: string; arabic?: string; descripti
 const POSTURE: Record<string, SkyWindow> = { "🧍": "standing", "🙌": "takbir", "🙇": "bowing", "🫱": "prostrating", "🧎": "sitting", "↩️": "sitting" };
 
 export function PrayerGuidePage() {
-  const navigate = useNavigate();
   const [expandedId, setExpandedId] = React.useState<number | null>(1);
-  useScrollRestoration();
   // Someone learning the prayer reads a step, stands to do it, and looks
   // back: the screen stays on while the guide is open.
   useKeepScreenAwake(true);
@@ -57,7 +54,7 @@ export function PrayerGuidePage() {
             <div className="hero-head flex items-start gap-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

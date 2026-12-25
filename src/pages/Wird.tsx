@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ChevronRight, Minus, Plus, Check, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { Card } from "@/components/ui/Card";
@@ -8,7 +7,6 @@ import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Pickers";
 import { arCount, arNum } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useNoorStore, ibadahDayKeyOf } from "@/store/noorStore";
 import { addDays, parseISO } from "@/lib/qadaa";
 import {
@@ -16,6 +14,7 @@ import {
   type WirdAuto, type WirdItem, type WirdKind, type WirdSlot,
 } from "@/lib/wird";
 import { NumberField } from "@/components/ui/NumberField";
+import { goBack } from "@/lib/backStack";
 
 const KIND_LABEL: Record<WirdKind, string> = { quran: "قرآن", dhikr: "ذكر", task: "عمل" };
 const AUTO_LABEL: Record<WirdAuto, string> = {
@@ -46,8 +45,6 @@ type Draft = Omit<WirdItem, "id" | "createdISO"> & { id?: string };
 const blankDraft = (): Draft => ({ title: "", kind: "quran", unit: "وجه", target: 5, slot: "fajr", days: [], auto: null });
 
 export function WirdPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const items = useNoorStore((s) => s.wirdItems);
   const log = useNoorStore((s) => s.wirdLog);
   const today = useNoorStore((s) => ibadahDayKeyOf(s));
@@ -116,7 +113,7 @@ export function WirdPage() {
 
   const header = (
     <div className="flex items-center gap-3">
-      <button type="button" onClick={() => navigate(-1)} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
+      <button type="button" onClick={goBack} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
         <ChevronRight size={20} />
       </button>
       <div className="flex-1">

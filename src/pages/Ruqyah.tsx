@@ -1,12 +1,10 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Copy, ChevronDown, ChevronUp, Shield, Share2 } from "lucide-react";
 import { RUQYAH_SECTIONS, type RuqyahSection, type RuqyahItem } from "@/data/ruqyah";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
@@ -15,6 +13,7 @@ import { useCountHapticsReady } from "@/lib/useCountHaptics";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { useNoorStore } from "@/store/noorStore";
 import { Expand } from "@/components/ui/Expand";
+import { goBack } from "@/lib/backStack";
 
 function RuqyahItemCard({ item, idx }: { item: RuqyahItem; idx: number }) {
   const [count, setCount] = React.useState(0);
@@ -177,8 +176,6 @@ function RuqyahSectionCard({ section }: { section: RuqyahSection }) {
 }
 
 export function RuqyahPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   // Ruqyah is read slowly, often with the phone set down: keep the screen on.
   useKeepScreenAwake(true);
   useCountHapticsReady();
@@ -188,7 +185,7 @@ export function RuqyahPage() {
       {/* Header */}
       <Card className="p-5">
         <div className="flex items-center gap-2 mb-3">
-          <IconButton aria-label="رجوع" onClick={() => navigate(-1)}>
+          <IconButton aria-label="رجوع" onClick={goBack}>
             <ArrowRight size={18} aria-hidden="true" />
           </IconButton>
           <div className="flex items-center gap-2">

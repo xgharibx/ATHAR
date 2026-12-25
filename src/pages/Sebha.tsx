@@ -25,7 +25,6 @@ import {
   X,
 } from "lucide-react";
 import { ASMA_AL_HUSNA } from "@/data/asmaAlHusna";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { usePressCounter } from "@/hooks/usePressCounter";
 
@@ -37,7 +36,6 @@ import { useNoorStore } from "@/store/noorStore";
 import type { SebhaSession, CustomDhikr } from "@/store/noorStore";
 import { cn, pct } from "@/lib/utils";
 import { toArabicNumeral } from "@/lib/quranMeta";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getDailyTasbeeh } from "@/lib/leaderboardScores";
 import { getLocalDateKey } from "@/lib/dayBoundaries";
 import { customCounterKey, QUICK_SEBHA_PHRASES } from "@/lib/sebhaCustom";
@@ -55,6 +53,7 @@ import { NumberField } from "@/components/ui/NumberField";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { goBack, usePageMode } from "@/lib/backStack";
 
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -684,8 +683,6 @@ const PlantingWindow = React.lazy(() =>
 );
 
 export function SebhaPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
 
   // Persisted selections (survive page reload)
   const sebhaSelected = useNoorStore((s) => s.sebhaSelected) as TasbeehKey;
@@ -716,6 +713,8 @@ export function SebhaPage() {
    * and the way out.
    */
   const [focusMode, setFocusMode] = React.useState(false);
+  // Back leaves the focus before it leaves the page.
+  usePageMode(focusMode, () => setFocusMode(false));
 
   const [customPhraseInput, setCustomPhraseInput] = React.useState("");
   const [customTargetInput, setCustomTargetInput] = React.useState("100");
@@ -1080,7 +1079,7 @@ export function SebhaPage() {
           <div className={cn("flex items-center gap-3 min-w-0", garden ? "flex-1" : "flex-[1_1_calc(13*var(--zrem))]")}>
             {/* «أفق» has its own back button in the top bar. */}
             {!garden && (
-              <IconButton aria-label="رجوع" onClick={() => navigate(-1)}>
+              <IconButton aria-label="رجوع" onClick={goBack}>
                 <ArrowRight size={18} aria-hidden="true" />
               </IconButton>
             )}

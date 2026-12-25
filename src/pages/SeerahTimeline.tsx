@@ -1,6 +1,5 @@
 import * as React from "react";
 import { arCount, arNum } from "@/lib/formatNumber";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, ChevronUp, Search, X, Bookmark, BookmarkCheck } from "lucide-react";
 import {
   SEERAH_BOOKS,
@@ -11,12 +10,12 @@ import {
 } from "@/data/seerahTimeline";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk, ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 const SEERAH_BOOKMARKS_KEY = "noor_seerah_bookmarks";
 
@@ -288,8 +287,6 @@ function BookCard({
 }
 
 export default function SeerahTimeline() {
-  const navigate = useNavigate();
-  useScrollRestoration();
 
   const [query, setQuery] = React.useState("");
   const [activeCategory, setActiveCategory] = React.useState<SeerahBookCategory | "all">("all");
@@ -341,7 +338,7 @@ export default function SeerahTimeline() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

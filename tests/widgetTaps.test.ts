@@ -13,8 +13,9 @@ describe("tapping the Android widgets", () => {
     expect(activity.indexOf("addJavascriptInterface")).toBeLessThan(activity.indexOf("super.load()"));
     const main = read("src/main.tsx");
     expect(main).toContain("AtharLaunch?.take()");
-    // Read before the router is created.
-    expect(main.indexOf("AtharLaunch?.take()")).toBeLessThan(main.indexOf("<BrowserRouter"));
+    // Read before the app's history begins (it lays the home beneath the widget's page) and before the router is created.
+    expect(main.indexOf("AtharLaunch?.take()")).toBeLessThan(main.indexOf("startAppHistory({"));
+    expect(main.indexOf("startAppHistory({")).toBeLessThan(main.indexOf("<AppRouter"));
   });
 
   it("opens the adhkar of the moment: morning until Asr, evening after", () => {

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Headphones, Moon, Search, Sparkles, Sun } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
@@ -9,6 +9,7 @@ import { openMediaPanel } from "@/lib/mediaPanel";
 import "./quran2.css";
 import { useQuranLook, type QuranLook } from "./look";
 import { useQ2Store } from "./store";
+import { goBack } from "@/lib/backStack";
 
 const LiveGardenBackdrop = React.lazy(() =>
   import("@/components/ufuq/garden/LiveGardenBackdrop").then((m) => ({ default: m.LiveGardenBackdrop })),
@@ -41,13 +42,11 @@ function titleFor(path: string): string | null {
 /**
  * One bar only: the section's buttons go into the app's own top bar (its
  * search and theme give way to the Quran's search and page colour), with the
- * way back to the section's home in the classic design («أفق»'s bar has its
- * own). The page's name stays below it only on the pages that have no heading
- * of their own.
+ * way back in the classic design («أفق»'s bar has its own). The page's name
+ * stays below it only on the pages that have no heading of their own.
  */
 function QuranHead() {
   const location = useLocation();
-  const navigate = useNavigate();
   const path = location.pathname.replace(/\/+$/, "") || "/quran";
   const home = path === "/quran";
   const ufuq = useNoorStore((s) => s.prefs.designMode === "ufuq");
@@ -84,7 +83,7 @@ function QuranHead() {
   );
   const back =
     !home && !ufuq ? (
-      <button type="button" className={startSlot ? "app-bar-btn q2-bar-back" : "q2-icon-btn q2-press"} onClick={() => navigate("/quran")} aria-label="إلى القرآن الكريم">
+      <button type="button" className={startSlot ? "app-bar-btn q2-bar-back" : "q2-icon-btn q2-press"} onClick={goBack} aria-label="رجوع">
         <ArrowRight size={startSlot ? 18 : 20} aria-hidden="true" />
       </button>
     ) : null;

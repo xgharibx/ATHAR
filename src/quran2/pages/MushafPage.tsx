@@ -38,6 +38,7 @@ import { countAyahsRead } from "../bridge";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { EASE_OUT } from "@/lib/motion";
+import { goBack } from "@/lib/backStack";
 
 /** The page's colour: the day's paper, the mushaf's night green, or black. */
 type PageTone = "light" | Q2NightTone;
@@ -293,7 +294,7 @@ export default function Q2MushafPage() {
   );
   // «رجوع»: the list of surahs to choose from (opening one comes back to this mushaf).
   const back = React.useCallback(() => {
-    if (fromIndex) navigate(-1);
+    if (fromIndex) goBack();
     else navigate("/quran/index?open=page", { replace: true });
   }, [fromIndex, navigate]);
   /** Turn to the next page (1, towards the left) or the one before (-1), from `from` px along the way. */

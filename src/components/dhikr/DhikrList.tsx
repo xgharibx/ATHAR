@@ -41,6 +41,7 @@ import { NumberField } from "@/components/ui/NumberField";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
 import { ink } from "@/lib/ink";
+import { usePageMode } from "@/lib/backStack";
 
 /**
  * Toolbar controls hidden for now at the owner's request.
@@ -254,6 +255,8 @@ export function DhikrList(props: Readonly<{
   const [orderOpen, setOrderOpen] = React.useState(false);
   const orderScrollRef = React.useRef<HTMLDivElement>(null);
   const [focusMode, setFocusMode] = React.useState(false);
+  // Back leaves the focus before it leaves the page.
+  usePageMode(focusMode, () => setFocusMode(false));
   const [moreOpen, setMoreOpen] = React.useState(false);
   const headerCardRef = React.useRef<HTMLDivElement>(null);
   // Plain-list scroll controller. This used to be react-virtuoso's
@@ -862,7 +865,7 @@ export function DhikrList(props: Readonly<{
                   {relatedSections.map(({ s, id: sid, pct: p }) => (
                     <button type="button"
                       key={s.id}
-                      onClick={() => navigate(`/c/${s.id}`)}
+                      onClick={() => navigate(`/c/${s.id}`, { replace: true })}
                       className="flex-none flex items-center gap-2 px-3 py-2 rounded-2xl glass border border-(--stroke) text-right press-effect min-h-[44px] min-w-max"
                     >
                       <span className="text-lg leading-none"><SkyIcon art={sid.art}>{sid.icon}</SkyIcon></span>
@@ -1115,7 +1118,7 @@ export function DhikrList(props: Readonly<{
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 mt-2 px-1">
           {nextSection ? (
             <button type="button"
-              onClick={() => navigate(`/c/${nextSection.id}`)}
+              onClick={() => navigate(`/c/${nextSection.id}`, { replace: true })}
               className="flex items-start gap-2 px-3 py-2.5 rounded-2xl glass border border-(--stroke) press-effect text-sm min-h-[44px] flex-1 justify-start text-right"
             >
               <ChevronRight size={16} aria-hidden="true" className="opacity-60 shrink-0" />
@@ -1124,7 +1127,7 @@ export function DhikrList(props: Readonly<{
           ) : <div className="flex-1" />}
           {prevSection ? (
             <button type="button"
-              onClick={() => navigate(`/c/${prevSection.id}`)}
+              onClick={() => navigate(`/c/${prevSection.id}`, { replace: true })}
               className="flex items-start gap-2 px-3 py-2.5 rounded-2xl glass border border-(--stroke) press-effect text-sm min-h-[44px] flex-1 justify-end text-right"
             >
               <span className="min-w-0 text-xs opacity-65 leading-snug whitespace-normal wrap-break-word">{prevSection.title}</span>

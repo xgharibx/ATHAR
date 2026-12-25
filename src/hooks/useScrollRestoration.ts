@@ -1,97 +1,87 @@
 /**
- * useScrollRestoration — restores window vertical scroll position when returning
- * to a page via browser back/forward. Positions are keyed by the current
- * location pathname so every route has its own saved position.
+ * useScrollPlace — going back finds a page where it was left, and a page
+ * opened anew starts at its top. Once, in App.tsx, for every screen: where each
+ * was left is kept with the app's history (src/lib/appHistory.ts), with what
+ * stood on it there (src/lib/screenSpot.ts).
  *
- * Usage (in page component):
- *   useScrollRestoration();
+ * useCameBack — for a page that opens at something its address names: not again
+ * when it is come back to.
  *
- * useElementScrollRestoration — same but for a horizontally-scrollable element
- * (e.g. the adhkar category strip). Pass a stable key unique to that element.
+ * useElementScrollRestoration — the same for a strip that scrolls sideways
+ * (the home's row of adhkar). Pass a key of its own.
  *
- * Usage:
  *   const stripRef = useElementScrollRestoration<HTMLDivElement>("home-strip");
  *   <div ref={stripRef} className="overflow-x-auto" />
  */
 
 import * as React from "react";
 import { useLocation } from "react-router-dom";
+import { placeShown, wasLeft, type Left } from "@/lib/appHistory";
+import { wayToSpot } from "@/lib/screenSpot";
 
-// ─── Window-level vertical scroll ────────────────────────────────────────────
+// ─── The page ────────────────────────────────────────────────────────────────
 
-const STORAGE_PREFIX = "scroll_y:";
-const ACTIVE_PATH_KEY = "scroll_active_path";
+/** A page may go on growing while its text is read from the phone: how long its place is waited for. */
+const SETTLE_MS = 3000;
+/** How long what stood on it is looked for, on a page that is long enough already. */
+const LOOK_MS = 600;
+/** Frames it must have stood still at its place: a page may scroll by itself as it opens. */
+const STEADY = 4;
 
-/** Save the outgoing route before App resets the shared window scroll offset. */
-export function activateScrollRestorationPath(pathname: string, previousPathname?: string) {
-  if (previousPathname && previousPathname !== pathname) {
-    sessionStorage.setItem(
-      STORAGE_PREFIX + previousPathname,
-      String(Math.round(window.scrollY)),
-    );
-  }
-  sessionStorage.setItem(ACTIVE_PATH_KEY, pathname);
-}
-
-/** Persist the outgoing page and reset the shared scroll position on navigation. */
-export function resetScrollForRouteChange(pathname: string, previousPathname?: string) {
-  activateScrollRestorationPath(pathname, previousPathname);
-  // The app's first screen has nothing to reset: a fresh document is at the
-  // top, and pages that restore a position handle that themselves. Scrolling
-  // there forced a second full layout of the home screen on every start.
-  // (App.tsx seeds the previous path with the first one.)
-  if (previousPathname === undefined || previousPathname === pathname) return;
-  window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-}
-
-export function useScrollRestoration() {
-  const { pathname } = useLocation();
-  // Keep this component attached to the route it was mounted for while its
-  // exit animation is visible and React Router exposes the next location.
-  const mountedPathname = React.useRef(pathname).current;
-  const key = STORAGE_PREFIX + mountedPathname;
-
-  // On mount: restore saved position (after paint so layout is ready)
-  React.useLayoutEffect(() => {
-    const saved = sessionStorage.getItem(key);
-    const validSaved = saved !== null && /^\d+$/.test(saved);
-    const y = validSaved ? Number(saved) : 0;
-    if (validSaved && Number.isFinite(y) && y > 0) {
-      // rAF ensures the DOM has settled before restoring a saved position.
-      requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior }));
-    } else {
-      if (saved !== null) sessionStorage.removeItem(key);
-      // A route without a saved position must not inherit the previous page's
-      // window offset. Reset before paint so first-time destinations open at
-      // their heading instead of showing an arbitrary middle section.
-      // (Already at the top: nothing to do, and no layout forced mid-render.)
-      if (window.scrollY !== 0) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+/**
+ * Brings the page back to where it was left: to what stood on the screen there,
+ * once that is drawn again, and until then to the same distance from its top.
+ * A touch ends it. Returns how to stop.
+ */
+function settleAt({ y, spot }: Left): () => void {
+  const start = performance.now();
+  let frame = 0;
+  let steady = 0;
+  const settle = () => {
+    const way = spot && wayToSpot(spot);
+    const by = way ?? y - window.scrollY;
+    if (Math.abs(by) < 2) steady += 1;
+    else {
+      steady = 0;
+      window.scrollTo({ top: window.scrollY + by, behavior: "instant" });
     }
-    // We intentionally do NOT clear the saved value here so it survives
-    // multiple back navigations within the same session.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);                // run once per mount
+    const spent = performance.now() - start;
+    const sure = steady >= STEADY && (!spot || way !== undefined || spent > LOOK_MS);
+    if (y > 0 && !sure && spent < SETTLE_MS) frame = requestAnimationFrame(settle);
+  };
+  settle();
+  const stop = () => cancelAnimationFrame(frame);
+  const touches = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+  for (const type of touches) window.addEventListener(type, stop, { once: true, passive: true, capture: true });
+  return () => {
+    stop();
+    for (const type of touches) window.removeEventListener(type, stop, { capture: true });
+  };
+}
 
-  // While on this route: save position continuously (debounced)
-  React.useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const onScroll = () => {
-      clearTimeout(timer);
-      const activePathname = sessionStorage.getItem(ACTIVE_PATH_KEY);
-      if (activePathname && activePathname !== mountedPathname) return;
-      const y = Math.round(window.scrollY);
-      timer = setTimeout(() => {
-        const currentPathname = sessionStorage.getItem(ACTIVE_PATH_KEY);
-        if (currentPathname && currentPathname !== mountedPathname) return;
-        sessionStorage.setItem(key, String(y));
-      }, 100);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, [key, mountedPathname]);
+export function useScrollPlace(): void {
+  const { key, pathname } = useLocation();
+  const from = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    const left = placeShown(key);
+    const stays = from.current === null || from.current === pathname;
+    from.current = pathname;
+    // The app's first screen is at its top already (scrolling there laid the
+    // home out twice on every start), and a page that only changed its own
+    // address (a tab, a filter) stays where it is.
+    if (!left && stays) return;
+    return settleAt(left ?? { y: 0 });
+  }, [key, pathname]);
+}
+
+/**
+ * True on a page that has been come back to. It stands where it was left, so it
+ * does not go once more to what its address asked for when it was opened (an
+ * ayah, a setting).
+ */
+export function useCameBack(): boolean {
+  const { key } = useLocation();
+  return React.useMemo(() => wasLeft(key), [key]);
 }
 
 // ─── Element-level horizontal scroll ─────────────────────────────────────────

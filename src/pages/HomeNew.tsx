@@ -21,7 +21,6 @@ import { DAILY_VERSES } from "@/data/dailyVerses";
 import { useStartupReady } from "@/hooks/useStartupReady";
 import { usePrayerTimes, formatPrayerHijriDate } from "@/hooks/usePrayerTimes";
 import { useTodayKey } from "@/hooks/useTodayKey";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { useNoorStore } from "@/store/noorStore";
 import { useListenStore } from "@/lib/listen/store";
 import { playTrack } from "@/lib/listen/player";
@@ -655,7 +654,6 @@ function VerseOfDay() {
 export function ClassicNewHomePage() {
   const { data, isLoading, isFetching, error, refetch } = useAdhkarDB();
   useStartupReady(!isLoading);
-  useScrollRestoration();
   const sections = React.useMemo(() => data?.db.sections ?? [], [data]);
   const prayerTimes = usePrayerTimes();
   const hijriData = prayerTimes.data?.data?.date?.hijri;

@@ -1,21 +1,18 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Copy, Check, Heart, Search, Share2 } from "lucide-react";
 import { DUAS_CATEGORIES, type DuaCategory } from "@/data/duas";
 import { useNoorStore } from "@/store/noorStore";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum, westernToArabicDigits } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 export function DuasPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [activeTab, setActiveTab] = React.useState<string>("rabbana");
   const [copied, setCopied] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
@@ -93,7 +90,7 @@ export function DuasPage() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

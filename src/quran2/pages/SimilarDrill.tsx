@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { useQ2Meta, useQ2Similar, useQ2Text } from "../hooks";
 import { useQ2Store } from "../store";
@@ -8,6 +7,7 @@ import { arDigits } from "../data/arabic";
 import { pageRange, refFromIndex, type Q2Meta } from "../data/meta";
 import { Q2Loading } from "../components/ui";
 import { Rosette } from "../components/Mishkat";
+import { upTo } from "@/lib/appHistory";
 
 type Scope = "mine" | "amma" | "all";
 const ROUND = 10;
@@ -26,7 +26,6 @@ function ayahsOfPages(meta: Q2Meta, pages: number[]): Array<{ s: number; a: numb
 
 /** Drills on the ayahs that are easy to mix up. */
 export default function Q2SimilarDrill() {
-  const navigate = useNavigate();
   const text = useQ2Text();
   const meta = useQ2Meta();
   const index = useQ2Similar();
@@ -62,7 +61,7 @@ export default function Q2SimilarDrill() {
 
   return (
     <main className="q2-main">
-      <button type="button" className="q2-link" onClick={() => navigate("/quran/hifz")}>
+      <button type="button" className="q2-link" onClick={() => upTo("/quran/hifz")}>
         <ArrowRight size={15} aria-hidden="true" /> الحفظ
       </button>
       <h1 className="q2-h1">المتشابهات</h1>

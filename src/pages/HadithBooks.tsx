@@ -31,7 +31,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { GradeChip } from "@/components/hadith/GradeChip";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { cn } from "@/lib/utils";
 import { stripDiacritics } from "@/lib/arabic";
 import { arNum } from "@/lib/formatNumber";
@@ -39,6 +38,7 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SavedHadithList } from "@/components/hadith/SavedHadithList";
 import { clearInk } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 
 /* ------------------------------------------------------------------ */
@@ -526,7 +526,6 @@ const TABS: { id: BooksTab; label: string; icon: typeof BookOpen }[] = [
 
 export function HadithBooksPage() {
   const navigate = useNavigate();
-  useScrollRestoration();
   const [params, setParams] = useSearchParams();
   const { data: indexBooks } = useHadithIndex();
   const books = indexBooks ?? HADITH_BOOKS_STATIC;
@@ -558,7 +557,7 @@ export function HadithBooksPage() {
       <div className="relative z-10 px-4 pt-4">
         <Card className="relative overflow-hidden p-5">
           <div className="flex items-center gap-3">
-            <IconButton data-page-back="" aria-label="رجوع" onClick={() => navigate(-1)}><ArrowRight size={18} /></IconButton>
+            <IconButton data-page-back="" aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Library size={19} aria-hidden="true" className="text-(--accent)" />

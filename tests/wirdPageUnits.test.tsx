@@ -8,7 +8,6 @@ import { arNum } from "@/lib/formatNumber";
 import { WirdPage } from "@/pages/Wird";
 import { useNoorStore } from "@/store/noorStore";
 
-vi.mock("@/hooks/useScrollRestoration", () => ({ useScrollRestoration: () => {} }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

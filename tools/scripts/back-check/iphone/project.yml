@@ -1,0 +1,23 @@
+# The iPhone's back check as an Xcode project (made by XcodeGen in iphone.sh):
+# a UI test on its own, that drives the app already installed on the simulator.
+name: BackCheck
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  BackCheck:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BackCheck.swift]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.athar.adhkar.backcheck
+        SWIFT_VERSION: "5.0"
+schemes:
+  BackCheck:
+    build:
+      targets:
+        BackCheck: [test]
+    test:
+      targets: [BackCheck]

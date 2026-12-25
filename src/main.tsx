@@ -2,15 +2,16 @@
 import "@/lib/packedData";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast, Toaster } from "react-hot-toast";
 import { SwipeBanner } from "@/components/ui/SwipeBanner";
+import { AppRouter } from "@/components/AppRouter";
 
 // Must run before any module that validates data.
 import "@/lib/validationConfig";
-// Android's back button closes the open sheet first (window.__atharBack).
-import "@/lib/backStack";
+// Android's back button asks the page what back means (window.__atharBack).
+import { closeEverything } from "@/lib/backStack";
+import { startAppHistory } from "@/lib/appHistory";
 import App from "./App";
 import "./styles/fonts.css";
 import "./styles/globals.css";
@@ -206,6 +207,9 @@ try {
   // No bridge (a browser, or iPhone): nothing to do.
 }
 
+// What lies beneath each screen, from the first one on: back is never a dead end (appHistory.ts).
+startAppHistory({ app: nativePlatform() !== "web", onOpenedFromOutside: closeEverything });
+
 // On Capacitor Android, BASE_URL is "./" which breaks React Router (routes won't match).
 // Use "/" as basename for Capacitor, otherwise use Vite's BASE_URL (handles GitHub Pages /ATHAR/).
 const isCapacitorRuntime = !!(globalThis as unknown as Record<string, unknown>).Capacitor;
@@ -294,7 +298,7 @@ if (rootContainer) {
       <React.StrictMode>
         <AppErrorBoundary>
           <QueryClientProvider client={queryClient}>
-            <BrowserRouter basename={routerBasename}>
+            <AppRouter basename={routerBasename}>
               <App />
               <Toaster
                 position="top-center"
@@ -329,7 +333,7 @@ if (rootContainer) {
               >
                 {(t) => <SwipeBanner t={t} />}
               </Toaster>
-            </BrowserRouter>
+            </AppRouter>
           </QueryClientProvider>
         </AppErrorBoundary>
       </React.StrictMode>

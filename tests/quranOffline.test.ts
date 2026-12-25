@@ -92,7 +92,8 @@ describe("one bar for the Quran section, and its downloads", () => {
     const shell = read("src/quran2/Quran2Shell.tsx");
     expect(shell).not.toContain("q2-tabs");
     expect(shell).toContain("<QuranHead />");
-    expect(shell).toContain('aria-label="إلى القرآن الكريم"');
+    // The same way back as the phone's button and the swipe (src/lib/backStack.ts).
+    expect(shell).toContain('onClick={goBack} aria-label="رجوع"');
   });
 
   it("reaches «التنزيلات» from the section's home", () => {

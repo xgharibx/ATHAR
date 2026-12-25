@@ -22,6 +22,7 @@ import { UpdatePill } from "@/components/layout/UpdatePill";
 import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { UfuqShell } from "@/components/ufuq/UfuqShell";
 import { SEC } from "@/lib/motion";
+import { UpLink } from "@/components/UpLink";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
@@ -573,7 +574,8 @@ function ClassicAppShell() {
     }
     document.title = label ? `${label} — أثر` : "أثر";
     const main = document.getElementById('main-content');
-    if (main) main.focus({ preventScroll: false });
+    // (Where the page stands is useScrollPlace's to say.)
+    if (main) main.focus({ preventScroll: true });
   }, [location.pathname]);
 
   if (!isPrimaryShell) return null;
@@ -630,14 +632,14 @@ function ClassicAppShell() {
             <div className="flex items-center gap-2 min-w-0 shrink">
               <UpdatePill />
 
-              {/* A section's own way back (the Quran's) comes here. */}
+              {/* A section's own arrow back (the Quran's) comes here. */}
               <div data-topbar-slot="start" className="contents" />
 
-              <NavLink to="/" className="flex items-center gap-2 min-w-0" aria-label="أثر — همسة تطمئن قلبك، وتترك أثرًا">
+              <UpLink to="/" className="flex items-center gap-2 min-w-0" aria-label="أثر — همسة تطمئن قلبك، وتترك أثرًا">
                 <AtharLogo className="w-12 h-12" />
                 {/* The line beside the mark gives way to the design switch on narrow phones. */}
                 <AtharSlogan className="max-[459px]:hidden" />
-              </NavLink>
+              </UpLink>
             </div>
 
             {/* One tap to «أفق», in the middle of the bar; on an inner page
@@ -664,14 +666,14 @@ function ClassicAppShell() {
               </IconButton>
 
               {/* Settings: hide at very narrow viewport (accessible via hamburger menu) */}
-              <NavLink
+              <UpLink
                 to="/settings"
                 aria-label="الإعدادات"
 
                 className="max-[340px]:hidden inline-flex items-center justify-center rounded-2xl p-2.5 bg-(--card) hover:bg-(--card-2) border border-(--stroke) transition active:scale-[.99] min-h-[44px] min-w-[44px]"
               >
                 <Settings2 size={18} />
-              </NavLink>
+              </UpLink>
 
               {/* Theme toggle: hide at very narrow viewport */}
               <IconButton

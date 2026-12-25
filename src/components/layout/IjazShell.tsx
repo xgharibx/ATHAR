@@ -1,9 +1,11 @@
 import * as React from "react";
-import { Outlet, useLocation, useNavigate, NavLink } from "react-router-dom";
+import { Outlet, useLocation, NavLink } from "react-router-dom";
 import { ArrowRight, Home, Search, BookOpen, Sparkles, Clock, Zap, Languages } from "lucide-react";
 import { useIjazPrefs } from "@/ijaz/lib/ijazPrefs";
 import { PageStars } from "@/components/background/PageStars";
 import { useNoorStore } from "@/store/noorStore";
+import { leaveSection, openSibling } from "@/lib/appHistory";
+import { plainClick } from "@/components/UpLink";
 
 const inFrontOfStars = () => [document.querySelector(".ijaz-shell")];
 
@@ -23,7 +25,6 @@ const IJAZ_NAV = [
 ] as const;
 
 export function IjazShell() {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const [isMobile, setIsMobile] = React.useState(() =>
@@ -76,7 +77,7 @@ export function IjazShell() {
         <span className="ijaz-topbar-glow" aria-hidden />
         <button
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => leaveSection("/ijaz")}
           className="ijaz-back-btn"
           aria-label="العودة لتطبيق أثر"
         >
@@ -113,6 +114,11 @@ export function IjazShell() {
               key={item.path}
               to={item.path}
               end={(item as { exact?: boolean }).exact}
+              onClick={(e) => {
+                if (!plainClick(e)) return;
+                e.preventDefault();
+                openSibling(item.path, "/ijaz");
+              }}
               className={`ijaz-nav-item ${active ? "active" : ""}`}
             >
               <item.icon size={15} strokeWidth={active ? 2.2 : 1.7} />

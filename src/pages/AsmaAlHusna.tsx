@@ -1,17 +1,16 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, Brain, Heart, Search, Share2, Star } from "lucide-react";
 import { ASMA_AL_HUSNA } from "@/data/asmaAlHusna";
 import { useNoorStore } from "@/store/noorStore";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { arNum } from "@/lib/formatNumber";
 import { normalizeArabicSearch } from "@/lib/arabic";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 type FilterTab = "all" | "memorized" | "favorites";
 
@@ -22,8 +21,6 @@ function getDailyAsmaId(): number {
 }
 
 export function AsmaAlHusnaPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [query, setQuery] = React.useState("");
   const [expandedId, setExpandedId] = React.useState<number | null>(null);
   const [tab, setTab] = React.useState<FilterTab>("all");
@@ -85,7 +82,7 @@ export function AsmaAlHusnaPage() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

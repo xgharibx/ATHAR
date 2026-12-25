@@ -14,7 +14,6 @@ import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SavedHadithList } from "@/components/hadith/SavedHadithList";
 import { HADITH, countAr } from "@/lib/arabicCount";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { DUAS_CATEGORIES } from "@/data/duas";
 import { PROPHET_STORIES } from "@/data/prophetStories";
 import { COMPANIONS } from "@/data/companions";
@@ -25,6 +24,7 @@ import { shareOrCopy } from "@/lib/shareTargets";
 import { writeClipboard } from "@/lib/nativeUI";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { ink } from "@/lib/ink";
+import { upTo } from "@/lib/appHistory";
 
 // Shared empty value, so the store selector returns the same array each time.
 const NO_DUA_FAVORITES: string[] = [];
@@ -52,7 +52,6 @@ export function FavoritesPage() {
   const { data } = adhkarQuery;
   const { data: quranData } = useQuranDB();
   const navigate = useNavigate();
-  useScrollRestoration();
   const favorites = useNoorStore((s) => s.favorites);
   const customPacks = useNoorStore((s) => s.customPacks);
   const toggleFavorite = useNoorStore((s) => s.toggleFavorite);
@@ -390,7 +389,7 @@ export function FavoritesPage() {
             title="لا توجد مفضلة بعد"
             description="اضغط على ♥ داخل أي ذكر لإضافته هنا وتجده بسرعة لاحقًا"
             action={
-              <Button variant="secondary" size="sm" onClick={() => navigate("/")}>
+              <Button variant="secondary" size="sm" onClick={() => upTo("/")}>
                 استكشف الأذكار
               </Button>
             }

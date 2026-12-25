@@ -17,6 +17,7 @@ import { Q2Error, Q2Loading, Q2Sheet } from "../components/ui";
 import { syncQuran2Native } from "../native/sync";
 import { useNoorStore } from "@/store/noorStore";
 import { hadithDueOn, localDayKey } from "@/lib/reviewToday";
+import { closeTo } from "@/lib/appHistory";
 
 /** The colour of a page on the map: how likely you are to recall it today. */
 function recallColor(r: number | null): string {
@@ -314,7 +315,7 @@ export default function Q2Hifz() {
         </p>
       </section>
 
-      <Q2Sheet open={Boolean(openJuz) && !picked && Boolean(juzPages)} onClose={() => setParams({}, { replace: true })} label={`الجزء ${openJuz ?? ""}`}>
+      <Q2Sheet open={Boolean(openJuz) && !picked && Boolean(juzPages)} onClose={() => closeTo("/quran/hifz")} label={`الجزء ${openJuz ?? ""}`}>
         {openJuz && juzPages?.[openJuz - 1] ? (
           <div>
             <div className="q2-eyebrow">خريطة حفظك</div>
@@ -345,7 +346,7 @@ export default function Q2Hifz() {
         ) : null}
       </Q2Sheet>
 
-      <Q2Sheet open={Boolean(picked)} onClose={() => setParams(openJuz ? { juz: String(openJuz) } : {}, { replace: true })} label="صفحة">
+      <Q2Sheet open={Boolean(picked)} onClose={() => closeTo(openJuz ? `/quran/hifz?juz=${openJuz}` : "/quran/hifz")} label="صفحة">
         {picked ? (
           <div>
             <div className="q2-eyebrow">الصفحة {arDigits(picked)}</div>

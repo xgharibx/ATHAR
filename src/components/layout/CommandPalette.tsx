@@ -18,6 +18,7 @@ import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { useBackClose } from "@/lib/backStack";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
+import { upTo } from "@/lib/appHistory";
 
 type Props = {
   open: boolean;
@@ -195,7 +196,8 @@ export function CommandPalette(props: Props) {
   }, [fuse, query, normalizeArabic]);
 
   const go = (path: string) => {
-    navigate(path);
+    if (path === "/") upTo("/");
+    else navigate(path);
     props.setOpen(false);
   };
 

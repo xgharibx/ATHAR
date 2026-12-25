@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Home, AlertTriangle } from "lucide-react";
 
 import { useAdhkarDB } from "@/data/useAdhkarDB";
@@ -9,11 +9,9 @@ import { Button } from "@/components/ui/Button";
 
 import { useNoorStore } from "@/store/noorStore";
 import { coerceCount, type DhikrItem } from "@/data/types";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
+import { pageBack, upTo } from "@/lib/appHistory";
 
 export function CategoryPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const { id } = useParams<{ id: string }>();
   const { data, isLoading, refetch } = useAdhkarDB();
   const customPacks = useNoorStore((s) => s.customPacks);
@@ -75,7 +73,11 @@ export function CategoryPage() {
         items={customItems}
         focusIndex={focusIndex}
         isCustomSection={true}
-        onDeleteCategory={() => { deleteCustomPack(customPack.id); navigate("/"); }}
+        onDeleteCategory={() => {
+          deleteCustomPack(customPack.id);
+          // Off the page that is no more, so that back does not find it.
+          pageBack();
+        }}
       />
     );
   }
@@ -110,7 +112,7 @@ export function CategoryPage() {
             <Button variant="secondary" onClick={() => { void refetch(); }}>
               إعادة المحاولة
             </Button>
-            <Button variant="ghost" onClick={() => navigate("/")}>
+            <Button variant="ghost" onClick={() => upTo("/")}>
               <Home size={16} aria-hidden="true" />
               العودة
             </Button>
@@ -130,7 +132,7 @@ export function CategoryPage() {
           </div>
           <div className="mt-2 text-sm opacity-70">قد يكون المعرّف خاطئًا: {id}</div>
           <div className="mt-4">
-            <Button variant="secondary" onClick={() => navigate("/")}>
+            <Button variant="secondary" onClick={() => upTo("/")}>
               <Home size={16} aria-hidden="true" />
               العودة
             </Button>

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 import { useNoorStore } from "@/store/noorStore";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { calcMethodLabel } from "@/lib/prayerCalcMethods";
 import { PRAYER_SOUND_OPTIONS } from "@/lib/reminders";
 import { getReciter } from "@/lib/quranReciters";
@@ -40,6 +39,7 @@ import { APP_VERSION } from "@/lib/appVersion";
 import { DesignInvite } from "@/components/settings/DesignPicker";
 import { DEFAULT_DESIGN_MODE, resolveUfuqPalette } from "@/lib/design";
 import "@/styles/settings.css";
+import { goBack } from "@/lib/backStack";
 
 const GROUP_ICONS: Record<SettingsGroupId, React.ReactNode> = {
   prayer: <Clock size={17} />,
@@ -248,7 +248,6 @@ function SettingsHome() {
 }
 
 function SettingsGroupPage({ group }: { group: SettingsGroupId }) {
-  const navigate = useNavigate();
   const location = useLocation();
   useSettingHighlight(location.hash);
   const meta = SETTINGS_GROUPS.find((g) => g.id === group)!;
@@ -258,8 +257,8 @@ function SettingsGroupPage({ group }: { group: SettingsGroupId }) {
       <div className="settings-back">
         <button
           type="button"
-          aria-label="رجوع إلى الإعدادات"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/settings"))}
+          aria-label="رجوع"
+          onClick={goBack}
         >
           <ArrowRight size={18} aria-hidden="true" />
         </button>
@@ -271,7 +270,6 @@ function SettingsGroupPage({ group }: { group: SettingsGroupId }) {
 }
 
 export function SettingsPage() {
-  useScrollRestoration();
   const { group } = useParams<{ group?: string }>();
   if (isGroupId(group)) return <SettingsGroupPage group={group} />;
   return <SettingsHome />;

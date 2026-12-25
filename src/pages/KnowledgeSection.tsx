@@ -1,9 +1,7 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, ChevronUp, Search, X, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { arCount, arNum } from "@/lib/formatNumber";
@@ -12,6 +10,7 @@ import { normalizeArabicSearch } from "@/lib/arabic";
 import { Expand } from "@/components/ui/Expand";
 import { SkyText } from "@/components/icons/SkyIcon";
 import { clearFill, clearInk } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 
 /** Shared shape for every knowledge-library entry (mirrors ProphetStory). */
@@ -250,8 +249,6 @@ function EntryCard({
 }
 
 export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfig }) {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const { entries, title, icon, accent, bookmarkKey, unitLabel, searchPlaceholder } = config;
   const [query, setQuery] = React.useState("");
   const [showBookmarksOnly, setShowBookmarksOnly] = React.useState(false);
@@ -294,7 +291,7 @@ export function KnowledgeSectionPage({ config }: { config: KnowledgeSectionConfi
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

@@ -11,11 +11,11 @@ import * as React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronLeft, Search, Trophy } from "lucide-react";
 import { useAdhkarDB } from "@/data/useAdhkarDB";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { UFUQ_EXPLORE_GROUPS } from "@/components/ufuq/ufuqNav";
 import { arNum } from "@/lib/formatNumber";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 /** The collections opened most, first in the adhkar category. */
 const FEATURED_ADHKAR = ["morning", "evening", "post_prayer", "sleep", "waking"];
@@ -23,7 +23,6 @@ const FEATURED_ADHKAR = ["morning", "evening", "post_prayer", "sleep", "waking"]
 export function ExplorePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  useScrollRestoration();
   const { data } = useAdhkarDB();
   const sections = data?.db.sections ?? [];
   const [query, setQuery] = React.useState("");
@@ -35,13 +34,14 @@ export function ExplorePage() {
   }, [sections]);
   const rest = React.useMemo(() => sections.filter((s) => !FEATURED_ADHKAR.includes(s.id)), [sections]);
 
+  const cameBack = useCameBack();
   React.useEffect(() => {
-    if (location.hash !== "#adhkar") return;
+    if (location.hash !== "#adhkar" || cameBack) return;
     const timer = window.setTimeout(() => {
       document.getElementById("explore-adhkar")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 150);
     return () => window.clearTimeout(timer);
-  }, [location.hash]);
+  }, [location.hash, cameBack]);
 
   return (
     <div className="u-explore pt-2">

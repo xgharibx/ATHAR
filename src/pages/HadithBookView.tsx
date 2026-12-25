@@ -4,9 +4,9 @@
  * chapter you are in, and a book index to jump to any chapter or number.
  * Route: /hadith/:bookKey
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Virtuoso, type StateSnapshot, type VirtuosoHandle } from "react-virtuoso";
 import { ArrowRight, Bookmark, Hash, ListTree, Loader2, StickyNote } from "lucide-react";
 import { useHadithChapter, useHadithToc } from "@/data/useHadithBook";
 import type { HadithBookToc } from "@/data/hadithSchemas";
@@ -23,6 +23,8 @@ import { GradeChip } from "@/components/hadith/GradeChip";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
+import { goBack } from "@/lib/backStack";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 
 /* ------------------------------------------------------------------ */
@@ -209,6 +211,14 @@ function BookIndex({
 
 /* ------------------------------------------------------------------ */
 
+/**
+ * The lists as they were left, by their place in the app's history: the height
+ * of every row seen. Only the rows on screen exist, so without them the way
+ * back into the middle of a book would find other hadiths there.
+ */
+const lists = new Map<string, StateSnapshot>();
+const LISTS_KEPT = 8;
+
 export function HadithBookViewPage() {
   const { bookKey } = useParams<{ bookKey: string }>();
   const navigate = useNavigate();
@@ -216,6 +226,19 @@ export function HadithBookViewPage() {
   const { data: toc, isLoading, isError, refetch } = useHadithToc(bookKey);
   const lastN = useNoorStore((s) => s.hadithProgress[bookKey ?? ""]);
   const virtuoso = useRef<VirtuosoHandle>(null);
+  const { key: place } = useLocation();
+  const cameBack = useCameBack();
+  const [asLeft] = useState(() => (cameBack ? lists.get(place) : undefined));
+  useLayoutEffect(
+    () => () => {
+      virtuoso.current?.getState((state) => {
+        lists.delete(place);
+        lists.set(place, state);
+        if (lists.size > LISTS_KEPT) lists.delete(lists.keys().next().value!);
+      });
+    },
+    [place],
+  );
   const [indexOpen, setIndexOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(null);
   const topBar = useTopBarHeight();
@@ -297,7 +320,7 @@ export function HadithBookViewPage() {
           <div className="absolute inset-y-0 right-0 w-1.5" style={{ background: meta?.color ?? "var(--accent)" }} />
           <div className="relative flex items-center gap-3 pr-2">
             <button type="button"
-              onClick={() => navigate(-1)}
+              onClick={goBack}
               className="h-11 w-11 rounded-2xl border border-(--stroke) bg-(--card) grid place-items-center transition hover:bg-(--card-2) shrink-0"
               aria-label="رجوع"
               data-page-back=""
@@ -372,6 +395,7 @@ export function HadithBookViewPage() {
           <Virtuoso
             ref={virtuoso}
             useWindowScroll
+            restoreStateFrom={asLeft}
             totalCount={rows.length}
             itemContent={renderItem}
             increaseViewportBy={{ top: 0, bottom: 800 }}

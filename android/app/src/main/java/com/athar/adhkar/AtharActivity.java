@@ -408,19 +408,15 @@ public class AtharActivity extends BridgeActivity {
             return;
         }
 
-        // An open sheet, cover or menu closes first (src/lib/backStack.ts);
-        // only with nothing open does back leave the page.
+        // The page knows what back means where it stands (src/lib/backStack.ts):
+        // what is open closes, then the screen goes back. "root" is the home with
+        // nothing open: Android leaves the app. (A page that is not the app's own
+        // has no such answer, and goes back to the app.)
         webView.evaluateJavascript(
             "(function(){" +
-                "if(window.__atharBack&&window.__atharBack()==='closed'){return 'closed';}" +
-                "var path=location.pathname||'/';" +
-                "var search=location.search||'';" +
-                "var hash=location.hash||'';" +
-                "if(path==='/'&&!search&&!hash){return 'root';}" +
+                "if(window.__atharBack){return window.__atharBack();}" +
                 "if(history.length>1){history.back();return 'back';}" +
-                "history.replaceState({},'', '/');" +
-                "window.dispatchEvent(new PopStateEvent('popstate'));" +
-                "return 'home';" +
+                "return 'root';" +
             "})()",
             value -> {
                 if ("\"root\"".equals(value)) {

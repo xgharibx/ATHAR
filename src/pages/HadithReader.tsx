@@ -61,13 +61,14 @@ import { useNoorStore } from "@/store/noorStore";
 import { Card } from "@/components/ui/Card";
 import { IconButton } from "@/components/ui/IconButton";
 import { cn } from "@/lib/utils";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import toast from "react-hot-toast";
 import { arNum } from "@/lib/formatNumber";
 import { PremiumShareComposer } from "@/components/share/PremiumShareComposer";
 import type { PosterContent } from "@/lib/premiumPoster";
 import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 import { clearInk } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
+import { upTo } from "@/lib/appHistory";
 
 
 /* ------------------------------------------------------------------ */
@@ -102,7 +103,6 @@ function ActionButton({ icon: Icon, label, active, pressed, filled, onClick }: {
 export function HadithReaderPage() {
   const { bookKey, hadithNumber } = useParams<{ bookKey: string; hadithNumber: string }>();
   const navigate = useNavigate();
-  useScrollRestoration();
 
   // Some books number a few entries with a decimal (Bukhari 402.2).
   const n = Number(hadithNumber ?? "1");
@@ -327,7 +327,7 @@ export function HadithReaderPage() {
     [Sparkles, "اسأل عن الحديث", () => setAskOpen(true)],
     [Copy, "نسخ النص", () => void copyText()],
     [Type, "إعدادات القراءة", () => setSettingsOpen(true)],
-    [ListTree, "فهرس الكتاب", () => navigate(`/hadith/${bookKey}`)],
+    [ListTree, "فهرس الكتاب", () => upTo(`/hadith/${bookKey}`)],
   ] as const;
   // In the apps, the phone's own action sheet; the app's sheet in a browser.
   const openMore = () => {
@@ -349,7 +349,7 @@ export function HadithReaderPage() {
           <div className="absolute inset-y-0 right-0 w-1.5" style={{ background: accentColor }} />
           <div className="relative flex items-start gap-3 pr-2">
             <button type="button"
-              onClick={() => navigate(-1)}
+              onClick={goBack}
               className="h-11 w-11 rounded-2xl border border-(--stroke) bg-(--card) grid place-items-center transition hover:bg-(--card-2) shrink-0"
               aria-label="رجوع"
               data-page-back=""
@@ -360,7 +360,7 @@ export function HadithReaderPage() {
               <h1 className="font-bold text-base text-(--fg) font-arabic truncate">
                 {meta?.title ?? bookKey}
               </h1>
-              <button type="button" onClick={() => navigate(`/hadith/${bookKey}`)} className="flex max-w-full min-h-8 items-center gap-1.5 text-[12px] text-(--muted) text-right">
+              <button type="button" onClick={() => upTo(`/hadith/${bookKey}`)} className="flex max-w-full min-h-8 items-center gap-1.5 text-[12px] text-(--muted) text-right">
                 <BookOpenText size={13} aria-hidden="true" className="shrink-0" style={{ color: clearInk(accentColor) }} />
                 <span className="truncate">
                   {sectionTitle ? `${sectionTitle}، ` : ""}{hadith ? hadithPlaceLabel(hadith) : `الحديث ${Number.isFinite(n) ? arNum(n) : "—"}`}

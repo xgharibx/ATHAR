@@ -98,7 +98,7 @@ export function FirstRunPermissions() {
 
   if (!kinds.length) return null;
   return (
-    <Modal open={open} onClose={() => !busy && setOpen(false)} ariaLabel="أذونات أثر">
+    <Modal open={open} onClose={() => !busy && setOpen(false)} ariaLabel="أذونات أثر" stays>
       <div className="px-5 pt-3 pb-5" dir="rtl" data-testid="first-run-permissions">
         <h2 className="text-lg font-bold text-center">ليعمل أثر كما ينبغي</h2>
         <p className="text-sm opacity-70 text-center mt-1 mb-4 leading-relaxed">

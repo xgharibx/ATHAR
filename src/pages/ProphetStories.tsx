@@ -1,16 +1,15 @@
 import * as React from "react";
 import { arCount, arNum, westernToArabicDigits } from "@/lib/formatNumber";
-import { useNavigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, ChevronUp, Search, X, Bookmark, BookmarkCheck, Share2 } from "lucide-react";
 import { PROPHET_STORIES, type ProphetStory } from "@/data/prophetStories";
 import { Card } from "@/components/ui/Card";
 import toast from "react-hot-toast";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { shareOrCopy } from "@/lib/shareTargets";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { ink } from "@/lib/ink";
+import { goBack } from "@/lib/backStack";
 
 const STORY_BOOKMARKS_KEY = "noor_story_bookmarks";
 
@@ -239,8 +238,6 @@ function StoryCard({
 }
 
 export function ProphetStoriesPage() {
-  const navigate = useNavigate();
-  useScrollRestoration();
   const [query, setQuery] = React.useState("");
   const [showBookmarksOnly, setShowBookmarksOnly] = React.useState(false);
   const [bookmarks, setBookmarks] = React.useState<Set<string>>(() => loadStoryBookmarks());
@@ -284,7 +281,7 @@ export function ProphetStoriesPage() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"
                 style={{ background: "var(--card)", color: "var(--fg)" }}

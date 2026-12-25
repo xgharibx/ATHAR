@@ -33,7 +33,6 @@ import {
   type LeaderboardAdminAliasAuditRow,
   type LeaderboardAdminBlocklistRow,
   type LeaderboardAdminUserModeration, LEADERBOARD_SUBMITTED_EVENT, BOARD_REFRESH_MS } from "@/lib/leaderboard";
-import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { arNum, arFullDate } from "@/lib/formatNumber";
 import { accountScopedLocalStorage } from "@/lib/accountStorageScope";
 import { writeClipboard } from "@/lib/nativeUI";
@@ -47,6 +46,7 @@ import { getLocalDateKey } from "@/lib/dayBoundaries";
 import { WEEKLY_CHALLENGES, challengeOfWeek, challengeStatus, weekStartOf } from "@/lib/weeklyChallenge";
 import { Expand } from "@/components/ui/Expand";
 import { SkyIcon } from "@/components/icons/SkyIcon";
+import { useCameBack } from "@/hooks/useScrollRestoration";
 
 
 const COOLDOWN_MS = 45_000;
@@ -56,16 +56,16 @@ type BoardLoadState = "idle" | "loading" | "ok" | "error";
 
 export function LeaderboardPage() {
   const { data } = useAdhkarDB();
-  useScrollRestoration();
   // An invitation link («/leaderboard?khatma=ABCD2345») opens the khatma's join form.
   const [searchParams] = useSearchParams();
   const khatmaParam = searchParams.get("khatma");
   const khatmaInvite = khatmaParam && isKhatmaCode(khatmaParam) ? normalizeKhatmaCode(khatmaParam) : null;
+  const cameBack = useCameBack();
   React.useEffect(() => {
-    if (!khatmaInvite) return;
+    if (!khatmaInvite || cameBack) return;
     const timer = window.setTimeout(() => document.getElementById("group-khatma")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
     return () => window.clearTimeout(timer);
-  }, [khatmaInvite]);
+  }, [khatmaInvite, cameBack]);
   const prayerTimes = usePrayerTimes();
   const lastKnownFajrTime = useNoorStore((s) => s.lastKnownFajrTime);
   const effectiveFajr = prayerTimes.data?.data?.timings?.Fajr ?? lastKnownFajrTime ?? undefined;

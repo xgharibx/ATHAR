@@ -4,6 +4,33 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.161 (build 174): back always works
+
+- **Back never stops working.** Opened from a widget, a reminder or a shared link, Athar had
+  nothing beneath that page: one page in and back again, and the button did nothing more. Now
+  the section and the home lie beneath it, and from the home back leaves the app.
+- **The phone's button, the arrow on a page and the iPhone's swipe lead to the same place,**
+  in both designs: the page you came from. In the classic Quran section the arrow went to the
+  section's home, and the arrows of most pages did nothing on a page opened by a link. On the
+  Madina pages «رجوع» still opens the list of surahs, as it does since 1.2.127.
+- **The places of the bottom bar no longer pile up.** One press from any of them is the home,
+  and the next leaves the app. Each opens where you left it. The one that is open goes to its
+  first screen when it is tapped, and then to its top.
+- **What has ended stays closed:** a memorising or recitation session, a lesson's player, a
+  list you deleted. The next and the previous lesson, miracle or section of adhkar take each
+  other's place, and a sheet of «الحفظ» leaves no empty step behind.
+- **Back closes what is open first,** inside a page too: counting in focus, the quiz, the
+  review and the list of «مفردات القرآن», the search of the video library, editing in
+  «القضاء», and each level of «شروح الأحاديث».
+- **Going back finds the words you were at,** the ayah, the hadith in the middle of a book, the
+  dhikr, and not only the same distance from the top, which can be somewhere else: what is off
+  the screen is not drawn, and its height is a guess. A hadith book, a miracle and the adhkar
+  came back to another place or to their top, and the reader to the ayah it was opened at.
+- A widget touched while a sheet is open closes the sheet and shows its page.
+- On an iPhone one rule says where the swipe back is on. There were two, and they disagreed.
+- Back is pressed on an Android emulator, and swiped on an iPhone simulator, for every change
+  to it (`tools/scripts/back-check`).
+
 ## 1.2.160 (build 173): «أفق» has a far mosque, and a garden that grows with the Quran and dhikr
 
 Store notes: «استقبل الأشهر الحُرم مع أثر».

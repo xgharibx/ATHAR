@@ -6,6 +6,9 @@
 # (.github/workflows/big-text-check.yml).
 #
 #   tools/scripts/big-text-check/device.sh <app-debug.apk> <output folder>
+#
+# The back check (tools/scripts/back-check) runs on the same phone, set as most
+# people have theirs: FONT_SCALE, DENSITY and CHECK say what differs.
 set -euo pipefail
 
 APK="${1:?debug apk}"
@@ -14,6 +17,7 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 [ -n "$SDK" ] || { echo "No Android SDK (ANDROID_HOME)"; exit 1; }
 BIN="$SDK/cmdline-tools/latest/bin"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+CHECK="${CHECK:-$HERE/check.mjs}"
 PACKAGE=com.athar.adhkar
 mkdir -p "$OUT"
 export ANDROID_USER_HOME="$HOME/.android"
@@ -60,8 +64,8 @@ adb shell wm dismiss-keyguard || true
 
 # The settings of the phone in the report: font size 200% and the largest
 # display size (Pixel 6: 420 dpi normally, 1080 px wide → about 308 dp).
-adb shell settings put system font_scale 2.0
-adb shell wm density 560
+adb shell settings put system font_scale "${FONT_SCALE:-2.0}"
+adb shell wm density "${DENSITY:-560}"
 sleep 3
 
 adb install -r -g "$APK"
@@ -98,7 +102,7 @@ done
 [ -n "$ready" ] || exit 1
 
 status=0
-timeout 1800 node "$HERE/check.mjs" "$OUT" || status=$?
+timeout 1800 node "$CHECK" "$OUT" || status=$?
 timeout 30 adb logcat -d -b crash >"$OUT/crash.txt" 2>&1 || true
 adb emu kill || true
 exit "$status"

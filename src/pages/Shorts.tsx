@@ -33,6 +33,7 @@ import { createPlayer, embedSrc, warmYouTubeApi, YT_STATE, type YTPlayer } from 
 import { shareText } from "@/lib/shareTargets";
 import { getShortsSeekTarget } from "@/lib/shortsKeyboardControls";
 import { ShortsLibrary } from "@/components/shorts/ShortsLibrary";
+import { goBack } from "@/lib/backStack";
 
 /** How many neighbours around the active card get a real player. */
 /** How far either side of the viewer a card still paints its poster. */
@@ -761,7 +762,7 @@ export function ShortsPage() {
         const dir = e.key === "ArrowDown" ? 1 : -1;
         root.scrollTo({ top: (index + dir) * root.clientHeight, behavior: "smooth" });
       } else if (e.key === "Escape") {
-        navigate(-1);
+        goBack();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -807,7 +808,7 @@ export function ShortsPage() {
       <button
         type="button"
         className="shorts-back"
-        onClick={() => navigate(-1)}
+        onClick={goBack}
         aria-label="العودة إلى أثر"
       >
         <ChevronLeft size={18} strokeWidth={2.5} />
