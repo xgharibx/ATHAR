@@ -147,10 +147,13 @@ describe("where a page stands", () => {
     await go("/asma");
     height = 800;
     vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
+    const moves = vi.fn();
+    const stop = onPut(moves);
     await back();
     vi.advanceTimersByTime(5000);
-    // Nothing there yet, and nothing looked for in every frame meanwhile.
-    expect([scrollY, vi.getTimerCount()]).toEqual([0, 0]);
+    // Nothing there yet; it is no longer looked for in every frame, and the bars were told once, not each time.
+    expect([scrollY, vi.getTimerCount(), moves.mock.calls.length]).toEqual([0, 0, 1]);
+    stop();
     if (finger) window.dispatchEvent(new Event("touchstart"));
     height = 3000;
     for (const tell of [...watching]) tell();

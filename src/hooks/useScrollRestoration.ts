@@ -40,11 +40,11 @@ const WATCH_MS = 250;
 let putAt = NaN;
 export const wasPut = (y: number): boolean => Math.abs(y - putAt) < 2;
 
-const told = new Set<() => void>();
+const followers = new Set<() => void>();
 /** Runs `tell` whenever the page has been put in its place by itself (opened, or come back to), before that is drawn. Returns how to stop. */
 export function onPut(tell: () => void): () => void {
-  told.add(tell);
-  return () => void told.delete(tell);
+  followers.add(tell);
+  return () => void followers.delete(tell);
 }
 
 /**
@@ -76,7 +76,7 @@ const ALL_BARS = `${TOP_BAR}, .u-tabbar-wrap, .floating-nav-row, .fab`;
 function tellBars(cameBack: boolean): void {
   const bars = allOnGlass(cameBack ? ALL_BARS : TOP_BAR);
   for (const bar of bars) bar.toggleAttribute("data-put", true);
-  for (const tell of [...told]) tell();
+  for (const tell of [...followers]) tell();
   requestAnimationFrame(() => requestAnimationFrame(() => {
     for (const bar of bars) bar.removeAttribute("data-put");
   }));
@@ -93,24 +93,24 @@ function settleAt(left: Left | undefined): () => void {
   let start = opened;
   let frame = 0;
   let steady = 0;
-  let moved = true;
+  let told = false;
   // A page that was never left may scroll by itself as it opens. One that was is held in its place for a
   // moment, also at its top: the page above may still have been gliding, and its last step came here.
   let found = left === undefined;
   let growing: ResizeObserver | null = null;
   const settle = () => {
     const way = spot && wayToSpot(spot);
-    const by = way ?? y - window.scrollY;
+    const stood = window.scrollY;
+    const by = way ?? y - stood;
     if (Math.abs(by) < 2) steady += 1;
     else {
       steady = 0;
-      moved = true;
-      window.scrollTo({ top: window.scrollY + by, behavior: "instant" });
+      window.scrollTo({ top: stood + by, behavior: "instant" });
     }
-    // Where it stands now: a page that is still growing may not reach its place yet.
+    // Where it stands now: a page that is still growing, or grew shorter, may not reach its place.
     putAt = window.scrollY;
-    if (moved) tellBars(left !== undefined);
-    moved = false;
+    if (!told || putAt !== stood) tellBars(left !== undefined);
+    told = true;
     const spent = performance.now() - start;
     const still = steady >= STEADY && spent > WATCH_MS;
     if (still && (!spot || way !== undefined)) found = true;

@@ -14,6 +14,7 @@ import { KeptScreens, type Frame } from "@/components/KeptScreens";
 import { ufuqTabFor } from "@/components/ufuq/ufuqNav";
 import { useAsItOpens, useOnChange, useOnReturn, useReread } from "@/hooks/useOnReturn";
 import { useLoadedFor } from "@/hooks/useLoadedFor";
+import { usePresence } from "@/hooks/usePresence";
 import { appNavigator, endAt, openTab, pageBack, resetAppHistoryForTests, startAppHistory } from "@/lib/appHistory";
 import { KEEP, NOTHING_KEPT, show, type Kept } from "@/lib/keptScreens";
 import { REOPEN_MS } from "@/lib/lastOpen";
@@ -427,6 +428,32 @@ describe("what a page does as it is come back to", () => {
     expect(allOnGlass("h1").map((h) => h.textContent)).toEqual(["seen"]);
     expect([findOnGlass("main")!.id, screenOnGlass()!.textContent]).toEqual(["b", "seen"]);
     document.body.innerHTML = "";
+  });
+
+  it("finds a menu gone that was closing as its page was left, and nothing goes on without its page", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let drawn = "";
+    function Menu({ open: shown }: { open: boolean }) {
+      const { mounted, leaving } = usePresence(shown, 150);
+      React.useLayoutEffect(() => { drawn = !mounted ? "gone" : leaving ? "closing" : "open"; });
+      return null;
+    }
+    root = createRoot(document.createElement("div"));
+    const draw = (shown: boolean, seen = true) => act(async () => root!.render(<React.Activity mode={seen ? "visible" : "hidden"}><Menu open={shown} /></React.Activity>));
+    await draw(true);
+    await draw(false);
+    expect([drawn, vi.getTimerCount()]).toEqual(["closing", 1]);
+    await draw(false, false);
+    expect(vi.getTimerCount()).toBe(0);
+    await draw(false);
+    expect(drawn).toBe("gone");
+    // By itself it takes its time, and it can be opened and closed again.
+    await draw(true);
+    await draw(false);
+    expect(drawn).toBe("closing");
+    await act(async () => vi.advanceTimersByTime(150));
+    expect(drawn).toBe("gone");
+    vi.useRealTimers();
   });
 
   it("lets a sky rest a while before it ends", () => {

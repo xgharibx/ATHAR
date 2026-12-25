@@ -169,7 +169,7 @@ const CASES = [
     adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", `${PACKAGE}/.AtharActivity`);
     await connect();
     await until("!!document.querySelector('.screen[data-on]')?.textContent?.trim()", "the app opened again", 90_000);
-    await until(`${SEEN}.querySelector("h1, h2, h3")`, "its page", 60_000);
+    await until(`!!${SEEN}?.querySelector("h1, h2, h3")`, "its page", 60_000);
     await sleep(3500);
     const found = await words();
     return [await place(), found === left ? "the same words" : `«${left}», now «${found}»`, ...await pressOut()];
