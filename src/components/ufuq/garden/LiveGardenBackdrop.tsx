@@ -9,10 +9,11 @@ import * as React from "react";
 import { useLocation } from "react-router-dom";
 import type { GardenMode, GardenOptions } from "@/components/ufuq/garden/GardenEngine";
 import { ChipGarden } from "@/components/ufuq/garden/chip/ChipGarden";
-import { NO_MIST, type ShadeLook } from "@/components/ufuq/garden/chip/Shade";
+import type { ShadeLook } from "@/components/ufuq/garden/chip/Shade";
 import { hex, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import { paintShop } from "@/components/ufuq/garden/paintShop";
 import { createGardenController, type GardenController } from "@/components/ufuq/garden/gardenController";
+import { useGardenGlance } from "@/components/ufuq/garden/useGardenGlance";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
 import { coverGarden, isGardenCovered, onGardenCover } from "@/components/ufuq/garden/gardenCover";
 import { onGardenTouch } from "@/components/ufuq/garden/gardenTouch";
@@ -24,7 +25,6 @@ import { OpenSky } from "@/components/ufuq/garden/sky/OpenSky";
 import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
 import { cardsOf } from "@/components/ufuq/ufuqNav";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
-import { useDayMist } from "@/components/ufuq/garden/useDayMist";
 
 /** Only «اليوم» opens onto the top of the sky. On every other page the Moon and the sun stand this far above their place, off the screen, and no word is read off them. */
 const ABOVE = 211;
@@ -90,20 +90,22 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
   const skyRef = React.useRef<OpenSky | null>(null);
   const chipRef = React.useRef<ChipGarden | null>(null);
 
-  // Light words at night are read well off dark trees; dark words by day are not.
-  const mist = useDayMist(Boolean(cards) && mode === "day", location.pathname);
+  // Behind clear cards a day garden has nothing over it at all; at night it is a little deeper where people read.
+  const clearDay = Boolean(cards) && mode === "day";
   const shade: ShadeLook = {
     night: mode === "night",
     page: PAGE[mode],
-    veil: stage ? 0 : cards ? 0.14 : 0.66,
-    side: stage || !cards ? 0 : document.dir === "ltr" ? -1 : 1,
-    mist: mist ?? NO_MIST,
+    veil: stage || clearDay ? 0 : cards ? 0.14 : 0.66,
+    side: stage || clearDay || !cards ? 0 : document.dir === "ltr" ? -1 : 1,
   };
   const initial = React.useRef({ mode, hour, live, stage, onChip, above, light: lightNow, shade, ...growth });
   const optionsNow = (): GardenOptions => {
-    const { mode, hour, blooms, day, palmFruit, treeFruit, live } = initial.current;
-    return { mode, hour, blooms, day, palmFruit, treeFruit, live };
+    const { mode, hour, blooms, day, palmFruit, treeFruit, orchard, live } = initial.current;
+    return { mode, hour, blooms, day, palmFruit, treeFruit, orchard, live };
   };
+  /** The garden stands before the sky. Only «اليوم» has words on it that have nothing behind them. */
+  const [there, setThere] = React.useState(false);
+  useGardenGlance({ on: clearDay && location.pathname === "/", there, apart: !onChip }, { hour: hour ?? plainHour(mode), orchard: growth.orchard, dates: growth.palmFruit, fruit: growth.treeFruit, live });
   /** Raised to start again on fresh canvases, when the worker froze (gardenWatch.ts). */
   const [restarts, setRestarts] = React.useState(0);
   /** What froze, left in its place until the garden that follows it is there. */
@@ -124,6 +126,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
         turned: (seconds) => sky.turn(initial.current.light(), seconds),
         unfit: () => sky.unfit(),
         ask: () => sky.ask(),
+        come: () => setThere(true),
         }));
       },
     }, size.w, size.h);
@@ -181,7 +184,10 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
         frozen = true;
         setRestarts((n) => n + 1);
       },
-      shown,
+      shown: () => {
+        shown();
+        setThere(true);
+      },
     });
     if (!engine) {
       shown();
@@ -225,7 +231,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     skyRef.current?.setAbove(above);
     chipRef.current?.setOptions(optionsNow());
     engineRef.current?.setOptions(optionsNow());
-  }, [mode, hour, live, growth, onChip, above, cards, mist]); // eslint-disable-line react-hooks/exhaustive-deps -- the light and the shade follow from these
+  }, [mode, hour, live, growth, onChip, above, cards]); // eslint-disable-line react-hooks/exhaustive-deps -- the light and the shade follow from these
 
   // The garden frames the page: clear sky above, flowers below, and a soft veil across the middle where the reading
   // happens (lighter where the cards are clear). The chip lays them over its own picture (chip/Shade.ts).
@@ -233,7 +239,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     <>
       <div ref={hostRef} className="contents" aria-hidden="true" />
       {onChip ? null : <div className="u-garden-grade" aria-hidden="true" />}
-      {onChip || stage ? null : <div className={`u-garden-veil ${cards ? "is-light" : ""}`} aria-hidden="true" />}
+      {onChip || stage || clearDay ? null : <div className={`u-garden-veil ${cards ? "is-light" : ""}`} aria-hidden="true" />}
     </>
   );
 }

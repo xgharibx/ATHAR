@@ -16,7 +16,7 @@ export type BedMessage =
 
 let bed: PlantingBed | null = null;
 const heart = new Heartbeat((held) => self.postMessage(held));
-const mosque = loadModel("mosque");
+const hill = loadModel("hill");
 
 self.onmessage = (event: MessageEvent<BedMessage>) => {
   if (event.origin && event.origin !== self.location.origin) return;
@@ -27,7 +27,7 @@ self.onmessage = (event: MessageEvent<BedMessage>) => {
       bed = PlantingBed.create(m.canvas, m.opts);
       if (bed) bed.onFrame = () => heart.frame();
       if (bed) bed.onShown = () => self.postMessage("shown");
-      bed?.expect(mosque);
+      bed?.expect(hill);
       bed?.resize(m.w, m.h, m.dpr);
       bed?.start();
       break;

@@ -1,5 +1,5 @@
 /**
- * The models of the garden: the mosque and its bostan, the palm and the trees.
+ * The models of the garden: the bostan, the rise with its mosque, the palm and the trees.
  * Their pictures are whole and small, their lights mix as they should, the first
  * picture waits for them only so long, and the garden stands without them too.
  */
@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import shapes from "@/assets/garden/models.json";
 import { lawnOf, lightModel, toneOf, type Model, type ModelLight, type Models, type Shape } from "@/components/ufuq/garden/gardenModels";
-import { bostanGrows, bostanPlace, bostanPoint } from "@/components/ufuq/garden/bostan";
+import { bostanAir, bostanGrows, bostanPlace, bostanPoint, hillAir } from "@/components/ufuq/garden/bostan";
 import { Butterflies, KINDS, wingLift } from "@/components/ufuq/garden/butterflies";
 import { sceneLight } from "@/components/ufuq/garden/gardenLight";
 import { plainHour, type Hour } from "@/components/ufuq/garden/gardenHours";
@@ -85,12 +85,12 @@ afterEach(() => {
 });
 
 /** A small model: every point covered, with each light as given. */
-function model(lights: number[], colour = [255, 255, 255, 255], name = "mosque"): Model {
+function model(lights: number[], colour = [255, 255, 255, 255], name = "hill"): Model {
   const shape: Shape = { w: 20, h: 12, scale: 1, panels: [1, ...lights.map(() => 1)], parts: [{ name, x: 0, y: 0, w: 20, h: 12, ax: 10, ay: 12 }] };
   const values = [255, ...lights.map((v) => Math.round(255 * v ** (1 / 2.2)))];
   return { shape, lights: Uint8Array.from({ length: 20 * 12 * values.length }, (_, i) => values[Math.floor(i / 240)]), colour: { fill: colour } as unknown as CanvasImageSource };
 }
-const models = (): Models => ({ mosque: model([0.5, 0.3, 0.5, 0.2, 0.1]), palm: model([0.5, 0.3, 0.5], undefined, "trunk"), pomegranate: model([0.5, 0.3, 0.5], undefined, "tree"), cypress: model([0.5, 0.3, 0.5], undefined, "tree") });
+const models = (): Models => ({ hill: model([0.5, 0.3, 0.5, 0.2, 0.1]), bostan: model([0.5, 0.3, 0.5, 0.2, 0.1], undefined, "bostan"), trees: model([0.5, 0.3, 0.5, 0.2, 0.1], undefined, "palm-1"), palm: model([0.5, 0.3, 0.5], undefined, "trunk"), pomegranate: model([0.5, 0.3, 0.5], undefined, "tree"), cypress: model([0.5, 0.3, 0.5], undefined, "tree") });
 
 describe("the pictures of the models", () => {
   it("are the sizes the app expects, and small in all", () => {
@@ -105,7 +105,7 @@ describe("the pictures of the models", () => {
       }
       for (const file of [name, `${name}-colour`]) bytes += statSync(at(`src/assets/garden/${file}.webp`)).size;
     }
-    expect(bytes).toBeLessThan(900 * 1024);
+    expect(bytes).toBeLessThan(1100 * 1024);
   });
 
   it("carry every part the garden moves", () => {
@@ -116,7 +116,7 @@ describe("the pictures of the models", () => {
   });
 
   it("are kept for the website offline, and can be made again from the repository", () => {
-    expect(readFileSync(at("vite.config.ts"), "utf8")).toContain('"assets/{mosque,palm,pomegranate,cypress}-*.webp"');
+    expect(readFileSync(at("vite.config.ts"), "utf8")).toContain('"assets/{hill,bostan,trees,palm,pomegranate,cypress}-*.webp"');
     for (const name of NAMES) expect(readFileSync(at("tools/garden-models/render.mjs"), "utf8")).toContain(`${name}: "./${name}.mjs"`);
     expect(readFileSync(at("docs/CONTENT_LICENSES.md"), "utf8")).toContain("tools/garden-models");
   });
@@ -179,14 +179,17 @@ describe("one model under every hour's light", () => {
 });
 
 describe("the bostan", () => {
-  it("shows the whole mosque between the trees on every phone, its garden running toward us", () => {
+  it("shows the whole mosque between the trees on every phone, far off and high, the garden running toward us", () => {
+    const [door, below, metre] = shapes.hill.marks.mosque;
     for (const w of [360, 390, 412, 430]) {
       const place = bostanPlace(w, 675);
       // From one minaret to the other.
-      const [left] = bostanPoint(place, -23, 40, 3);
-      const [right] = bostanPoint(place, 23, 40, 3);
-      expect(left).toBeGreaterThan(w * 0.12);
-      expect(right).toBeLessThan(w * 0.72);
+      expect(place.x + (door! - 23 * metre!) * place.k).toBeGreaterThan(w * 0.2);
+      expect(place.x + (door! + 23 * metre!) * place.k).toBeLessThan(w * 0.66);
+      // On the rise beyond the bostan: half as large as things at its end, and well above them.
+      const [, end, near] = bostanPoint(place, 0, 0, 0);
+      expect(metre! * place.k).toBeLessThan(near * 0.55);
+      expect(place.y + below! * place.k).toBeLessThan(end - 60);
       const rows = [9, 30, 50, 70].map((z) => bostanPoint(place, 0, 0, z)[1]);
       expect([...rows].sort((a, b) => a - b)).toEqual(rows);
       // It ends where the grass begins.
@@ -201,11 +204,30 @@ describe("the bostan", () => {
     expect(lawnOf(stone)(5, 5)).toBe(false);
     expect(lawnOf(lawn)(-3, 5)).toBe(false);
     const { x, y } = bostanPlace(390, 675);
-    expect(bostanGrows(lawn, 390, 675)(x, y - 3)).toBe(true);
-    expect(bostanGrows(stone, 390, 675)(x, y - 3)).toBe(false);
-    // Beside it the ground is open, but not the sky above it.
-    expect(bostanGrows(stone, 390, 675)(x + 100, 670)).toBe(true);
-    expect(bostanGrows(stone, 390, 675)(x + 100, 600)).toBe(false);
+    expect(bostanGrows({ bostan: lawn, hill: stone }, 390, 675)(x, y - 3)).toBe(true);
+    expect(bostanGrows({ bostan: stone, hill: lawn }, 390, 675)(x, y - 3)).toBe(false);
+    // Where the bostan's picture is empty, the grass of the rise shows.
+    const empty = model([0.3, 0.3, 0.3, 0, 0], [198, 255, 123, 255]);
+    empty.lights.fill(0, 0, 240);
+    expect(bostanGrows({ bostan: empty, hill: lawn }, 390, 675)(x, y - 3)).toBe(true);
+    expect(bostanGrows({ bostan: empty, hill: stone }, 390, 675)(x, y - 3)).toBe(false);
+    // Beside them the ground is open, but not the sky above it.
+    const both = bostanGrows({ bostan: stone, hill: stone }, 390, 675);
+    expect(both(x + 100, 670)).toBe(true);
+    expect(both(x + 100, 600)).toBe(false);
+  });
+
+  // The owner, 2026-12-25: «I don't want the mist».
+  it("has clear air before it: the far mosque keeps its colours, and near things are clearer than what is behind them", () => {
+    for (let y = 0; y <= 1; y += 0.05) {
+      expect(hillAir(y)).toBeLessThan(0.35);
+      expect(bostanAir(y)).toBeLessThan(0.07);
+    }
+    expect(bostanAir(1)).toBeLessThan(hillAir(1));
+    const drawn = ["GardenEngine.ts", "gardenSky.ts", "paintOrders.ts", "chip/ChipGarden.ts", "chip/Shade.ts"].map((file) => readFileSync(at(`src/components/ufuq/garden/${file}`), "utf8")).join("\n");
+    expect(drawn).not.toMatch(/mist/i);
+    // By day nothing at all lies over it behind clear cards.
+    expect(readFileSync(at("src/components/ufuq/garden/LiveGardenBackdrop.tsx"), "utf8")).toContain("veil: stage || clearDay ? 0");
   });
 });
 
@@ -280,17 +302,17 @@ describe("the first picture", () => {
 
   it("has the same mosque in the window on «السبحة»", async () => {
     const b = PlantingBed.create(canvas(), { mode: "night", day: "2026-12-22", blooms: 20, live: true })!;
-    b.expect(Promise.resolve(models().mosque));
+    b.expect(Promise.resolve(models().hill));
     b.resize(350, 140, 1);
     b.start();
-    const inner = b as unknown as { mosque: unknown; still: unknown; waiting: boolean };
+    const inner = b as unknown as { hill: unknown; still: unknown; waiting: boolean };
     run(0.2);
     expect(inner.still).toBeNull();
     await Promise.resolve();
     await Promise.resolve();
     expect(inner.waiting).toBe(false);
     run(0.2);
-    expect(inner.mosque).toBeTruthy();
+    expect(inner.hill).toBeTruthy();
     expect(inner.still).toBeTruthy();
     b.destroy();
   });

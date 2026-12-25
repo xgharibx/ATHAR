@@ -1,10 +1,11 @@
-/** The hills beyond the garden, paler with distance, and the mosque on the horizon. Painted once. */
+/** The far hills, paler with distance, and before them the rise with the mosque and the bostan. Painted once. */
 import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import type { Ctx2D } from "@/components/ufuq/garden/canvasKit";
-import { css, fbm, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
+import { css, fbm, lerp, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
-import { bostanPlace, paintBostan } from "@/components/ufuq/garden/bostan";
-import { toneOf, type LitModel } from "@/components/ufuq/garden/gardenModels";
+import { bostanPlace, paintBostan, type LitGarden } from "@/components/ufuq/garden/bostan";
+import { toneOf } from "@/components/ufuq/garden/gardenModels";
+import type { Orchard } from "@/components/ufuq/garden/orchard";
 import { gardenPlaces } from "@/components/ufuq/garden/gardenPlaces";
 
 /** Where the mosque stands on this screen. */
@@ -13,7 +14,7 @@ export function mosquePlace(w: number, groundY: number): { x: number; y: number;
   return { x, y: ridgeAt(x, 0, groundY) - 3, k: Math.min(1.35, Math.max(0.9, w / 368)) };
 }
 
-/** Grass, as the model of the bostan has it (tools/garden-models/mosque.mjs). */
+/** Grass, as the model of the bostan has it (tools/garden-models/scene.mjs). */
 const LAWN: Rgb = [0.105, 0.182, 0.037];
 /** Behind the bostan the far hills stand higher: it runs up to their feet. */
 const BEHIND = 34;
@@ -24,8 +25,8 @@ function ridgeAt(x: number, i: number, groundY: number): number {
   return groundY + 6 - 14 * fbm(x * 0.012 + 2.2, 8.1, 3);
 }
 
-/** `bostan`: the mosque with its garden, where the models could be had; without it, the mosque is drawn. */
-export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLight, bostan: LitModel | null = null) {
+/** `garden`: the bostan and the rise with its mosque, where the models could be had, and the trees the reader has on it; without them, a mosque is drawn. */
+export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLight, garden: LitGarden | null = null, orchard?: Orchard) {
   const rnd = seededRandom(8);
   const dark: Rgb = light.mode === "night" ? [3, 9, 20] : [30, 58, 40];
   const hill = (i: 0 | 1 | 2) => {
@@ -78,7 +79,7 @@ export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLigh
     g.fillStyle = air;
     g.fillRect(0, groundY - 70, w, 90);
   };
-  if (bostan) {
+  if (garden) {
     g.save();
     g.translate(0, -BEHIND);
     hill(0);
@@ -88,19 +89,22 @@ export function paintLand(g: Ctx2D, w: number, groundY: number, light: SceneLigh
     trees(1, 0, 10, 0.42);
     g.restore();
     hill(2);
-    // The bostan's lawn goes on across the ground, on both sides of it.
-    const far = toneOf(LAWN, light.model, 0.62, 1.5);
-    const near = toneOf(LAWN, light.model, 0.62, 0.3);
-    const lawn = g.createLinearGradient(0, groundY - 30, 0, groundY + 8);
-    lawn.addColorStop(0, css(mixRgb(far, light.ridge[1], 0.45)));
-    lawn.addColorStop(1, css(near));
+    // The lawn of the bostan goes on across the ground on both sides of it, and up to the foot of the rise.
+    const at = bostanPlace(w, groundY);
+    const foot = 58 * at.k;
+    const lawn = g.createLinearGradient(0, groundY - foot, 0, groundY + 8);
+    lawn.addColorStop(0, css(mixRgb(toneOf(LAWN, light.model, 0.72, 0.5), light.ridge[1], 0.12)));
+    lawn.addColorStop(1, css(toneOf(LAWN, light.model, 0.62, 0.2)));
     g.fillStyle = lawn;
     g.beginPath();
     g.moveTo(-2, groundY + 60);
-    for (let x = -2; x <= w + 4; x += 3) g.lineTo(x, groundY - 21 - 9 * fbm(x * 0.009 + 6, 3.3, 3) + 2 * noise2(x * 0.3, 2));
+    for (let x = -2; x <= w + 4; x += 3) {
+      const rise = lerp(24, foot - 6, smooth(560 * at.k, 220 * at.k, Math.abs(x - at.x)));
+      g.lineTo(x, groundY - rise - 9 * fbm(x * 0.009 + 6, 3.3, 3) + 2 * noise2(x * 0.3, 2));
+    }
     g.lineTo(w + 4, groundY + 60);
     g.fill();
-    paintBostan(g, bostan, bostanPlace(w, groundY));
+    paintBostan(g, garden, at, light, orchard);
     return;
   }
   hill(0);

@@ -30,14 +30,25 @@ describe("clear cards", () => {
   });
 
   // The owner, 2026-12-24: the bar of the five prayers had a square round the next one only, and «صدقة جارية» nothing at all.
-  it("put nothing behind words that stand on no card: no box, no patch and no glow", () => {
-    expect(css).not.toMatch(/text-shadow|--u-halo/);
-    const words = /\.u-sky-track|\.u-foot|\.u-section-head|\.u-home-date|\.ls-section-head|\.settings-section-title|data-on-garden=""/;
+  it("put nothing behind the prayers, the date and the foot of a page: no box, no patch, and no word has a glow", () => {
+    expect(css).not.toContain("--u-halo");
+    // No glow and no shadow anywhere. Where a tree sways behind a word it has a line of the sky's colour, and a line has no blur (gardenInk.test.tsx).
+    expect([...css.matchAll(/([^{}]*)\{[^}]*text-shadow/g)].map(([, on]) => on!.trim())).toEqual([':root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-ink-now="edged"]']);
+    const words = /\.u-sky-track|\.u-foot|\.u-home-date/;
     const rules = [...css.matchAll(/^([^\n{}@/][^{}]*)\{([^}]*)\}/gm)].filter(([, who]) => words.test(who!) && !/ i $/.test(who!));
-    expect(rules.length).toBeGreaterThan(4);
+    expect(rules.length).toBeGreaterThan(2);
     for (const [, who, what] of rules) expect(what, who).not.toMatch(/background|box-shadow|border(-color)?:|backdrop/);
     // The next prayer keeps its square.
     expect(clear).toMatch(/\.u-sky-slot\.is-next\) \{\s+background: var\(--u-label\)/);
+  });
+
+  // The owner, 2026-12-25, of a picture of these headings: «back to how it was».
+  it("give a heading that stands on the garden a small card of its own", () => {
+    const rule = (who: RegExp) => [...clear.matchAll(/^([^\n{}@/][^{}]*)\{([^}]*)\}/gm)].find(([, name]) => who.test(name!))?.[2] ?? "";
+    for (const who of [/\[data-on-garden=""\], \.ls-section-head, \.settings-section-title, \.settings-section-footer/, /\.u-section-head > :is\(h2, a, button, span\)/]) {
+      expect(rule(who)).toContain("background: var(--u-label);");
+      expect(rule(who)).toContain("border: 1px solid var(--u-edge);");
+    }
   });
 
   it("belong to the page only: sheets, menus and the bars keep their paper", () => {

@@ -380,7 +380,7 @@ describe("running the open sky", () => {
       expect(under.style.visibility).toBe("");
     });
 
-    // Seen in an iPhone simulator on 2026-12-24: «اليوم» stood in the mist of the adhkar page until the chip was back.
+    // Seen in an iPhone simulator on 2026-12-24: «اليوم» stood in the shade of the adhkar page until the chip was back.
     it("takes another photograph once a garden that has changed has settled, and keeps the last one until then", () => {
       photos.taken = 0;
       const garden = front();
@@ -390,7 +390,7 @@ describe("running the open sky", () => {
       expect(photos.taken).toBe(1);
       const first = shown();
       expect(first).not.toBeNull();
-      // Another page lays another mist over it.
+      // Another page lays another shade over it.
       garden.busy = true;
       run(700);
       garden.busy = false;

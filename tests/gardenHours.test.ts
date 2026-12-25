@@ -76,7 +76,7 @@ describe("one light becomes the next", () => {
     const to = sceneLight({ from: "fajr", to: "fajr", t: 0 }, 1);
     const half = sceneLight({ from: "night", to: "fajr", t: 0.5 }, 1);
     expect(half.stars).toBeCloseTo((from.stars + to.stars) / 2);
-    expect(half.fogA).toBeCloseTo((from.fogA + to.fogA) / 2);
+    expect(half.rimA).toBeCloseTo((from.rimA + to.rimA) / 2);
     expect(half.horizon.a).toBeCloseTo(to.horizon.a / 2);
     for (const i of [0, 1, 2]) {
       expect(half.ridge[0][i]).toBeCloseTo((from.ridge[0][i] + to.ridge[0][i]) / 2);

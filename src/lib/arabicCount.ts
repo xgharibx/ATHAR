@@ -26,6 +26,10 @@ export const BOOKMARK: CountForms = { one: "علامة واحدة", two: "علا
 export const NARRATOR: CountForms = { one: "راوٍ واحد", two: "راويان", few: "رواة", many: "راويًا" };
 export const RESULT: CountForms = { one: "نتيجة واحدة", two: "نتيجتان", few: "نتائج", many: "نتيجة" };
 
+export const PALM: CountForms = { one: "نخلة واحدة", two: "نخلتان", few: "نخلات", many: "نخلة" };
+export const TREE: CountForms = { one: "شجرة واحدة", two: "شجرتان", few: "أشجار", many: "شجرة" };
+export const ROSE_BUSH: CountForms = { one: "شجيرة ورد", two: "شجيرتا ورد", few: "شجيرات ورد", many: "شجيرة ورد" };
+
 export function countAr(n: number, forms: CountForms): string {
   const v = Math.abs(Math.round(n));
   if (v === 1) return forms.one;

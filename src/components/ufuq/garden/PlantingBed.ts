@@ -146,7 +146,7 @@ export class PlantingBed {
   private sown: Array<Plant | FieldFlower> = [];
   private nudges = 0;
   /** The mosque beyond the bed, as a model; null while it is drawn instead. */
-  private mosque: Model | null = null;
+  private hill: Model | null = null;
   private waiting = false;
   private gone = false;
   private raf = 0;
@@ -204,7 +204,7 @@ export class PlantingBed {
     void coming.then((model) => {
       clearTimeout(timer);
       if (this.gone) return;
-      this.mosque = model;
+      this.hill = model;
       if (!this.waiting && model && this.running && this.w) this.beginTurn(false);
       else {
         this.still = null;
@@ -471,7 +471,7 @@ export class PlantingBed {
   /** Under this light: from the shop where there is one, and null until it has come. */
   private paintStill(light: SceneLight): Picture | null {
     const { w, h, dpr, screen, hour } = this;
-    if (!screen.chip) return paintBedStill(w, h, dpr, light, this.mosque);
+    if (!screen.chip) return paintBedStill(w, h, dpr, light, this.hill);
     const moon = this.moon();
     return screen.chip.shop.get(`bed:${w}x${h}@${dpr}:${hourKey(hour)}:${moon}`, this, () => ({ what: "bed", light: { hour, moon }, screen: { w, h, dpr } }))?.canvas ?? null;
   }

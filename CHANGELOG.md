@@ -4,6 +4,27 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.160 (build 173): «أفق» has a far mosque, and a garden that grows with the Quran and dhikr
+
+Store notes: «استقبل الأشهر الحُرم مع أثر».
+
+- **Behind today's garden the ground rises to a far mosque.** A way winds up to it between
+  lamps, with a stream beside it. The palm, the pomegranate, the cypresses, the flowers, the
+  pool and the hedges are where they were, and as they were.
+- **The rise is planted by what you read and remember:** a palm for every juz', a fruit tree
+  for every hizb and a rose bush for every day with dhikr, with room for two khatmas. What is
+  planted stays: a day that is missed takes nothing away, and nothing is said of reward. It
+  follows from what the app already keeps, so all you had read before is planted there too,
+  and two phones of one account grow the same garden. «حديقتك» on the home page says how many
+  there are, and how far it is to the next palm.
+- **The mist is gone.** By day nothing lies over the garden, and headings stand in small boxes
+  again, as in 1.2.156.
+- **The five prayers, «طاب نهارك» and «صدقة جارية» still have nothing behind them, and are read
+  over any tree.** Each word is navy over the sky and white over leaves. Where a tree sways
+  behind it, neither can be read all the time, and it is navy with a hairline of the sky's own
+  colour. Fajr's time stands behind the tip of a cypress on most phones: it was measured on
+  twelve sizes over several seconds of wind, and at the hours of the day.
+
 ## 1.2.159 (build 172): «اسأل أثر» brings the schools and the scholars, and reads any text
 
 Store notes: «استقبل الأشهر الحُرم مع أثر».

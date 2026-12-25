@@ -18,10 +18,7 @@ export type ShadeLook = {
   veil: number;
   /** The side the greeting stands on is calmed a little more: 1 for the right, −1 for the left, 0 for neither. */
   side: -1 | 0 | 1;
-  /** Mist among the trees where words stand on no card (useOpenWords.ts): from where, to where, and how thick. */
-  mist: readonly [top: number, bottom: number, thick: number];
 };
-export const NO_MIST: ShadeLook["mist"] = [0, 0, 0];
 
 const VERTEX = `
 attribute vec2 a;
@@ -34,7 +31,6 @@ const FRAGMENT = `precision highp float;
 varying vec2 at;
 uniform vec3 page;
 uniform float night, veil, side;
-uniform vec3 mist;
 vec4 over(vec4 under, vec3 c, float a) { return vec4(c * a, a) + under * (1.0 - a); }
 void main() {
   float y = at.y;
@@ -47,7 +43,6 @@ void main() {
   float from = mix(0.55, 0.5, night);
   o = over(o, mix(vec3(0.016, 0.039, 0.094), vec3(0.0, 0.0, 0.024), night), mix(0.28, 0.5, night) * clamp((length(d) - from) / (1.0 - from), 0.0, 1.0));
   o = over(o, page, veil * clamp((y - 0.13) / 0.17, 0.0, 1.0) * clamp((0.86 - y) / 0.2, 0.0, 1.0));
-  o = over(o, page, mist.z * smoothstep(mist.x - 0.075, mist.x + 0.005, y) * smoothstep(mist.y + 0.08, mist.y - 0.005, y));
   if (side != 0.0) {
     float x = side > 0.0 ? 1.0 - at.x : at.x;
     float calm = x < 0.5 ? mix(0.38, 0.2, x / 0.5) : 0.2 * clamp((0.82 - x) / 0.32, 0.0, 1.0);
@@ -81,9 +76,6 @@ export class Shade {
     gl.uniform3f(un.page!, between(from.page[0], to.page[0]) / 255, between(from.page[1], to.page[1]) / 255, between(from.page[2], to.page[2]) / 255);
     gl.uniform1f(un.night!, between(Number(from.night), Number(to.night)));
     gl.uniform1f(un.veil!, between(from.veil, to.veil));
-    // It comes and goes where it lies; it does not travel.
-    const [a, b] = [from.mist, to.mist];
-    gl.uniform3f(un.mist!, a[2] ? between(a[0], b[2] ? b[0] : a[0]) : b[0], a[2] ? between(a[1], b[2] ? b[1] : a[1]) : b[1], between(a[2], b[2]));
     gl.uniform1f(un.side!, from.side * to.side < 0 ? to.side : between(from.side, to.side));
     Layout.none(gl);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);

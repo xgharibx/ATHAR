@@ -32,7 +32,6 @@ export type SceneLight = {
   /** Far, middle and near hills, and the air between them. */
   ridge: [Rgb, Rgb, Rgb];
   fog: Rgb;
-  fogA: number;
   mosque: { base: Rgb; edge: Rgb };
   /** What falls on the models: the mosque, its bostan and the trees. */
   model: ModelLight;
@@ -71,7 +70,6 @@ const DAY: SceneLight = {
   rimA: 0.36,
   ridge: [hex("#a9c6dc"), hex("#8bb5ba"), hex("#74a583")],
   fog: [250, 248, 230],
-  fogA: 0.32,
   mosque: { base: hex("#88a9cc"), edge: hex("#c3d5e6") },
   model: { high: [2.45, 2.3, 2], low: [0, 0, 0], sky: [0.62, 0.76, 0.96], lamp: [0, 0, 0], water: [0.42, 0.62, 0.86], air: [0.8, 0.9, 0.98], airA: 0.2 },
   lamp: 0,
@@ -106,7 +104,6 @@ const SUNRISE: SceneLight = {
   rimA: 0.5,
   ridge: [hex("#cbc5d2"), hex("#a8b2ae"), hex("#87a37f")],
   fog: [255, 238, 210],
-  fogA: 0.52,
   mosque: { base: hex("#8f93b6"), edge: hex("#c9b2bb") },
   model: { high: [0.2, 0.16, 0.12], low: [2.3, 1.62, 1.02], sky: [0.5, 0.54, 0.7], lamp: [0.1, 0.07, 0.03], water: [0.86, 0.68, 0.52], air: [0.98, 0.86, 0.74], airA: 0.3 },
   cloud: { lit: [255, 226, 194], shade: [172, 150, 186] },
@@ -138,7 +135,6 @@ const ASR: SceneLight = {
   rimA: 0.55,
   ridge: [hex("#bcc3cc"), hex("#a0b29c"), hex("#86a26a")],
   fog: [255, 236, 196],
-  fogA: 0.34,
   mosque: { base: hex("#8c99b8"), edge: hex("#c4bab9") },
   model: { high: [0.5, 0.42, 0.28], low: [2.6, 1.98, 1.16], sky: [0.5, 0.58, 0.72], lamp: [0, 0, 0], water: [0.78, 0.68, 0.48], air: [0.98, 0.88, 0.7], airA: 0.2 },
   cloud: { lit: [255, 240, 204], shade: [158, 156, 188] },
@@ -169,7 +165,6 @@ function night(lit: number): SceneLight {
     rimA: lerp(0.08, 0.5, m),
     ridge: [hex("#273d6b"), hex("#182a51"), hex("#0d1d39")],
     fog: [112, 138, 192],
-    fogA: lerp(0.14, 0.26, m),
     mosque: { base: hex("#1a2b54"), edge: mixRgb(hex("#223663"), hex("#46608f"), m) },
     model: { high: [0.17 * m, 0.235 * m, 0.4 * m], low: [0, 0, 0], sky: [0.04, 0.06, 0.12], lamp: [1.6, 0.96, 0.42], water: [0.03, 0.055, 0.13], air: [0.045, 0.075, 0.17], airA: 0.2 },
     lamp: 1,
@@ -197,7 +192,7 @@ function night(lit: number): SceneLight {
   };
 }
 
-/** Before the sun: indigo above, rose, then gold behind the mosque, the last stars, and thick mist. */
+/** Before the sun: indigo above, rose, then gold behind the mosque, and the last stars. */
 function fajr(lit: number): SceneLight {
   const n = night(lit);
   const field: MeadowTheme = { root: hex("#050c14"), mid: hex("#122c2e"), tip: hex("#486b6a"), sheen: hex("#cfc6d2"), far: hex("#575a86"), tint: [0.42, 0.46, 0.56] };
@@ -212,7 +207,6 @@ function fajr(lit: number): SceneLight {
     rimA: 0.34,
     ridge: [hex("#77749e"), hex("#454a76"), hex("#222c50")],
     fog: [214, 186, 206],
-    fogA: 0.72,
     mosque: { base: hex("#272c56"), edge: hex("#7d728f") },
     model: { high: [0.03, 0.035, 0.06], low: [0.12, 0.085, 0.1], sky: [0.16, 0.16, 0.28], lamp: [1.4, 0.85, 0.37], water: [0.36, 0.26, 0.29], air: [0.36, 0.28, 0.44], airA: 0.3 },
     lamp: 0.9,
@@ -248,7 +242,6 @@ function maghrib(lit: number): SceneLight {
     rimA: 0.42,
     ridge: [hex("#74466a"), hex("#3e2a50"), hex("#211d3a")],
     fog: [226, 142, 116],
-    fogA: 0.34,
     mosque: { base: hex("#2b2042"), edge: hex("#84505c") },
     model: { high: [0.02, 0.02, 0.04], low: [0.44, 0.19, 0.12], sky: [0.2, 0.15, 0.25], lamp: [1.45, 0.88, 0.38], water: [0.55, 0.25, 0.18], air: [0.5, 0.23, 0.22], airA: 0.24 },
     lamp: 0.85,

@@ -1,5 +1,5 @@
 /**
- * The garden on the graphics chip: the land and the mosque, its water and lamps, the trees,
+ * The garden on the graphics chip: the land with the bostan and the mosque, their water and lamps, the trees,
  * the meadow with today's flowers, and the small lives among them, laid over the open sky in
  * the same picture (sky/OpenSky.ts).
  *
@@ -20,13 +20,14 @@ import { hourKey, plainHour } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight, type SceneLight } from "@/components/ufuq/garden/gardenLight";
 import { GardenLives } from "@/components/ufuq/garden/gardenLives";
 import { finishedModel, type ModelName } from "@/components/ufuq/garden/gardenModels";
+import { NO_ORCHARD, orchardKey } from "@/components/ufuq/garden/orchard";
 import { gardenMeadow, gardenPlaces, type GardenPlaces } from "@/components/ufuq/garden/gardenPlaces";
-import { beamsAt, layMist, moonLit, ShootingStars } from "@/components/ufuq/garden/gardenSky";
+import { beamsAt, ShootingStars } from "@/components/ufuq/garden/gardenSky";
 import { Grove, type LitGrove } from "@/components/ufuq/garden/grove";
 import { smooth } from "@/components/ufuq/garden/gardenNoise";
 import { COLUMN, EDGE, Meadow, SHADES, type MeadowLook } from "@/components/ufuq/garden/meadow";
 import type { GardenOptions } from "@/components/ufuq/garden/GardenEngine";
-import type { OrderLight, Painted } from "@/components/ufuq/garden/paintOrders";
+import { orderLight, type OrderLight, type Painted } from "@/components/ufuq/garden/paintOrders";
 import type { PaintShop } from "@/components/ufuq/garden/paintShop";
 import { Blooms } from "@/components/ufuq/garden/chip/Blooms";
 import { Brush } from "@/components/ufuq/garden/chip/Brush";
@@ -39,14 +40,14 @@ import type { Front } from "@/components/ufuq/garden/sky/OpenSky";
 /** Rows nearest the eye, out of focus: so many points of the page. */
 const NEAR_ROWS = 2;
 const NEAR_SOFT = 2.2;
-/** The mist inside the meadow drifts in front of this row. */
-const MIST_ROW = 6;
 /** Time a picture may spend putting images together. */
 const PAINT_MS = 4;
 /** Seconds from day to night when the person asks for it, from one light of the hour to the next, and for the garden to come. */
 const ASKED_FADE = 1.2;
 const HOUR_FADE = 5;
 const COME_IN = 0.7;
+/** … and for a new tree on the rise. */
+const GROW_FADE = 1.6;
 const RESIZE_FADE = 0.4;
 const SHADE_FADE = 0.5;
 /** The last flowers that came fade in for this long. */
@@ -58,8 +59,9 @@ type Coat = {
   light: SceneLight;
   order: OrderLight;
   land: Painted | null;
+  /** The reader's trees that stand on it (orchard.ts). */
+  grown: string;
   grove: LitGrove | null;
-  mist: Painted | null;
   /** The colours the hills have taken up, and for how many of today's flowers. */
   hills: Painted | null;
   dabs: string;
@@ -74,6 +76,8 @@ export type ChipGardenEvents = {
   unfit: () => void;
   /** Something has changed that must be shown, also where nothing moves. */
   ask: () => void;
+  /** The garden has come in, and stands before the sky. */
+  come: () => void;
 };
 
 const lookOf = (light: SceneLight): MeadowLook => ({ mode: light.mode, theme: light.field, grade: light.grade, awake: light.awake, dew: light.dew });
@@ -185,13 +189,13 @@ export class ChipGarden implements Front {
       this.syncFlowers(this.opts.live && !this.resting && this.opts.day === prev.day && this.opts.blooms > prev.blooms);
     }
     // Resting behind another garden, it need not be drawn again for every count: new flowers are there when it wakes.
-    if (relit || !this.opts.live || this.opts.live !== prev.live || this.opts.palmFruit !== prev.palmFruit || this.opts.treeFruit !== prev.treeFruit) this.on.ask();
+    if (relit || !this.opts.live || this.opts.live !== prev.live || this.opts.palmFruit !== prev.palmFruit || this.opts.treeFruit !== prev.treeFruit || orchardKey(this.opts.orchard ?? NO_ORCHARD) !== orchardKey(prev.orchard ?? NO_ORCHARD)) this.on.ask();
   }
 
   /** Another page wants another shade over the garden, or another side of the day: it passes from one to the other. */
   setShade(to: ShadeLook) {
     const { from, to: was, turn } = this.shaded;
-    if (to.night === was.night && to.veil === was.veil && to.side === was.side && to.page.join() === was.page.join() && to.mist.join() === was.mist.join()) return;
+    if (to.night === was.night && to.veil === was.veil && to.side === was.side && to.page.join() === was.page.join()) return;
     this.shaded = { from: turn > 0.5 ? was : from, to, turn: this.opts.live ? 0 : 1 };
     this.on.ask();
   }
@@ -230,8 +234,8 @@ export class ChipGarden implements Front {
   /* ── Under which light ──────────────────────────────────────────── */
 
   private orderCoat(): Coat {
-    const order: OrderLight = { hour: this.hour, moon: Math.round(moonLit(new Date()) * 100) / 100 };
-    return { light: sceneLight(order.hour, order.moon), order, land: null, grove: null, mist: null, hills: null, dabs: "", pool: null };
+    const order = orderLight(this.hour);
+    return { light: sceneLight(order.hour, order.moon), order, land: null, grown: "", grove: null, hills: null, dabs: "", pool: null };
   }
 
   private letGo(coat: Coat | null) {
@@ -248,11 +252,21 @@ export class ChipGarden implements Front {
       this.on.unfit();
       return false;
     };
-    coat.mist ??= shop.get(`mist:${light.fog}`, coat, () => ({ what: "mist", fog: light.fog })) ?? null;
-    if (!coat.land) {
-      const land = shop.get(`land:${w}x${h}@${dpr}:${name}`, coat, () => ({ what: "land", light: order, screen }));
+    const { orchard = NO_ORCHARD } = this.opts;
+    const grown = orchardKey(orchard);
+    if (coat.grown !== grown || !coat.land) {
+      const land = shop.get(`land:${w}x${h}@${dpr}:${name}:${grown}`, coat, () => ({ what: "land", light: order, screen, orchard }));
       if (land === null) return unfit();
-      coat.land = land ?? null;
+      if (land) {
+        // Another tree has been planted: the garden passes softly to the one that has it.
+        if (coat.land && coat === this.coat && this.opts.live && this.here >= 1 && !this.leaving) {
+          this.dt = 0;
+          this.keep(coat);
+          this.leaving = { left: GROW_FADE, seconds: GROW_FADE };
+        }
+        coat.land = land;
+        coat.grown = grown;
+      }
     }
     if (!coat.grove) {
       const trees = TREES.map((tree) => shop.get(`tree:${tree}:${name}`, coat, () => ({ what: "model", name: tree, light: light.model })));
@@ -327,7 +341,9 @@ export class ChipGarden implements Front {
       this.meadow.finish();
       this.whole = SETTLED;
     }
+    const before = this.here;
     this.here = live ? Math.min(1, this.here + dt / COME_IN) : 1;
+    if (before < 0.5 && this.here >= 0.5) this.on.come();
     // Coming in, it is laid over the sky as one picture, or the trees would show through each other.
     const coming = this.here < 1;
     if (coming) this.keep(coat);
@@ -371,17 +387,13 @@ export class ChipGarden implements Front {
     const at = bostanPlace(w, groundY);
     if (live) this.bostan.drawWater(g, t, at, light, meadow.gust(at.x, 0));
     this.bostan.drawLamps(g, t, at, light.lamp);
-    const mist = (y: number, strength: number, speed: number) => coat.mist && layMist(g, coat.mist.canvas, light, w, t, y, strength, speed);
-    mist(groundY - 74, 0.26, 5);
     if (grove) {
       this.grove.drawCypresses(g, grove, place);
       this.grove.drawTree(g, t, grove, place, opts.treeFruit);
       this.grove.drawPalm(g, t, grove, place, opts.palmFruit);
     }
     const near = meadow.rows.length - NEAR_ROWS;
-    meadow.draw(g, 0, MIST_ROW);
-    mist(meadow.rows[MIST_ROW]!.y - 52, 0.42, 9);
-    meadow.draw(g, MIST_ROW, near);
+    meadow.draw(g, 0, near);
     if (night) this.drawJasmineGlow(g, light);
     meadow.draw(g, near, meadow.rows.length, NEAR_SOFT);
     if (night) this.drawMoonlight(g, coat);

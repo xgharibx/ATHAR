@@ -145,8 +145,8 @@ export default defineConfig(({ mode }) => {
           "**/*.{js,css,html,ico,png,svg,woff2}",
           // What the classic sky is drawn from on a phone (500 KB).
           "assets/{air,phone}-*.webp",
-          // The models of «أفق»'s garden: the mosque and its bostan, the palm and the trees (560 KB).
-          "assets/{mosque,palm,pomegranate,cypress}-*.webp",
+          // The models of «أفق»'s garden: the bostan, the rise with its mosque, the palm and the trees (850 KB).
+          "assets/{hill,bostan,trees,palm,pomegranate,cypress}-*.webp",
           "data/adhkar.json",
           "data/quran-en-sahih.json",
           "data/hadith/index.json",

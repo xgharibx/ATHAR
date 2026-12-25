@@ -42,6 +42,11 @@ export class PaintShop {
     };
   }
 
+  /** A worker paints, and the page is never held up. */
+  get apart(): boolean {
+    return Boolean(this.worker);
+  }
+
   /** The image of this name; undefined while it is on its way, null where it cannot be painted. `who` wants it. */
   get(key: string, who: object, order: () => Order): Painted | null | undefined {
     const known = this.shelf.get(key);

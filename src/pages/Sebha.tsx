@@ -1401,7 +1401,7 @@ export function SebhaPage() {
 
       {/* Quick-select phrase shortcuts */}
       <div>
-        <div className="text-[10px] font-semibold opacity-40 mb-2 uppercase tracking-wider px-1">أذكار سريعة</div>
+        <div data-on-garden="" className="w-fit text-[10px] font-semibold opacity-40 mb-2 uppercase tracking-wider px-1">أذكار سريعة</div>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {QUICK_SEBHA_PHRASES.map((qp) => {
             const isActiveQP = selected === "custom" && sebhaCustom?.phrase === qp.phrase;

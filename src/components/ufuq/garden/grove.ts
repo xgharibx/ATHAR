@@ -31,11 +31,23 @@ export function lightGrove(models: Models, light: ModelLight): { grove: LitGrove
   return { grove: { palm: palm.lit, pomegranate: pomegranate.lit, cypress: cypress.lit }, jobs: [...palm.jobs, ...pomegranate.jobs, ...cypress.jobs] };
 }
 
+/** From calm air to a gust: how far the wind has everything lean, all but a moment in fifty. */
+export const LEANS = [-0.3, 0.2, 0.7, 1.2];
+
 export class Grove {
-  private readonly crown: Sway[] = CROWN.map(() => ({ s: 0, v: 0 }));
-  private readonly trunk: Sway = { s: 0, v: 0 };
-  private readonly tree: Sway = { s: 0, v: 0 };
-  private readonly tall: [Sway, Sway] = [{ s: 0, v: 0 }, { s: 0, v: 0 }];
+  private readonly crown: Sway[];
+  private readonly trunk: Sway;
+  private readonly tree: Sway;
+  private readonly tall: [Sway, Sway];
+
+  /** `lean`: as it stands at one moment of the wind, for a picture of it. */
+  constructor(lean = 0) {
+    const sway = () => ({ s: lean, v: 0 });
+    this.crown = CROWN.map(sway);
+    this.trunk = sway();
+    this.tree = sway();
+    this.tall = [sway(), sway()];
+  }
 
   /** Trees are heavy: the gust that crosses the grass moves them late and slowly. */
   step(dt: number, t: number, at: GrovePlace, wind: (x: number, z: number) => number) {
