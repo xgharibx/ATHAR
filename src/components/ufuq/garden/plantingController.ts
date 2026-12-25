@@ -108,7 +108,7 @@ export function createBedController(canvas: HTMLCanvasElement, opts: BedOptions,
   const bed = PlantingBed.create(canvas, opts);
   if (!bed) return null;
   bed.onShown = onShown ?? null;
-  bed.expect(loadModel("mosque"));
+  bed.expect(loadModel("hill"));
   bed.resize(w, h, dpr());
   bed.start();
   return controls(bed);

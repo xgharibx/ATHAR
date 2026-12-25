@@ -12,16 +12,16 @@ import { Beat } from "@/components/ufuq/garden/chip/Beat";
 import { Brush } from "@/components/ufuq/garden/chip/Brush";
 import { ChipGarden } from "@/components/ufuq/garden/chip/ChipGarden";
 import { Photo } from "@/components/ufuq/garden/chip/Photo";
-import { NO_MIST, type ShadeLook } from "@/components/ufuq/garden/chip/Shade";
+import type { ShadeLook } from "@/components/ufuq/garden/chip/Shade";
 import { Sheets } from "@/components/ufuq/garden/chip/Sheets";
 import { rampOf } from "@/components/ufuq/garden/chip/Turf";
 import { plainHour } from "@/components/ufuq/garden/gardenHours";
 import { sceneLight } from "@/components/ufuq/garden/gardenLight";
 import type { GardenOptions } from "@/components/ufuq/garden/GardenEngine";
+import { orchardOf } from "@/components/ufuq/garden/orchard";
 import { Meadow, plainLook, SHADES } from "@/components/ufuq/garden/meadow";
 import { PaintShop, type ShopAnswer, type ShopMessage } from "@/components/ufuq/garden/paintShop";
 import type { Order } from "@/components/ufuq/garden/paintOrders";
-import { mistNow } from "@/components/ufuq/garden/useDayMist";
 import { chipConfetti } from "@/lib/confettiChip";
 
 type Call = [name: string, args: unknown[]];
@@ -333,7 +333,7 @@ describe("the paint shop", () => {
 });
 
 describe("the garden on the chip", () => {
-  const SHADE: ShadeLook = { night: false, page: [219, 233, 247], veil: 0.14, side: 1, mist: NO_MIST };
+  const SHADE: ShadeLook = { night: false, page: [219, 233, 247], veil: 0.14, side: 1 };
   type Inner = { coat: { light: { mode: string } }; next: unknown; leaving: unknown; meadow: Meadow; here: number };
   /** A shop whose images come when the test says so. */
   const plant = (over: Partial<GardenOptions> = {}, broken = false) => {
@@ -343,7 +343,7 @@ describe("the garden on the chip", () => {
     const forgotten: object[] = [];
     const shop = { get: (key: string, _: object, order: () => Order) => { if (!ordered.has(key)) ordered.set(key, order()); return come.get(key); }, forget: (who: object) => forgotten.push(who), onCome: () => () => {} } as unknown as PaintShop;
     const deliver = (which: (o: Order) => boolean = () => true) => { for (const [key, o] of ordered) if (!come.has(key) && which(o)) come.set(key, broken ? null : { canvas: picture(o.what === "land" ? 780 : 40), w: 40, h: 40, ax: 20, ay: 38 }); };
-    const on = { turned: vi.fn(), unfit: vi.fn(), ask: vi.fn() };
+    const on = { turned: vi.fn(), unfit: vi.fn(), ask: vi.fn(), come: vi.fn() };
     const garden = new ChipGarden(chip.gl, { mode: "day", hour: plainHour("day"), blooms: 80, day: "2026-12-24", palmFruit: true, treeFruit: false, live: true, ...over }, SHADE, shop, on);
     while (!garden.prepare());
     garden.resize(390, 844, 2);
@@ -353,14 +353,16 @@ describe("the garden on the chip", () => {
   };
 
   it("asks for its images once, and is there when the land and the trees have come", () => {
-    const { garden, inner, ordered, deliver, run } = plant();
+    const { garden, inner, ordered, deliver, on, run } = plant();
     garden.draw(0.033);
-    expect([...ordered.values()].map((o) => o.what).sort()).toEqual(expect.arrayContaining(["land", "mist", "model", "model", "model"]));
+    expect([...ordered.values()].map((o) => o.what).sort()).toEqual(expect.arrayContaining(["land", "model", "model", "model"]));
     run(0.3, false);
     expect(inner.here).toBe(0);
+    expect(on.come).not.toHaveBeenCalled();
     deliver((o) => o.what === "land" || o.what === "model");
     run(1, false);
     expect(inner.here).toBe(1);
+    expect(on.come).toHaveBeenCalledTimes(1);
     const n = ordered.size;
     run(2);
     // The flowers' heads and leaves follow; after that nothing more is wanted.
@@ -434,6 +436,29 @@ describe("the garden on the chip", () => {
     run(1);
   });
 
+  it("passes softly to the garden with another tree on the rise, and paints the land again for nothing less", () => {
+    const { garden, inner, ordered, deliver, run } = plant({ orchard: orchardOf(100, 3) });
+    const lands = () => [...ordered.values()].filter((o) => o.what === "land");
+    run(3);
+    expect(lands()).toHaveLength(1);
+    // The same trees, though more has been read.
+    garden.setOptions({ orchard: orchardOf(101, 3) });
+    run(1);
+    expect(lands()).toHaveLength(1);
+    garden.setOptions({ orchard: orchardOf(160, 3) });
+    garden.draw(0.033);
+    expect(lands()).toHaveLength(2);
+    // The garden as it was stands until the new one has come.
+    expect(inner.leaving).toBeNull();
+    expect(inner.here).toBe(1);
+    deliver();
+    garden.draw(0.033);
+    expect(inner.leaving).toBeTruthy();
+    run(2);
+    expect(inner.leaving).toBeNull();
+    expect(lands()).toHaveLength(2);
+  });
+
   it("keeps what stood there while a new size is painted", () => {
     const { garden, inner, run } = plant();
     run(3);
@@ -479,38 +504,6 @@ describe("the meadow drawn by either", () => {
     expect(b.field.pick(7)).toEqual(a.field.pick(7));
     expect(chip.turf.sow).toHaveBeenCalledTimes(1);
     expect(sceneLight(plainHour("day"), 0).mode).toBe("day");
-  });
-});
-
-describe("the mist by day", () => {
-  const page = (words: Array<[top: number, bottom: number]>, end = false) => {
-    document.body.innerHTML = `<main>${words.map(() => '<div class="u-section-head"></div>').join("")}${end ? '<div class="u-garden-window"></div>' : ""}</main>`;
-    [...document.querySelectorAll(".u-section-head")].forEach((el, i) => { el.getBoundingClientRect = () => ({ top: words[i]![0], bottom: words[i]![1], height: words[i]![1] - words[i]![0] }) as DOMRect; });
-    vi.stubGlobal("innerHeight", 844);
-    Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 3000 });
-  };
-  const at = (y: number) => vi.stubGlobal("scrollY", y);
-
-  it("lies only where words stand among the trees, while the page is at its top", () => {
-    page([[100, 130], [430, 470], [520, 550], [1200, 1230]]);
-    at(0);
-    const [top, bottom, thick] = mistNow()!;
-    expect(top).toBeCloseTo(430 / 844, 1);
-    expect(bottom).toBeCloseTo(550 / 844, 1);
-    expect(thick).toBeGreaterThan(0.4);
-    page([[100, 130]]);
-    expect(mistNow()).toBeNull();
-  });
-
-  it("is thinner and everywhere while the page is read, and clears where «اليوم» opens onto the garden", () => {
-    page([[100, 130]], true);
-    at(600);
-    expect(mistNow()![2]).toBeLessThan(0.5);
-    expect(mistNow()![1]).toBeGreaterThan(1);
-    at(3000 - 844);
-    expect(mistNow()).toBeNull();
-    page([[100, 130]], false);
-    expect(mistNow()).not.toBeNull();
   });
 });
 

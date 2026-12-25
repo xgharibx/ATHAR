@@ -25,13 +25,16 @@ import { dhikrStateKey } from "@/lib/dhikrItemIdentity";
 import { coerceCount, type Section } from "@/data/types";
 import { SURAH_NAMES } from "@/lib/surahNames";
 import { arNum } from "@/lib/formatNumber";
+import { AYAH, PALM, ROSE_BUSH, TREE, countAr } from "@/lib/arabicCount";
 import { countHaptic } from "@/lib/haptics";
 import { getHomeAdhkarAction } from "@/lib/homeTimeActions";
 import { trackUxEvent } from "@/lib/uxMetrics";
 import { ListenEntry } from "@/components/listen/ListenEntry";
 import { UfuqDaily } from "@/components/ufuq/UfuqDaily";
 import { useQadaa } from "@/hooks/useQadaa";
+import { HIZB, JUZ } from "@/components/ufuq/garden/orchard";
 import { useGardenGrowth } from "@/components/ufuq/garden/useGardenGrowth";
+import { useGardenInk } from "@/components/ufuq/garden/useGardenInk";
 import { isUfuqArriving } from "@/components/ufuq/ufuqLazy";
 import { PRAYER_KEYS, durationLabel, phaseTargetLabel, skyPhaseFor, ufuqClock, ufuqGreeting, untilLabel } from "@/components/ufuq/ufuqTime";
 
@@ -78,9 +81,9 @@ function Sky() {
     return (
       <button type="button" className="u-sky u-card-press w-full text-start" data-phase={phase} onClick={() => navigate("/prayer-times")}>
         {night ? <span className="u-sky-stars" aria-hidden="true" /> : null}
-        <div className="u-sky-label">مواقيت الصلاة</div>
-        <div className="u-sky-name" style={{ fontSize: 30 }}>{isLoading ? "لحظات…" : "حدّد مدينتك"}</div>
-        <div className="u-sky-time">لتظهر الصلاة القادمة ووقتها هنا</div>
+        <div className="u-sky-label" data-ink="">مواقيت الصلاة</div>
+        <div className="u-sky-name" data-ink="" style={{ fontSize: 30 }}>{isLoading ? "لحظات…" : "حدّد مدينتك"}</div>
+        <div className="u-sky-time" data-ink="">لتظهر الصلاة القادمة ووقتها هنا</div>
         <span className="u-sky-count">افتح المواقيت <ArrowLeft size={14} aria-hidden="true" /></span>
       </button>
     );
@@ -105,9 +108,9 @@ function Sky() {
       aria-label={`الصلاة القادمة ${schedule.next.label} ${untilLabel(toPrayerSec)}${momentFirst ? `، و${durationLabel(schedule.diffSec)} حتى ${phaseTargetLabel(moment.id, moment.label)}` : ""}`}
     >
       {night ? <span className="u-sky-stars" aria-hidden="true" /> : null}
-      <div className="u-sky-label">الصلاة القادمة</div>
-      <div className="u-sky-name">{schedule.next.label}</div>
-      <div className="u-sky-time u-num">
+      <div className="u-sky-label" data-ink="">الصلاة القادمة</div>
+      <div className="u-sky-name" data-ink="">{schedule.next.label}</div>
+      <div className="u-sky-time u-num" data-ink="">
         {(() => {
           const clock = ufuqClock(timings?.[nextKey] ?? "");
           return <>{clock.time} <span className="opacity-75">{clock.period === "ص" ? "صباحًا" : "مساءً"}</span></>;
@@ -123,15 +126,21 @@ function Sky() {
         ) : null}
       </span>
       <div className="u-sky-track" aria-hidden="true">
-        {schedule.primary.map((prayer, i) => (
-          <div
-            key={prayer.name}
-            className={`u-sky-slot ${prayer.name === nextKey ? "is-next" : nextIndex > 0 && i < nextIndex ? "is-past" : ""}`}
-          >
-            {prayer.label}
-            <b className="u-num">{ufuqClock(timings?.[prayer.name] ?? "").time}</b>
-          </div>
-        ))}
+        {schedule.primary.map((prayer, i) => {
+          const { time } = ufuqClock(timings?.[prayer.name] ?? "");
+          // The next one has a square of its own to be read on.
+          return prayer.name === nextKey ? (
+            <div key={`${prayer.name}-next`} className="u-sky-slot is-next">
+              {prayer.label}
+              <b className="u-num">{time}</b>
+            </div>
+          ) : (
+            <div key={prayer.name} className={`u-sky-slot ${nextIndex > 0 && i < nextIndex ? "is-past" : ""}`}>
+              <span data-ink="">{prayer.label}</span>
+              <b className="u-num" data-ink="">{time}</b>
+            </div>
+          );
+        })}
       </div>
     </button>
   );
@@ -310,6 +319,26 @@ function QuickTasbeeh() {
   </section>;
 }
 
+/** What stays: the trees and roses on the rise beyond the bostan, planted by all that was ever read here and by every day of dhikr. */
+function OrchardLines({ verses, days }: { verses: number; days: number }) {
+  // A juz' is not a whole number of verses.
+  const read = verses + 1e-6;
+  const palms = Math.floor(read / JUZ);
+  const trees = Math.floor(read / HIZB);
+  const left = Math.max(1, Math.ceil((palms + 1) * JUZ - read));
+  const stands = [palms && countAr(palms, PALM), trees && countAr(trees, TREE), days && countAr(days, ROSE_BUSH)].filter(Boolean);
+  return (
+    <div className="u-orchard">
+      <span className="block text-[15px] font-semibold">{stands.length ? `في بستانك ${stands.join("، و")}` : "بستانك ينتظر أول غرسة"}</span>
+      <span className="u-progress block mt-2.5" aria-hidden="true"><span style={{ width: `${Math.round((read / JUZ - palms) * 100)}%` }} /></span>
+      <span className="block text-[12.5px] text-(--muted) mt-2">
+        {verses ? `بقيت ${countAr(left, AYAH)} لتكتمل نخلتك التالية` : "أول آية تقرؤها تغرس نخلة وشجرة"}
+      </span>
+      <span className="block text-[12.5px] text-(--muted) mt-0.5">نخلة لكل جزء تقرؤه، وشجرة لكل حزب، وشجيرة ورد لكل يوم تذكر الله فيه، وما غُرس يبقى</span>
+    </div>
+  );
+}
+
 /** In the garden: what today's remembrance has planted, and why. */
 function GardenGrowthCard() {
   const navigate = useNavigate();
@@ -335,6 +364,7 @@ function GardenGrowthCard() {
           {growth.treeFruit ? "الرمّان أثمر: أتممت وِردك" : "الرمّان يُثمر حين تُتمّ وِردك"}
         </span>
       </div>
+      <OrchardLines verses={growth.verses} days={growth.days} />
       <blockquote className="u-growth-hadith">
         «…وأخبِرْهم أنّ الجنةَ طيّبةُ التُّربة، عذبةُ الماء، وأنّها قِيعان، وأنّ غِراسَها: سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر»
         <cite>رواه الترمذي (٣٤٦٢)، وحسّنه الألباني</cite>
@@ -404,6 +434,8 @@ export function UfuqHome() {
   const sections = React.useMemo(() => data?.db.sections ?? [], [data]);
   const look = useNoorStore((s) => s.prefs.ufuqLook ?? "live");
   const garden = look !== "plain";
+  const root = React.useRef<HTMLDivElement>(null);
+  useGardenInk(root);
   // Just switched to «أفق»: what is on screen comes in the switch itself, the rest a moment later.
   const [whole, setWhole] = React.useState(() => !isUfuqArriving());
   React.useEffect(() => {
@@ -438,16 +470,16 @@ export function UfuqHome() {
   }, [sections]);
 
   return (
-    <div className="u-home">
+    <div className="u-home" ref={root}>
       <header className="u-home-head">
         <div className="u-home-date">
-          <span>{gregorian}</span>
+          <span data-ink="">{gregorian}</span>
           {hijri ? <i aria-hidden="true" /> : null}
-          {hijri ? <span>{hijri}</span> : null}
+          {hijri ? <span data-ink="">{hijri}</span> : null}
         </div>
-        <h1 className="u-display mt-2">{ufuqGreeting(hour)}</h1>
+        <h1 className="u-display mt-2" data-ink="">{ufuqGreeting(hour)}</h1>
         {/* As on the classic home: the app is a sadaqa for the parents. */}
-        <p className="u-home-dedication">﴿وَقُلْ رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾</p>
+        <p className="u-home-dedication" data-ink="">﴿وَقُلْ رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا﴾</p>
       </header>
 
       <Sky />
@@ -527,9 +559,9 @@ export function UfuqHome() {
           </div>
 
           <p className="u-foot">
-            صدقةٌ جارية
+            <span data-ink="">صدقةٌ جارية</span>
             <br />
-            اترك أثرًا طيبًا
+            <span data-ink="">اترك أثرًا طيبًا</span>
           </p>
         </>
       ) : (

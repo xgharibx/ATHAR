@@ -555,7 +555,7 @@ describe("text over the garden", () => {
     expect(css).toContain('[data-ufuq-look="garden"] .glass:not([class*=" bg-"], [class^="bg-"])');
     expect(css).toContain(".glass.bg-accent-8");
     expect(css).toContain('[data-ufuq-look="garden"] .ls-entry');
-    // Headings stand on no card, and nothing is put behind them: neither a patch nor a glow (tests/clearCards.test.tsx).
+    // Headings have a small card of their own (tests/clearCards.test.tsx), and no soft patch behind them.
     expect(css).not.toMatch(/\.u-section-head h2[^{]*\)::before \{/);
     expect(read("src/pages/Library.tsx")).toContain("var(--u-surface, transparent)");
   });

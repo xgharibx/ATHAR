@@ -530,6 +530,9 @@ export function hillBlooms(planted: number): number {
  * The hills take the colours up: dabs of light on the still land, `from` to `to` of today's.
  * `grows`: where flowers may stand, with the bostan there; its lawns reach farther up the screen than the bare hill.
  */
+/** The rise reaches this far over the feet of the hills on the largest screen. */
+export const RISE = 190;
+
 export function paintHillBlooms(g: Ctx2D, day: string, from: number, to: number, w: number, groundY: number, mult: Rgb, fog: Rgb, grows?: (x: number, y: number) => boolean) {
   const seed = hashText(day);
   for (let i = from; i < to; i++) {
@@ -544,6 +547,21 @@ export function paintHillBlooms(g: Ctx2D, day: string, from: number, to: number,
     g.fillStyle = css(mixRgb(lit, fog, lerp(0.34, 0.12, u)), 0.9 * smooth(0, 0.22, u));
     g.beginPath();
     g.ellipse(x, y, lerp(grows ? 0.7 : 1, grows ? 1.9 : 2.3, u), lerp(grows ? 0.5 : 0.55, 1.15, u), 0, 0, TAU);
+    g.fill();
+  }
+  if (!grows) return;
+  // As many again up the rise, smaller the farther they are.
+  for (let i = from; i < to; i++) {
+    const rnd = seededRandom(hashText(`${day}/rise/${i}`));
+    const x = rnd() * w;
+    const u = rnd();
+    const y = groundY - RISE + u * (RISE - 60);
+    if (!grows(x, y)) continue;
+    const [kind, tone] = sweepAt(seed + 5, x / w, lerp(0, 0.16, u), rnd());
+    const c = COLOUR[kind][tone % COLOUR[kind].length];
+    g.fillStyle = css(mixRgb([0, 1, 2].map((j) => c[j] * (mult[j] / 255)) as Rgb, fog, lerp(0.24, 0.14, u)), 0.92);
+    g.beginPath();
+    g.ellipse(x, y, lerp(0.42, 0.95, u), lerp(0.34, 0.68, u), 0, 0, TAU);
     g.fill();
   }
 }

@@ -64,12 +64,14 @@ export function painter({ tree, materials, lamps = [], high, low, sky = 1, reach
     if (!cast(ox, oy, oz, dx, dy, dz, 1e9, false, only)) { if (depth) out[2] += weight * sky * (0.75 + 0.35 * Math.max(0, dy)); return false; }
     const i = hit, t = far, u = hu, v = hv, b = i * 9, w = 1 - u - v, x = ox + dx * t, y = oy + dy * t, z = oz + dz * t; const mat = materials[M[i]];
     let nx = Q[b] * w + Q[b + 3] * u + Q[b + 6] * v, ny = Q[b + 1] * w + Q[b + 4] * u + Q[b + 7] * v, nz = Q[b + 2] * w + Q[b + 5] * u + Q[b + 8] * v; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; if (nx * dx + ny * dy + nz * dz > 0) { nx = -nx; ny = -ny; nz = -nz; }
-    if (!depth && mat.fade && rnd() > mat.fade(x, z, noise)) return false;
+    if (!depth && mat.fade && rnd() > mat.fade(x, z, noise, dx / -dz * 396)) return false;
     const e = 2e-3 + t * 2e-5;
     if (mat.water && depth < 2) {
       // Small waves, longer toward us than across.
       const rx = (rnd() + rnd() - 1) * 0.012, rz = (rnd() + rnd() - 1) * mat.water; let qx = rx, qy = 1, qz = rz; const ql = Math.hypot(qx, qy, qz); qx /= ql; qy /= ql; qz /= ql; const c = -(dx * qx + dy * qy + dz * qz), F = 0.04 + 0.96 * (1 - Math.max(0, c)) ** 5, fx = dx + 2 * c * qx, fy = Math.abs(dy + 2 * c * qy) + 1e-4, fz = dz + 2 * c * qz;
       if (tinted) { hue[0] += weight * 0.75; hue[1] += weight * 0.92; hue[2] += weight; }
+      // Water that runs down a slope breaks into a thousand small faces: it shows the open sky, and glitters where the sun reaches it.
+      if (mat.bright) { const lively = 0.72 + 0.5 * noise(x * 2.3, z * 0.9); out[4] += weight * mat.bright * lively; if (open(x, y + e, z, about(high, 0.02))) out[0] += weight * 0.12 * lively; if (open(x, y + e, z, about(low, 0.035))) out[1] += weight * 0.1 * lively; return true; }
       out[2] += weight * (1 - F) * 0.07; out[0] += weight * (1 - F) * 0.03; if (!cast(x, y + e, z, fx, fy, fz, 1e9, false)) out[4] += weight * F; else look(x, y + e, z, fx, fy, fz, 2, weight * F, -1, false); return true;
     }
     let shade = K[i]; if (mat.stain) shade *= mat.stain(x, y, z, nx, ny, nz, noise); const A = mat.luma * shade;

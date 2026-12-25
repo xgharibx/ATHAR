@@ -1,14 +1,14 @@
 /**
  * The sky over the garden: its colours, the Milky Way, stars with real
- * constellations among them, tonight's Moon, clouds, sunbeams and the mist
+ * constellations among them, tonight's Moon, clouds and sunbeams
  * between the hills. Drawn, never photographed or filmed.
  *
  * Painted once: the colours, the faint stars, the Milky Way and the sun (on the
  * still canvas), the Moon and each cloud. Moved every frame: the forty
- * brightest stars, the clouds, the mist and the beams.
+ * brightest stars, the clouds and the beams.
  *
  * Where the graphics chip draws the garden, the sky is its own (sky/OpenSky.ts); it takes
- * only the mist, the beams and the shooting stars from here.
+ * only the beams and the shooting stars from here.
  *
  * Each light of the day has a sky of its own; what is slow to work out and the
  * same in every light (the shapes of the clouds, the Milky Way, the Moon) is
@@ -48,7 +48,6 @@ export class GardenSky {
   private clouds: Cloud[] = [];
   private moon: AnyCanvas | null = null;
   private halo: AnyCanvas | null = null;
-  private mist: AnyCanvas | null = null;
   private lamp: AnyCanvas | null = null;
   private lit: AnyCanvas | null = null;
   private beams: AnyCanvas | null = null;
@@ -69,7 +68,7 @@ export class GardenSky {
 
   arrange(w: number, groundY: number, h: number, dpr: number, light: SceneLight, date: Date) {
     Object.assign(this, { w, groundY, h, dpr, light });
-    this.moon = this.halo = this.lit = this.beams = this.mist = this.lamp = null;
+    this.moon = this.halo = this.lit = this.beams = this.lamp = null;
     this.beamsAt = -1;
     this.dots = [];
     this.later = [];
@@ -447,7 +446,7 @@ export class GardenSky {
 
   // ───────────────────────── One frame ─────────────────────────
 
-  /** Stars, Moon, clouds: everything behind the hills' mist. They stand still as the page scrolls. */
+  /** Stars, Moon, clouds: everything behind the hills. They stand still as the page scrolls. */
   draw(g: Ctx2D, t: number, live: boolean, dt: number) {
     if (this.light.stars) {
       this.drawStars(g, t);
@@ -556,13 +555,7 @@ export class GardenSky {
     g.fill();
   }
 
-  /** A band of mist drifting along `y`. */
-  drawMist(g: Ctx2D, t: number, y: number, strength: number, speed: number) {
-    this.mist ??= paintMist(this.light.fog);
-    layMist(g, this.mist, this.light, this.w, t, y, strength, speed);
-  }
-
-  /** The mosque's lamps, barely moving, and their warmth in the mist. */
+  /** The mosque's lamps, barely moving, and their warmth in the air. */
   drawLamps(g: Ctx2D, t: number, mosque: { x: number; y: number; k: number }) {
     if (!this.light.lamp) return;
     if (!this.lamp) {
@@ -652,37 +645,6 @@ export class ShootingStars {
     const length = 112 * Math.sin(Math.PI * Math.min(1, a * 1.15));
     return { x, y, dx: s.dx, dy: s.dy, tx: x - s.dx * length, ty: y - s.dy * length, fade: Math.pow(Math.sin(Math.PI * a), 0.7) };
   }
-}
-
-/** Mist, in the colour of the air. */
-export function paintMist([r, gg, b]: Rgb): AnyCanvas {
-  const w = 260;
-  const h = 44;
-  const canvas = newCanvas(w, h);
-  const g = context2d(canvas);
-  if (!g) return canvas;
-  const image = g.createImageData(w, h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const a = smooth(0.3, 0.8, fbm(x * 0.022 + 4, y * 0.07 + 7, 4)) * Math.pow(Math.sin((Math.PI * y) / h), 1.4) * Math.min(1, Math.min(x, w - x) / 45);
-      image.data.set([r, gg, b, a * 255], (y * w + x) * 4);
-    }
-  }
-  g.putImageData(image, 0, 0);
-  return canvas;
-}
-
-/** A band of it drifting along `y`. */
-export function layMist(g: Pen, mist: Picture, light: SceneLight, w: number, t: number, y: number, strength: number, speed: number) {
-  const width = Math.max(520, w * 1.25);
-  const step = width * 0.84;
-  for (let i = 0; i < 2; i++) {
-    const x = ((((t * speed + i * step) % (step * 2)) + step * 2) % (step * 2)) - width;
-    if (x > w) continue;
-    g.globalAlpha = light.fogA * strength * (0.85 + 0.15 * Math.sin(t * 0.4 + i));
-    g.drawImage(mist, x, y, width, 74);
-  }
-  g.globalAlpha = 1;
 }
 
 /** Seven beams from the sun, each breathing in its own time: which way each goes, half its breadth, and how bright. */

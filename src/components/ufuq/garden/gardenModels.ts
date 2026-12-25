@@ -1,6 +1,6 @@
 /**
- * The garden's models: the mosque and its bostan, the palm, the pomegranate and
- * the cypress. Each was modelled in code and its light worked out once, on a
+ * The garden's models: the bostan at our feet, the rise beyond it with the mosque
+ * at its top, the reader's own trees, the palm, the pomegranate and the cypress. Each was modelled in code and its light worked out once, on a
  * computer (tools/garden-models). What comes to the phone is how each light falls
  * on it by itself: a high sun (or the Moon), a low sun, the open sky and the
  * lamps. Here they are mixed for the hour, so one model serves the whole day.
@@ -12,14 +12,18 @@ import { context2d, newCanvas, type AnyCanvas, type Picture } from "@/components
 import type { Pen } from "@/components/ufuq/garden/pen";
 import type { Rgb } from "@/components/ufuq/garden/gardenNoise";
 import shapes from "@/assets/garden/models.json";
+import bostan from "@/assets/garden/bostan.webp";
+import bostanColour from "@/assets/garden/bostan-colour.webp";
 import cypress from "@/assets/garden/cypress.webp";
 import cypressColour from "@/assets/garden/cypress-colour.webp";
-import mosque from "@/assets/garden/mosque.webp";
-import mosqueColour from "@/assets/garden/mosque-colour.webp";
+import hill from "@/assets/garden/hill.webp";
+import hillColour from "@/assets/garden/hill-colour.webp";
 import palm from "@/assets/garden/palm.webp";
 import palmColour from "@/assets/garden/palm-colour.webp";
 import pomegranate from "@/assets/garden/pomegranate.webp";
 import pomegranateColour from "@/assets/garden/pomegranate-colour.webp";
+import trees from "@/assets/garden/trees.webp";
+import treesColour from "@/assets/garden/trees-colour.webp";
 
 /** How bright each light is, and its colour: 1 is white on white. */
 export type ModelLight = {
@@ -29,7 +33,7 @@ export type ModelLight = {
   lamp: Rgb;
   /** The sky as the water shows it. */
   water: Rgb;
-  /** The air before far things, and how much of it there is before the mosque. */
+  /** The air before far things, and how much of it there is before the farthest. */
   air: Rgb;
   airA: number;
 };
@@ -44,7 +48,9 @@ export type Model = {
   colour: CanvasImageSource;
 };
 const SOURCES = {
-  mosque: [mosque, mosqueColour],
+  hill: [hill, hillColour],
+  bostan: [bostan, bostanColour],
+  trees: [trees, treesColour],
   palm: [palm, palmColour],
   pomegranate: [pomegranate, pomegranateColour],
   cypress: [cypress, cypressColour],
@@ -147,7 +153,7 @@ export function lightModel({ shape, lights, colour }: Model, light: ModelLight, 
     const image = g.getImageData(0, from, w, to - from);
     const d = image.data;
     for (let y = from; y < to; y++) {
-      const mist = air(y / h) * light.airA;
+      const between = air(y / h) * light.airA;
       for (let x = 0; x < w; x++) {
         const at = y * w + x;
         const i = (at - from * w) * 4;
@@ -165,7 +171,7 @@ export function lightModel({ shape, lights, colour }: Model, light: ModelLight, 
           // A lamp's own flame is nearly white.
           if (e) v += lamp[k][e] * (0.45 + 0.55 * hue);
           if (f) v += water[k][f];
-          v += (light.air[k] - v) * mist;
+          v += (light.air[k] - v) * between;
           d[i + k] = SCREEN[Math.min(STEPS, (v * STEPS) / 4) | 0];
         }
       }
@@ -182,7 +188,7 @@ export function lightModel({ shape, lights, colour }: Model, light: ModelLight, 
 }
 
 /**
- * Whether open lawn is seen at a point of the mosque's picture (in its own points): where
+ * Whether open grass is seen at a point of a model's picture (in its own points): where
  * flowers may still come up, and not on the water, the paths or the trees.
  */
 export function lawnOf({ shape, lights, colour }: Model): (x: number, y: number) => boolean {

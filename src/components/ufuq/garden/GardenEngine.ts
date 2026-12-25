@@ -6,7 +6,7 @@
  * One canvas, back to front:
  *   sky, faint stars and the Milky Way, or the sun; hills and the mosque (still)
  *   → bright stars, tonight's Moon in its real phase, clouds (gardenSky.ts)
- *   → mist between the hills → a date palm, two cypresses and a pomegranate tree, all in the wind
+ *   → a date palm, two cypresses and a pomegranate tree, all in the wind
  *   → the meadow: rows of grass with flowers standing among them (meadow.ts)
  *   → the small lives: fireflies, or butterflies and drifting petals (gardenLives.ts).
  *
@@ -41,9 +41,10 @@ import { sceneLight, type SceneLight } from "@/components/ufuq/garden/gardenLigh
 import { GardenSky, moonLit } from "@/components/ufuq/garden/gardenSky";
 import { mosquePlace, paintGround, paintLand } from "@/components/ufuq/garden/gardenLand";
 import { gardenMeadow, gardenPlaces } from "@/components/ufuq/garden/gardenPlaces";
-import { Bostan, bostanAir, bostanGrows, bostanPlace } from "@/components/ufuq/garden/bostan";
+import { Bostan, bostanGrows, bostanPlace, lightGarden, type LitGarden } from "@/components/ufuq/garden/bostan";
 import { Grove, lightGrove, type GrovePlace, type LitGrove } from "@/components/ufuq/garden/grove";
-import { lightModel, type LitModel, type Models } from "@/components/ufuq/garden/gardenModels";
+import type { Models } from "@/components/ufuq/garden/gardenModels";
+import { NO_ORCHARD, orchardKey, type Orchard } from "@/components/ufuq/garden/orchard";
 import { paintCypress, paintPomegranate, relight } from "@/components/ufuq/garden/gardenTrees";
 import { clamp, css, mixRgb, smooth } from "@/components/ufuq/garden/gardenNoise";
 import {
@@ -68,6 +69,8 @@ export type GardenOptions = {
   palmFruit: boolean;
   /** Pomegranates on the tree (finished today's wird). */
   treeFruit: boolean;
+  /** What reading and dhikr have planted on the rise, and what stays (orchard.ts). */
+  orchard?: Orchard;
   /** false → one still frame, no animation. */
   live: boolean;
 };
@@ -112,8 +115,6 @@ type Sway = { s: number; v: number };
 const NEAR_ROWS = 2;
 /** Shades made for the out-of-focus canvas, kept apart from the others. */
 const NEAR_SHADES = 100;
-/** The mist inside the meadow drifts in front of this row. */
-const MIST_ROW = 6;
 /** Time a frame may spend painting new images. */
 const PAINT_MS = 5;
 /** The same when the person has just turned day to night, and waits for it. */
@@ -190,7 +191,7 @@ export class GardenEngine {
   /** Moonlight lying on the meadow. */
   private pool: AnyCanvas | null = null;
 
-  /** The mosque with its bostan, and the trees: null while they are drawn instead. */
+  /** The bostan, the rise with its mosque, and the trees: null while they are drawn instead. */
   private models: Models | null = null;
   /** Nothing is painted until the models are here, or are given up on. */
   private waiting = false;
@@ -296,7 +297,8 @@ export class GardenEngine {
     this.opts = { ...prev, ...next };
     if (this.waiting) return;
     const turned = this.opts.mode !== prev.mode;
-    const relit = turned || hourKey(this.hour) !== before;
+    const grown = orchardKey(this.opts.orchard ?? NO_ORCHARD) !== orchardKey(prev.orchard ?? NO_ORCHARD);
+    const relit = turned || grown || hourKey(this.hour) !== before;
     if (this.painted && (relit || (this.turn && !this.models && this.opts.treeFruit !== prev.treeFruit))) {
       this.beginTurn(turned || Boolean(this.turn?.asked));
     }
@@ -383,17 +385,17 @@ export class GardenEngine {
     this.meadow.forgetPaint();
   }
 
-  /** Slow phone: fewer pixels, then no mist in the meadow, fewer rows of grass, still clouds, and fewer small lives. The flowers always stay. */
+  /** Slow phone: fewer pixels, then fewer rows of grass, still clouds, and fewer small lives. The flowers always stay. */
   private drawLess() {
     this.given += 1;
     if (this.given === 1) {
       this.maxDpr = 1;
       this.resize(this.w, this.h);
-    } else if (this.given === 3) {
+    } else if (this.given === 2) {
       this.meadow.thinOut();
-    } else if (this.given === 4) {
+    } else if (this.given === 3) {
       this.sky.still = true;
-    } else if (this.given === 5) {
+    } else if (this.given === 4) {
       this.lives.few = true;
     }
   }
@@ -477,7 +479,7 @@ export class GardenEngine {
     const to = Math.min(hillBlooms(this.planted), hills.n + most);
     if (hills.day !== day || to <= hills.n) return;
     g.setTransform(this.bgDpr, 0, 0, this.bgDpr, 0, 0);
-    if (this.models) this.grows ??= bostanGrows(this.models.mosque, this.w, this.groundY);
+    if (this.models) this.grows ??= bostanGrows(this.models, this.w, this.groundY);
     paintHillBlooms(g, day, hills.n, to, this.w, this.groundY, light.mult, light.fog, this.grows ?? undefined);
     hills.n = to;
   }
@@ -512,12 +514,12 @@ export class GardenEngine {
 
   private landJobs(g: Ctx2D, light: SceneLight, scale: () => void): Array<() => void> {
     if (!this.models) return [() => { scale(); paintLand(g, this.w, this.groundY, light); }];
-    const { lit, jobs } = lightModel(this.models.mosque, light.model, bostanAir);
-    let bostan: LitModel | null = lit;
+    const { garden, jobs } = lightGarden(this.models, light);
+    let lit: LitGarden | null = garden;
     return [...jobs, () => {
       scale();
-      paintLand(g, this.w, this.groundY, light, bostan);
-      bostan = null;
+      paintLand(g, this.w, this.groundY, light, lit, this.opts.orchard);
+      lit = null;
     }];
   }
 
@@ -728,23 +730,18 @@ export class GardenEngine {
       const at = bostanPlace(w, this.groundY);
       if (this.opts.live) this.bostan.drawWater(ctx, t, at, light, this.meadow.gust(at.x, 0));
       this.bostan.drawLamps(ctx, t, at, light.lamp);
-      this.sky.drawMist(ctx, t, this.groundY - 74, 0.26, 5);
       this.grove.drawCypresses(ctx, grove, this.place);
       this.grove.drawTree(ctx, t, grove, this.place, this.opts.treeFruit);
       this.grove.drawPalm(ctx, t, grove, this.place, this.opts.palmFruit);
     } else {
       this.sky.drawLamps(ctx, t, mosquePlace(w, this.groundY));
-      this.sky.drawMist(ctx, t, this.groundY - 56, 1, 5);
-      this.sky.drawMist(ctx, t, this.groundY - 30, 0.9, -7);
       this.drawCypresses();
       this.drawTree(t);
       this.drawPalm(t);
     }
 
     const near = this.meadow.rows.length - NEAR_ROWS;
-    this.meadow.draw(ctx, 0, MIST_ROW);
-    if (this.given < 2) this.sky.drawMist(ctx, t, this.meadow.rows[MIST_ROW].y - 52, 0.42, 9);
-    this.meadow.draw(ctx, MIST_ROW, near);
+    this.meadow.draw(ctx, 0, near);
     if (night) this.drawJasmineGlow(t);
     this.drawNearGrass(near);
     if (night) this.drawMoonlight();

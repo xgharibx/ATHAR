@@ -1692,6 +1692,12 @@ html[data-ufuq-palette="night"] .u-garden-grade {
   color: var(--accent);
 }
 
+.u-orchard {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--u-hairline);
+}
+
 .u-growth-hadith {
   margin-top: 14px;
   padding-top: 12px;
@@ -1897,9 +1903,8 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 
 /* On every page but the Quran's (cardsOf, ufuqNav.ts) the garden shows through the
    cards, faintly: they are read in daylight, outdoors, by eyes of every age. No blur
-   and no pattern: a shade that follows the hour, and a fine lit edge. Words have nothing behind them, neither a glow nor
-   a box of their own: those that stand on no card stand on the garden itself (the owner's wish, 2026-12-24). Sheets and
-   menus keep their paper: they open outside <main>. */
+   and no pattern: a shade that follows the hour, and a fine lit edge. No word has a glow or a shadow behind it. Sheets
+   and menus keep their paper: they open outside <main>. */
 :root[data-design="ufuq"][data-ufuq-look="garden"][data-ufuq-cards="clear"] main {
   --u-surface: rgba(255, 255, 255, 0.82);
   --u-surface-2: rgba(255, 255, 255, 0.5);
@@ -2015,17 +2020,53 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 :root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-search input {
   background: var(--u-label);
 }
-/* Words that stand on no card (a page's headings, a list's own title, its notes, the day's last line) have only their
-   ink to be read by, so it is at its full strength, and never a colour that leaves and grass would swallow. */
-:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-section-head > *, .u-foot, .u-sky-slot, .u-home-date, [data-on-garden=""] > *, .ls-section-head :is(h2, p, .ls-more), .settings-section-title, .settings-section-footer) {
+/* A heading with its line and its link, a list's own title or count, the titles and the small print of the settings:
+   each stands on a small clear card of its own, and is read alike over sky, leaves and flowers. */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is([data-on-garden=""], .ls-section-head, .settings-section-title, .settings-section-footer) {
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--u-label);
+  border: 1px solid var(--u-edge);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.settings-section-title, .settings-section-footer) {
+  width: fit-content;
+  color: var(--muted);
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head {
+  align-items: center;
+  margin-inline: 0;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .u-section-head > :is(h2, a, button, span) {
+  margin-inline: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--u-label);
+  border: 1px solid var(--u-edge);
+}
+/* The greeting, the day's prayers and its last line stand on the garden itself, with nothing behind them but the next
+   prayer's square (the owner's wish, 2026-12-24): they have only their ink to be read by, so it is at its full strength,
+   and by day it is white where leaves are behind it. Where a tree sways behind a word, it has a fine edge of the sky's
+   own colour, which is seen on the leaves and not on the sky (gardenInk.ts). */
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-foot, .u-sky-slot, .u-home-date) {
   color: color-mix(in srgb, var(--fg) 80%, #000);
+  font-weight: 600;
   opacity: 1;
 }
-:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"] main :is(.u-section-head > *, .u-foot, .u-sky-slot, .u-home-date, [data-on-garden=""] > *, .ls-section-head :is(h2, p, .ls-more), .settings-section-title, .settings-section-footer) {
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-foot, .u-sky-slot, .u-sky-slot b) {
+  font-weight: 700;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"][data-ufuq-palette="night"] main :is(.u-foot, .u-sky-slot, .u-home-date) {
   color: var(--fg);
 }
-:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.u-foot, .u-sky-slot, .u-home-date, .settings-section-title, .settings-section-footer) {
-  font-weight: 600;
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-ink] {
+  transition: color var(--dur-slow) ease;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-ink-now="white"] {
+  color: #fff;
+}
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-ink-now="edged"] {
+  --e: var(--u-ink-edge);
+  text-shadow: 1px 0 var(--e), -1px 0 var(--e), 0 1px var(--e), 0 -1px var(--e), 0.7px 0.7px var(--e), -0.7px 0.7px var(--e), 0.7px -0.7px var(--e), -0.7px -0.7px var(--e);
 }
 
 /* Small print is quiet by its size, not by being hard to see. */
@@ -2115,7 +2156,7 @@ html[data-ufuq-palette="night"] .u-garden-grade {
 :root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main .ls-chip.is-on {
   background: color-mix(in srgb, var(--accent) 16%, var(--u-label));
 }
-:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.ls-chip.is-on, .ls-row > .ls-more, .ls-album-count) {
+:root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(.ls-chip.is-on, .ls-more, .ls-album-count) {
   color: var(--u-accent-ink);
 }
 :root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main :is(p, span, div, a, button, b, dd, h2, h3).text-\(--accent\) {

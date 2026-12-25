@@ -3,15 +3,14 @@ import { seededRandom } from "@/components/ufuq/garden/gardenMath";
 import { context2d, newCanvas, type AnyCanvas } from "@/components/ufuq/garden/canvasKit";
 import { css, fbm, mixRgb, noise2, smooth, TAU, type Rgb } from "@/components/ufuq/garden/gardenNoise";
 import { paintMosque } from "@/components/ufuq/garden/gardenLand";
-import { paintBostan } from "@/components/ufuq/garden/bostan";
-import { lightModel, type Model } from "@/components/ufuq/garden/gardenModels";
+import { drawPart, lightModel, type Model } from "@/components/ufuq/garden/gardenModels";
 import type { SceneLight } from "@/components/ufuq/garden/gardenLight";
 
 /** Where the ground begins in a window this high. */
 export const bedHorizon = (h: number) => Math.round(h * 0.4);
 
-/** `mosque`: its model, or null to draw it instead. */
-export function paintBedStill(w: number, h: number, dpr: number, light: SceneLight, mosque: Model | null): AnyCanvas | null {
+/** `hill`: the model of the rise with the mosque at its top, or null to draw a mosque instead. */
+export function paintBedStill(w: number, h: number, dpr: number, light: SceneLight, hill: Model | null): AnyCanvas | null {
   const horizon = bedHorizon(h);
   const T = { ...light.bed, ...light.bed.field };
   const canvas = newCanvas(w * dpr, h * dpr);
@@ -47,10 +46,14 @@ export function paintBedStill(w: number, h: number, dpr: number, light: SceneLig
     g.fill();
   };
   ridge(horizon - 1, 16, 0.012, 3.1, T.ridge[0], 0.35);
-  if (mosque) {
-    const { lit, jobs } = lightModel(mosque, { ...light.model, airA: light.model.airA + 0.08 }, () => 1);
+  if (hill) {
+    const { lit, jobs } = lightModel(hill, { ...light.model, airA: light.model.airA + 0.08 }, () => 1);
     for (const job of jobs) job();
-    paintBostan(g, lit, { x: w * 0.74, y: horizon - 13, k: 0.315 });
+    g.save();
+    g.translate(w * 0.74, horizon + 31);
+    g.imageSmoothingQuality = "high";
+    drawPart(g, lit, "hill", 0.63);
+    g.restore();
   } else paintMosque(g, w * 0.76, horizon - 7, 0.42, T.mosque, mixRgb(T.mosque, T.fog, 0.18), light.lamp);
   ridge(horizon + 5, 12, 0.017, 9.4, T.ridge[1], 0.12);
   const soil = g.createLinearGradient(0, horizon, 0, h);

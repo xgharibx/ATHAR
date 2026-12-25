@@ -144,7 +144,7 @@ export class OpenSky {
    * is had again, or the person would come back to an empty sky. What the chip has drawn can be photographed only right
    * after, before the browser has it; and comes over the pictures that follow.
    *
-   * Every page lays a mist of its own over the garden, and flowers are added to it: whatever has changed is photographed
+   * Every page lays a shade of its own over the garden, and flowers are added to it: whatever has changed is photographed
    * again once it has settled, and the last photograph stays until then.
    */
   private photograph() {
