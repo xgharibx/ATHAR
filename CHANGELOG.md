@@ -27,7 +27,10 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   the screen is not drawn, and its height is a guess. A hadith book, a miracle and the adhkar
   came back to another place or to their top, and the reader to the ayah it was opened at.
 - A widget touched while a sheet is open closes the sheet and shows its page.
-- On an iPhone one rule says where the swipe back is on. There were two, and they disagreed.
+- **On an iPhone the page beneath shows under the swipe back.** On the way back to the home,
+  the reader and the adhkar the screen was white for more than half a second: iOS keeps a
+  picture of a page only while its swipe is on, and the app turns it off there. One rule says
+  where the swipe is on. There were two, and they disagreed.
 - Back is pressed on an Android emulator, and swiped on an iPhone simulator, for every change
   to it (`tools/scripts/back-check`).
 

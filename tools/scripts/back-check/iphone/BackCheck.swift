@@ -61,10 +61,9 @@ final class BackCheck: XCTestCase {
         return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(pixels.count * 255)
     }
 
-    /// Swipes back, and tells how light the screen became. The app is dark here:
-    /// a screen that turns light is a blank sheet, in place of the page beneath.
-    @discardableResult
-    private func swipe() -> Double {
+    /// Swipes back. The app is dark here: a screen that turns light while the page
+    /// slides away is a white sheet, or the launch screen, in place of the page beneath.
+    private func swipeBack(lightest allowed: Double = 0.6) {
         let w = app.frame.width
         let y = app.frame.height * 0.45
         let edge = CGPoint(x: inEnglish ? 1 : w - 1, y: y)
@@ -76,11 +75,7 @@ final class BackCheck: XCTestCase {
         for _ in 0..<5 { lightest = max(lightest, light()) }
         sleep(1)
         print("BACKCHECK   the screen's light while it slid: \((lightest * 100).rounded()) in 100")
-        return lightest
-    }
-
-    private func swipeBack() {
-        XCTAssertLessThan(swipe(), 0.6, "a blank sheet came up under the swipe")
+        XCTAssertLessThan(lightest, allowed, "not the page beneath, under the swipe")
     }
 
     private func tab(_ name: String) {
@@ -94,7 +89,8 @@ final class BackCheck: XCTestCase {
         app.terminate()
         widget("/quran/hifz")
         at("/quran/hifz", "a widget opened the closed app", seconds: 60)
-        swipeBack()
+        // Never on the screen yet: a sheet of the app's own colour, and not a picture of the launch screen.
+        swipeBack(lightest: 0.22)
         at("/quran", "swiped back to the screen above")
         swipeBack()
         at("/", "and to the home")
@@ -161,28 +157,5 @@ final class BackCheck: XCTestCase {
         at("/qadaa", "a widget opened another page over it")
         swipeBack()
         at("/quran/read/2", "swiped back to the reader")
-    }
-
-    /// The version before, to compare (to be taken out again): told and not judged.
-    func testTrialHome() {
-        openApp()
-        tab("اكتشف")
-        at("/explore", "a tab")
-        let light = swipe()
-        print("BACKCHECK trial: to the home, \((light * 100).rounded()) in 100, at \(place())")
-        tab("القرآن")
-        sleep(2)
-        widget("/quran/read/2")
-        sleep(2)
-        widget("/qadaa")
-        sleep(3)
-        let reader = swipe()
-        print("BACKCHECK trial: to the reader, \((reader * 100).rounded()) in 100, at \(place())")
-        app.terminate()
-        widget("/quran/hifz")
-        sleep(12)
-        let opened = place()
-        let first = swipe()
-        print("BACKCHECK trial: from \(opened), opened by a widget, \((first * 100).rounded()) in 100, at \(place())")
     }
 }

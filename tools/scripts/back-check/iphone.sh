@@ -37,9 +37,7 @@ xcrun simctl install "$DEVICE" "$APP"
 cd "$HERE/iphone"
 xcodegen generate --quiet
 xcodebuild build-for-testing -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -quiet
-ONLY=(-skip-testing:BackCheck/BackCheck/testTrialHome)
-[ -n "${TRIAL:-}" ] && ONLY=(-only-testing:BackCheck/BackCheck/testTrialHome)
-xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" "${ONLY[@]}" >"$OUT/test.log" 2>&1 &
+xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" >"$OUT/test.log" 2>&1 &
 TESTS=$!
 # The film begins with the first test: filming while the tests start made them ten minutes late.
 for _ in $(seq 1 900); do grep -q "Test Case.*started" "$OUT/test.log" && break; kill -0 "$TESTS" 2>/dev/null || break; sleep 1; done

@@ -64,6 +64,8 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// What the app asked for last.
     private static var enabled = false
+    /// No pictures now: what the app asks for meanwhile waits.
+    private static var held = false
 
     @objc func setEnabled(_ call: CAPPluginCall) {
         let enabled = call.getBool("enabled") ?? false
@@ -75,6 +77,7 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private static func apply(to webView: WKWebView) {
+        if held { return }
         webView.allowsBackForwardNavigationGestures = true
         let edges = (webView.gestureRecognizers ?? []).compactMap { $0 as? UIScreenEdgePanGestureRecognizer }
         for edge in edges {
@@ -87,8 +90,12 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Runs `work` while no pictures are taken, until it calls back.
     static func withoutPictures(in webView: WKWebView, _ work: (@escaping () -> Void) -> Void) {
+        held = true
         webView.allowsBackForwardNavigationGestures = false
-        work { apply(to: webView) }
+        work {
+            held = false
+            apply(to: webView)
+        }
     }
 }
 
