@@ -22,13 +22,15 @@
     if (!Path || !Record) return @"this Xcode makes its touches out of something else";
 
     id<AtharTouchPath> path = [(id<AtharTouchPath>)[Path alloc] initForTouchAtPoint:from offset:0];
-    // Moving from the first moment: iOS takes a finger that rests at the edge, or starts slowly there, for a touch of the page.
-    const int steps = MAX(10, (int)(seconds / 0.01));
+    // Measured on GitHub's simulators: with this rest at the edge 18 of 20 went through. Without it none did (iOS sees
+    // the touch only once it has left the edge), and with a longer, slower start one of 16 (it is then a touch of the page).
+    const double rest = 0.04;
+    const int steps = MAX(6, (int)(seconds / 0.012));
     for (int i = 1; i <= steps; i++) {
         const double part = (double)i / steps;
-        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) atOffset:seconds * part];
+        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) atOffset:rest + seconds * part];
     }
-    [path liftUpAtOffset:seconds + 0.001];
+    [path liftUpAtOffset:rest + seconds + 0.001];
 
     // 1: held upright.
     id<AtharTouchRecord> record = [(id<AtharTouchRecord>)[Record alloc] initWithName:@"Swipe back" interfaceOrientation:1];

@@ -69,7 +69,7 @@ final class BackCheck: XCTestCase {
         let y = app.frame.height * 0.45
         let edge = CGPoint(x: inEnglish ? 1 : w - 1, y: y)
         let across = CGPoint(x: inEnglish ? w * 0.8 : w * 0.2, y: y)
-        if let trouble = Finger.flick(from: edge, to: across, seconds: 0.2) {
+        if let trouble = Finger.flick(from: edge, to: across, seconds: 0.22) {
             XCTFail("the finger: \(trouble)")
         }
         var lightest = 0.0
