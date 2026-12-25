@@ -1,5 +1,4 @@
 #import "Finger.h"
-#import <math.h>
 #import <objc/message.h>
 
 // XCTest makes every touch out of these two. They are not in its headers: found
@@ -23,14 +22,13 @@
     if (!Path || !Record) return @"this Xcode makes its touches out of something else";
 
     id<AtharTouchPath> path = [(id<AtharTouchPath>)[Path alloc] initForTouchAtPoint:from offset:0];
-    // Slowly off the edge, where iOS tells a swipe back from a touch, and fast at the end.
-    const double rest = 0.06;
+    // Moving from the first moment: iOS takes a finger that rests at the edge, or starts slowly there, for a touch of the page.
     const int steps = MAX(10, (int)(seconds / 0.01));
     for (int i = 1; i <= steps; i++) {
-        const double time = (double)i / steps, way = 0.15 * time + 0.85 * pow(time, 2.4);
-        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way) atOffset:rest + seconds * time];
+        const double part = (double)i / steps;
+        [path moveToPoint:CGPointMake(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part) atOffset:seconds * part];
     }
-    [path liftUpAtOffset:rest + seconds + 0.001];
+    [path liftUpAtOffset:seconds + 0.001];
 
     // 1: held upright.
     id<AtharTouchRecord> record = [(id<AtharTouchRecord>)[Record alloc] initWithName:@"Swipe back" interfaceOrientation:1];
