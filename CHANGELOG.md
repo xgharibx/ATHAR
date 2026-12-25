@@ -6,6 +6,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 
 ## 1.2.159 (build 172): «اسأل أثر» brings the schools and the scholars, and reads any text
 
+Store notes: «استقبل الأشهر الحُرم مع أثر».
+
 - **The four schools and the scholars stand under every answer about a ruling,** without being
   asked for: «المذاهب الأربعة», with who holds what at a glance, and «من فتاوى العلماء», with
   Dar al-Ifta, Ibn Baz and Ibn Uthaymeen, each from his own books by volume and page. Every
@@ -31,6 +33,9 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   addresses and account names. «على هاتفي فقط» keeps it on the phone. The privacy page says so.
 - On Android the sheets of «أفق» are solid: since 1.2.158 the words of the page showed
   through between their own.
+- On an iPhone «من صورة» can take the picture with the camera. iOS offers that in every
+  picker of pictures, and since 1.2.155 it closed the app there, for the app never said why
+  it opens the camera. A simulator has no camera, so it went unseen.
 
 ## 1.2.158 (build 171): «أفق» moves while you scroll, and is as light as the classic
 

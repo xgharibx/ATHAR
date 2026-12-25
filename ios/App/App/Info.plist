@@ -83,6 +83,8 @@
 	<true/>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Athar opens the camera only when you choose to take a picture of a text you want checked in Ask Athar. Nothing of the picture is sent until you ask for it to be read.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Athar uses Face ID to unlock the app when you turn on the app lock.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
