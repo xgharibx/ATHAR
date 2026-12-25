@@ -14,6 +14,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.athar.adhkar.backcheck
         SWIFT_VERSION: "5.0"
+        # A simulator needs no team: signed to run on this machine.
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGNING_REQUIRED: NO
 schemes:
   BackCheck:
     build:

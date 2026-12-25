@@ -40,8 +40,9 @@ async function connect() {
         socket = new WebSocket(page.webSocketDebuggerUrl);
         socket.addEventListener("message", (event) => {
           const msg = JSON.parse(event.data);
-          pending.get(msg.id)?.(msg);
+          const answer = pending.get(msg.id);
           pending.delete(msg.id);
+          if (typeof answer === "function") answer(msg);
         });
         await within(10_000, new Promise((resolve, reject) => { socket.addEventListener("open", resolve, { once: true }); socket.addEventListener("error", reject, { once: true }); }), "the page's DevTools");
         return;
@@ -51,10 +52,13 @@ async function connect() {
   }
   throw new Error("No Athar web view to talk to");
 }
-async function evaluate(expression) {
+async function send(method, params = {}) {
   const id = nextId++;
-  socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, returnByValue: true, awaitPromise: true } }));
-  const { result } = await within(20_000, new Promise((resolve) => pending.set(id, resolve)), "the page").finally(() => pending.delete(id));
+  socket.send(JSON.stringify({ id, method, params }));
+  return within(20_000, new Promise((resolve) => pending.set(id, resolve)), method).finally(() => pending.delete(id));
+}
+async function evaluate(expression) {
+  const { result } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
   if (result?.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails).slice(0, 300));
   return result?.result?.value;
 }
@@ -118,17 +122,23 @@ const CASES = [
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 
-// The first run done, as in the app's own store; then time for it to reach the disk.
+// The first run done: put there before the app's own code runs, for the app that
+// is open would write its own over it. Then time for it to reach the disk.
 await connect();
 await until("document.readyState === 'complete' && !!document.querySelector('#root')?.firstChild", "the app", 90_000);
-await evaluate(`(() => {
+await send("Page.enable");
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `
   localStorage.setItem("noor_store_v1", JSON.stringify({ state: { onboardingDone: true, prefs: { designMode: "ufuq", ufuqLook: "plain", theme: "forest" } }, version: 40 }));
   localStorage.setItem("athar_design_switch_seen", "1");
   localStorage.setItem("athar:permissions-asked:v1", JSON.stringify(["notifications", "location", "exactAlarm"]));
   localStorage.setItem("noor_swipe_hint_shown", "1");
-  return true;
-})()`);
-await sleep(8000);
+` });
+await send("Page.reload");
+await sleep(3000);
+await drawn("/");
+await sleep(9000);
+const inTheWay = await evaluate("document.querySelectorAll('[role=dialog]').length");
+if (inTheWay) console.log(`(${inTheWay} sheet open at the start: the first case will close it first)`);
 
 const report = [];
 for (const [name, run, want] of CASES) {

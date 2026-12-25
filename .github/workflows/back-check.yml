@@ -108,10 +108,13 @@ jobs:
           npx cap sync ios
 
       - name: Build for the simulator
+        # By destination and not by SDK: the Apple Watch app inside is built for the watch's own simulator.
         run: |
+          set -euo pipefail
+          if ! xcrun --sdk watchsimulator --show-sdk-version >/dev/null 2>&1; then xcodebuild -downloadPlatform watchOS; fi
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
-            -configuration Debug -sdk iphonesimulator \
-            -derivedDataPath "$RUNNER_TEMP/athar-simulator" CODE_SIGNING_ALLOWED=NO -quiet build
+            -configuration Debug -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/athar-simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet build
 
       - name: Swipe back
         env:
