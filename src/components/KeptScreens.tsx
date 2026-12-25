@@ -7,6 +7,7 @@ import {
   Routes,
   UNSAFE_LocationContext as LocationContext,
   useLocation,
+  useNavigationType,
   type Location,
 } from "react-router-dom";
 import { LivePlaces } from "@/components/AppRouter";
@@ -110,6 +111,7 @@ function sorter(frames: readonly Frame[]) {
  */
 export function KeptScreens({ frames }: { frames: readonly Frame[] }) {
   const location = useLocation();
+  const inPlace = useNavigationType() === NavigationType.Replace;
   const live = React.useContext(LivePlaces);
   // In another design every screen is drawn anew: only the one on the glass is.
   const design = useNoorStore((s) => s.prefs.designMode);
@@ -117,7 +119,7 @@ export function KeptScreens({ frames }: { frames: readonly Frame[] }) {
   const [state, setState] = React.useState<{ kept: Kept; location: Location | null; design: typeof design }>({ kept: NOTHING_KEPT, location: null, design });
   let { kept } = state;
   if (state.location !== location || state.design !== design) {
-    kept = show(state.design === design ? kept : { ...kept, screens: [] }, location, live, sortOf);
+    kept = show(state.design === design ? kept : { ...kept, screens: [] }, location, live, sortOf, inPlace);
     setState({ kept, location, design });
   }
   return frames.map((frame) => {

@@ -4,6 +4,16 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.163 (build 176): the recitation carries on again
+
+- **A recitation goes on by itself into the next surah, and in the mushaf onto the next page.** In
+  1.2.162 it fell silent at the end of every surah and of every printed page. Each new number in
+  their address was taken for a new screen, and the one that was reciting was put away. The reader
+  and the mushaf are one screen again, however far they go on.
+- Turning a page of the mushaf no longer brings its controls back over it, and takes half as long
+  as in 1.2.162.
+- A test now listens through the end of a surah and of a page, with the real reader and mushaf.
+
 ## 1.2.162 (build 175): nothing is forgotten
 
 - **The page you came from waits beneath, and is as you left it.** Open a result of a search and

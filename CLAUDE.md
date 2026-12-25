@@ -60,7 +60,8 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
   another page may have changed is read again: `src/hooks/useOnReturn.ts`.
   Elements are looked for with `src/lib/onGlass.ts`, not in the whole
   document. A page that plays, listens or measures is not kept:
-  `ENDS_OUT_OF_SIGHT` in `src/lib/keptScreens.ts`.
+  `ENDS_OUT_OF_SIGHT` in `src/lib/keptScreens.ts`. A page that replaces its own
+  address as it goes on (the reader, the mushaf) is one screen: `GOES_ON` there.
 - Pin GitHub Actions to full commit SHAs (a test checks this).
 
 ## Releasing (every user-facing change)
