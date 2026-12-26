@@ -570,7 +570,7 @@ export function QuranVocabPage() {
           {/* Search input */}
           <div className="relative mb-3">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
-            <input
+            <input enterKeyHint="search"
               type="search"
               value={browseQuery}
               onChange={(e) => setBrowseQuery(e.target.value)}

@@ -66,7 +66,7 @@ export default function Q2Index() {
             <button type="button" className={`q2-index-tab${order === "mushaf" ? " is-on" : ""}`} onClick={() => setOrder("mushaf")} aria-pressed={order === "mushaf"}>ترتيب المصحف</button>
             <button type="button" className={`q2-index-tab${order === "revelation" ? " is-on" : ""}`} onClick={() => setOrder("revelation")} aria-pressed={order === "revelation"}>ترتيب النزول</button>
           </div>
-          <input className="q2-input" style={{ marginTop: 12 }} placeholder="ابحث باسم السورة أو رقمها" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ابحث عن سورة" />
+          <input enterKeyHint="search" className="q2-input" style={{ marginTop: 12 }} placeholder="ابحث باسم السورة أو رقمها" value={q} onChange={(e) => setQ(e.target.value)} aria-label="ابحث عن سورة" />
           {order === "revelation" ? (
             <p className="q2-small" style={{ marginTop: 10, lineHeight: 1.8 }}>
               ترتيب النزول المشهور (وهو ترتيب المصحف المصري)؛ وللعلماء في ترتيب بعض السور أقوال.

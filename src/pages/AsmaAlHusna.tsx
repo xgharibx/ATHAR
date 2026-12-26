@@ -118,7 +118,7 @@ export function AsmaAlHusnaPage() {
               style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
             >
               <Search size={15} style={{ color: ink("#f59e0b") }} aria-hidden="true" />
-              <input
+              <input enterKeyHint="search"
                 type="search"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setExpandedId(null); }}

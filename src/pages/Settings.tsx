@@ -168,7 +168,7 @@ function SettingsHome() {
       <div className="settings-search">
         <div className="settings-search-box">
           <Search size={16} className="opacity-55" aria-hidden="true" />
-          <input
+          <input enterKeyHint="search"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

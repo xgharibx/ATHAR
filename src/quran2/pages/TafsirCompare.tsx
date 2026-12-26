@@ -24,7 +24,7 @@ function TafsirCard({ t, s, a }: { t: Q2Tafsir; s: number; a: number }) {
         <b style={{ fontFamily: "var(--q2-serif)", fontSize: 19 }}>{t.short}</b>
         <span className="q2-small">{t.name}، {t.author}</span>
       </header>
-      {q.isLoading ? <Q2Loading /> : null}
+      {q.isLoading ? <Q2Loading of="text" /> : null}
       {q.isError ? <Q2Error label="تعذّر تحميله. تحقق من الاتصال." onRetry={() => void q.refetch()} /> : null}
       {shown.map((p, i) => (
         <p key={i} style={{ fontSize: 15.5, lineHeight: 2, marginTop: i ? 10 : 0 }}>{p}</p>
@@ -47,7 +47,7 @@ export default function Q2TafsirCompare() {
   const [hidden, setHidden] = React.useState<Set<number>>(() => new Set());
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!text.data || !meta.data) return <Q2Loading />;
+  if (!text.data || !meta.data) return <Q2Loading of="text" />;
   const m = meta.data;
   const s = Math.min(114, Math.max(1, Number(params.surah) || 1));
   const a = Math.min(m.surahs[s - 1]!.ayahs, Math.max(1, Number(params.ayah) || 1));

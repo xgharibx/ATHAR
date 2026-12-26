@@ -50,7 +50,7 @@ export function ReciterPicker(props: {
       <div className="sticky top-0 z-1 border-b border-(--stroke) bg-(--bg)/95 p-3 backdrop-blur-md">
         <div className="relative">
           <Search size={16} aria-hidden="true" className="absolute inset-e-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
-          <input
+          <input enterKeyHint="search"
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}

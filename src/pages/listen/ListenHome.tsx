@@ -14,6 +14,7 @@ import { lastSevenDays, listeningStreak, resumable, useListenStore, dayKey } fro
 import { isKahfTime, MOMENTS, momentTracks } from "@/lib/listen/moments";
 import { useListenCatalog } from "@/lib/listen/useListen";
 import { ReciterNameCard } from "@/components/listen/ListenEmblem";
+import { PageShape } from "@/components/ui/PageShape";
 
 function Section({ title, sub, more, children }: { title: string; sub?: string; more?: { to: string; label?: string }; children: React.ReactNode }) {
   return (
@@ -196,7 +197,7 @@ export function ListenHomePage() {
           }}
         >
           <Search size={18} aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث عن قارئ… مثل: المنشاوي، الحصري، العفاسي" aria-label="بحث عن قارئ" />
+          <input enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث عن قارئ… مثل: المنشاوي، الحصري، العفاسي" aria-label="بحث عن قارئ" />
         </form>
       </header>
 
@@ -229,9 +230,7 @@ export function ListenHomePage() {
           </div>
         </div>
       ) : !catalog ? (
-        <div className="ls-card ls-empty" role="status">
-          جارٍ التحميل…
-        </div>
+        <PageShape card="ls-card" of="cards" />
       ) : (
         <>
           <Moments catalog={catalog} />

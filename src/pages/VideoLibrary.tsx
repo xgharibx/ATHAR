@@ -1,4 +1,5 @@
 import * as React from "react";
+import { inDigits } from "@/components/ui/Num";
 import { arNum } from "@/lib/formatNumber";
 import Fuse from "fuse.js";
 import { useNavigate, useParams, type NavigateFunction } from "react-router-dom";
@@ -41,8 +42,8 @@ function formatDuration(seconds: number): string {
   if (!seconds) return "--";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  if (h > 0) return `${h}س ${m}د`;
-  return `${Math.max(1, m)}د`;
+  if (h > 0) return inDigits(`${h}س ${m}د`);
+  return inDigits(`${Math.max(1, m)}د`);
 }
 
 function aggregateProgress(
@@ -783,7 +784,7 @@ function VideoHome({
           {searchOpen && (
             <div className="relative mb-4" role="search" aria-label="بحث في مكتبة الدروس">
               <Search size={14} aria-hidden="true" className="absolute right-3.5 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
-              <input
+              <input enterKeyHint="search"
                 ref={inputRef}
                 type="search"
                 value={q}

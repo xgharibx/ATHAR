@@ -1769,7 +1769,7 @@ function AsmaHusnaCounter({
           ))}
         </div>
       </div>
-      <input
+      <input enterKeyHint="search"
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}

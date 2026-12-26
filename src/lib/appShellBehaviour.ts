@@ -46,6 +46,17 @@ export function installAppShellBehaviour(): () => void {
   document.addEventListener("touchend", onTouchEnd, { passive: false });
   cleanups.push(() => document.removeEventListener("touchend", onTouchEnd));
 
+  // 2. «بحث» on the keyboard. The boxes search as one types, so all that is left
+  //    for the key is to put the keyboard away and show what was found.
+  const onKey = (e: KeyboardEvent) => {
+    const box = e.target;
+    if (e.key !== "Enter" || e.isComposing || !(box instanceof HTMLInputElement) || box.enterKeyHint !== "search") return;
+    // After the page has heard the key itself (a form is sent by it).
+    window.setTimeout(() => box.blur(), 0);
+  };
+  document.addEventListener("keydown", onKey);
+  cleanups.push(() => document.removeEventListener("keydown", onKey));
+
   document.documentElement.classList.add("app-shell-touch");
   cleanups.push(() => document.documentElement.classList.remove("app-shell-touch"));
 

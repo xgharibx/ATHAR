@@ -56,9 +56,10 @@ let canvasColor = "";
  * shows for a moment wherever the page is not drawn yet (a quick fling, a
  * screen sliding in); before this it was the launch colour, near-black on the
  * iPhone and green on Android, whatever the theme. Only "#rgb"/"#rrggbb".
+ * `again`: also where it is that already, for something else has painted over it.
  */
-export function setCanvasColor(color: string): void {
-  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) || color === canvasColor) return;
+export function setCanvasColor(color: string, again = false): void {
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) || (color === canvasColor && !again)) return;
   if (!hasNativeUI()) return;
   canvasColor = color;
   void NativeUI.setCanvasColor({ color }).catch(() => { canvasColor = ""; });

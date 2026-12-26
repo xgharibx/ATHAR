@@ -209,7 +209,7 @@ export default function Q2Search() {
       {canListen && mode === "text" && index && text.data && meta.data ? <VoiceFind index={index} text={text.data} meta={meta.data} /> : null}
 
       {mode !== "text" && morph.isLoading ? <Q2Loading label="يُحمَّل معجم كلمات القرآن لأول مرة، ثم يبقى على جهازك" /> : null}
-      {!text.data || !meta.data ? <Q2Loading /> : null}
+      {submitted && (!text.data || !meta.data) ? <Q2Loading /> : null}
 
       {result && text.data && meta.data ? (
         <section className="q2-section" style={{ marginTop: 18 }}>

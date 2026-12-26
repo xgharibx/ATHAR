@@ -71,6 +71,10 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
   `.screen` (as `data-cards` does) and not on `<html>`, and no `style` of its
   boxes is changed (the browser would check all of it again). Something new that
   is `position: fixed` inside a page joins `FIXED` there (a test checks this).
+- A page that waits for its data shows its shape (`src/components/ui/PageShape.tsx`),
+  not a line of words. Numbers among Arabic words go through `<Num>` or
+  `inDigits` (١٢٣ in every design). A search box has `enterKeyHint="search"` (a
+  test checks this).
 - What is pressed shows it: `src/styles/press.css` dims every control that has no
   `:active` look of its own; a class that gets one joins the list there. In the
   styles it is always `:is(:active, [data-pressed])`: Android gives `:active` only

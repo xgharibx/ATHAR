@@ -24,6 +24,7 @@ import { useListenStore } from "@/lib/listen/store";
 import { canDownloadListening, downloadTracks } from "@/lib/listen/downloads";
 import { useListenCatalog } from "@/lib/listen/useListen";
 import { TrackRow } from "@/components/listen/TrackRow";
+import { PageShape } from "@/components/ui/PageShape";
 
 export function ListenReciterPage() {
   const { id } = useParams();
@@ -47,7 +48,7 @@ export function ListenReciterPage() {
     if (reciter) document.title = `${reciter.n} — السماع`;
   }, [reciter]);
 
-  if (!catalog) return <div className="ls-card ls-empty" role="status">جارٍ التحميل…</div>;
+  if (!catalog) return <PageShape card="ls-card" />;
   if (!reciter || !moshaf) return <div className="ls-card ls-empty">لم نجد هذا القارئ.</div>;
 
   const surahs = parseSurahList(moshaf.l);
@@ -169,7 +170,7 @@ export function ListenReciterPage() {
       {surahs.length > 12 ? (
         <div className="ls-search" style={{ marginTop: 0 }}>
           <Search size={18} aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث عن سورة…" aria-label="بحث عن سورة" />
+          <input enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث عن سورة…" aria-label="بحث عن سورة" />
         </div>
       ) : null}
 
@@ -213,7 +214,7 @@ export function ListenRecitersPage() {
         <p className="ls-sub">{catalog ? `${arabicDigits(catalog.reciters.length)} قارئًا` : "…"}، والمصحف كاملًا لأكثرهم</p>
         <div className="ls-search">
           <Search size={18} aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث باسم القارئ" aria-label="بحث باسم القارئ" autoFocus={Boolean(params.get("q"))} />
+          <input enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث باسم القارئ" aria-label="بحث باسم القارئ" autoFocus={Boolean(params.get("q"))} />
         </div>
       </header>
       <div className="ls-chips" role="radiogroup" aria-label="الرواية">
@@ -232,6 +233,7 @@ export function ListenRecitersPage() {
             </span>
           </Link>
         ))}
+        {catalog ? null : <PageShape card="ls-card" />}
         {catalog && !list.length ? <div className="ls-empty">لا يوجد قارئ بهذا الاسم.</div> : null}
       </div>
     </div>

@@ -492,7 +492,7 @@ export default function Q2TasmeeSession() {
     p.delete("view");
     setParams(p, { replace: true });
   };
-  if (!passage || !meta.data) return <Q2Loading />;
+  if (!passage || !meta.data) return <Q2Loading of="text" />;
 
   const said = marks.filter((x) => x === "ok").length;
   const groups = { madd: 0, ghunnah: 0, qalqalah: 0, shadda: 0, tafkheem: 0, jali: 0 };

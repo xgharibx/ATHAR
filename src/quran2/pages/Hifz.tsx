@@ -199,7 +199,7 @@ export default function Q2Hifz() {
   const juzPages = React.useMemo(() => (meta.data ? pagesByJuz(meta.data) : null), [meta.data]);
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!text.data || !meta.data) return <Q2Loading />;
+  if (!text.data || !meta.data) return <Q2Loading of="cards" />;
   const m = meta.data;
   const memorised = today.memorised;
   const juzDone = (juzPages ?? []).filter((pages) => pages.every((p) => hifz[p])).length;

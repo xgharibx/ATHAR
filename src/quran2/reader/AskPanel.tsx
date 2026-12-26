@@ -21,7 +21,7 @@ export function AskPanel({ s, a }: { s: number; a: number }) {
       <p className="q2-small" style={{ lineHeight: 1.9, marginBottom: 8 }}>
         اسأل «أثر» عن هذه الآية، فيجيبك من التفاسير والكتب، وتحت كل جملة بصمة تفتح مصدرها. وإن لم يجد قال ذلك.
       </p>
-      <React.Suspense fallback={<Q2Loading />}>
+      <React.Suspense fallback={<Q2Loading of="text" count={4} />}>
         <AskHere key={`${s}:${a}`} subject={`عن الآية ${arDigits(a)} من سورة ${name}`} offers={OFFERS} label="سؤالك عن الآية" place="ayah" about={`${s}:${a}`} />
       </React.Suspense>
       <button type="button" className="q2-link" style={{ marginTop: 8 }} onClick={() => navigate(`/quran/tafsir/${s}/${a}`)}>

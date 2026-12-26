@@ -47,7 +47,7 @@ export default function Q2Khatma() {
   }, [meta.data, khatma.bits]);
 
   if (meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!meta.data || !view) return <Q2Loading />;
+  if (!meta.data || !view) return <Q2Loading of="cards" />;
   const m = meta.data;
   const today = new Date(now);
   const todayAyahs = readLog[dayKey(today)] ?? 0;

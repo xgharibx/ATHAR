@@ -71,6 +71,7 @@ import { hasNativeMenus, nativeChoose, writeClipboard } from "@/lib/nativeUI";
 import { clearInk } from "@/lib/ink";
 import { goBack } from "@/lib/backStack";
 import { upTo } from "@/lib/appHistory";
+import { PageShape } from "@/components/ui/PageShape";
 
 
 /* ------------------------------------------------------------------ */
@@ -398,12 +399,7 @@ export function HadithReaderPage() {
       <main className="mx-auto w-full max-w-3xl px-3 py-4 stack-y-4">
         {/* Loading */}
         {isLoading && (
-          <Card className="p-6" role="status" aria-live="polite" aria-atomic="true">
-            <div className="flex items-center justify-center gap-3 py-10 text-(--muted)">
-              <Loader2 aria-hidden="true" className="animate-spin" />
-              <span className="font-arabic text-sm">جاري التحميل…</span>
-            </div>
-          </Card>
+          <Card className="p-6"><PageShape of="text" count={14} /></Card>
         )}
 
         {/* Not found */}

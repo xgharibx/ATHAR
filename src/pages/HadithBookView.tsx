@@ -26,6 +26,7 @@ import { arNum } from "@/lib/formatNumber";
 import { goBack } from "@/lib/backStack";
 import { useCameBack } from "@/hooks/useScrollRestoration";
 import { keepRows, keptRows } from "@/lib/appHistory";
+import { PageShape } from "@/components/ui/PageShape";
 
 
 /* ------------------------------------------------------------------ */
@@ -104,7 +105,9 @@ function HadithRow({ bookKey, n, chapter, printed }: { bookKey: string; n: numbe
           {item ? (
             <p className="arabic-text text-base leading-8 font-semibold text-(--fg) line-clamp-3">{rowPreview(item.t)}</p>
           ) : (
-            <div className="stack-y-2 py-1" aria-hidden="true">
+            // As high as three lines of a hadith, which most have.
+            <div className="flex h-24 flex-col justify-around py-2" aria-hidden="true">
+              <div className="skeleton h-4 w-full rounded-lg" />
               <div className="skeleton h-4 w-full rounded-lg" />
               <div className="skeleton h-4 w-4/5 rounded-lg" />
             </div>
@@ -178,7 +181,7 @@ function BookIndex({
           <button type="submit" className="rounded-2xl px-4 py-2.5 text-sm font-bold" style={{ background: "var(--accent)", color: "var(--on-accent)" }}>اذهب</button>
         </form>
         {chapters.length > 8 && (
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث في أسماء الكتب…" aria-label="بحث في الفهرس"
+          <input enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="ابحث في أسماء الكتب…" aria-label="بحث في الفهرس"
             className="w-full rounded-2xl border border-(--stroke) bg-(--card) px-3 py-2.5 text-sm outline-hidden focus:border-accent-45" />
         )}
         <div className="stack-y-1 max-h-[55vh] overflow-y-auto overscroll-contain -mx-1 px-1">
@@ -368,10 +371,7 @@ export function HadithBookViewPage() {
       )}
 
       {isLoading && (
-        <div dir="rtl" role="status" aria-live="polite" aria-label="جارٍ فتح الكتاب" className="flex-1 flex items-center justify-center gap-2 px-6 py-10 text-(--muted)">
-          <Loader2 size={18} aria-hidden="true" className="animate-spin" />
-          <span className="text-sm font-arabic">جارٍ فتح الكتاب…</span>
-        </div>
+        <PageShape of="cards" count={6} label="جارٍ فتح الكتاب…" className="px-3 pt-1" />
       )}
 
       {isError && !isLoading && (

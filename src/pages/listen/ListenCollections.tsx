@@ -28,14 +28,7 @@ import { useListenCatalog } from "@/lib/listen/useListen";
 import { TrackRow } from "@/components/listen/TrackRow";
 import { askConfirm, askText } from "@/lib/appDialogs";
 import { pageBack } from "@/lib/appHistory";
-
-function Loading() {
-  return (
-    <div className="ls-card ls-empty" role="status">
-      جارٍ التحميل…
-    </div>
-  );
-}
+import { PageShape } from "@/components/ui/PageShape";
 
 function ListHeader({ title, sub, tracks, gold, artist }: { title: string; sub?: string; tracks: ListenTrack[]; gold?: boolean; artist?: string }) {
   return (
@@ -83,7 +76,7 @@ export function ListenSurahPage() {
     document.title = `سورة ${surahName(surah)} بأصوات القرّاء — السماع`;
   }, [surah]);
 
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   if (picking) {
     return (
       <div className="ls-page page-enter">
@@ -145,7 +138,7 @@ export function ListenSurahPage() {
 
 export function ListenGoldenPage() {
   const { catalog } = useListenCatalog();
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   return (
     <div className="ls-page page-enter">
       <header>
@@ -174,7 +167,7 @@ export function ListenGoldenPage() {
 export function ListenQiyamIndexPage() {
   const { catalog } = useListenCatalog();
   const [city, setCity] = React.useState<"makkah" | "madinah">("makkah");
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   const years = catalog.qiyam.filter((y) => y.city === city);
   return (
     <div className="ls-page page-enter">
@@ -205,7 +198,7 @@ export function ListenQiyamIndexPage() {
 export function ListenQiyamPage() {
   const { id } = useParams();
   const { catalog } = useListenCatalog();
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   const year = catalog.qiyam.find((y) => y.id === id);
   if (!year) return <div className="ls-card ls-empty">لم نجد هذا الموسم.</div>;
   const tracks = Object.keys(year.d)
@@ -223,7 +216,7 @@ export function ListenQiyamPage() {
 
 export function ListenTawasheehPage() {
   const { catalog } = useListenCatalog();
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   return (
     <div className="ls-page page-enter">
       <header>
@@ -246,7 +239,7 @@ export function ListenTawasheehPage() {
 export function ListenAlbumPage() {
   const { id } = useParams();
   const { catalog } = useListenCatalog();
-  if (!catalog) return <Loading />;
+  if (!catalog) return <PageShape card="ls-card" />;
   const album = catalog.tawasheeh.find((a) => a.id === id);
   if (!album) return <div className="ls-card ls-empty">لم نجد هذا الألبوم.</div>;
   const tracks = album.tracks.map((_, i) => albumTrack(album, i)).filter((t): t is ListenTrack => Boolean(t));
@@ -373,7 +366,7 @@ export function ListenDownloadsPage() {
         />
       </label>
       {tracks === null ? (
-        <Loading />
+        <PageShape card="ls-card" />
       ) : list.length ? (
         <>
           <TrackList tracks={list} meta={(t) => <span>{t.artist}</span>} />

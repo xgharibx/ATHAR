@@ -59,7 +59,7 @@ export function ExplorePage() {
         }}
       >
         <Search size={17} className="opacity-50 shrink-0" aria-hidden="true" />
-        <input
+        <input enterKeyHint="search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

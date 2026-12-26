@@ -44,7 +44,7 @@ export default function Q2Roots() {
       <p className="q2-soft" style={{ marginTop: 4, lineHeight: 1.9 }}>
         {arDigits(roots.length)} جذرًا تتفرّع منها كلمات القرآن. المس جذرًا لترى ألفاظه وأين يرد.
       </p>
-      <input
+      <input enterKeyHint="search"
         className="q2-input"
         style={{ marginTop: 12 }}
         value={q}

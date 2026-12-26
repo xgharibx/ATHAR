@@ -16,7 +16,7 @@ export function SimilarList({ s, a, onOpen }: { s: number; a: number; onOpen?: (
   const index = useQ2Similar();
   const matches = React.useMemo(() => (index.data ? similarTo(index.data, s, a) : []), [index.data, s, a]);
 
-  if (!index.data || !text.data || !meta.data) return <Q2Loading />;
+  if (!index.data || !text.data || !meta.data) return <Q2Loading of="rows" count={4} />;
   if (!matches.length) return <p className="q2-small" style={{ padding: "12px 0" }}>لا آية تشاركها ثلاث كلمات متتالية أو أكثر.</p>;
 
   return (

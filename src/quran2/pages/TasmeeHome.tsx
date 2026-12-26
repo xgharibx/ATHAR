@@ -45,7 +45,7 @@ export default function Q2TasmeeHome() {
   const [page, setPage] = React.useState<number | null>(null);
 
   if (meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!meta.data) return <Q2Loading />;
+  if (!meta.data) return <Q2Loading of="cards" />;
   const m = meta.data;
   const count = m.surahs[surah - 1]!.ayahs;
   const f = Math.min(Math.max(1, from), count);
