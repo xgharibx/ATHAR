@@ -68,7 +68,8 @@ export function LivingPage({ meta, text, not }: { meta: Q2Meta; text: Q2Text | u
       if (!list.some((x) => x.isIntersecting)) return;
       seen.disconnect();
       play();
-    }, { threshold: 0.7 });
+      // What lies behind the bar at the bottom is not seen yet: it would be over before anyone got to it.
+    }, { threshold: 0.7, rootMargin: "0px 0px -15% 0px" });
     seen.observe(el);
     return () => {
       seen.disconnect();

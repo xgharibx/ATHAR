@@ -26,7 +26,8 @@ import { setUp } from "./hifz2Stage";
 
 /** The page is seen as soon as it is looked for. */
 class Seen {
-  constructor(private readonly f: IntersectionObserverCallback) {}
+  static asked: Array<IntersectionObserverInit | undefined> = [];
+  constructor(private readonly f: IntersectionObserverCallback, how?: IntersectionObserverInit) { Seen.asked.push(how); }
   observe(el: Element) { this.f([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
   unobserve() {}
   disconnect() {}
@@ -176,6 +177,8 @@ describe("«الحفظ والتسميع»", () => {
     const n = (cls: string) => all(`.qh-living .${cls}`).length;
     await until(() => n("hz-blank") > 20, "the blank lines");
     const words = n("hz-blank") + n("hz-said");
+    // It waits until most of it stands clear of the bar at the bottom.
+    expect(Seen.asked).toContainEqual({ threshold: 0.7, rootMargin: "0px 0px -15% 0px" });
     const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
     await pass(3000);
     expect(text(".qh-says")).toBe("أسمعك…");
