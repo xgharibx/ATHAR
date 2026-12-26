@@ -135,7 +135,10 @@ final class BackCheck: XCTestCase {
         app.swipeDown(velocity: .slow)
         sleep(2)
         let y = at("/explore", "scrolled down")
-        app.buttons.matching(NSPredicate(format: "label == %@", "تسبيح سريع")).firstMatch.tap()
+        // (A button that says it opens a dialog is no "button" to iOS.)
+        let tasbeeh = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "تسبيح سريع")).firstMatch
+        XCTAssertTrue(tasbeeh.waitForExistence(timeout: 10), "the quick tasbeeh's button")
+        tasbeeh.tap()
         let open = app.images.matching(NSPredicate(format: "label BEGINSWITH 'place:/explore ' AND label CONTAINS ' open '")).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10), "the quick tasbeeh did not open: \(mark.label)")
         sleep(1)
