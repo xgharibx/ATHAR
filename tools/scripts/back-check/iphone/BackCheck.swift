@@ -139,16 +139,17 @@ final class BackCheck: XCTestCase {
         let tasbeeh = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "تسبيح سريع")).firstMatch
         XCTAssertTrue(tasbeeh.waitForExistence(timeout: 10), "the quick tasbeeh's button")
         tasbeeh.tap()
-        let open = app.images.matching(NSPredicate(format: "label BEGINSWITH 'place:/explore ' AND label CONTAINS ' open '")).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 10), "the quick tasbeeh did not open: \(mark.label)")
+        // (While it is open iOS tells of nothing behind it, nor of the mark that says where the page is.)
+        let sheet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "اضغط للعد")).firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "the quick tasbeeh did not open")
         sleep(1)
         for attempt in 1...4 {
             flick(lightest: 0.6)
             sleep(2)
-            if !mark.label.contains(" open ") || place() != "place:/explore y:\(y) open" { break }
+            if !sheet.exists { break }
             print("BACKCHECK   (missed: the sheet did not move; attempt \(attempt))")
         }
-        XCTAssertFalse(mark.label.contains(" open "), "the sheet is still open: \(mark.label)")
+        XCTAssertFalse(sheet.exists, "the sheet is still open")
         XCTAssertEqual(at("/explore", "the sheet closed, and its page stayed"), y)
         swipeBack(to: "/", "the next swipe is the page's again")
     }
