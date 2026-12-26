@@ -18,6 +18,8 @@ on:
       - "src/lib/backSwipe.ts"
       - "src/lib/keptScreens.ts"
       - "src/lib/screenAbove.ts"
+      - "src/lib/screenMotion.ts"
+      - "src/lib/screens.ts"
       - "src/lib/screenSpot.ts"
       - "src/hooks/useScrollRestoration.ts"
       - "src/components/AppRouter.tsx"

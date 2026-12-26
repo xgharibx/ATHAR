@@ -11,7 +11,7 @@ export const UfuqHomeLazy = lazyWithPreload(() => import("@/components/ufuq/Ufuq
 
 type GardenProps = NonNullable<Parameters<typeof LiveGardenBackdrop>[0]>;
 
-export const LiveGardenLazy = lazyWithPreload<GardenProps>(() =>
+export const LiveGardenLazy = lazyWithPreload<React.ComponentType<GardenProps>>(() =>
   import("@/components/ufuq/garden/LiveGardenBackdrop").then((m) => ({ default: m.LiveGardenBackdrop })),
 );
 

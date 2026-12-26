@@ -72,7 +72,7 @@ describe("the classic floating nav slides, it never fades", () => {
   });
 
   it("the quick buttons beside it keep their fade (they are not frosted)", () => {
-    const fab = rulesWith(globals, ".fab").filter(({ selector }) => selector.includes("dialog"));
+    const fab = rulesWith(globals, ".fab").filter(({ selector }) => selector.includes("data-sheet"));
     expect(fab.some(({ body }) => /opacity: 0/.test(body))).toBe(true);
   });
 });

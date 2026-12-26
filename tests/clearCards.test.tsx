@@ -2,12 +2,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { nearestHour } from "@/components/ufuq/garden/gardenHours";
-import { cardsOf, UFUQ_TABS } from "@/components/ufuq/ufuqNav";
+import { cardsOf } from "@/components/ufuq/cards";
+import { UFUQ_TABS } from "@/components/ufuq/ufuqNav";
 import { clearFill, clearInk } from "@/lib/ink";
 
 const css = readFileSync("src/styles/ufuq.css", "utf8");
 const start = css.indexOf("Clear cards ─");
 const clear = css.slice(start);
+/** Each page carries its own look (KeptScreens.tsx), and keeps it while it leaves. */
+const PAGE = 'main :where(.screen)[data-cards]';
 
 describe("clear cards", () => {
   it("are on every page but the Quran's and the short videos", () => {
@@ -18,9 +21,9 @@ describe("clear cards", () => {
 
   it("are deeper where people stop to read", () => {
     for (const path of ["/c/morning", "/duas", "/hadith/bukhari/1", "/stories", "/seerah", "/library/hisn/3"]) expect(cardsOf(path), path).toBe("reading");
-    const shade = (rule: string) => Number(new RegExp(rule + "[^{]*main \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)").exec(clear)?.[1]);
-    expect(shade('reading\\]\\[data-ufuq-palette="night"\\]')).toBeGreaterThan(0.75);
-    expect(shade("reading\\]")).toBeGreaterThan(0.85);
+    const shade = (rule: string) => Number(new RegExp(rule + ' main :where\\(\\.screen\\)\\[data-cards="reading"\\] \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)').exec(clear)?.[1]);
+    expect(shade('palette="night"\\]\\[data-ufuq-hour\\]')).toBeGreaterThan(0.75);
+    expect(shade('look="garden"\\]')).toBeGreaterThan(0.85);
   });
 
   it("have no blur and no pattern behind them", () => {
@@ -33,7 +36,7 @@ describe("clear cards", () => {
   it("put nothing behind the prayers, the date and the foot of a page: no box, no patch, and no word has a glow", () => {
     expect(css).not.toContain("--u-halo");
     // No glow and no shadow anywhere. Where a tree sways behind a word it has a line of the sky's colour, and a line has no blur (gardenInk.test.tsx).
-    expect([...css.matchAll(/([^{}]*)\{[^}]*text-shadow/g)].map(([, on]) => on!.trim())).toEqual([':root[data-ufuq-look="garden"][data-ufuq-cards="clear"] main [data-ink-now="edged"]']);
+    expect([...css.matchAll(/([^{}]*)\{[^}]*text-shadow/g)].map(([, on]) => on!.trim())).toEqual([`:root[data-ufuq-look="garden"] ${PAGE} [data-ink-now="edged"]`]);
     const words = /\.u-sky-track|\.u-foot|\.u-home-date/;
     const rules = [...css.matchAll(/^([^\n{}@/][^{}]*)\{([^}]*)\}/gm)].filter(([, who]) => words.test(who!) && !/ i $/.test(who!));
     expect(rules.length).toBeGreaterThan(2);
@@ -52,19 +55,21 @@ describe("clear cards", () => {
   });
 
   it("belong to the page only: sheets, menus and the bars keep their paper", () => {
-    // Every colour of theirs is given to <main>, and sheets open outside it.
-    for (const [rule] of clear.matchAll(/^[^\n{}@/]*\{\n\s+--u-surface:/gm)) expect(rule).toMatch(/ main \{/);
+    // Every colour of theirs is given to a page in <main>, and sheets open outside it.
+    const rules = [...clear.matchAll(/^[^\n{}@/]*\{\n\s+--u-surface:/gm)];
+    expect(rules.length).toBeGreaterThan(5);
+    for (const [rule] of rules) expect(rule).toMatch(/ main :where\(\.screen\)\[data-cards(="reading")?\] \{/);
     expect(clear).not.toMatch(/u-tabbar|u-topbar/);
   });
 
   it("deepen a little when the sky is bright at night, and turn to paper for who asks for less transparency", () => {
-    const shade = (hour: string) => Number(new RegExp(`${hour}[^{]*main \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)`).exec(clear)?.[1]);
+    const shade = (hour: string) => Number(new RegExp(`${hour} main :where\\(\\.screen\\)\\[data-cards\\] \\{\\s+--u-surface: rgba\\([^)]*, ([\\d.]+)\\)`).exec(clear)?.[1]);
     const night = shade('palette="night"\\]');
     for (const hour of ["maghrib", "fajr"]) expect(shade(`hour="${hour}"\\]`)).toBeGreaterThan(night);
     // Clear, yet solid enough for daily reading, as the owner asked.
     expect(night).toBeGreaterThan(0.6);
     expect(night).toBeLessThan(0.8);
-    const day = Number(/main \{\s+--u-surface: rgba\(255, 255, 255, ([\d.]+)\)/.exec(clear)?.[1]);
+    const day = Number(/main :where\(\.screen\)\[data-cards\] \{\s+--u-surface: rgba\(255, 255, 255, ([\d.]+)\)/.exec(clear)?.[1]);
     expect(day).toBeGreaterThan(0.78);
     expect(day).toBeLessThan(0.9);
     expect(clear).toContain("prefers-reduced-transparency: reduce");
@@ -97,7 +102,7 @@ describe("a section's own colours on clear cards", () => {
   });
 
   it("never leave dark words on a dark picture", () => {
-    const rule = clear.slice(clear.indexOf("main [data-dark-picture] {"));
+    const rule = clear.slice(clear.indexOf(`${PAGE} [data-dark-picture] {`));
     expect(rule.slice(0, rule.indexOf("}"))).toMatch(/--fg: #eaeef7;/);
     const video = readFileSync("src/pages/VideoLibrary.tsx", "utf8");
     // Every panel painted nearly black carries the mark.

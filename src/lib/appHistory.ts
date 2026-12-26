@@ -24,8 +24,16 @@ import { reducedMotion } from "@/lib/motion";
 
 /** React Router's names for the three kinds of move (types only: this file stands without the router). */
 const MOVE = { pop: "POP" as NavigationType, push: "PUSH" as NavigationType, replace: "REPLACE" as NavigationType };
+/**
+ * How a screen takes the place of the one on the glass: further in ("on"), back
+ * out, or beside it ("across": the bottom bar, a widget). "next": the next or
+ * the previous of a row, in its place. "still": without a motion (the first
+ * screen, and what a swipe has uncovered already).
+ */
+export type Way = "on" | "back" | "across" | "next" | "still";
 export type Move = {
   action: NavigationType;
+  way: Way;
   location: Location;
   /** The places that can still be come back to, by back or by the bottom bar (their keys), and this one. */
   live: ReadonlySet<string>;
@@ -86,20 +94,25 @@ function lay(screens: Layer[], under: Layer[], over = false): void {
 /** The place the app knows it is in: an address that comes from outside the app is told apart from it. */
 let last: Place & { path: string } = { usr: null, key: "default", idx: 0, under: [], keys: [], path: "/" };
 let action: NavigationType = MOVE.pop;
+let way: Way = "still";
+/** The place on the glass, and how deep it lies. The one asked for last may still be on its way. */
+let glass: string | null = null;
+let depth = 0;
 let listener: ((move: Move) => void) | null = null;
 let openedFromOutside: (() => void) | null = null;
 
-/** The app is somewhere else now: the router shows it. */
-function tell(next: NavigationType): void {
+/** The app is somewhere else now: the router shows it. How, follows from where that lies, unless `as` says so. */
+function tell(next: NavigationType, as?: Way): void {
   action = next;
   last = { ...here(), path: address() };
+  way = as ?? (last.idx > depth ? "on" : last.idx < depth ? "back" : "next");
   listener?.(currentMove());
 }
 
 export function currentMove(): Move {
   const { usr, key } = here();
   const { pathname, search, hash } = window.location;
-  return { action, location: { pathname, search, hash, state: usr, key }, live: livePlaces() };
+  return { action, way, location: { pathname, search, hash, state: usr, key }, live: livePlaces() };
 }
 
 function livePlaces(): ReadonlySet<string> {
@@ -107,6 +120,16 @@ function livePlaces(): ReadonlySet<string> {
   const live = new Set([...keys, key]);
   for (const screens of tabs.values()) for (const screen of screens) live.add(screen.key);
   return live;
+}
+
+/** The addresses of the screens beneath this one, the lowest first. */
+export const lyingBeneath = (): string[] => here().under;
+
+/** The router has drawn the screen at the place `key`. */
+export function drawn(key: string): void {
+  if (key !== here().key) return;
+  glass = key;
+  depth = here().idx;
 }
 
 /** The router listens here (one at a time). */
@@ -216,8 +239,16 @@ function urlOf(to: To): URL {
   return new URL(/^[\\/]{2}/.test(path) ? `/.${path}` : path, window.location.href);
 }
 
+/** The screen opened last is still on its way: the one it was opened from is on the glass. */
+const opening = () => way === "on" && glass !== null && glass !== here().key;
+
 function push(to: To, state: unknown = null, left?: Left): void {
   const url = urlOf(to).href;
+  if (opening()) {
+    // Asked for twice (a double tap) it comes once; and another one asked for meanwhile comes in its place.
+    if (url !== window.location.href) replace(to, state, left);
+    return;
+  }
   // The same address again is the same screen, not one more on top of it.
   if (url === window.location.href) {
     replace(to, state);
@@ -237,7 +268,7 @@ function push(to: To, state: unknown = null, left?: Left): void {
   tell(MOVE.push);
 }
 
-function replace(to: To, state: unknown = null, left?: Left): void {
+function replace(to: To, state: unknown = null, left?: Left, as?: Way): void {
   // The page may stay as it is: a tab or a filter, written in its address.
   const url = urlOf(to);
   const stays = screenOf(url.pathname) === screenOf(address());
@@ -253,19 +284,19 @@ function replace(to: To, state: unknown = null, left?: Left): void {
   const tab = roots.get(old);
   if (stays && tab) roots.set(next.key, tab);
   roots.delete(old);
-  tell(MOVE.replace);
+  tell(MOVE.replace, as);
 }
 
 // ── Back ─────────────────────────────────────────────────────────────────────
 
 /** A way back that is under way, until the browser says it has arrived. `then` is done there, instead of showing it. */
-let trip: { steps: number; timer: number; then?: () => void } | null = null;
+let trip: { steps: number; timer: number; then?: () => void; as?: Way } | null = null;
 /** A browser answers within a few milliseconds; after this long it has no such place. */
 const LOST_MS = 900;
 
-function travel(steps: number, then?: () => void): void {
+function travel(steps: number, then?: () => void, as?: Way): void {
   noteLeft();
-  trip = { steps, then, timer: window.setTimeout(lost, LOST_MS) };
+  trip = { steps, then, as, timer: window.setTimeout(lost, LOST_MS) };
   window.history.go(steps);
 }
 
@@ -289,7 +320,14 @@ function settled(move: () => void): void {
   else move();
 }
 
-function onPop(): void {
+/**
+ * A step the browser took by itself: the iPhone's swipe has uncovered the page
+ * beneath already, and so have the gestures of other browsers, which say so.
+ */
+const uncovered = (event?: PopStateEvent) =>
+  event !== undefined && ((event as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true || /^Apple/.test(navigator.vendor));
+
+function onPop(event?: PopStateEvent): void {
   const arrived = trip;
   if (arrived) window.clearTimeout(arrived.timer);
   trip = null;
@@ -310,7 +348,7 @@ function onPop(): void {
     // Gone on from here; otherwise this is the place.
     if (trip || here().key !== key) return;
   }
-  tell(MOVE.pop);
+  tell(MOVE.pop, arrived ? arrived.as : uncovered(event) ? "still" : undefined);
 }
 
 /**
@@ -338,7 +376,7 @@ function adopt(): void {
   // Over the home, with the screen above it in between, as when it opens the app.
   const above = screenAbove(to);
   if (screenOf(path) === "/" && above !== "/") lay([layer(above), layer(to)], under);
-  tell(MOVE.pop);
+  tell(MOVE.pop, "across");
 }
 
 export const appNavigator: Navigator = {
@@ -417,6 +455,9 @@ export function resetAppHistoryForTests(): void {
   openedFromOutside = null;
   places = null;
   shown = null;
+  glass = null;
+  depth = 0;
+  way = "still";
   leftAt.clear();
   passed.clear();
   rows.clear();
@@ -440,7 +481,7 @@ export function pageBack(): boolean {
   }
   if (here().idx > 0) travel(-1);
   else if (window.location.pathname === "/") return false;
-  else replace(screenAbove(address()));
+  else replace(screenAbove(address()), null, undefined, "back");
   return true;
 }
 
@@ -465,7 +506,7 @@ export function endAt(path: string): void {
   settled(() => {
     const at = depthOf(path);
     if (at >= 0) travel(at - here().idx);
-    else replace(path);
+    else replace(path, null, undefined, "back");
   });
 }
 
@@ -491,9 +532,10 @@ export function leaveSection(prefix: string): void {
     const { idx, under } = here();
     let at = idx - 1;
     while (at >= 0 && (under[at] === "" || within(under[at]!, prefix))) at--;
+    const home = () => replace("/", null, undefined, "back");
     if (at >= 0) travel(at - idx);
-    else if (idx > 0) travel(-idx, () => replace("/"));
-    else replace("/");
+    else if (idx > 0) travel(-idx, home);
+    else home();
   });
 }
 
@@ -503,7 +545,7 @@ export function openSibling(path: string, prefix: string): void {
     const { idx, under } = here();
     let first = idx;
     while (first > 0 && within(under[first - 1]!, prefix)) first--;
-    const open = () => replace(path, null, leftAt.get(path));
+    const open = () => replace(path, null, leftAt.get(path), "across");
     if (screenOf(address()) === path) scrollToTop();
     else if (first < idx) travel(first - idx, open);
     else open();
@@ -539,7 +581,7 @@ export function openTab(root: string, tabOf: (path: string) => string): void {
     const { idx, under } = here();
     if (kept) takeTab(kept);
     // The lowest screen of all is of this place (the home, most often): back to it.
-    else if (idx > 0 && tabOf(screenOf(under[0]!)) === tab) travel(-idx);
+    else if (idx > 0 && tabOf(screenOf(under[0]!)) === tab) travel(-idx, undefined, "across");
     else takeTab([firstOf(root, tab)]);
   });
 }
@@ -584,5 +626,5 @@ function takeTab(screens: Layer[]): void {
   noteLeft();
   if (idx === 0) withoutBackPictures(() => lay(screens, [open()], true));
   else lay(screens, beneath());
-  tell(idx === 0 ? MOVE.push : MOVE.replace);
+  tell(idx === 0 ? MOVE.push : MOVE.replace, "across");
 }

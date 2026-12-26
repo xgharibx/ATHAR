@@ -8,6 +8,7 @@ import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, Keyboard, Mic, X } from "lucide-react";
 import { AtharLogo } from "@/components/brand/AtharLogo";
+import { useOnBody } from "@/hooks/useOnBody";
 import { useBackClose } from "@/lib/backStack";
 import { useScrollLock } from "@/lib/scrollLock";
 import type { Unheard } from "./ear";
@@ -45,6 +46,7 @@ export function VoiceStageView({ voice, turn, ask, write }: Props) {
   const { stage, follow, tap, answer, end } = voice, shown = stage.at !== "off", ref = React.useRef<HTMLDivElement>(null), mark = React.useRef<HTMLButtonElement>(null);
   useBackClose(shown, end, { ref });
   useScrollLock(shown);
+  useOnBody("sheet", shown && "open");
   // The loudness moves the rings without drawing the page again.
   React.useEffect(() => follow((n) => mark.current?.style.setProperty("--a2-loud", n.toFixed(2))), [follow, shown]);
   // Only the living scene stays: the page and the app's bars step aside.

@@ -4,6 +4,31 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.164 (build 177): going in and coming out
+
+- **No empty page.** The first time a screen was opened, the page stood empty for about a third of a
+  second. The one before stays now until the next can be drawn whole, and can still be used
+  meanwhile: touch something else, and that is what comes.
+- **Every way has its direction.** Further in, a page comes from the left and the one before moves
+  off to the right, as the pages of an Arabic book turn; back, it is the other way round. The next
+  and the previous of a row (a surah, a hadith, an ayah's tafsir) come from their own sides. The
+  places of the bottom bar fade into each other. The page can be read, scrolled and touched from
+  its first frame: nothing waits for the motion.
+- **What you touch stays lit until its page is there,** and for a moment on the way back, so that you
+  see where you had come from. On a slow connection a thin line at the head of the screen says that
+  the page is on its way.
+- **Nothing slides where the phone, or «تقليل الحركة», asks for less motion:** it all fades.
+- What is opened most is fetched while the phone rests, and so is what lies beneath the page that is
+  open. With a processor slowed four times, a page is there 0.18 seconds after the first tap on it
+  (it was 0.45); opened again, or on the way back, as fast as before.
+- An iPhone starts at the home when you have closed Athar yourself, also when you open it again at
+  once: for a few seconds it could still open where you had been.
+- The second half of a double tap no longer presses what stands on the page that has just opened.
+- In «أفق» a page keeps its own cards while it leaves (deeper where people read, clearer elsewhere);
+  they took the next page's look at once. No colour has changed.
+- The bars, the quick tasbeeh and the reader's sky are told when a sheet opens, and no longer look
+  for one through the whole page in every frame.
+
 ## 1.2.163 (build 176): the recitation carries on again
 
 - **A recitation goes on by itself into the next surah, and in the mushaf onto the next page.** In

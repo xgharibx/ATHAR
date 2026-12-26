@@ -62,6 +62,15 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
   document. A page that plays, listens or measures is not kept:
   `ENDS_OUT_OF_SIGHT` in `src/lib/keptScreens.ts`. A page that replaces its own
   address as it goes on (the reader, the mushaf) is one screen: `GOES_ON` there.
+- One page gives way to the next in `src/lib/screenMotion.ts`; the router waits
+  for a page's code (`src/lib/screens.ts`), so a route's page is always
+  `lazyWithPreload`, never `React.lazy` (a test checks this). The page that
+  leaves is still seen: what a page needs of the look around it hangs on its own
+  `.screen` (as `data-cards` does) and not on `<html>`, and no `style` of its
+  boxes is changed (the browser would check all of it again). Something new that
+  is `position: fixed` inside a page joins `FIXED` there (a test checks this).
+- What covers the page (a sheet, a full-screen view) says so with `useOnBody`;
+  no `body:has(…)` in the styles.
 - Pin GitHub Actions to full commit SHAs (a test checks this).
 
 ## Releasing (every user-facing change)

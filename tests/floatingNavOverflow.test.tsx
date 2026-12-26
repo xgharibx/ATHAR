@@ -10,9 +10,11 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import * as React from "react";
 import { createElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { FloatingNav } from "@/components/layout/FloatingNav";
+import { useOnBody } from "@/hooks/useOnBody";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -208,26 +210,25 @@ describe("the six main tabs are untouched", () => {
 
   it("removes the nav while a full-screen modal or tasbeeh focus surface is open", async () => {
     mount();
-    const modal = document.createElement("div");
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("data-state", "open");
-    const tasbeehFocus = document.createElement("div");
-    tasbeehFocus.className = "sebha-focus";
-
-    await act(async () => {
-      document.body.append(modal, tasbeehFocus);
-      await Promise.resolve();
-    });
-
     const row = q(".floating-nav-row")!;
-    expect(row.getAttribute("aria-hidden")).toBe("true");
-    expect(row.hasAttribute("inert")).toBe(true);
-
-    await act(async () => {
-      modal.remove();
-      tasbeehFocus.remove();
-      await Promise.resolve();
-    });
-    expect(row.getAttribute("aria-hidden")).toBeNull();
+    const aside = () => [row.getAttribute("aria-hidden"), row.hasAttribute("inert")];
+    function Covers({ sheet, focus }: { sheet: boolean; focus: boolean }) {
+      useOnBody("sheet", sheet && "open");
+      useOnBody("tasbeehFocus", focus && "on");
+      return null;
+    }
+    const covers = createRoot(document.createElement("div"));
+    const draw = (sheet: boolean, focus: boolean, seen = true) =>
+      act(async () => covers.render(<React.Activity mode={seen ? "visible" : "hidden"}><Covers sheet={sheet} focus={focus} /></React.Activity>));
+    await draw(true, false);
+    expect(aside()).toEqual(["true", true]);
+    await draw(false, true);
+    expect(aside()).toEqual(["true", true]);
+    // One that waits out of sight with its page covers nothing.
+    await draw(false, true, false);
+    expect(aside()).toEqual([null, false]);
+    await draw(false, false);
+    await act(async () => covers.unmount());
+    expect(aside()).toEqual([null, false]);
   });
 });

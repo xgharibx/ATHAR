@@ -23,7 +23,7 @@ import { moonLit } from "@/components/ufuq/garden/gardenSky";
 import { arrive } from "@/components/ufuq/garden/gardenWatch";
 import { OpenSky } from "@/components/ufuq/garden/sky/OpenSky";
 import { skyWorthTrying } from "@/components/ufuq/garden/sky/skyTrial";
-import { cardsOf } from "@/components/ufuq/ufuqNav";
+import { cardsOf } from "@/components/ufuq/cards";
 import { useGardenScene } from "@/components/ufuq/garden/useGardenScene";
 import { Resting } from "@/lib/resting";
 
@@ -61,7 +61,7 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
   const lightNow = () => sceneLight(hour ?? plainHour(mode), moonLit(new Date()));
   const above = stage || location.pathname === "/" ? 0 : ABOVE;
 
-  // The page's own colours follow the hour, and its cards let the garden through.
+  // The page's own colours follow the hour, and its cards let the garden through (each screen's own: KeptScreens.tsx).
   const cards = stage ? null : cardsOf(location.pathname);
   const nearest = nearestHour(hour ?? plainHour(mode));
   React.useLayoutEffect(() => {
@@ -70,8 +70,6 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     dataset.ufuqHour = nearest;
     if (cards) dataset.ufuqCards = "clear";
     else delete dataset.ufuqCards;
-    if (cards === "reading") dataset.ufuqReading = "";
-    else delete dataset.ufuqReading;
   }, [stage, nearest, cards]);
   React.useLayoutEffect(() => {
     if (stage) return;
@@ -79,7 +77,6 @@ export function LiveGardenBackdrop({ forcedMode, stage = false }: { forcedMode?:
     return () => {
       delete dataset.ufuqHour;
       delete dataset.ufuqCards;
-      delete dataset.ufuqReading;
     };
   }, [stage]);
 

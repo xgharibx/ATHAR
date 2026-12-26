@@ -55,6 +55,7 @@ import { SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
 import { goBack, usePageMode } from "@/lib/backStack";
 import { useNow } from "@/hooks/useNow";
+import { useOnBody } from "@/hooks/useOnBody";
 import { useAsItOpens, useOnChange } from "@/hooks/useOnReturn";
 import { useTodayKey } from "@/hooks/useTodayKey";
 
@@ -712,6 +713,7 @@ export function SebhaPage() {
   const [focusMode, setFocusMode] = React.useState(false);
   // Back leaves the focus before it leaves the page.
   usePageMode(focusMode, () => setFocusMode(false));
+  useOnBody("tasbeehFocus", focusMode && "on");
 
   const [customPhraseInput, setCustomPhraseInput] = React.useState("");
   const [customTargetInput, setCustomTargetInput] = React.useState("100");
