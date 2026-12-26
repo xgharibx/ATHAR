@@ -339,6 +339,7 @@ export default function SeerahTimeline() {
             <div className="hero-head flex items-start gap-3 mb-3">
               <button
                 type="button"
+                data-page-back=""
                 onClick={goBack}
                 aria-label="رجوع"
                 className="mt-1 p-2 rounded-xl shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center"

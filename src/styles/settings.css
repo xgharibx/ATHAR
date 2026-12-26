@@ -81,7 +81,7 @@
   cursor: pointer;
 }
 
-.settings-row-head.is-button:active {
+.settings-row-head.is-button:is(:active, [data-pressed]) {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 
@@ -432,7 +432,7 @@
   transition: border-color var(--dur-quick) ease, transform var(--dur-quick) ease;
 }
 
-.design-choice:active {
+.design-choice:is(:active, [data-pressed]) {
   transform: scale(0.98);
 }
 

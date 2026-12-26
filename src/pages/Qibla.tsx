@@ -105,7 +105,7 @@ export function QiblaPage() {
           <Compass size={20} aria-hidden="true" className="text-(--accent)" />
           <h1 className="text-xl font-bold">القبلة</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={goBack}>
+        <Button variant="outline" size="sm" data-page-back="" onClick={goBack}>
           <ArrowRight size={15} aria-hidden="true" />
           رجوع
         </Button>

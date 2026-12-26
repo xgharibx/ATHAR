@@ -1,5 +1,8 @@
 ﻿@import 'tailwindcss';
 
+/* «active:» in the classes follows the finger as well (src/lib/tapped.ts, press.css). */
+@custom-variant active (&:is(:active, [data-pressed]));
+
 @custom-variant dark (&:is(.dark *));
 
 /* The one curve the app moves with (sheets, cards, lists, switches): iOS-like. */
@@ -240,7 +243,7 @@
     filter: brightness(1.03);
   }
 
-  &:active {
+  &:is(:active, [data-pressed]) {
     transform: translateY(0);
     filter: brightness(0.99);
   }
@@ -1911,7 +1914,7 @@
   .teen button {
     transition: transform var(--dur-instant) ease;
   }
-  .teen button:active {
+  .teen button:is(:active, [data-pressed]) {
     transform: scale(0.95);
   }
 
@@ -2462,7 +2465,7 @@
   @media (prefers-reduced-motion: reduce) {
     .micro-lift,
     .micro-lift:hover,
-    .micro-lift:active {
+    .micro-lift:is(:active, [data-pressed]) {
       transition: none !important;
       transform: none !important;
       filter: none !important;
@@ -2990,7 +2993,7 @@
       color-mix(in srgb, var(--fg) 10%, transparent);
   }
 
-  .ayah-marker:active {
+  .ayah-marker:is(:active, [data-pressed]) {
     transform: scale(0.98);
   }
 
@@ -3228,7 +3231,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
     transform: translateY(-1px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
   }
-  .surah-card:active {
+  .surah-card:is(:active, [data-pressed]) {
     transform: scale(0.97);
   }
 
@@ -3714,7 +3717,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
     transform: translateY(-2px) scale(1.006);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
   }
-  .surah-card-v2:active {
+  .surah-card-v2:is(:active, [data-pressed]) {
     transform: scale(0.96);
   }
   /* Diagonal top-right corner glow */
@@ -4052,7 +4055,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
     }
   }
 
-  .floating-nav-item:active {
+  .floating-nav-item:is(:active, [data-pressed]) {
     transform: scale(0.92);
   }
 
@@ -4161,7 +4164,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
     cursor: pointer;
   }
 
-  .fab:active {
+  .fab:is(:active, [data-pressed]) {
     transform: scale(0.92);
   }
 
@@ -4372,7 +4375,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
     pointer-events: none;
   }
 
-  .btn-count:active::after {
+  .btn-count:is(:active, [data-pressed])::after {
     animation: rippleOut var(--dur-open) ease-out;
   }
 
@@ -4463,7 +4466,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
        button for as long as it runs. */
   }
 
-  .press-effect:active {
+  .press-effect:is(:active, [data-pressed]) {
     transform: scale(0.97);
     filter: brightness(0.95);
   }
@@ -4645,7 +4648,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
       background var(--dur-instant);
   }
 
-  .btn-count-big:active {
+  .btn-count-big:is(:active, [data-pressed]) {
     transform: scale(0.88);
     background: color-mix(in srgb, var(--accent) 30%, transparent);
   }
@@ -5798,7 +5801,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
   box-shadow: 0 0 20px -4px var(--ijaz-gold-glow), 0 0 30px -8px rgba(232,121,249,0.20);
   transform: translateY(-1px);
 }
-.ijaz-back-btn:active { transform: translateY(0) scale(0.97); }
+.ijaz-back-btn:is(:active, [data-pressed]) { transform: translateY(0) scale(0.97); }
 
 .ijaz-brand {
   position: relative;
@@ -6045,7 +6048,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
 }
 /* Touch devices: apply active-state glow instead of hover */
 @media (hover: none) {
-  .ijaz-shell .glass-card:active {
+  .ijaz-shell .glass-card:is(:active, [data-pressed]) {
     border-color: rgba(99, 102, 241, 0.30);
     box-shadow: 0 0 32px rgba(99, 102, 241, 0.12), 0 0 20px rgba(232, 121, 249, 0.08), inset 0 1px 0 rgba(255,255,255,0.06);
     transform: scale(0.98);
@@ -6477,7 +6480,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
   touch-action: manipulation;
 }
 
-.floating-nav-dots:active { transform: scale(0.92); }
+.floating-nav-dots:is(:active, [data-pressed]) { transform: scale(0.92); }
 
 .floating-nav-dots.active {
   color: var(--accent);
@@ -6557,7 +6560,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
 }
 
 .floating-nav-more-item:hover { color: rgba(255, 255, 255, 0.9); }
-.floating-nav-more-item:active { transform: scale(0.92); }
+.floating-nav-more-item:is(:active, [data-pressed]) { transform: scale(0.92); }
 
 .floating-nav-more-item.active {
   color: var(--accent);
@@ -6800,7 +6803,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.shorts-action:active { transform: scale(0.9); }
+.shorts-action:is(:active, [data-pressed]) { transform: scale(0.9); }
 .shorts-action.liked { color: #ff4d6d; }
 
 .shorts-play-toggle {
@@ -6855,7 +6858,7 @@ body[data-sheet][data-sheet] .floating-nav-row {
   -webkit-tap-highlight-color: transparent;
 }
 
-.shorts-back:active {
+.shorts-back:is(:active, [data-pressed]) {
   transform: scale(0.94);
   background: rgba(18, 22, 20, 0.6);
 }
@@ -7014,7 +7017,7 @@ body.shorts-open header.sticky {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.shorts-library-open:active { transform: scale(0.94); }
+.shorts-library-open:is(:active, [data-pressed]) { transform: scale(0.94); }
 
 .shorts-lib {
   /* On the shared cover (ShortsLibrary.tsx), over the whole feed. */
@@ -7113,7 +7116,7 @@ body.shorts-open header.sticky {
   border-radius: 12px;
 }
 .shorts-lib-open.as-static { cursor: default; }
-.shorts-lib-open:active { background: rgba(255, 255, 255, 0.06); }
+.shorts-lib-open:is(:active, [data-pressed]) { background: rgba(255, 255, 255, 0.06); }
 
 .shorts-lib-thumb {
   position: relative;
@@ -7166,7 +7169,7 @@ body.shorts-open header.sticky {
   border: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
 }
-.shorts-lib-action:active { transform: scale(0.94); }
+.shorts-lib-action:is(:active, [data-pressed]) { transform: scale(0.94); }
 
 /* ── "A new version is out" — header pill ──────────────────────────────────
    Only ever on screen when there is genuinely something newer, so it can
@@ -7213,7 +7216,7 @@ body.shorts-open header.sticky {
   pointer-events: none;
 }
 
-.update-pill:active {
+.update-pill:is(:active, [data-pressed]) {
   transform: scale(0.95);
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
@@ -7244,7 +7247,7 @@ body.shorts-open header.sticky {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.update-pill-dismiss:active { transform: scale(0.9); }
+.update-pill-dismiss:is(:active, [data-pressed]) { transform: scale(0.9); }
 
 /* ── Sebha focus mode: the whole screen is the counter ──────────────────── */
 
@@ -7330,7 +7333,7 @@ body.shorts-open header.sticky {
   border: 1px solid var(--stroke, rgba(255, 255, 255, 0.14));
   cursor: pointer;
 }
-.sebha-focus-exit:active { transform: scale(0.94); }
+.sebha-focus-exit:is(:active, [data-pressed]) { transform: scale(0.94); }
 
 /* The floating nav and its dots would sit on top of a full-screen counter. */
 body[data-tasbeeh-focus] .fab {
@@ -7647,10 +7650,6 @@ html[data-platform="ios"] .shorts-lib.cover-card {
   position: relative;
 }
 
-/* What was touched to open a screen stays lit until that is there (src/lib/tapped.ts). */
-[data-lit] {
-  opacity: 0.62;
-}
 /* A slow connection: a quiet line at the head of the screen says that it is on its way. */
 [data-on-its-way]::after {
   content: "";

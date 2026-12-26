@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.166 (build 179): every button answers
+
+- **What you press shows it.** Nearly a third of the buttons in «أفق», and more than a third in the
+  classic design, showed nothing when pressed. Each one now dims for as long as it is held, and
+  those that open a page stay so until it is there. Buttons that moved or changed when pressed do
+  so still, and now under the finger: on Android that came only once it had been lifted.
+- **A tap just beside a small button is that button's,** on an iPhone as well. It went to the page
+  behind it. Nothing looks larger.
+- **One arrow back on a screen.** In «أفق» 22 screens had two, the bar's and their own; the bar's
+  stays, and the title has the room. (On the prayer times, a place of the bottom bar, there is
+  none.) The classic design has one, as before.
+- **The open tab has its mark again on Android.** The patch of colour behind its icon lay beneath the
+  bar, where nobody saw it.
+
 ## 1.2.165 (build 178): back, under the finger
 
 - **On Android the page follows the back gesture.** Hold it and the page moves off with your finger,

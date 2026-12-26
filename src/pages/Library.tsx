@@ -259,7 +259,7 @@ function LibraryHubView() {
           aria-hidden="true"
         />
         <div className="relative flex items-start gap-3">
-          <IconButton aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
+          <IconButton aria-label="رجوع" data-page-back="" onClick={goBack}><ArrowRight size={18} /></IconButton>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex items-center gap-2">
               <BookOpenText size={19} aria-hidden="true" className="text-(--accent)" />

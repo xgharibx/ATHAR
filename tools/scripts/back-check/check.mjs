@@ -30,9 +30,9 @@ let socket;
 let nextId = 1;
 const pending = new Map();
 /** The app was started anew: its web view has a DevTools socket of its own. */
-async function connect() {
+async function connect(tries = 60) {
   try { socket?.close(); } catch { /* closed with the app */ }
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < tries; i++) {
     try {
       const pid = adb("shell", "pidof", PACKAGE).trim().split(/\s+/)[0];
       adb("forward", "tcp:9222", `localabstract:webview_devtools_remote_${pid}`);
@@ -91,7 +91,15 @@ async function open(route) {
   adb("shell", "am", "force-stop", PACKAGE);
   await sleep(1000);
   widget(route);
-  await connect();
+  try { await connect(20); } catch {
+    // Started while a slow phone was still closing it, it is closed with the rest: the home screen is there, and nothing
+    // has crashed. Then it is started once more. An app that crashed is a wrong answer.
+    const crash = adb("logcat", "-d", "-b", "crash");
+    if (crash.includes(PACKAGE)) throw new Error(`the app crashed: ${crash.split("\n").find((l) => l.includes("Exception") || l.includes(PACKAGE))}`);
+    console.log(`  (the phone had not started it; in front: ${inFront()}; started again)`);
+    widget(route);
+    await connect();
+  }
   await drawn(route ?? "/");
   await sleep(2500);
 }
@@ -103,8 +111,14 @@ async function back() {
   for (let i = 0; i < 24; i++) {
     await sleep(250);
     if (!inFront()) return "OUT";
-    if ((await place()) !== from) { await sleep(700); return place(); }
-    if ((await evaluate("document.querySelectorAll('[role=dialog]').length")) < sheets) return "closed";
+    try {
+      if ((await place()) !== from) { await sleep(700); return await place(); }
+      if ((await evaluate("document.querySelectorAll('[role=dialog]').length")) < sheets) return "closed";
+    } catch (error) {
+      // It was leaving as it was asked: a page out of sight does not answer.
+      if (!inFront()) return "OUT";
+      throw error;
+    }
   }
   return "NOTHING";
 }
@@ -212,6 +226,45 @@ const CASES = [
     await sleep(900);
     return [held, ...off, await place(), ...await pressOut()];
   }, ["the one beneath is seen", "/asma", "only the page", "/explore", "/", "OUT"]],
+  ["a finger on a control: it is seen to be pressed, and a tap beside a small one is its own", async () => {
+    const dpr = await evaluate("devicePixelRatio");
+    const input = (...what) => adb("shell", "input", ...what.map((n) => (typeof n === "number" ? String(Math.round(n * dpr)) : n)));
+    const control = async (name) => evaluate(`(() => { const b = [...${SEEN}.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith("${name}")).getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, half: b.height / 2 }; })()`);
+    const listen = () => evaluate(`(() => {
+      window.felt = null;
+      const control = (e) => e.target.closest("button, a");
+      addEventListener("pointerdown", (e) => { const it = control(e); window.felt = { y: e.clientY }; setTimeout(() => { window.felt.look = it && getComputedStyle(it).filter; }, 500); }, true);
+      addEventListener("click", (e) => { window.felt.hit = control(e)?.textContent.trim(); }, true);
+    })()`);
+    // One with no press of its own.
+    await open("/asma");
+    await listen();
+    const tab = await control("محفوظة");
+    // Where the page begins on the glass: below the phone's bar, on an older WebView. A finger that is drawn away is no tap.
+    input("motionevent", "DOWN", tab.x, tab.y);
+    await sleep(600);
+    const below = tab.y - ((await evaluate("window.felt"))?.y ?? NaN);
+    if (Number.isNaN(below)) throw new Error("the page felt no finger");
+    for (const by of [15, 30, 60]) input("motionevent", "MOVE", tab.x + by, tab.y);
+    input("motionevent", "UP", tab.x + 60, tab.y);
+    await sleep(1200);
+    const at = (await control("محفوظة")).y + below;
+    await evaluate("window.felt = null");
+    input("motionevent", "DOWN", tab.x, at);
+    await sleep(700);
+    const pressed = await evaluate("window.felt");
+    input("motionevent", "UP", tab.x, at);
+    await sleep(700);
+    // And one of 26 px.
+    await open("/seerah");
+    await listen();
+    const chip = await control("الولادة");
+    input("tap", chip.x, chip.y + below - chip.half - 6);
+    await sleep(900);
+    const near = await evaluate("window.felt");
+    console.log(`  (the page begins ${Math.round(below)} px down; pressed: ${JSON.stringify(pressed)}; a tap 6 px above a control of ${Math.round(chip.half * 2)}: ${JSON.stringify(near)})`);
+    return [pressed?.look, near?.hit?.startsWith("الولادة") ? "the tap beside it was its own" : `the tap beside it went to «${near?.hit}»`];
+  }, ["opacity(0.62)", "the tap beside it was its own"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 

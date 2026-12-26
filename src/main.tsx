@@ -16,6 +16,7 @@ import App from "./App";
 import "./styles/fonts.css";
 import "./styles/globals.css";
 import "./styles/ufuq.css";
+import "./styles/press.css";
 import "./pwa";
 import { installAppShellBehaviour } from "@/lib/appShellBehaviour";
 import { loadStoreIdentity } from "@/lib/storeIdentity";

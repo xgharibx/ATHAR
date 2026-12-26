@@ -1,0 +1,51 @@
+/*
+ * Whatever can be pressed says that it was. A control with no press of its own
+ * (those are listed here; a test looks after the list) is dimmed for as long as
+ * the finger is on it. A button within a card answers alone.
+ *
+ * «:active» alone is no answer to a finger: Android's engine gives it only once
+ * the finger has left. What is under one is marked by the app (`data-pressed`,
+ * src/lib/tapped.ts), and every look for what is pressed goes by both.
+ */
+@layer base {
+  :where(button, a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="option"]) {
+    transition: filter var(--dur-quick) ease;
+  }
+}
+
+:is(
+    button,
+    a[href],
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="menuitem"],
+    [role="option"],
+    label:has([type="checkbox"], [type="radio"])
+  ):is(:active, [data-pressed]):not(
+    :disabled,
+    [aria-disabled="true"],
+    [class*="active:"],
+    :has(:is(button, a[href], [role="button"]):active),
+    :where(
+      .a2-offer, .ayah-marker, .btn-count, .btn-count-big, .design-choice, .ds-switch,
+      .floating-nav-dots, .floating-nav-item, .floating-nav-more-item, .ijaz-back-btn,
+      .ls-press, .ls-spot-go, .micro-lift, .nh-counter, .nh-press, .nh-prayer.is-due,
+      .premium-share-primary, .premium-share-secondary, .press-effect, .press-menu-item,
+      .q2-end, .q2-icon-btn, .q2-press, .q2-pw, .q2-sheet-handle, .q2-world-card,
+      .sebha-focus-exit, .settings-row-head.is-button, .shorts-action, .shorts-back,
+      .shorts-lib-action, .shorts-lib-open, .shorts-library-open, .surah-card, .surah-card-v2,
+      .u-card-press, .u-chip, .u-explore-row, .u-icon-btn, .u-path-row, .u-pill-btn, .u-tab,
+      .update-pill, .update-pill-dismiss
+    )
+  ),
+/* What was touched to open a screen stays so until that is there (src/lib/tapped.ts). */
+[data-lit] {
+  /* (Not «opacity»: that is taken. What is pale is held at what can be read, and has to go paler from there.) */
+  filter: opacity(0.62);
+  /* Quick under a finger that taps, and hardly begun under one that is only about to scroll. */
+  transition-duration: var(--dur-instant);
+}

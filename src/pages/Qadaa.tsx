@@ -121,6 +121,7 @@ export function QadaaPage() {
     <div className="flex items-center gap-3">
       <button
         type="button"
+        data-page-back=""
         onClick={goBack}
         aria-label="رجوع"
         className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center"

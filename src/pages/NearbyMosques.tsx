@@ -185,7 +185,7 @@ export function NearbyMosquesPage() {
           <span className="text-2xl" aria-hidden="true"><SkyIcon>🕌</SkyIcon></span>
           <h1 className="text-xl font-bold">المساجد القريبة</h1>
         </div>
-        <Button variant="outline" size="sm" onClick={goBack}>
+        <Button variant="outline" size="sm" data-page-back="" onClick={goBack}>
           <ArrowRight size={15} aria-hidden="true" />
           رجوع
         </Button>
