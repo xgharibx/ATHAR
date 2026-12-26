@@ -22,6 +22,8 @@ import { clear, setUp, Stage } from "./hifz2Stage";
 
 vi.setConfig({ testTimeout: 20_000 });
 const ears = vi.hoisted(() => ({ lost: false }));
+/** A winter day in Cairo, whatever the clock of the computer that runs this. */
+vi.mock("@/hifz2/pray/times", async (original) => ({ ...(await original<object>()), timesOf: () => ({ Fajr: "05:16", Sunrise: "06:48", Dhuhr: "11:55", Asr: "14:43", Maghrib: "17:03", Isha: "18:25" }) }));
 vi.mock("@/hifz2/ear/ear", () => ({
   theEar: async () => {
     if (ears.lost) throw new Error("its code did not arrive");

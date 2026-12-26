@@ -1,10 +1,9 @@
 /**
  * The words of the early teachers that the lesson shows, cut out of their books as al-Maktaba
  * al-Shamela has them (its own service for assistants, https://shamela.ws/mcp-guide/): `node
- * tools/scripts/hifz2/sayings.mjs`. Each is found by its first and last words, so nothing of
- * it is typed.
+ * tools/scripts/hifz2/sayings.mjs > src/hifz2/lesson/sayings.json`. Each is found by its first
+ * and last words, so nothing of it is typed.
  */
-import fs from "node:fs";
 
 const WANTED = {
   /** Ibn Masʿud to Zirr, whenever he had taken an ayah from him. */
@@ -35,5 +34,4 @@ for (const [key, w] of Object.entries(WANTED)) {
   out[key] = { text: text.slice(a, z + w.to.length), book: w.name, page: w.printed, url: `https://shamela.ws/book/${w.book}/${w.page}` };
   await new Promise((r) => setTimeout(r, 1500));
 }
-fs.writeFileSync("src/hifz2/lesson/sayings.json", `${JSON.stringify(out, null, 2)}\n`);
-for (const [k, v] of Object.entries(out)) console.log(`${k}: ${v.text}`);
+process.stdout.write(`${JSON.stringify(out, null, 2)}\n`);

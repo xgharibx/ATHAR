@@ -144,8 +144,9 @@ export class Evidence {
   fresh(habits?: Habits | null): Evidence {
     const e = new Evidence(this.said, this.took, this.words);
     if (habits) {
-      for (const [c, n] of habits.said) if (c > 0 && c < C) e.mySaid[c] = n;
-      for (const [c, o, n] of habits.took) if (c > 0 && c < C && o > 0 && o < C) e.mine[c * C + o] = n;
+      // They may have come from another device of theirs: a place in the table is a whole number, whatever stands there.
+      for (const [c, n] of habits.said) if (c > 0 && c < C) e.mySaid[c | 0] = n;
+      for (const [c, o, n] of habits.took) if (c > 0 && c < C && o > 0 && o < C) e.mine[(c | 0) * C + (o | 0)] = n;
     }
     return e;
   }
@@ -296,8 +297,9 @@ export class Evidence {
   /** They say themselves that this is how they say that sound (as much as `learned` in record.ts keeps of it for later). */
   believe(sound: number, heard: number): void {
     if (!(sound > 0 && sound < C && heard > 0 && heard < C)) return;
-    const k = sound * C + heard;
-    this.mySaid[sound] = Math.min(300, this.mySaid[sound]! + 30);
+    const c = sound | 0;
+    const k = c * C + (heard | 0);
+    this.mySaid[c] = Math.min(300, this.mySaid[c]! + 30);
     this.mine[k] = Math.min(250, this.mine[k]! + 25);
   }
 }

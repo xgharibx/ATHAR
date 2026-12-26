@@ -17,8 +17,8 @@ export type Microphone = {
  */
 export async function openMicrophone(onSound: (pcm: Float32Array) => void, onAway: (what: "call" | "back" | "stopped") => void): Promise<Microphone> {
   if (import.meta.env.VITE_HIFZ2_CABLE === "on") {
-    const cable = new URLSearchParams(window.location.search).get("cable") ?? sessionStorage.getItem("hifz2-cable");
-    if (cable) return openCable(cable, onSound);
+    const { atharCable } = window as { atharCable?: Cable };
+    if (atharCable) return openCable(atharCable, onSound);
   }
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -72,23 +72,25 @@ export async function openMicrophone(onSound: (pcm: Float32Array) => void, onAwa
 
 /**
  * For the tests and the films only (VITE_HIFZ2_CABLE): a recording in the microphone's place, at the
- * microphone's own pace. «push»: it is quiet until a test hands a recording over (window.atharSay), as a
- * lesson's learner speaks only when it is their turn.
+ * microphone's own pace. The test puts it on the page beforehand: its samples, or nothing yet, and then it
+ * is quiet until a recording is handed over (`atharSay`), as a lesson's learner speaks only when it is
+ * their turn.
  */
-async function openCable(url: string, onSound: (pcm: Float32Array) => void): Promise<Microphone> {
-  const read = async (from: string) => Float32Array.from(new Int16Array(await (await fetch(from)).arrayBuffer()), (v) => v / 32768);
-  let pcm = url === "push" ? new Float32Array(0) : await read(url);
+type Cable = () => Promise<Int16Array | null>;
+async function openCable(recording: Cable, onSound: (pcm: Float32Array) => void): Promise<Microphone> {
+  const heard = (samples: Int16Array) => Float32Array.from(samples, (v) => v / 32768);
+  const first = await recording();
+  let pcm = first ? heard(first) : new Float32Array(0);
   let start = 0;
-  if (url === "push") {
-    (window as { atharSay?: (from: string) => Promise<number> }).atharSay = async (from) => {
-      const next = await read(from);
-      pcm = next;
+  if (!first) {
+    (window as { atharSay?: (samples: Int16Array) => number }).atharSay = (samples) => {
+      pcm = heard(samples);
       start = sent;
-      return next.length / 16;
+      return pcm.length / 16;
     };
   }
   const began = performance.now();
-  (window as { atharCable?: number }).atharCable = Date.now();
+  (window as { atharCableAt?: number }).atharCableAt = Date.now();
   let sent = 0;
   let waited = 0;
   let since = -1;
