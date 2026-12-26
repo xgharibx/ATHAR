@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { nextUfuqPalette, UFUQ_ROUND } from "@/lib/design";
 import { parsePageNumber } from "@/quran2/data/pageNumber";
 
 const read = (f: string) => readFileSync(f, "utf8");
@@ -42,10 +43,17 @@ describe("the Madina mushaf: in and out", () => {
 });
 
 describe("«أفق»: night and day", () => {
-  it("has a sun and moon switch in its top bar that sets the palette", () => {
+  it("goes from day to dusk, night and the hour itself, with one button in its top bar", () => {
+    expect(UFUQ_ROUND.map((_, i, all) => nextUfuqPalette(all[i]))).toEqual(["dusk", "night", "time", "day"]);
+    // Nothing chosen is by the hour; and from the phone's own setting, too, the day comes next.
+    expect(nextUfuqPalette(undefined)).toBe("day");
+    expect(nextUfuqPalette("auto")).toBe("day");
     const shell = read("src/components/ufuq/UfuqShell.tsx");
-    expect(shell).toContain("<DayNightToggle />");
-    expect(shell).toContain('setPrefs({ ufuqPalette: night ? "day" : "night" })');
+    expect(shell).toContain("<HourButton />");
+    expect(shell).toContain("setPrefs({ ufuqPalette: next })");
+    // Its name shows as it is touched and goes; a toast would lie over the button.
+    expect(shell).toMatch(/setTimeout\(\(\) => setSaid\(0\), 900\)/);
+    expect(shell).not.toContain("toast(");
   });
 
   it("starts the garden in the palette it is about to get, and puts the design on <html> before paint", () => {

@@ -38,7 +38,10 @@ describe("choosing a design", () => {
     // The reorganised classic home remains a separate classic-family option.
     expect(normalizeDesignMode("classic-new")).toBe("classic-new");
     expect(normalizeUfuqPalette("night")).toBe("night");
-    expect(normalizeUfuqPalette("blue")).toBe("night");
+    expect(normalizeUfuqPalette("dusk")).toBe("dusk");
+    // By the hour, unless something was chosen.
+    expect(normalizeUfuqPalette("blue")).toBe("time");
+    expect(normalizeUfuqPalette(undefined)).toBe("time");
     expect(normalizeUfuqPalette("auto")).toBe("auto");
   });
 
@@ -47,6 +50,18 @@ describe("choosing a design", () => {
     expect(resolveUfuqPalette("auto", false)).toBe("day");
     expect(resolveUfuqPalette("day", true)).toBe("day");
     expect(resolveUfuqPalette("night", false)).toBe("night");
+    // Dusk is the night's palette in another light.
+    expect(resolveUfuqPalette("dusk", false)).toBe("night");
+  });
+
+  it("puts what was chosen on <html>, with dusk apart from night", () => {
+    const { dataset } = document.documentElement;
+    applyUfuqDesign("dusk", "plain");
+    expect(dataset).toMatchObject({ ufuqPalette: "night", ufuqChosen: "dusk" });
+    expect("ufuqDusk" in dataset).toBe(true);
+    applyUfuqDesign("night", "plain");
+    expect(dataset).toMatchObject({ ufuqPalette: "night", ufuqChosen: "night" });
+    expect("ufuqDusk" in dataset).toBe(false);
   });
 
   it("keeps the classic theme in prefs while «أفق» is on", () => {

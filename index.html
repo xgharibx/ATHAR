@@ -404,22 +404,23 @@
         var raw = localStorage.getItem("athar_design_v1");
         var hint = raw ? JSON.parse(raw) : null;
         if (hint && hint.design && hint.design !== "ufuq") return;
-        var palette = (hint && hint.palette) || "night";
+        var palette = (hint && hint.palette) || "time";
         // Dark from Maghrib until sunrise, by today's times where they are known (src/lib/skyTimes.ts).
-        var outside = false;
+        var outside = false, dusk = palette === "dusk";
         if (palette === "time") {
           var now = new Date();
           var minute = now.getHours() * 60 + now.getMinutes();
           var at = function(v, usual){ var m = /^(\d{1,2}):(\d{2})/.exec(v || ""); return m ? m[1] * 60 + Number(m[2]) : usual; };
-          var sunrise = 385, maghrib = 1090;
+          var sunrise = 385, maghrib = 1090, isha = 1170;
           try {
             var times = JSON.parse(localStorage.getItem("noor_widget_prayer_v2") || "{}");
             sunrise = at(times.sunrise, sunrise);
-            (times.prayers || []).forEach(function(p){ if (p.name === "Maghrib") maghrib = at(p.time, maghrib); });
+            (times.prayers || []).forEach(function(p){ if (p.name === "Maghrib") maghrib = at(p.time, maghrib); if (p.name === "Isha") isha = at(p.time, isha); });
           } catch (e) {}
           outside = minute >= maghrib || minute < sunrise;
+          dusk = (minute - maghrib + 1440) % 1440 < (isha - maghrib + 1440) % 1440;
         }
-        var dark = palette === "night"
+        var dark = palette === "night" || palette === "dusk"
           || outside
           || (palette === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         var garden = !hint || hint.look !== "plain";
@@ -427,9 +428,10 @@
         root.setAttribute("data-design", "ufuq");
         root.setAttribute("data-ufuq-palette", dark ? "night" : "day");
         root.setAttribute("data-ufuq-look", garden ? "garden" : "plain");
+        if (dusk) root.setAttribute("data-ufuq-dusk", "");
         root.classList.add(dark ? "dark" : "light");
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", garden ? (dark ? "#010207" : "#5e97dc") : (dark ? "#0a0d13" : "#f5f1e8"));
+        if (meta) meta.setAttribute("content", garden ? (dark ? "#010207" : "#5e97dc") : (dark ? (dusk ? "#1b1220" : "#0a0d13") : "#f5f1e8"));
       } catch (e) {}
     })();
     </script>

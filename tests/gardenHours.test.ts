@@ -12,7 +12,7 @@ import { GardenEngine } from "@/components/ufuq/garden/GardenEngine";
 import { PlantingBed } from "@/components/ufuq/garden/PlantingBed";
 import { PLANTING, type Meadow } from "@/components/ufuq/garden/meadow";
 import type { AnyCanvas } from "@/components/ufuq/garden/canvasKit";
-import { isDarkOutside, ORDINARY_DAY, readSkyTimes, type SkyTimes } from "@/lib/skyTimes";
+import { isDarkOutside, isDuskOutside, ORDINARY_DAY, readSkyTimes, type SkyTimes } from "@/lib/skyTimes";
 import { buildWidgetPayload } from "@/lib/prayerWidget";
 
 const at = (h: number, m = 0) => h * 60 + m;
@@ -33,12 +33,24 @@ describe("the light of each hour", () => {
     // The red leaves the sky at Isha.
     expect(night(CAIRO.isha)).toBe("night");
 
+    // Chosen outright, beside a dusk that can be chosen too, it is night at Maghrib as well; Fajr still comes.
+    const only = (m: number) => hourKey(gardenHour(m, CAIRO, "night", false));
+    for (let m = CAIRO.maghrib - TURN; m <= CAIRO.isha; m += 5) expect(only(m)).toBe("night");
+    expect(only(CAIRO.sunrise - 1)).toBe("fajr");
+    expect(only(at(12))).toBe("night");
+
     const day = (m: number) => hourKey(gardenHour(m, CAIRO, "day"));
     expect(day(CAIRO.sunrise)).toBe("sunrise");
     expect(day(at(11))).toBe("day");
     expect(day(CAIRO.asr)).toBe("day");
     expect(day(CAIRO.asr + TURN)).toBe("asr");
     expect(day(CAIRO.maghrib - 1)).toBe("sunrise");
+  });
+
+  it("is dusk outside from Maghrib until Isha, also where that falls after midnight", () => {
+    const clock = (m: number) => new Date(2026, 11, 27, Math.floor(m / 60) % 24, m % 60);
+    expect([CAIRO.maghrib - 1, CAIRO.maghrib, CAIRO.isha - 1, CAIRO.isha].map((m) => isDuskOutside(clock(m), CAIRO))).toEqual([false, true, true, false]);
+    expect([NORTH.maghrib - 1, at(23, 59), at(0, 9), at(0, 10)].map((m) => isDuskOutside(clock(m), NORTH))).toEqual([false, true, true, false]);
   });
 
   it("never leaves that side: day stays day, and night stays night", () => {

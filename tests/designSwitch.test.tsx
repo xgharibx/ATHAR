@@ -44,8 +44,12 @@ describe("the design switch", () => {
     expect(read("src/components/ufuq/UfuqShell.tsx")).toContain("<DesignSwitch />");
   });
 
-  it("opens «أفق» at night when no palette was ever chosen", () => {
-    expect(resolveUfuqPalette(undefined, false)).toBe("night");
+  it("opens «أفق» by the hour when no palette was ever chosen", () => {
+    expect(resolveUfuqPalette(undefined, false, true)).toBe("night");
+    expect(resolveUfuqPalette(undefined, true, false)).toBe("day");
+    // The first frame, before the app has loaded, says the same.
+    expect(read("index.html")).toContain('var palette = (hint && hint.palette) || "time";');
+    expect(read("src/components/settings/DesignPicker.tsx")).toContain("ufuqPalette: DEFAULT_UFUQ_PALETTE");
   });
 });
 

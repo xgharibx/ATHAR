@@ -236,9 +236,9 @@ describe("the filmed garden is retired", () => {
 });
 
 describe("the look and the brand", () => {
-  it("defaults to the garden, at night, inside «أفق»", () => {
+  it("defaults to the garden, by the hour, inside «أفق»", () => {
     expect(normalizeUfuqLook(undefined)).toBe("live");
-    expect(normalizeUfuqPalette(undefined)).toBe("night");
+    expect(normalizeUfuqPalette(undefined)).toBe("time");
     expect(normalizeUfuqLook("plain")).toBe("plain");
     expect(normalizeUfuqPalette("time")).toBe("time");
   });

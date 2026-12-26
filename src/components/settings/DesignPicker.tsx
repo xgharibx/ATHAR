@@ -6,7 +6,7 @@ import * as React from "react";
 import toast from "react-hot-toast";
 import { ArrowLeft, Check } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
-import { DEFAULT_DESIGN_MODE, DESIGN_MODES, UFUQ_LOOKS, type DesignMode, type UfuqLook } from "@/lib/design";
+import { DEFAULT_DESIGN_MODE, DEFAULT_UFUQ_PALETTE, DESIGN_MODES, UFUQ_LOOKS, type DesignMode, type UfuqLook } from "@/lib/design";
 import { cn } from "@/lib/utils";
 import { markUfuqArrival, preloadUfuq } from "@/components/ufuq/ufuqLazy";
 
@@ -41,8 +41,8 @@ function useSetDesign() {
       await Promise.race([preloadUfuq(), new Promise((r) => setTimeout(r, 1200))]);
       markUfuqArrival();
     }
-    // «أفق» opens at night, its most beautiful hour; the palette can be changed after.
-    setPrefs(mode === "ufuq" ? { designMode: mode, ufuqPalette: "night" } : { designMode: mode, lastClassicDesign: mode });
+    // «أفق» opens in the light of the hour; the palette can be changed after.
+    setPrefs(mode === "ufuq" ? { designMode: mode, ufuqPalette: DEFAULT_UFUQ_PALETTE } : { designMode: mode, lastClassicDesign: mode });
     toast.success(
       mode === "ufuq" ? "أهلًا بك في «أُفُق»" : mode === "classic-new" ? "جرّب «الكلاسيكي الجديد»: صفحة رئيسية مرتّبة" : "عدتَ إلى التصميم الكلاسيكي",
       { duration: 1800 },

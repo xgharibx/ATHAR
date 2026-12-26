@@ -37,7 +37,7 @@ import { DataGroup } from "@/components/settings/groups/DataGroup";
 import { AboutGroup } from "@/components/settings/groups/AboutGroup";
 import { APP_VERSION } from "@/lib/appVersion";
 import { DesignInvite } from "@/components/settings/DesignPicker";
-import { DEFAULT_DESIGN_MODE, resolveUfuqPalette } from "@/lib/design";
+import { DEFAULT_DESIGN_MODE, DEFAULT_UFUQ_PALETTE, resolveUfuqPalette } from "@/lib/design";
 import "@/styles/settings.css";
 import { goBack } from "@/lib/backStack";
 
@@ -143,7 +143,7 @@ function useGroupSummaries(): Record<SettingsGroupId, string> {
       ? [
         "أُفُق",
         { live: "الحديقة الحيّة", plain: "بسيط" }[prefs.ufuqLook ?? "live"],
-        prefs.ufuqPalette === "day" ? "نهار" : prefs.ufuqPalette === "night" ? "ليل" : prefs.ufuqPalette === "time" ? "حسب الوقت" : "حسب الهاتف",
+        { day: "نهار", dusk: "غروب", night: "ليل", time: "حسب الوقت", auto: "حسب الهاتف" }[prefs.ufuqPalette ?? DEFAULT_UFUQ_PALETTE],
       ].join(" · ")
       : `${prefs.designMode === "classic-new" ? "الكلاسيكي الجديد" : "الكلاسيكي"}، ${themeLabel(prefs.theme)}`,
     home: `${arNum(shownCards)} من ${arNum(order.length)} بطاقات`,

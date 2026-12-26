@@ -4,15 +4,15 @@ import { useNoorStore, type NoorTheme } from "@/store/noorStore";
 import { isAccountStorageOwnerTransitionInProgress } from "@/lib/accountStorageScope";
 import { getAccessibleAccentForeground, isSupportedOpaqueAccentColor } from "@/lib/accentContrast";
 import { getSamaPhase, SAMA_PHASE_COLORS } from "@/lib/samaTheme";
-import { isDarkOutside } from "@/lib/skyTimes";
+import { isDarkOutside, isDuskOutside } from "@/lib/skyTimes";
 import { rememberThemeForFirstPaint } from "@/lib/themeBootstrap";
 import { setCanvasColor } from "@/lib/nativeUI";
 import {
   DEFAULT_DESIGN_MODE,
+  DEFAULT_UFUQ_PALETTE,
   rememberDesignForFirstPaint,
   resolveUfuqPalette,
-  UFUQ_GARDEN_META_COLORS,
-  UFUQ_META_COLORS,
+  ufuqMetaColor,
   type DesignMode,
   type UfuqLook,
   type UfuqPalette,
@@ -219,7 +219,7 @@ export function designCurtainColor(
   const phase = getSamaPhase();
   if (target === "ufuq") {
     const resolved = resolveUfuqPalette(prefs.ufuqPalette, dark, isDarkOutside());
-    return (prefs.ufuqLook ?? "live") !== "plain" ? UFUQ_GARDEN_META_COLORS[resolved] : UFUQ_META_COLORS[resolved];
+    return ufuqMetaColor(resolved, prefs.ufuqLook ?? "live", isUfuqDusk(prefs.ufuqPalette));
   }
   const theme = resolveAvailableTheme(prefs.theme);
   if (theme === "system") return dark ? "#07080b" : "#f7f8ff";
@@ -235,6 +235,12 @@ export function designCurtainColor(
  */
 export function ufuqPaletteNow(palette: UfuqPalette | undefined): "day" | "night" {
   return resolveUfuqPalette(palette, Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches), isDarkOutside());
+}
+
+/** Dusk, chosen outright, or by the prayer times when it is dusk outside. */
+function isUfuqDusk(palette: UfuqPalette | undefined): boolean {
+  const chosen = palette ?? DEFAULT_UFUQ_PALETTE;
+  return chosen === "dusk" || (chosen === "time" && isDuskOutside());
 }
 
 /** Exported for tests: applying a theme must also retint the browser chrome. */
@@ -297,12 +303,17 @@ export function applyUfuqDesign(palette: UfuqPalette | undefined, look: UfuqLook
   root.classList.remove(...ALL_THEME_CLASSES);
   root.classList.add(resolved === "night" ? "dark" : "light");
   root.dataset.design = "ufuq";
+  // What was chosen first: whoever follows the palette finds both.
+  root.dataset.ufuqChosen = palette ?? DEFAULT_UFUQ_PALETTE;
   root.dataset.ufuqPalette = resolved;
+  // The garden brings its own dusk; on plain paper the page itself takes its colour.
+  const dusk = isUfuqDusk(palette);
+  root.toggleAttribute("data-ufuq-dusk", dusk);
   // «بستان الذِّكر» is the garden with a flower bed: same palettes, same frame.
   root.dataset.ufuqLook = look === "plain" ? "plain" : "garden";
   root.style.removeProperty("--accent");
   applyAccentForeground(root);
-  const color = look !== "plain" ? UFUQ_GARDEN_META_COLORS[resolved] : UFUQ_META_COLORS[resolved];
+  const color = ufuqMetaColor(resolved, look, dusk);
   setMetaThemeColor(color);
   return color;
 }
@@ -311,6 +322,8 @@ function clearUfuqDesign() {
   const root = document.documentElement;
   delete root.dataset.design;
   delete root.dataset.ufuqPalette;
+  delete root.dataset.ufuqChosen;
+  delete root.dataset.ufuqDusk;
   delete root.dataset.ufuqLook;
 }
 
@@ -336,7 +349,7 @@ export function useApplyTheme() {
   // other design's colours, or of «أفق»'s day sky at night).
   useLayoutEffect(() => {
     if (useNoorStore.persist.hasHydrated() && !isAccountStorageOwnerTransitionInProgress()) {
-      rememberDesignForFirstPaint(designMode, ufuqPalette ?? "night", ufuqLook);
+      rememberDesignForFirstPaint(designMode, ufuqPalette ?? DEFAULT_UFUQ_PALETTE, ufuqLook);
     }
     if (designMode !== "ufuq") return;
     // «أفق» replaces the classic theme while it is on; the classic choice is
@@ -349,7 +362,7 @@ export function useApplyTheme() {
     // «الوقت» turns to night at Maghrib and back at sunrise while the app is open.
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
-    const timer = ufuqPalette === "time" ? window.setInterval(refresh, 60 * 1000) : 0;
+    const timer = (ufuqPalette ?? DEFAULT_UFUQ_PALETTE) === "time" ? window.setInterval(refresh, 60 * 1000) : 0;
     return () => {
       mq?.removeEventListener?.("change", refresh);
       document.removeEventListener("visibilitychange", onVisible);

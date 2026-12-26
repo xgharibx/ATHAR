@@ -10,7 +10,7 @@ import { clamp, cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/Slider";
 import { Segmented, SettingsRow, SettingsSection, ToggleRow } from "@/components/settings/SettingsUI";
 import { DesignPicker, UfuqLookPicker } from "@/components/settings/DesignPicker";
-import { UFUQ_PALETTES } from "@/lib/design";
+import { DEFAULT_UFUQ_PALETTE, UFUQ_PALETTES } from "@/lib/design";
 import { usePlatform } from "@/components/settings/settingsHooks";
 
 const APP_ICON_CHOICES: Array<{ id: AppIconName; label: string; colors: [string, string] }> = [
@@ -78,11 +78,11 @@ export function AppearanceGroup() {
               id="ufuq-palette"
               icon={<Palette size={17} />}
               title="النهار والليل"
-              hint={prefs.ufuqPalette === "time" ? "يحلّ الليل بعد المغرب ويعود النهار بعد الشروق" : undefined}
+              hint={(prefs.ufuqPalette ?? DEFAULT_UFUQ_PALETTE) === "time" ? "نهارٌ بعد الشروق، وغروبٌ عند المغرب، ثم ليل" : undefined}
             >
               <Segmented
                 label="النهار والليل"
-                value={prefs.ufuqPalette ?? "night"}
+                value={prefs.ufuqPalette ?? DEFAULT_UFUQ_PALETTE}
                 options={UFUQ_PALETTES.map((p) => ({ value: p.id, label: p.label }))}
                 onChange={(value) => setPrefs({ ufuqPalette: value })}
               />

@@ -24,9 +24,11 @@ export type DesignMode = "classic" | "classic-new" | "ufuq";
 /**
  * «أفق» has a day and a night palette, chosen outright or followed: from the
  * phone's light/dark setting («الهاتف»), or from the prayer times («الوقت»):
- * night from Maghrib until Fajr.
+ * night from Maghrib until the sun rises, and the light of Maghrib until Isha.
+ * That light can be chosen too («غروب»): the night palette, in the amber and
+ * violet of dusk.
  */
-export type UfuqPalette = "auto" | "time" | "day" | "night";
+export type UfuqPalette = "auto" | "time" | "day" | "dusk" | "night";
 
 /**
  * The look inside «أفق»: the drawn garden that grows a flower with every
@@ -49,8 +51,17 @@ export const UFUQ_PALETTES: ReadonlyArray<{ id: UfuqPalette; label: string }> = 
   { id: "auto", label: "الهاتف" },
   { id: "time", label: "الوقت" },
   { id: "day", label: "نهار" },
+  { id: "dusk", label: "غروب" },
   { id: "night", label: "ليل" },
 ];
+
+/** What the button in the top bar goes through, one touch after the other. */
+export const UFUQ_ROUND = ["day", "dusk", "night", "time"] as const satisfies readonly UfuqPalette[];
+export function nextUfuqPalette(palette: UfuqPalette | undefined): UfuqPalette {
+  // «الهاتف» is chosen in the settings; from it, too, the day comes next.
+  const at = UFUQ_ROUND.indexOf((palette ?? DEFAULT_UFUQ_PALETTE) as (typeof UFUQ_ROUND)[number]);
+  return UFUQ_ROUND[(at + 1) % UFUQ_ROUND.length]!;
+}
 
 export const UFUQ_LOOKS: ReadonlyArray<{ id: UfuqLook; label: string; hint: string }> = [
   { id: "live", label: "الحديقة الحيّة", hint: "حديقة تنمو بتسبيحك: كل ذكرٍ تتفتّح له زهرة، ونخلُك يُثمر بمواظبتك" },
@@ -69,6 +80,13 @@ export const UFUQ_GARDEN_META_COLORS: Record<UfuqResolvedPalette, string> = {
   night: "#010207",
 };
 
+/** Plain paper at dusk (ufuq.css, data-ufuq-dusk). The garden's sky is as dark at the top then as at night. */
+const UFUQ_DUSK_META_COLOR = "#1b1220";
+export function ufuqMetaColor(resolved: UfuqResolvedPalette, look: UfuqLook, dusk: boolean): string {
+  if (look !== "plain") return UFUQ_GARDEN_META_COLORS[resolved];
+  return dusk && resolved === "night" ? UFUQ_DUSK_META_COLOR : UFUQ_META_COLORS[resolved];
+}
+
 /** Read by index.html before the app loads, so the right design paints first. */
 export const DESIGN_BOOTSTRAP_STORAGE_KEY = "athar_design_v1";
 
@@ -81,11 +99,11 @@ export function isClassicFamily(mode: DesignMode | undefined): boolean {
   return mode !== "ufuq";
 }
 
-/** «أفق» opens at night unless the person chose otherwise. */
-export const DEFAULT_UFUQ_PALETTE: UfuqPalette = "night";
+/** «أفق» follows the prayer times unless the person chose otherwise: day, dusk and night, each at its own hour. */
+export const DEFAULT_UFUQ_PALETTE: UfuqPalette = "time";
 
 export function normalizeUfuqPalette(value: unknown): UfuqPalette {
-  return value === "day" || value === "night" || value === "time" || value === "auto" ? value : DEFAULT_UFUQ_PALETTE;
+  return value === "day" || value === "dusk" || value === "night" || value === "time" || value === "auto" ? value : DEFAULT_UFUQ_PALETTE;
 }
 
 /** The filmed garden was retired: anyone who had it gets the drawn one. */
@@ -105,7 +123,7 @@ export function resolveUfuqPalette(
 ): UfuqResolvedPalette {
   const chosen = palette ?? DEFAULT_UFUQ_PALETTE;
   if (chosen === "day") return "day";
-  if (chosen === "night") return "night";
+  if (chosen === "night" || chosen === "dusk") return "night";
   if (chosen === "time") return nightByPrayerTime ? "night" : "day";
   return systemPrefersDark ? "night" : "day";
 }

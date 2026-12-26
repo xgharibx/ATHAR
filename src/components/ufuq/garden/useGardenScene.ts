@@ -24,7 +24,10 @@ type Scene = { mode: SpriteMode; hour: HourBlend };
 
 function currentScene(): Scene {
   const mode = currentMode();
-  return { mode, hour: gardenHour(minuteOf(new Date()), readSkyTimes() ?? ORDINARY_DAY, mode) };
+  const { designMode, ufuqPalette } = useNoorStore.getState().prefs;
+  const chosen = designMode === "ufuq" ? ufuqPalette : undefined;
+  if (chosen === "dusk" && mode === "night") return { mode, hour: { from: "maghrib", to: "maghrib", t: 0 } };
+  return { mode, hour: gardenHour(minuteOf(new Date()), readSkyTimes() ?? ORDINARY_DAY, mode, chosen !== "night") };
 }
 
 /** The palette and the hour together, so the garden never sees one without the other. */
@@ -39,9 +42,9 @@ export function useGardenScene(): Scene & { live: boolean } {
       setScene((was) => (was.mode === next.mode && hourKey(was.hour) === hourKey(next.hour) ? was : next));
     };
     read();
-    // The palette lives on <html>; follow it, including «الوقت» turning at Maghrib.
+    // The palette lives on <html>; follow it, including «الوقت» turning at Maghrib, and dusk giving way to night.
     const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ufuq-palette"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ufuq-palette", "data-ufuq-chosen"] });
     // The light passes through the day's hours while the app is open, and on coming back to it.
     const timer = window.setInterval(() => document.hidden || read(), 30_000);
     const onVisible = () => document.hidden || read();
