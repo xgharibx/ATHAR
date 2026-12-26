@@ -84,6 +84,15 @@ describe("iOS-style touches", () => {
     expect(read("src/App.tsx")).toMatch(/syncBackSwipe\(location\.pathname\)/);
   });
 
+  it("knows by itself that the person closed the app: iOS forgets the saved state only a few seconds later", () => {
+    const app = read("ios/App/App/AppDelegate.swift");
+    const body = (name: string) => app.slice(app.indexOf(name), app.indexOf("\n    }\n", app.indexOf(name)));
+    expect(body("func applicationWillTerminate")).toContain("set(true, forKey: Self.closedByPerson)");
+    expect(body("shouldRestoreSecureApplicationState")).toContain("reopened = !UserDefaults.standard.bool(forKey: Self.closedByPerson)");
+    // Forgotten at the next start, once that has been asked.
+    expect(body("didFinishLaunchingWithOptions")).toContain("removeObject(forKey: Self.closedByPerson)");
+  });
+
   it("every Modal sheet can be pulled down and slides away; all share one spring", () => {
     const modal = read("src/components/ui/Modal.tsx");
     expect(modal).toMatch(/useSheetDrag\(\{ sheet: sheetRef, handle: handleRef, backdrop: backdropRef/);

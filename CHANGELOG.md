@@ -21,6 +21,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 - What is opened most is fetched while the phone rests, and so is what lies beneath the page that is
   open. With a processor slowed four times, a page is there 0.18 seconds after the first tap on it
   (it was 0.45); opened again, or on the way back, as fast as before.
+- An iPhone starts at the home when you have closed Athar yourself, also when you open it again at
+  once: for a few seconds it could still open where you had been.
 - The second half of a double tap no longer presses what stands on the page that has just opened.
 - In «أفق» a page keeps its own cards while it leaves (deeper where people read, clearer elsewhere);
   they took the next page's look at once. No colour has changed.

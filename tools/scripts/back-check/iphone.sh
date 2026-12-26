@@ -46,6 +46,7 @@ rest() {
     sleep 3
   done
   echo "$(date -u +%H:%M:%S) $1: $said"
+  ps -Ao %cpu,comm -r | head -6 | cut -c1-110 || true
 }
 
 cd "$HERE/iphone"

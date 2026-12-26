@@ -37,6 +37,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var nativeAuthDeliveryAttempts = 0
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // (Read already, as iOS asked whether to restore: that comes first.)
+        UserDefaults.standard.removeObject(forKey: Self.closedByPerson)
         // The Apple Watch app: prayer times out, tasbeeh counts in.
         WatchBridge.shared.activate()
         // Keep the Adhan queued past the app's own week, also while it stays closed.
@@ -88,16 +90,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         RecitationBackgroundDownloads.shared.reconnect()
     }
 
-    /// iOS closed Athar by itself while it was out of sight. It asks for the saved state then, and never after the
+    /// iOS closed Athar by itself while it was out of sight. It asks for the saved state then, and not after the
     /// person closed it: the page opens on what was open in it (src/lib/lastOpen.ts), and otherwise at the home.
     private(set) static var reopened = false
+
+    /// The person closed it, in the app switcher (`applicationWillTerminate`; iOS closes an app without a word). iOS
+    /// throws the saved state away then, but not at once: opened again within seconds, it was still asked for.
+    private static let closedByPerson = "athar_closed_by_person"
 
     func application(_ application: UIApplication, shouldSaveSecureApplicationState coder: NSCoder) -> Bool {
         true
     }
 
     func application(_ application: UIApplication, shouldRestoreSecureApplicationState coder: NSCoder) -> Bool {
-        Self.reopened = true
+        Self.reopened = !UserDefaults.standard.bool(forKey: Self.closedByPerson)
         // The page keeps what was open itself: there is nothing for UIKit to put back.
         return false
     }
@@ -152,7 +158,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
-        // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
+        UserDefaults.standard.set(true, forKey: Self.closedByPerson)
     }
 
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
