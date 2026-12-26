@@ -100,7 +100,7 @@ export default function SearchBar({ large = false, autoFocus = false }: SearchBa
           <path d="m21 21-4.3-4.3" />
         </svg>
 
-        <input
+        <input enterKeyHint="search"
           ref={inputRef}
           type="text"
           aria-label="بحث في المعجزات"

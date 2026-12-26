@@ -150,7 +150,7 @@ export default function Companions() {
           {/* Search */}
           <div className="relative mt-2" role="search" aria-label="بحث في الصحابة">
             <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" aria-hidden="true" />
-            <input
+            <input enterKeyHint="search"
               type="search"
               dir="rtl"
               aria-label="بحث في الصحابة"

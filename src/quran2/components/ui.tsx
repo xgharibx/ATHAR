@@ -6,6 +6,7 @@ import { useBackClose } from "@/lib/backStack";
 import { findOnGlass } from "@/lib/onGlass";
 import { useScrollLock } from "@/lib/scrollLock";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
+import { PageShape } from "@/components/ui/PageShape";
 
 /**
  * A bottom sheet of the Quran pages, on the app's shared sheet behaviour
@@ -94,7 +95,9 @@ export function Q2Sheet({ open, onClose, label, children }: {
   );
 }
 
-export function Q2Loading({ label = "لحظات…" }: { label?: string }) {
+/** While something is fetched: its shape, or in words what it is, where that takes long the first time. */
+export function Q2Loading({ label, of, count }: { label?: string } & Pick<React.ComponentProps<typeof PageShape>, "of" | "count">) {
+  if (!label) return <PageShape of={of} count={count} card="q2-card" label="لحظات…" />;
   return (
     <div className="q2-empty" role="status" aria-live="polite">
       <div className="q2-spin" style={{ margin: "0 auto 10px" }} aria-hidden="true" />

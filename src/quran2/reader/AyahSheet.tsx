@@ -42,7 +42,7 @@ function TranslationPanel({ s, a }: { s: number; a: number }) {
       </div>
       <div className="q2-card" style={{ marginTop: 10, padding: "14px 16px" }} role="tabpanel">
         <div className="q2-small" style={{ marginBottom: 6 }}><bdi>{t.by}</bdi></div>
-        {q.isLoading ? <Q2Loading /> : null}
+        {q.isLoading ? <Q2Loading of="text" count={4} /> : null}
         {q.isError ? <Q2Error label="تعذّر تحميل الترجمة. تحقق من الاتصال." onRetry={() => void q.refetch()} /> : null}
         {q.data?.[a - 1] ? (
           <p dir={t.dir} lang={t.lang} style={{ fontSize: 16, lineHeight: 1.9, textAlign: "start" }}>{q.data[a - 1]}</p>
@@ -142,7 +142,7 @@ export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay
 
       {tab === "ask" ? (
         <div style={{ marginTop: 12 }}>
-          <React.Suspense fallback={<Q2Loading />}>
+          <React.Suspense fallback={<Q2Loading of="text" count={4} />}>
             <AskPanel s={s} a={a} />
           </React.Suspense>
         </div>
@@ -173,7 +173,7 @@ export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay
           <div className="q2-small" style={{ marginBottom: 6 }}>
             {edition.name} — {edition.author}
           </div>
-          {q.isLoading ? <Q2Loading /> : null}
+          {q.isLoading ? <Q2Loading of="text" count={4} /> : null}
           {q.isError ? <Q2Error label="تعذّر تحميل التفسير. تحقق من الاتصال." onRetry={() => void q.refetch()} /> : null}
           {shown.map((p, i) => (
             <p key={i} style={{ fontSize: 16, lineHeight: 2, marginTop: i ? 10 : 0 }}>{p}</p>

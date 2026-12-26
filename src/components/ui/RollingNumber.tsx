@@ -7,14 +7,13 @@
 import * as React from "react";
 import "@/styles/rollingNumber.css";
 import { DUR_QUICK, SPRING } from "@/lib/motion";
-import { useDigits } from "@/components/ui/Num";
+import { inDigits } from "@/components/ui/Num";
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export function RollingNumber({ value, className }: { value: number; className?: string }) {
   const n = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
   const digits = String(n).split("");
-  const write = useDigits();
   const ref = React.useRef<HTMLSpanElement>(null);
   const prev = React.useRef(n);
   React.useEffect(() => {
@@ -32,7 +31,7 @@ export function RollingNumber({ value, className }: { value: number; className?:
           // Keyed from the right, so the units stay the same strip as the number grows.
           <span key={digits.length - i} className="rolling-digit">
             <span className="rolling-strip" style={{ transform: `translate3d(0, ${-Number(d) * 10}%, 0)` }}>
-              {DIGITS.map((x) => <span key={x}>{write(x)}</span>)}
+              {DIGITS.map((x) => <span key={x}>{inDigits(x)}</span>)}
             </span>
           </span>
         ))}

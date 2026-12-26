@@ -3,6 +3,7 @@ package com.athar.adhkar;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.text.format.DateFormat;
 import android.util.AtomicFile;
@@ -71,7 +72,9 @@ public class NativeUIPlugin extends Plugin {
      * The colour behind the page. It is what shows for a moment wherever the
      * page is not drawn yet (a quick fling, a screen sliding in), so it follows
      * the theme: that moment is then the page's own colour, not the green
-     * launch colour from capacitor.config.
+     * launch colour from capacitor.config. The same behind the phone's bars where
+     * the page does not reach under them: with an Android System WebView before 140
+     * Capacitor's SystemBars keeps it off them, and the window itself shows there.
      */
     @PluginMethod
     public void setCanvasColor(PluginCall call) {
@@ -83,11 +86,28 @@ public class NativeUIPlugin extends Plugin {
             return;
         }
         getActivity().runOnUiThread(() -> {
-            WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-            if (webView != null) webView.setBackgroundColor(color);
-            if (refreshLayout != null) refreshLayout.setBackgroundColor(color);
+            canvasColor = color;
+            paintCanvas();
             call.resolve();
         });
+    }
+
+    /** What the app asked for last; none before the page has said it. */
+    private Integer canvasColor;
+
+    private void paintCanvas() {
+        if (canvasColor == null || getActivity() == null) return;
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) webView.setBackgroundColor(canvasColor);
+        if (refreshLayout != null) refreshLayout.setBackgroundColor(canvasColor);
+        getActivity().getWindow().getDecorView().setBackgroundColor(canvasColor);
+    }
+
+    /** SystemBars gives the window the launch colour again whenever this happens (the phone's dark mode, a turn): after it. */
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        if (getActivity() != null) getActivity().getWindow().getDecorView().post(this::paintCanvas);
     }
 
     @PluginMethod

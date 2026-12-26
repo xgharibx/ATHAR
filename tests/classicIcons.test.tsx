@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({ prefs: { designMode: "classic" } }));
 vi.mock("@/store/noorStore", () => ({ useNoorStore: (pick: (s: typeof state) => unknown) => pick(state) }));
 import { drawnFor, SkyIcon, SkyText } from "@/components/icons/SkyIcon";
 import { SKY_WINDOWS, skyWindowSvg } from "@/components/icons/skyWindows";
-import { classicDigits, Num } from "@/components/ui/Num";
+import { inDigits, Num } from "@/components/ui/Num";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
 
@@ -105,15 +105,11 @@ describe("the classic's own icons", () => {
 });
 
 describe("one form of digits on a screen", () => {
-  it("writes ١٢٣ in the classic, with its own percent sign, and leaves the words alone", () => {
-    expect(classicDigits("التقدّم: 3/33، 40%")).toBe("التقدّم: ٣/٣٣، ٤٠٪");
+  it.each(["classic", "ufuq"])("writes ١٢٣ (%s), with its own percent sign, and leaves the words alone", (design) => {
+    state.prefs.designMode = design;
+    expect(inDigits("التقدّم: 3/33، 40%")).toBe("التقدّم: ٣/٣٣، ٤٠٪");
     expect(html(h(Num, null, [3, "/", 33]))).toBe("٣/٣٣");
     expect(html(h(RollingNumber, { value: 7 }))).toContain("<span>٧</span>");
-  });
-  it("gives «أفق» the very pieces it was given", () => {
-    state.prefs.designMode = "ufuq";
-    expect(html(h(Num, null, [3, "/", 33]))).toBe("3/33");
-    expect(html(h(RollingNumber, { value: 7 }))).toContain("<span>7</span>");
   });
 });
 

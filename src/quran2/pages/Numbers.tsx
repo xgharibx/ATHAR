@@ -33,7 +33,7 @@ export default function Q2Numbers() {
     return { count: m.roots.size, lemmas: m.lemmas.size, top: top.slice(0, 12), pos };
   }, [morph.data]);
 
-  if (!stats || !meta.data || !text.data) return <Q2Loading />;
+  if (!stats || !meta.data || !text.data) return <Q2Loading of="cards" />;
   const m = meta.data;
   const name = (s: number) => m.surahs[s - 1]!.name;
   const maxTop = roots?.top[0]?.n ?? 1;

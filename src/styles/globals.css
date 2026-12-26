@@ -6374,68 +6374,67 @@ body[data-sheet][data-sheet] .floating-nav-row {
 /* ──────────────────────────────────────────────────────────────────────────
    App shell — stop the browser behaving like a browser on touch devices.
 
-   Deliberately behind `pointer: coarse`. On a desktop browser athark.org is
-   still a website, and removing text selection or ctrl+scroll zoom there would
-   be hostile. Phones and tablets — the Android app, the iOS home-screen app,
+   Deliberately only where src/lib/appShellBehaviour.ts has set its class, and
+   not by `pointer: coarse`, which a phone with a pen or a mouse denies. On a
+   desktop browser athark.org is still a website, and removing text selection
+   or ctrl+scroll zoom there would be hostile. Phones and tablets — the Android app, the iOS home-screen app,
    and mobile web — get app behaviour.
    ────────────────────────────────────────────────────────────────────────── */
-@media (pointer: coarse) {
-  html {
-    /* Kill the rubber-band scroll past the end of a page, which instantly
-       reads as "this is a web page in a browser". */
-    overscroll-behavior: none;
-    -webkit-text-size-adjust: 100%;   /* no reflow on orientation change */
-    text-size-adjust: 100%;
-  }
+html:where(.app-shell-touch) {
+  /* Kill the rubber-band scroll past the end of a page, which instantly
+     reads as "this is a web page in a browser". */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;   /* no reflow on orientation change */
+  text-size-adjust: 100%;
+}
 
-  body {
-    overscroll-behavior: none;
-    /* `manipulation` removes the 300ms tap delay without disabling pinch zoom. */
-    touch-action: manipulation;
-    /* No grey flash on every tap. */
-    -webkit-tap-highlight-color: transparent;
-    /* No "Copy / Look Up / Share" bubble on long-press. Adhkar and ayat all
-       have explicit copy and share buttons, so nothing is lost. */
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
-  }
+:where(.app-shell-touch) body {
+  overscroll-behavior: none;
+  /* `manipulation` removes the 300ms tap delay without disabling pinch zoom. */
+  touch-action: manipulation;
+  /* No grey flash on every tap. */
+  -webkit-tap-highlight-color: transparent;
+  /* No "Copy / Look Up / Share" bubble on long-press. Adhkar and ayat all
+     have explicit copy and share buttons, so nothing is lost. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 
-  /* Anywhere the user genuinely types or needs to select, give it back. */
-  input,
-  textarea,
-  select,
-  [contenteditable="true"],
-  .selectable,
-  .selectable * {
-    -webkit-user-select: text;
-    user-select: text;
-    -webkit-touch-callout: default;
-  }
+/* Anywhere the user genuinely types or needs to select, give it back. */
+:where(.app-shell-touch) input,
+:where(.app-shell-touch) textarea,
+:where(.app-shell-touch) select,
+:where(.app-shell-touch) [contenteditable="true"],
+:where(.app-shell-touch) .selectable,
+:where(.app-shell-touch) .selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 
-  /* iOS ignores `user-scalable=no`, and Safari zooms the WHOLE page whenever a
-     focused field's text is under 16px — then leaves the page zoomed after the
-     keyboard closes. It is the most website-like thing left in an installed
-     app, and no amount of viewport metadata prevents it. A 16px floor does.
-     `max()` keeps anything already larger at its own size. */
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-  textarea,
-  select {
-    font-size: max(16px, 1em);
-  }
+/* iOS ignores `user-scalable=no`, and Safari zooms the WHOLE page whenever a
+   focused field's text is under 16px — then leaves the page zoomed after the
+   keyboard closes. It is the most website-like thing left in an installed
+   app, and no amount of viewport metadata prevents it. A 16px floor does.
+   `max()` keeps anything already larger at its own size. */
+:where(.app-shell-touch) input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+:where(.app-shell-touch) textarea,
+:where(.app-shell-touch) select {
+  font-size: max(16px, 1em);
+}
 
-  /* Momentum scrolling inside sheets and lists, so they feel native rather
-     than like a page that happens to scroll. */
-  [class*="overflow-y-auto"],
-  [class*="overflow-auto"] {
-    -webkit-overflow-scrolling: touch;
-  }
+/* Momentum scrolling inside sheets and lists, so they feel native rather
+   than like a page that happens to scroll. */
+:where(.app-shell-touch) [class*="overflow-y-auto"],
+:where(.app-shell-touch) [class*="overflow-auto"] {
+  -webkit-overflow-scrolling: touch;
+}
 
-  /* Surfaces that run their own pinch gesture (the Mushaf font zoom) must not
-     also let the browser pan-zoom underneath them. */
-  [data-pinch-zoom] {
-    touch-action: pan-x pan-y;
-  }
+/* Surfaces that run their own pinch gesture (the Mushaf font zoom) must not
+   also let the browser pan-zoom underneath them. */
+:where(.app-shell-touch) [data-pinch-zoom] {
+  touch-action: pan-x pan-y;
 }
 
 /* ── Bottom-nav overflow — a floating dot-button, not a tab ──────────────

@@ -63,7 +63,7 @@ export default function SearchPage() {
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <input
+              <input enterKeyHint="search"
                 type="text"
                 value={query}
                 onChange={(e) => handleSearch(e.target.value)}

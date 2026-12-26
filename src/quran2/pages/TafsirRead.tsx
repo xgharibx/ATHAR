@@ -44,7 +44,7 @@ export default function Q2TafsirRead() {
   const edition = Q2_TAFSIRS.find((t) => t.id === id)!;
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!text.data || !info) return <Q2Loading />;
+  if (!text.data || !info) return <Q2Loading of="text" />;
   const surah = text.data.surahs[s - 1]!;
 
   return (

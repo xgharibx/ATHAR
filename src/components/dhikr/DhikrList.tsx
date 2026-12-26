@@ -57,6 +57,15 @@ const SHOW_AUTO_READ = false;
 /** Cards drawn in the first paint of a section; the rest follow right after. */
 const FIRST_CARDS = 6;
 
+/** How long until the adhkar of the day begin anew: at fajr, or at midnight where that is not known. */
+function untilRenewed(fajrTime: Parameters<typeof getNextIbadahBoundary>[1]): string {
+  const now = new Date();
+  const boundary = getNextIbadahBoundary(now, fajrTime) ?? getNextLocalMidnight(now);
+  const minutes = Math.ceil((boundary.getTime() - now.getTime()) / 60000);
+  const h = Math.floor(minutes / 60);
+  return h > 0 ? `${h}س ${minutes % 60}د` : `${minutes % 60} د`;
+}
+
 export function DhikrList(props: Readonly<{
   sectionId: string;
   title: string;
@@ -140,18 +149,11 @@ export function DhikrList(props: Readonly<{
       .filter((entry): entry is { originalIndex: number; item: DhikrItem } => !!entry.item);
   }, [props.items, savedItemOrder]);
 
-  const [midnightLabel, setMidnightLabel] = React.useState<string>("");
+  // Known from the first drawing: the line would push the cards down if it came after.
+  const [midnightLabel, setMidnightLabel] = React.useState(() => (isDailySectionLocked ? untilRenewed(fajrTime) : ""));
   React.useEffect(() => {
     if (!isDailySectionLocked) return;
-    function calc() {
-      const now = new Date();
-      const boundary = getNextIbadahBoundary(now, fajrTime) ?? getNextLocalMidnight(now);
-      const diffMs = boundary.getTime() - now.getTime();
-      const diffMins = Math.ceil(diffMs / 60000);
-      const h = Math.floor(diffMins / 60);
-      const m = diffMins % 60;
-      setMidnightLabel(h > 0 ? `${h}س ${m}د` : `${m} د`);
-    }
+    const calc = () => setMidnightLabel(untilRenewed(fajrTime));
     calc();
     const id = setInterval(calc, 60000);
     return () => clearInterval(id);

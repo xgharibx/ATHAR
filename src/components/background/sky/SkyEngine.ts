@@ -7,6 +7,7 @@
  * is due. While a finger moves the page, or something quick crosses the sky, there is
  * one for every frame of the screen: a sky that follows the page in steps looks broken.
  */
+import { isTouchScreen } from "@/lib/touchScreen";
 import { moonIllumination, moonPhase } from "@/components/ufuq/garden/gardenMath";
 import { openCount } from "@/lib/backStack";
 import { QuietPlaces, type SkyWindow } from "./quietPlaces";
@@ -55,7 +56,7 @@ const isModest = () => {
   const told = !/AppleWebKit/.test(userAgent) || /Chrome\//.test(userAgent);
   return (told && hardwareConcurrency <= 4) || deviceMemory <= 3;
 };
-const atDesk = () => window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
+const atDesk = () => !isTouchScreen() && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
 
 export type SkyOptions = {
   palette: SkyPalette;

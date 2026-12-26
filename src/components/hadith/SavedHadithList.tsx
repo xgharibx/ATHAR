@@ -114,7 +114,7 @@ export function SavedHadithList({ removable = false, emptyAction }: { removable?
       <div className="flex items-center gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-(--stroke) bg-(--card) px-3 py-2">
           <Search size={15} aria-hidden="true" className="text-(--muted) shrink-0" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في محفوظاتك وملاحظاتك" aria-label="ابحث في المحفوظات"
+          <input enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في محفوظاتك وملاحظاتك" aria-label="ابحث في المحفوظات"
             className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
         </label>
         <button type="button" onClick={onExport} disabled={!shown.length}

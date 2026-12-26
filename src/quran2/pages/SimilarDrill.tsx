@@ -48,7 +48,7 @@ export default function Q2SimilarDrill() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text.data, meta.data, index.data, scope, round]);
 
-  if (!text.data || !meta.data || !index.data) return <Q2Loading />;
+  if (!text.data || !meta.data || !index.data) return <Q2Loading of="text" />;
   const m = meta.data;
   const q = questions[step];
   const reset = (next: Scope = scope) => {

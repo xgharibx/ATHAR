@@ -193,7 +193,8 @@ function syncNativeSystemBars(color: string) {
   const style = systemBarsStyleFor(color);
   if (style) void SystemBars.setStyle({ style }).catch(() => {});
   // And what shows behind the page where it is not drawn yet.
-  setCanvasColor(color);
+  // After the bars: on Android their style paints the window in the launch colour.
+  setCanvasColor(color, !!style);
 }
 
 function applyAccentForeground(root: HTMLElement) {

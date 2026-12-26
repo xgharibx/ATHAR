@@ -418,7 +418,7 @@ export default function Q2Reader() {
   const onPickAyah = React.useCallback((a: number) => setAyahOpen(a), []);
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل نص القرآن." onRetry={() => { void text.refetch(); void meta.refetch(); }} />;
-  if (!surah || !info || !meta.data) return <Q2Loading />;
+  if (!surah || !info || !meta.data) return <Q2Loading of="text" />;
 
   const [firstPage, lastPage] = surahPages(meta.data, s);
   const pickedWord = picked ? surah.ayahs[picked.a - 1]?.words[picked.w - 1] : undefined;

@@ -158,7 +158,7 @@ export default function Q2HifzSession() {
     window.scrollTo({ top: 0 });
   };
 
-  if (!text.data || !meta.data) return <Q2Loading />;
+  if (!text.data || !meta.data) return <Q2Loading of="text" />;
 
   if (!item) {
     const forgot = done.filter((d) => d.grade === 1).length;

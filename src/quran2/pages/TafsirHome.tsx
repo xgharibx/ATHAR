@@ -148,7 +148,7 @@ export default function Q2TafsirHome() {
             </button>
           ))}
         </div>
-        <input className="q2-input" style={{ marginTop: 10 }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="ابحث عن سورة" aria-label="ابحث عن سورة" />
+        <input enterKeyHint="search" className="q2-input" style={{ marginTop: 10 }} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="ابحث عن سورة" aria-label="ابحث عن سورة" />
         <div className="q2-card" style={{ marginTop: 10, maxHeight: 360, overflowY: "auto" }}>
           {surahs.map((x) => (
             <button key={x.id} type="button" className="q2-row q2-press" onClick={() => navigate(`/quran/tafsir/read/${x.id}?t=${tafsir}`)}>

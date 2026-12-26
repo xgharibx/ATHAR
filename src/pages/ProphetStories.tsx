@@ -314,7 +314,7 @@ export function ProphetStoriesPage() {
             {/* Search */}
             <div className="relative" role="search" aria-label="بحث في قصص الأنبياء">
               <Search size={14} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 opacity-40 pointer-events-none" />
-              <input
+              <input enterKeyHint="search"
                 type="search"
                 dir="rtl"
                 placeholder="ابحث باسم النبي أو الدرس…"

@@ -441,7 +441,7 @@ export default function Q2MushafPage() {
   }, []);
 
   if (text.isError || meta.isError) return <Q2Error label="تعذّر تحميل المصحف." />;
-  if (!text.data || !meta.data) return <Q2Loading />;
+  if (!text.data || !meta.data) return <Q2Loading of="text" />;
   const m = meta.data;
   const t = text.data;
 

@@ -4,6 +4,22 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.167 (build 180): the small things
+
+- **A page shows its shape while it is fetched.** The Quran's pages, listening and the hadith books
+  stood with one short line, or nothing, and then everything landed at once. The rows, cards or
+  lines that are coming are drawn now, on the same ground, and only if it takes a moment.
+- **The adhkar stand still as they open.** On a slow start the first card grew to three times its
+  height after it was shown, and pushed the rest away. Opening a hadith or a hadith book does not
+  move what is on the screen any more either.
+- **The keyboard's key says «بحث»** in every search box, and puts the keyboard away.
+- **Numbers are written one way,** ١٢٣, also on the adhkar and the tasbeeh in «أفق». (The text of a
+  dhikr, names, titles and the version stay as they are.)
+- **A phone with a pen or a mouse is a phone.** Its browser says that the pointer is a fine one, and
+  the app was a web page there: a long press selected its text, and the keyboard stayed.
+- **No green strip behind the bars on older Android phones** after the app has opened: it has the
+  colour of the theme.
+
 ## 1.2.166 (build 179): every button answers
 
 - **What you press shows it.** Nearly a third of the buttons in «أفق», and more than a third in the

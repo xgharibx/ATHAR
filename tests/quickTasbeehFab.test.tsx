@@ -73,7 +73,7 @@ describe("Quick Tasbeeh floating counter", () => {
     act(() => document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
 
     const phrase = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "سبحان الله")!;
-    const target = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "100")!;
+    const target = [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "١٠٠")!;
     expect(phrase.getAttribute("aria-pressed")).toBe("true");
     expect(target.getAttribute("aria-pressed")).toBe("true");
 
@@ -101,12 +101,12 @@ describe("Quick Tasbeeh floating counter", () => {
   it("counts taps and stops the visible round at its selected target", () => {
     mount();
     act(() => document.querySelector<HTMLButtonElement>('button[aria-label="تسبيح سريع"]')!.click());
-    act(() => [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "33")!.click());
+    act(() => [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "٣٣")!.click());
     const countButton = [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("اضغط للعدّ"))!;
 
     for (let i = 0; i < 34; i += 1) act(() => countButton.click());
 
-    expect(document.body.textContent).toContain("33 / 33");
+    expect(document.body.textContent).toContain("٣٣ / ٣٣");
     expect(useNoorStore.getState().quickTasbeeh.subhanallah).toBe(33);
     expect(useNoorStore.getState().tasbeehLifetime.subhanallah).toBe(34);
     expect(document.body.textContent).toContain("تم 33 — سبحان الله");

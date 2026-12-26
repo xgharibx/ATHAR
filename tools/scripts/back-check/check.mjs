@@ -142,6 +142,25 @@ async function words() {
   if (!said) throw new Error("no words on the screen to compare");
   return said;
 }
+/**
+ * How far down the glass the page begins, in its own pixels: below the phone's bar, on an older WebView. Told by a
+ * finger that is laid on the page at (x, y) and drawn away: that is no tap.
+ */
+let begins;
+async function pageBegins(x, y) {
+  if (begins !== undefined) return begins;
+  const dpr = await evaluate("devicePixelRatio");
+  const finger = (what, across) => adb("shell", "input", "motionevent", what, String(Math.round((x + across) * dpr)), String(Math.round(y * dpr)));
+  await evaluate(`window.laid = null; addEventListener("pointerdown", (e) => { window.laid ??= e.clientY; }, { capture: true, once: true })`);
+  finger("DOWN", 0);
+  await sleep(600);
+  const at = await evaluate("window.laid");
+  for (const across of [15, 30, 60]) finger("MOVE", across);
+  finger("UP", 60);
+  await sleep(1200);
+  if (typeof at !== "number") throw new Error("the page felt no finger");
+  return (begins = y - at);
+}
 /** Android closes the app as it does when it needs the memory: out of sight, and without a word to it. */
 async function closedByThePhone() {
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
@@ -240,14 +259,7 @@ const CASES = [
     await open("/asma");
     await listen();
     const tab = await control("محفوظة");
-    // Where the page begins on the glass: below the phone's bar, on an older WebView. A finger that is drawn away is no tap.
-    input("motionevent", "DOWN", tab.x, tab.y);
-    await sleep(600);
-    const below = tab.y - ((await evaluate("window.felt"))?.y ?? NaN);
-    if (Number.isNaN(below)) throw new Error("the page felt no finger");
-    for (const by of [15, 30, 60]) input("motionevent", "MOVE", tab.x + by, tab.y);
-    input("motionevent", "UP", tab.x + 60, tab.y);
-    await sleep(1200);
+    const below = await pageBegins(tab.x, tab.y);
     const at = (await control("محفوظة")).y + below;
     await evaluate("window.felt = null");
     input("motionevent", "DOWN", tab.x, at);
@@ -265,6 +277,40 @@ const CASES = [
     console.log(`  (the page begins ${Math.round(below)} px down; pressed: ${JSON.stringify(pressed)}; a tap 6 px above a control of ${Math.round(chip.half * 2)}: ${JSON.stringify(near)})`);
     return [pressed?.look, near?.hit?.startsWith("الولادة") ? "the tap beside it was its own" : `the tap beside it went to «${near?.hit}»`];
   }, ["opacity(0.62)", "the tap beside it was its own"]],
+  ["behind the phone's bars is the colour of the theme, and not the green of the launch", async () => {
+    await open();
+    await sleep(1500);
+    // What the glass shows, as it is: its size, two more numbers, then four bytes for each point.
+    const glass = execFileSync("adb", ["exec-out", "screencap"], { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 });
+    const [width, height] = [glass.readUInt32LE(0), glass.readUInt32LE(4)];
+    const from = glass.length - width * height * 4;
+    const colour = (x, y) => `#${glass.subarray(from + (y * width + x) * 4, from + (y * width + x) * 4 + 3).toString("hex")}`;
+    const bars = [colour(Math.round(width * 0.35), 5), colour(5, height - 5)];
+    console.log(`  (at the top ${bars[0]}, at the foot ${bars[1]}; the launch is #2f4f37; the page is ${await evaluate("innerHeight * devicePixelRatio")} px of ${height})`);
+    return bars.map((bar) => (bar === "#2f4f37" ? "the launch" : "not the launch"));
+  }, ["not the launch", "not the launch"]],
+  ["the keyboard's key says «بحث», and puts the keyboard away", async () => {
+    await open("/asma");
+    await evaluate(`${SEEN}.querySelector("input[type=search]").focus()`);
+    await sleep(500);
+    // By a finger too: Android asks for a keyboard only then.
+    const dpr = await evaluate("devicePixelRatio");
+    const box = await evaluate(`(() => { const b = ${SEEN}.querySelector("input[type=search]").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+    const below = await pageBegins(box.x, box.y + 160);
+    adb("shell", "input", "tap", String(Math.round(box.x * dpr)), String(Math.round((box.y + below) * dpr)));
+    await sleep(2500);
+    const asked = [...adb("shell", "dumpsys", "input_method").matchAll(/imeOptions=0x([0-9a-f]+)/g)].map((m) => parseInt(m[1], 16) & 0xff);
+    console.log(`  (the keys Android was asked for: ${asked.join(", ")}; 3 is «search»)`);
+    const writing = await evaluate("document.activeElement?.tagName");
+    await evaluate(`window.heard = []; for (const t of ["keydown", "beforeinput", "blur"]) addEventListener(t, (e) => { window.heard.push([t, e.key ?? e.inputType ?? "", e.isComposing ? "composing" : ""].join(" ").trim()); }, true)`);
+    // The key itself, at the foot of the keyboard, where its lens stands. (An Enter sent by adb is one of a keyboard of
+    // keys: Android takes that for itself, to leave touch.)
+    const [width, height] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm", "size").trim()).slice(1).map(Number);
+    adb("shell", "input", "tap", String(Math.round(width * 0.92)), String(Math.round(height * 0.908)));
+    await sleep(1500);
+    console.log(`  (the page heard: ${(await evaluate("window.heard")).join(", ")}; a coarse pointer: ${await evaluate("matchMedia('(pointer: coarse)').matches")})`);
+    return [asked.includes(3) ? "search" : "another key", writing, (await evaluate("document.activeElement?.tagName")) === "INPUT" ? "still writing" : "away"];
+  }, ["search", "INPUT", "away"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 

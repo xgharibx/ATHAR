@@ -1,0 +1,36 @@
+/* The shape of a page while it is fetched (src/components/ui/PageShape.tsx): on the ground of the cards that come,
+   and in the colour of the words around it, so that it is right on paper, at night and over the garden. */
+.shape {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* What comes at once is not announced by a shape: it waits a moment before it is seen. */
+  animation: shape-comes var(--dur-open) ease 150ms backwards;
+}
+.shape-part { position: relative; border-radius: 22px; }
+.shape-part i, .shape-line { border-radius: 99px; background: color-mix(in srgb, currentColor 15%, transparent); }
+.shape-part i { position: absolute; }
+.shape-part span, .shape-line { animation: shape-breathes 1.2s ease-in-out infinite alternate; }
+.shape > :nth-child(3n + 2) :is(span), .shape-line:nth-child(3n + 2) { animation-delay: -0.4s; }
+.shape > :nth-child(3n) :is(span), .shape-line:nth-child(3n) { animation-delay: -0.8s; }
+
+.shape.is-rows .shape-part { height: 68px; }
+.shape.is-rows i:nth-child(1) { inset-inline-start: 14px; top: 14px; width: 40px; height: 40px; }
+.shape.is-rows i:nth-child(2) { inset-inline-start: 68px; top: 18px; width: 38%; height: 12px; }
+.shape.is-rows i:nth-child(3) { inset-inline-start: 68px; top: 40px; width: 24%; height: 9px; }
+
+.shape.is-cards { gap: 14px; }
+.shape.is-cards .shape-part { height: 156px; }
+.shape.is-cards i:nth-child(1) { inset-inline-start: 18px; top: 20px; width: 42%; height: 15px; }
+.shape.is-cards i:nth-child(2) { inset-inline: 18px; top: 58px; height: 10px; }
+.shape.is-cards i:nth-child(3) { inset-inline-start: 18px; top: 84px; width: 66%; height: 10px; }
+
+.shape.is-text { gap: 30px; padding: 26px 6px; align-items: center; }
+.shape-line { width: 100%; height: 16px; }
+/* (The first child is the word for who cannot see it.) */
+.shape-line:nth-child(2) { width: 46%; }
+.shape-line:nth-child(4n) { width: 88%; }
+.shape-line:last-child { width: 62%; }
+
+@keyframes shape-comes { from { opacity: 0; } }
+@keyframes shape-breathes { to { opacity: 0.45; } }

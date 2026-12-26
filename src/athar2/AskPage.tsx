@@ -4,6 +4,7 @@
  * the phone does it, with a way back. When it can't be reached, the librarian
  * looks in the phone's own books, and says that no AI took part.
  */
+import { isTouchScreen } from "@/lib/touchScreen";
 import * as React from "react";
 import { Capacitor } from "@capacitor/core";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -95,7 +96,7 @@ export function AskPage() {
   const check = (message: string, pictured: boolean, alone: boolean) => apart().check(message, pictured, alone);
   const read = (turn: string) => { if (mayAsk()) readOn(turn); else setWaiting({ read: turn }); };
   /** The keyboard makes way for the answer, where it stands on the glass. */
-  const lower = () => { if (globalThis.matchMedia?.("(pointer: coarse)").matches) box.current?.blur(); };
+  const lower = () => { if (isTouchScreen()) box.current?.blur(); };
   const send = React.useCallback((text: string, straight = false) => {
     // The message they received is still to be pasted, or picked as a picture: it is a talk of its own, and waits for no answer.
     if (text === CHECK_THIS) { setReceived({ kind: "here", text: "", cut: false }); return; }

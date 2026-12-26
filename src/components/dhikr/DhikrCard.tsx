@@ -383,7 +383,9 @@ function DhikrCardImpl(props: DhikrCardProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: SEC.quick }}
       className={cn(
-        "dhikr-list-card glass-strong rounded-3xl border border-(--stroke) overflow-hidden cv-auto glass-hover",
+        "dhikr-list-card glass-strong rounded-3xl border border-(--stroke) overflow-hidden glass-hover",
+        // The first ones are on the screen from the start: held at a guessed height for a frame, they pushed the rest down.
+        (props.position ?? index) > 2 && "cv-auto",
         done && "border-ok-25"
       )}
     >

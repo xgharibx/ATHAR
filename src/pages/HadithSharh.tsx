@@ -196,7 +196,7 @@ export function HadithSharhPage() {
         <div className="mt-5 stack-y-2">
           <div className="relative">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--muted)" aria-hidden="true" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} dir="rtl"
+            <input enterKeyHint="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} dir="rtl"
               placeholder={bundled.length ? `ابحث في ${countAr(bundled.length, HADITH)} بشرحها على جهازك…` : "ابحث في الشروح…"}
               aria-label="ابحث في الشروح المحفوظة"
               className="w-full rounded-2xl border border-(--stroke) bg-(--card) py-3 pr-9 pl-3 text-sm outline-hidden focus:border-accent-45" />

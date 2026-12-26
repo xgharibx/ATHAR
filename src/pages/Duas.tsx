@@ -115,7 +115,7 @@ export function DuasPage() {
               style={{ background: "var(--card)", border: "1px solid var(--stroke)" }}
             >
               <Search size={15} style={{ color: ink("#059669") }} aria-hidden="true" />
-              <input
+              <input enterKeyHint="search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

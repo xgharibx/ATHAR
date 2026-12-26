@@ -40,7 +40,7 @@ export function TalksPanel({ open, onClose, current, onOpen, onGone, onAbout, ke
         </div>
         <button type="button" onClick={onAbout} className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-(--a2-line) px-4 text-start"><Brain size={18} className="shrink-0 text-(--a2-gold)" aria-hidden="true" /><span className="a2-words flex-1 font-semibold">ما يعرفه أثر عنك</span><ChevronLeft size={16} className="shrink-0 opacity-45" aria-hidden="true" /></button>
         <KeptRow count={kept} onOpen={onKept} />
-        <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="ابحث في أسئلتك" aria-label="ابحث في أسئلتك" style={{ fontSize: "max(16px, 1rem)" }} className="form-field-readable mt-3 min-h-11 w-full rounded-2xl border border-(--stroke) bg-transparent px-4 text-(--fg) focus:outline-hidden" />
+        <input enterKeyHint="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="ابحث في أسئلتك" aria-label="ابحث في أسئلتك" style={{ fontSize: "max(16px, 1rem)" }} className="form-field-readable mt-3 min-h-11 w-full rounded-2xl border border-(--stroke) bg-transparent px-4 text-(--fg) focus:outline-hidden" />
         <div className="mt-3 flex-1 overflow-y-auto">
           {[...groups].map(([name, rows]) => (
           <section key={name} aria-label={name} className="mb-4">
