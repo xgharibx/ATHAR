@@ -24,7 +24,7 @@ import { useNoorStore } from "@/store/noorStore";
 
 const at = (pathname: string, key: string, search = ""): Location => ({ pathname, search, hash: "", state: null, key });
 const sortOf = (path: string) => ({ frame: path.startsWith("/quran/read") ? "reading" : "app", sort: path.replace(/\d+/g, "*") });
-const go = (kept: Kept, location: Location, live: string[] | null = null) => show(kept, location, live && new Set([...live, location.key]), sortOf);
+const go = (kept: Kept, location: Location, live: string[] | null = null, inPlace = false) => show(kept, location, live && new Set([...live, location.key]), sortOf, inPlace);
 const paths = (kept: Kept) => kept.screens.map((s) => s.location.pathname);
 
 describe("which screens stay alive", () => {
@@ -49,6 +49,22 @@ describe("which screens stay alive", () => {
     kept = go(kept, at("/quran/hifz", "c", "?juz=3"), ["a", "b"]);
     kept = go(kept, at("/quran/hifz", "b"), ["a"]);
     expect([kept.on, kept.screens.find((s) => s.id === on)!.keys]).toEqual([on, ["b"]]);
+  });
+
+  it("the same screen as the reader and the mushaf go on by themselves (tests/recitationGoesOn.test.tsx)", () => {
+    for (const path of [["/quran/read/112", "/quran/read/113"], ["/quran/page/50", "/quran/page/51"], ["/quran/page", "/quran/page/51"]]) {
+      const from = go(go(NOTHING_KEPT, at("/", "a")), at(path[0]!, "b"), ["a"]);
+      const kept = go(from, at(path[1]!, "c"), ["a"], true);
+      expect([kept.on, paths(kept)]).toEqual([from.on, ["/", path[1]]]);
+      expect(kept.screens[1]).toMatchObject({ keys: ["c"], sort: sortOf(path[1]!).sort, back: false });
+      // Opened on top of it, it is another one: back finds this one as it was left.
+      expect(go(from, at(path[1]!, "c"), ["a", "b"]).on).not.toBe(from.on);
+    }
+    // From one to the other, and the next of any other sort, is a new screen.
+    for (const path of [["/quran/read/2", "/quran/page/2"], ["/hadith/1", "/hadith/2"], ["/quran/reading/1", "/quran/reading/2"]]) {
+      const from = go(NOTHING_KEPT, at(path[0]!, "b"));
+      expect(go(from, at(path[1]!, "c"), [], true).on).not.toBe(from.on);
+    }
   });
 
   it("one of each sort: two of one would carry the same names", () => {

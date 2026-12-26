@@ -36,25 +36,40 @@ export const KEEP = typeof navigator !== "undefined" && ((navigator as { deviceM
 export const ENDS_OUT_OF_SIGHT = /^\/(shorts|qibla)(\/|$)|^\/video-library\/watch\/|^\/quran\/(hifz|tasmee)\/session(\/|$)/;
 
 /**
- * `location` is on screen now. `live` are the places that back or the bottom
- * bar can still lead to (all of them where it is not known).
+ * The reader and the mushaf go on by themselves: under the finger, and with the
+ * recitation, which carries on into the next surah and onto the next page. With
+ * another number in its address it is the same screen still, and plays on.
+ */
+const GOES_ON = /^\/quran\/(read|page)(?=\/|$)/;
+const goesOn = (from: string, to: string): boolean => {
+  const what = GOES_ON.exec(from)?.[1];
+  return what !== undefined && what === GOES_ON.exec(to)?.[1];
+};
+
+/**
+ * `location` is on screen now; `inPlace`: in the place of the one before it, and
+ * not on top. `live` are the places that back or the bottom bar can still lead
+ * to (all of them where it is not known).
  */
 export function show(
   kept: Kept,
   location: Location,
   live: ReadonlySet<string> | null,
   sortOf: (path: string) => { frame: string; sort: string },
+  inPlace = false,
 ): Kept {
   const { key, pathname } = location;
   const before = kept.screens.find((s) => s.id === kept.on);
   const known = kept.screens.find((s) => s.keys.includes(key));
   // A sheet or a filter with an address of its own (`?juz=3`) is the same screen still.
-  const same = known ?? (before?.location.pathname === pathname ? before : undefined);
+  const stays = before !== undefined && (before.location.pathname === pathname || (inPlace && goesOn(before.location.pathname, pathname)));
+  const same = known ?? (stays ? before : undefined);
   const turn = kept.turn + 1;
   const reached = (k: string) => live === null || live.has(k);
   const now: KeptScreen = same
     ? {
         ...same,
+        ...sortOf(pathname),
         keys: [...same.keys.filter((k) => k !== key && reached(k)), key],
         location,
         turn,

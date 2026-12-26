@@ -9,6 +9,14 @@ if (!localStorage.getItem("back-check")) {
   localStorage.setItem("athar:permissions-asked:v1", JSON.stringify(["notifications", "location", "exactAlarm"]));
   localStorage.setItem("noor_swipe_hint_shown", "1");
 }
+// The words nearest to a little above the middle, aside from it: between two cards there are none.
+const wordsOn = (screen) => {
+  for (const y of [0.45, 0.48, 0.51, 0.54, 0.42, 0.39]) {
+    const there = document.elementsFromPoint(innerWidth * 0.3, innerHeight * y).find((e) => screen.contains(e) && e.offsetHeight < innerHeight / 2 && e.textContent.trim());
+    if (there) return there.textContent.trim().replace(/\s+/g, " ").slice(0, 40);
+  }
+  return "";
+};
 addEventListener("DOMContentLoaded", () => {
   const mark = document.createElement("div");
   mark.setAttribute("role", "img");
@@ -18,9 +26,8 @@ addEventListener("DOMContentLoaded", () => {
   setInterval(() => {
     const at = `place:${location.pathname} y:${Math.round(scrollY)}`;
     const seen = document.querySelector(".kept.frame[data-on] .screen[data-on]");
-    const words = at === before && seen ? document.elementsFromPoint(innerWidth * 0.3, innerHeight * 0.45).find((e) => seen.contains(e) && e.offsetHeight < innerHeight / 2 && e.textContent.trim()) : null;
+    const said = `${at} words:${at === before && seen ? wordsOn(seen) : ""}`;
     before = at;
-    const said = `${at} words:${words ? words.textContent.trim().replace(/\s+/g, " ").slice(0, 40) : ""}`;
     if (mark.getAttribute("aria-label") !== said) mark.setAttribute("aria-label", said);
   }, 100);
 });

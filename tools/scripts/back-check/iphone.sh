@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The iPhone's swipe back and arrows, on a simulator (.github/workflows/back-check.yml):
-# installs the given simulator build with a first run already done, films the
-# screen, and runs iphone/BackCheck.swift over it.
+# installs the given simulator build with a first run already done, runs
+# iphone/BackCheck.swift over it, and films one of its tests to look at.
 #
 #   tools/scripts/back-check/iphone.sh <App.app for the simulator> <output folder>
 set -euo pipefail
@@ -34,9 +34,27 @@ PY
 xcrun simctl uninstall "$DEVICE" com.athar.adhkar 2>/dev/null || true
 xcrun simctl install "$DEVICE" "$APP"
 
+# A simulator that has just been set up works for minutes on its own. Asked anything meanwhile, it may
+# answer too late, or not start the app at all: the tests begin once the machine has come to rest.
+rest() {
+  local idle=0
+  for _ in $(seq 1 40); do
+    idle=$(top -l 2 -s 3 -n 0 | awk -F'[ ,%]+' '/CPU usage/ { for (i = 2; i <= NF; i++) if ($i == "idle") at = $(i - 1) } END { print int(at) }')
+    if [ "${idle:-0}" -ge 55 ]; then break; fi
+    sleep 3
+  done
+  echo "$(date -u +%H:%M:%S) $1: $idle in 100 at rest"
+}
+
 cd "$HERE/iphone"
 xcodegen generate --quiet
 xcodebuild build-for-testing -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -quiet
+rest "the simulator is up"
+# The first start of all takes longest.
+xcrun simctl launch "$DEVICE" com.athar.adhkar || true
+sleep 20
+xcrun simctl terminate "$DEVICE" com.athar.adhkar || true
+rest "the app has been started once"
 xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result.xcresult" >"$OUT/test.log" 2>&1 &
 TESTS=$!
 # What the tests say, as they say it (a run that is cut off has told that much). And one of them asks for the app
@@ -46,16 +64,19 @@ TESTS=$!
     case "$line" in *"BACKCHECK-HOST close the app"*) pkill -9 -f '/App\.app/App$' && echo "closed from outside" ;; esac
   done ) &
 LISTENER=$!
-# The film begins with the first test: filming while the tests start made them ten minutes late.
-for _ in $(seq 1 900); do grep -q "Test Case.*started" "$OUT/test.log" && break; kill -0 "$TESTS" 2>/dev/null || break; sleep 1; done
-xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/iphone.mp4" &
-FILM=$!
 status=0
 wait "$TESTS" || status=1
 sleep 2
 grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$OUT/test.log" || status=1
 pkill -P "$LISTENER" 2>/dev/null || true
 kill "$LISTENER" 2>/dev/null || true
+# What was on the screen where a test failed.
+if [ "$status" != 0 ]; then xcrun xcresulttool export attachments --path "$OUT/result.xcresult" --output-path "$OUT/pictures" || true; fi
+
+# A film to look at. (Filming keeps the machine busy: what is checked is not filmed, and the film decides nothing.)
+xcrun simctl io "$DEVICE" recordVideo --codec h264 --force "$OUT/iphone.mp4" &
+FILM=$!
+xcodebuild test-without-building -project BackCheck.xcodeproj -scheme BackCheck -destination "id=$DEVICE" -derivedDataPath "$OUT/derived" -only-testing:BackCheck/BackCheck/testTabsAndTheArrow >"$OUT/film.log" 2>&1 || echo "(the filmed run was not clean: film.log)"
 kill -INT "$FILM" 2>/dev/null || true
 wait "$FILM" 2>/dev/null || true
 rm -rf "$OUT/derived" "$OUT/result.xcresult"

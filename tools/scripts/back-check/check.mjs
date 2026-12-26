@@ -118,9 +118,9 @@ const tap = async (selector, then) => {
 const tab = (name, path) => tap(`.u-tab[aria-label^="${name}"]`, path);
 /** The page that is seen, and not those that wait beneath it (src/components/KeptScreens.tsx). */
 const SEEN = `document.querySelector(".kept.frame[data-on] .screen[data-on]")`;
-/** The words that stand there, a little above the middle and aside from it (between two columns there are none). */
+/** The words that stand there, nearest to a little above the middle and aside from it (between two cards there are none). */
 async function words() {
-  const said = await evaluate(`document.elementsFromPoint(innerWidth * 0.3, innerHeight * 0.45).find((e) => ${SEEN}.contains(e) && e.offsetHeight < innerHeight / 2 && e.textContent.trim())?.textContent.trim().slice(0, 40)`);
+  const said = await evaluate(`[0.45, 0.48, 0.51, 0.54, 0.42, 0.39].map((y) => document.elementsFromPoint(innerWidth * 0.3, innerHeight * y).find((e) => ${SEEN}.contains(e) && e.offsetHeight < innerHeight / 2 && e.textContent.trim())?.textContent.trim().slice(0, 40)).find(Boolean)`);
   if (!said) throw new Error("no words on the screen to compare");
   return said;
 }
