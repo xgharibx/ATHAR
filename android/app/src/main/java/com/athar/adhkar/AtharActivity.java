@@ -84,10 +84,11 @@ public class AtharActivity extends BridgeActivity {
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             // Android 13 and later: while the back gesture is held, the sheet or
-            // panel on top follows it (src/lib/backStack.ts), as the system's own do.
+            // panel on top follows it, and with none open the screen itself
+            // (src/lib/backStack.ts), as the system's own do.
             @Override
             public void handleOnBackProgressed(@NonNull BackEventCompat backEvent) {
-                previewBack(String.valueOf(backEvent.getProgress()));
+                previewBack(backEvent.getProgress() + (backEvent.getSwipeEdge() == BackEventCompat.EDGE_LEFT ? ",'left'" : ",'right'"));
             }
 
             @Override

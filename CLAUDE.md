@@ -52,7 +52,9 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
 - Back is one thing: the phone's button, the swipe and the arrows all go
   through `src/lib/backStack.ts` (what is open closes first) and
   `src/lib/appHistory.ts` (tabs, links up, sessions). Never `navigate(-1)` or
-  `history.*` in a screen (a test checks this). On phones:
+  `history.*` in a screen (a test checks this). While something is open the
+  iPhone's edge swipe is the app's own (`src/lib/backSwipe.ts`), and a browser's
+  back is sent back once that has closed (`closesFirst`). On phones:
   `tools/scripts/back-check/` (`back-check.yml`).
 - Pages stay alive beneath the one opened over them, and their effects run
   again on the way back (`src/components/KeptScreens.tsx`). So an effect never

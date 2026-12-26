@@ -125,6 +125,31 @@ final class BackCheck: XCTestCase {
         tab.tap()
     }
 
+    /// With a sheet open the swipe is the sheet's: it closes, and the page under it stays where it is.
+    func testTheSwipeClosesASheetFirst() {
+        openApp()
+        tab("اكتشف")
+        app.swipeUp()
+        sleep(1)
+        // A little back up: the quick tasbeeh had stepped aside.
+        app.swipeDown(velocity: .slow)
+        sleep(2)
+        let y = at("/explore", "scrolled down")
+        app.buttons.matching(NSPredicate(format: "label == %@", "تسبيح سريع")).firstMatch.tap()
+        let open = app.images.matching(NSPredicate(format: "label BEGINSWITH 'place:/explore ' AND label CONTAINS ' open '")).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "the quick tasbeeh did not open: \(mark.label)")
+        sleep(1)
+        for attempt in 1...4 {
+            flick(lightest: 0.6)
+            sleep(2)
+            if !mark.label.contains(" open ") || place() != "place:/explore y:\(y) open" { break }
+            print("BACKCHECK   (missed: the sheet did not move; attempt \(attempt))")
+        }
+        XCTAssertFalse(mark.label.contains(" open "), "the sheet is still open: \(mark.label)")
+        XCTAssertEqual(at("/explore", "the sheet closed, and its page stayed"), y)
+        swipeBack(to: "/", "the next swipe is the page's again")
+    }
+
     /// The app closed, then opened on a widget's screen: up through the screens above it.
     func testWidgetOpensTheClosedApp() {
         app.terminate()

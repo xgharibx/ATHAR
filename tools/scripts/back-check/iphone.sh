@@ -12,6 +12,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
+# GitHub's Macs index all that is new on them for their own search, for as long as this runs, and leave
+# the simulator hardly any time. (Never on somebody's own Mac.)
+if [ -n "${CI:-}" ]; then sudo mdutil -a -i off || true; fi
+
 DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; a=[x for group in d.values() for x in group if x["name"] in ("iPhone 17 Pro", "iPhone 16 Pro")]; a.sort(key=lambda x: x["name"] != "iPhone 17 Pro"); print(a[0]["udid"] if a else "")')
 test -n "$DEVICE" || { echo "No iPhone simulator"; exit 1; }
 xcrun simctl boot "$DEVICE" || true
@@ -46,7 +50,7 @@ rest() {
     sleep 3
   done
   echo "$(date -u +%H:%M:%S) $1: $said"
-  ps -Ao %cpu,comm -r | head -6 | cut -c1-110 || true
+  ps -Ao %cpu,comm -r 2>/dev/null | head -5 | rev | cut -c1-90 | rev || true
 }
 
 cd "$HERE/iphone"

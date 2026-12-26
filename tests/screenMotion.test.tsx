@@ -14,12 +14,20 @@ import { AppRouter } from "@/components/AppRouter";
 import { KeptScreens } from "@/components/KeptScreens";
 import { ufuqTabFor } from "@/components/ufuq/ufuqNav";
 import { appNavigator, openTab, pageBack, resetAppHistoryForTests, startAppHistory } from "@/lib/appHistory";
+import { goBack, previewBack, pushBack } from "@/lib/backStack";
 import { FIXED } from "@/lib/screenMotion";
 import type { Frame } from "@/lib/screens";
 
 class Motion {
   static all: Motion[] = [];
   over: "" | "finished" | "cancelled" = "";
+  currentTime = 0;
+  rate = 1;
+  pause() {}
+  play() {}
+  updatePlaybackRate(rate: number) {
+    this.rate = rate;
+  }
   finished: Promise<void>;
   private settle!: { done: () => void; stopped: (e: unknown) => void };
   constructor(readonly el: Element, readonly frames: Record<string, string[] | number[]>, readonly options: KeyframeAnimationOptions) {
@@ -39,7 +47,7 @@ class Motion {
 /** The motions that play now, in words: which page, and what it does. */
 const playing = () =>
   Motion.all
-    .filter((m) => !m.over)
+    .filter((m) => !m.over && m.options.duration !== 1000)
     .map((m) => {
       const [first, last] = Object.values(m.frames)[0]!;
       const from = (x: unknown) => (typeof x === "number" ? x : Math.sign(Number(/translate3d\((-?[\d.]+)/.exec(String(x))?.[1] ?? 0)));
@@ -114,6 +122,7 @@ beforeEach(() => {
   } as typeof Element.prototype.animate;
   Element.prototype.getAnimations = () => [];
   vi.stubGlobal("CSSStyleSheet", class { replaceSync() {} });
+  vi.stubGlobal("CSS", { escape: (s: string) => s });
   Object.defineProperty(document, "adoptedStyleSheets", { configurable: true, writable: true, value: [] });
   window.scrollTo = (() => undefined) as typeof window.scrollTo;
 });
@@ -261,6 +270,71 @@ describe("one screen gives way to the next", () => {
 
 const styles = [...readdirSync("src/styles").map((f) => `src/styles/${f}`), "src/quran2/quran2.css"].filter((f) => f.endsWith(".css")).map((f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""));
 
+describe("under the finger (Android's back gesture)", () => {
+  /** What the finger holds: how far each page is along its way. */
+  const held = () => Motion.all.filter((m) => !m.over && m.options.duration === 1000).map((m) => `${m.el.closest(".screen")!.querySelector("output")!.textContent} ${m.currentTime}`);
+  const beneath = () => document.querySelector<HTMLElement>("[data-beneath] .route-page-wrapper");
+
+  it("the screen goes with it, and the one beneath is seen; called off, both return", async () => {
+    await open();
+    await push("/explore");
+    await finish();
+    previewBack(0.2);
+    previewBack(0.6);
+    expect(held()).toEqual(["/explore 600", "/ 600"]);
+    expect(beneath()!.style.display).toBe("");
+    // It moves where the finger moves: from the right edge to the left.
+    expect(String((Motion.all.find((m) => m.options.duration === 1000)!.frames as unknown as Keyframe[]).at(-1)!.transform)).toContain("translate3d(-56px");
+    previewBack(null);
+    expect(Motion.all.filter((m) => m.options.duration === 1000).every((m) => m.rate < 0)).toBe(true);
+    await finish();
+    expect([screens(), beneath(), window.location.pathname]).toEqual([["/ hidden", "/explore seen"], null, "/explore"]);
+    expect(Motion.all.every((m) => m.over === "cancelled")).toBe(true);
+  });
+
+  it("let go, back goes on from there: what was seen already is not faded in again", async () => {
+    await open();
+    await push("/explore");
+    await finish();
+    previewBack(0.9, "left");
+    await move(() => void goBack(), "/");
+    expect([screens(), beneath()]).toEqual([["/ seen coming", "/explore seen leaving"], null]);
+    // From the left edge it leaves to the right, and the other comes from the left.
+    expect(playing()).toEqual(["comes slide -1 → 0", "goes fade 1 → 0", "goes slide 0 → 1"]);
+    await finish();
+    expect(screens()).toEqual(["/ seen"]);
+    expect(Motion.all.every((m) => m.over === "cancelled")).toBe(true);
+  });
+
+  it("the reader's page moves over its own ground, and the home does not move", async () => {
+    await open();
+    previewBack(0.5);
+    expect(held()).toEqual([]);
+    await push("/quran/read/2");
+    await finish();
+    previewBack(0.5);
+    expect([held(), beneath()]).toEqual([["/quran/read/2 500"], null]);
+    await move(() => void goBack(), "/");
+    await finish();
+    expect(screens()).toEqual(["/ seen"]);
+  });
+
+  it("with a sheet open it is the sheet that follows, and the page rests; nothing moves where less motion is asked for", async () => {
+    await open();
+    await push("/explore");
+    await finish();
+    const sheet = vi.fn();
+    const close = pushBack(vi.fn(), sheet);
+    previewBack(0.5);
+    expect([sheet.mock.calls, held()]).toEqual([[[0.5]], []]);
+    close();
+    document.documentElement.classList.add("reduce-motion");
+    previewBack(0.5);
+    document.documentElement.classList.remove("reduce-motion");
+    expect(held()).toEqual([]);
+  });
+});
+
 describe("what covers the page", () => {
   it("says so itself (useOnBody): no rule looks for it through the whole page, which would be done again in every frame that moves", () => {
     for (const css of styles) expect(css).not.toMatch(/(?:^|[\s,}>])(?:html|body|:root|#root)(?:[.[:#][^\s,{]*)?:has\(/);
@@ -272,7 +346,7 @@ describe("what is fixed to the glass within a page", () => {
     /** Drawn outside the pages, or only while nothing opens or closes (a sheet, a cover, the first run). */
     const elsewhere = [
       ".q2::before, .q2::after", ".q2-backdrop", ".q2-afaq-sky", ".q2-sheet-back", ".q2-sheet", ".a2-voice", ".ds-curtain", "body::after", ".garden-ornaments", ".quran-focus-overlay",
-      ".floating-nav-row", ".fab", ".ptr-indicator", ".onboarding-overlay", ".ijaz-shell .", ".side-panel", ".kept[data-leaving]", "[data-on-its-way]", ".ls-mini", ".ls-full", ".premium-share-backdrop",
+      ".floating-nav-row", ".fab", ".ptr-indicator", ".onboarding-overlay", ".ijaz-shell .", ".side-panel", ".kept:is([data-leaving], [data-beneath])", "[data-on-its-way]", ".ls-mini", ".ls-full", ".premium-share-backdrop",
       ".press-menu", ".u-horizon", ".u-tabbar-wrap", ".u-garden",
     ];
     const unknown = styles.flatMap((css) =>

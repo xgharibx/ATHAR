@@ -16,7 +16,7 @@
  * through the browser's history by itself (tests/appHistory.test.tsx).
  */
 import type { Location, NavigationType, Navigator, To } from "react-router-dom";
-import { withoutBackPictures } from "@/lib/backSwipe";
+import { withoutBackPictures } from "@/lib/backPictures";
 import { rememberOpen, takeLastOpen } from "@/lib/lastOpen";
 import { screenAbove } from "@/lib/screenAbove";
 import { spotOnScreen, type Spot } from "@/lib/screenSpot";
@@ -100,6 +100,11 @@ let glass: string | null = null;
 let depth = 0;
 let listener: ((move: Move) => void) | null = null;
 let openedFromOutside: (() => void) | null = null;
+let closeOpen: (() => boolean) | null = null;
+/** src/lib/backStack.ts says here how what is open is closed (true: something was): the browser's own back does that first, too. */
+export function closesFirst(close: () => boolean): void {
+  closeOpen = close;
+}
 
 /** The app is somewhere else now: the router shows it. How, follows from where that lies, unless `as` says so. */
 function tell(next: NavigationType, as?: Way): void {
@@ -120,6 +125,14 @@ function livePlaces(): ReadonlySet<string> {
   const live = new Set([...keys, key]);
   for (const screens of tabs.values()) for (const screen of screens) live.add(screen.key);
   return live;
+}
+
+/** The screen that back leads to, and how far it was scrolled; null where none lies beneath, or a move is under way. */
+export function nextBeneath(): { key: string; y: number } | null {
+  const { idx, keys, key } = here();
+  if (trip || idx === 0 || (glass !== null && glass !== key)) return null;
+  const beneath = keys[idx - 1]!;
+  return { key: beneath, y: savedPlaces().get(beneath)?.y ?? 0 };
 }
 
 /** The addresses of the screens beneath this one, the lowest first. */
@@ -331,6 +344,13 @@ function onPop(event?: PopStateEvent): void {
   const arrived = trip;
   if (arrived) window.clearTimeout(arrived.timer);
   trip = null;
+  const to = (window.history.state as Partial<Place> | null)?.idx;
+  if (!arrived && typeof to === "number" && to < last.idx && closeOpen?.()) {
+    // The browser's back, with a sheet open: that has closed, and the page stays. The browser has gone already, and is sent back.
+    trip = { steps: last.idx - to, then: () => undefined, timer: window.setTimeout(() => (trip = null), LOST_MS) };
+    window.history.go(last.idx - to);
+    return;
+  }
   noteLeft();
   if (typeof (window.history.state as Partial<Place> | null)?.idx !== "number") {
     adopt();

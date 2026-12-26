@@ -1,7 +1,7 @@
 // Added by iphone.sh to the copy of the app it installs on the simulator: the
 // first run done, and where the page is, as a small picture's description: its
-// address, how far it is scrolled, whether a page is still leaving, and once it
-// stands still the words there.
+// address, how far it is scrolled, whether a page is still leaving or a sheet is
+// open, and once it stands still the words there.
 // (The night look, whatever the hour: BackCheck.swift looks for a white sheet.)
 if (!localStorage.getItem("back-check")) {
   localStorage.setItem("back-check", "1");
@@ -28,7 +28,8 @@ addEventListener("DOMContentLoaded", () => {
     const at = `place:${location.pathname} y:${Math.round(scrollY)}`;
     const seen = document.querySelector(".kept.frame[data-on] .screen[data-on]");
     const moving = document.querySelector("[data-leaving], [data-coming]") ? " moving" : "";
-    const said = `${at}${moving} words:${at === before && seen ? wordsOn(seen) : ""}`;
+    const open = "sheet" in document.body.dataset ? " open" : "";
+    const said = `${at}${moving}${open} words:${at === before && seen ? wordsOn(seen) : ""}`;
     before = at;
     if (mark.getAttribute("aria-label") !== said) mark.setAttribute("aria-label", said);
   }, 100);
