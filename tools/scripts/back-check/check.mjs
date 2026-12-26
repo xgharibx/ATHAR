@@ -30,9 +30,9 @@ let socket;
 let nextId = 1;
 const pending = new Map();
 /** The app was started anew: its web view has a DevTools socket of its own. */
-async function connect() {
+async function connect(tries = 60) {
   try { socket?.close(); } catch { /* closed with the app */ }
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < tries; i++) {
     try {
       const pid = adb("shell", "pidof", PACKAGE).trim().split(/\s+/)[0];
       adb("forward", "tcp:9222", `localabstract:webview_devtools_remote_${pid}`);
@@ -91,7 +91,15 @@ async function open(route) {
   adb("shell", "am", "force-stop", PACKAGE);
   await sleep(1000);
   widget(route);
-  await connect();
+  try { await connect(20); } catch {
+    // Started while a slow phone was still closing it, it is closed with the rest: the home screen is there, and nothing
+    // has crashed. Then it is started once more. An app that crashed is a wrong answer.
+    const crash = adb("logcat", "-d", "-b", "crash");
+    if (crash.includes(PACKAGE)) throw new Error(`the app crashed: ${crash.split("\n").find((l) => l.includes("Exception") || l.includes(PACKAGE))}`);
+    console.log(`  (the phone had not started it; in front: ${inFront()}; started again)`);
+    widget(route);
+    await connect();
+  }
   await drawn(route ?? "/");
   await sleep(2500);
 }
@@ -103,8 +111,14 @@ async function back() {
   for (let i = 0; i < 24; i++) {
     await sleep(250);
     if (!inFront()) return "OUT";
-    if ((await place()) !== from) { await sleep(700); return place(); }
-    if ((await evaluate("document.querySelectorAll('[role=dialog]').length")) < sheets) return "closed";
+    try {
+      if ((await place()) !== from) { await sleep(700); return await place(); }
+      if ((await evaluate("document.querySelectorAll('[role=dialog]').length")) < sheets) return "closed";
+    } catch (error) {
+      // It was leaving as it was asked: a page out of sight does not answer.
+      if (!inFront()) return "OUT";
+      throw error;
+    }
   }
   return "NOTHING";
 }
@@ -219,7 +233,7 @@ const CASES = [
     const listen = () => evaluate(`(() => {
       window.felt = null;
       const control = (e) => e.target.closest("button, a");
-      addEventListener("pointerdown", (e) => { const it = control(e); window.felt = { y: e.clientY }; setTimeout(() => { window.felt.look = it && getComputedStyle(it).filter; }, 300); }, true);
+      addEventListener("pointerdown", (e) => { const it = control(e); window.felt = { y: e.clientY }; setTimeout(() => { window.felt.look = it && getComputedStyle(it).filter; }, 500); }, true);
       addEventListener("click", (e) => { window.felt.hit = control(e)?.textContent.trim(); }, true);
     })()`);
     // One with no press of its own.

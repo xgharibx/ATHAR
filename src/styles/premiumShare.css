@@ -310,8 +310,8 @@
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 
-.premium-share-primary:active,
-.premium-share-secondary:active { transform: scale(0.97); }
+.premium-share-primary:is(:active, [data-pressed]),
+.premium-share-secondary:is(:active, [data-pressed]) { transform: scale(0.97); }
 .premium-share-primary:disabled,
 .premium-share-secondary:disabled { opacity: 0.5; }
 

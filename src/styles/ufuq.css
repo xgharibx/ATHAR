@@ -376,7 +376,7 @@
   background: var(--card);
 }
 
-.u-icon-btn:active {
+.u-icon-btn:is(:active, [data-pressed]) {
   transform: scale(0.92);
 }
 
@@ -508,7 +508,7 @@
   transition: color var(--dur-quick) ease, transform var(--dur-quick) var(--u-spring);
 }
 
-.u-tab:active {
+.u-tab:is(:active, [data-pressed]) {
   transform: scale(0.94);
 }
 
@@ -630,7 +630,7 @@ body.shorts-open .u-topbar {
   -webkit-tap-highlight-color: transparent;
 }
 
-.u-card-press:active {
+.u-card-press:is(:active, [data-pressed]) {
   transform: scale(0.985);
 }
 
@@ -649,7 +649,7 @@ body.shorts-open .u-topbar {
   transition: transform var(--dur-quick) var(--u-spring), filter var(--dur-quick) ease;
 }
 
-.u-pill-btn:active {
+.u-pill-btn:is(:active, [data-pressed]) {
   transform: scale(0.96);
 }
 
@@ -874,7 +874,7 @@ body.shorts-open .u-topbar {
   border-top: 1px solid var(--u-hairline);
 }
 
-.u-path-row:active {
+.u-path-row:is(:active, [data-pressed]) {
   background: var(--card);
 }
 
@@ -1199,7 +1199,7 @@ body.shorts-open .u-topbar {
   border-top: 1px solid var(--u-hairline);
 }
 
-.u-explore-row:active {
+.u-explore-row:is(:active, [data-pressed]) {
   background: var(--card);
 }
 
@@ -1275,7 +1275,7 @@ body.shorts-open .u-topbar {
   transition: transform var(--dur-quick) var(--u-spring), background-color var(--dur-quick) ease;
 }
 
-.u-chip:active {
+.u-chip:is(:active, [data-pressed]) {
   transform: scale(0.96);
   background: var(--card);
 }

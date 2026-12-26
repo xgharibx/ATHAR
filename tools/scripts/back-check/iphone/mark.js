@@ -39,8 +39,8 @@ addEventListener("DOMContentLoaded", () => {
   felt.setAttribute("aria-label", "felt:");
   document.body.appendChild(felt);
   const control = (e) => e.target.closest?.("button, a");
-  addEventListener("pointerdown", (e) => { const it = control(e); felt.setAttribute("aria-label", "felt:"); setTimeout(() => felt.setAttribute("aria-label", `felt:${it ? getComputedStyle(it).filter : "nothing"}`), 300); }, true);
-  addEventListener("click", (e) => setTimeout(() => felt.setAttribute("aria-label", `${felt.getAttribute("aria-label")} hit:${control(e)?.textContent.trim() ?? ""}`), 400), true);
+  addEventListener("pointerdown", (e) => { const it = control(e); felt.setAttribute("aria-label", "felt:"); setTimeout(() => felt.setAttribute("aria-label", `felt:${it ? getComputedStyle(it).filter : "nothing"}`), 500); }, true);
+  addEventListener("click", (e) => setTimeout(() => felt.setAttribute("aria-label", `${felt.getAttribute("aria-label")} hit:${control(e)?.textContent.trim() ?? ""}`), 600), true);
   let before = "";
   setInterval(() => {
     const at = `place:${location.pathname} y:${Math.round(scrollY)}`;

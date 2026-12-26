@@ -18,7 +18,7 @@
   transition: border-color var(--dur-open) ease, background var(--dur-open) ease, transform var(--dur-quick) ease;
 }
 
-.ds-switch:active {
+.ds-switch:is(:active, [data-pressed]) {
   transform: scale(0.96);
 }
 

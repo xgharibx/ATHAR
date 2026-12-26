@@ -60,7 +60,7 @@
   text-align: start;
 }
 .press-menu-item + .press-menu-item { border-top: 0.5px solid color-mix(in srgb, var(--fg) 18%, transparent); }
-.press-menu-item:active,
+.press-menu-item:is(:active, [data-pressed]),
 .press-menu-item:focus-visible { background: color-mix(in srgb, var(--fg) 8%, transparent); outline: none; }
 .press-menu-item.is-danger { color: #ff6b6b; }
 @keyframes press-menu-fade { from { opacity: 0; } to { opacity: 1; } }

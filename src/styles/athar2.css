@@ -164,7 +164,7 @@ button.a2-chip, a.a2-chip { min-height: 36px; min-width: 44px; justify-content: 
 :root[data-design="ufuq"] .a2-hero { border: 0; background: none; box-shadow: none; text-shadow: var(--u-halo-open); }
 :root[data-design="ufuq"] .a2-hero .a2-words { width: fit-content; margin-inline: auto; padding: 4px 16px; border-radius: 18px; background: var(--u-label); text-shadow: none; font-size: 0.92rem; line-height: 1.75; }
 .a2-offer { display: flex; width: 100%; min-height: 60px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 16px; text-align: start; }
-.a2-offer:active { background: var(--a2-soft); }
+.a2-offer:is(:active, [data-pressed]) { background: var(--a2-soft); }
 .a2-offer + .a2-offer { border-top: 1px solid var(--stroke); border-radius: 0 0 16px 16px; }
 .a2-offer .a2-words, .a2-offer .a2-note { line-height: 1.6; }
 .a2-tile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--a2-soft); color: var(--a2-gold); }

@@ -142,7 +142,7 @@
   transition: transform var(--dur-quick) ease, opacity var(--dur-quick) ease;
 }
 
-.ls-press:active {
+.ls-press:is(:active, [data-pressed]) {
   transform: scale(0.97);
 }
 
@@ -1244,7 +1244,7 @@ body[data-sheet][data-sheet] .ls-mini:not(.is-ufuq) {
   transition: transform var(--dur-quick) ease;
 }
 
-.ls-spot-go:active {
+.ls-spot-go:is(:active, [data-pressed]) {
   transform: scale(0.92);
 }
 

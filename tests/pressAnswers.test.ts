@@ -13,12 +13,15 @@ const bare = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
 const press = bare(read("src/styles/press.css"));
 
+/** «:active», and what the app marks under a finger (src/lib/tapped.ts). */
+const HELD = ":is(:active, [data-pressed])";
+
 /** What is pressed has the look of its own that the styles give it: the last part of each «…:active» selector. */
 function withPressOfTheirOwn(): Set<string> {
   const own = new Set<string>();
   for (const path of files("src", ".css")) {
     if (path.endsWith("press.css")) continue;
-    for (const [, selectors] of bare(read(path)).matchAll(/([^{};]*:active[^{};]*)\{/g)) {
+    for (const [, selectors] of bare(read(path)).replaceAll(HELD, ":active").matchAll(/([^{};]*:active[^{};]*)\{/g)) {
       for (const selector of selectors!.split(",")) {
         const at = selector.indexOf(":active");
         if (at >= 0) own.add(selector.slice(0, at).trim().split(/\s+/).at(-1)!);
@@ -42,6 +45,15 @@ describe("whatever can be pressed says that it was", () => {
     expect(own.filter((s) => !listed.has(s))).toEqual([]);
     expect([...listed].filter((s) => !own.includes(s))).toEqual([]);
     expect(own.length).toBeGreaterThan(35);
+  });
+
+  it("goes by the finger and not by «:active» alone, which Android gives only once the finger has left", () => {
+    for (const path of files("src", ".css")) {
+      // (Of a card whose button is pressed the browser says «:active» too: the shared rule asks for that alone.)
+      const css = bare(read(path)).replaceAll(HELD, "").replace(':has(:is(button, a[href], [role="button"]):active)', "");
+      expect(css, path).not.toMatch(/:active(?![\w-])/);
+    }
+    expect(read("src/styles/globals.css")).toContain(`@custom-variant active (&${HELD});`);
   });
 
   it("is loaded, and what is pressed looks as what stays lit until its page is there", () => {

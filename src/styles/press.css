@@ -2,6 +2,10 @@
  * Whatever can be pressed says that it was. A control with no press of its own
  * (those are listed here; a test looks after the list) is dimmed for as long as
  * the finger is on it. A button within a card answers alone.
+ *
+ * «:active» alone is no answer to a finger: Android's engine gives it only once
+ * the finger has left. What is under one is marked by the app (`data-pressed`,
+ * src/lib/tapped.ts), and every look for what is pressed goes by both.
  */
 @layer base {
   :where(button, a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="option"]) {
@@ -21,7 +25,7 @@
     [role="menuitem"],
     [role="option"],
     label:has([type="checkbox"], [type="radio"])
-  ):active:not(
+  ):is(:active, [data-pressed]):not(
     :disabled,
     [aria-disabled="true"],
     [class*="active:"],

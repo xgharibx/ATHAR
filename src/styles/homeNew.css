@@ -29,7 +29,7 @@ html.light .nh {
 }
 
 .nh-press { transition: transform var(--dur-quick) ease, opacity var(--dur-quick) ease; -webkit-tap-highlight-color: transparent; }
-.nh-press:active { transform: scale(0.98); }
+.nh-press:is(:active, [data-pressed]) { transform: scale(0.98); }
 
 .nh-eyebrow { font-size: 12.5px; font-weight: 600; color: var(--nh-soft); }
 .nh-orn { color: var(--nh-ink); font-size: 0.62em; opacity: 0.85; }
@@ -165,7 +165,7 @@ html.light .nh-hero::before {
 .nh-prayer.is-next { background: var(--nh-tint); }
 .nh-prayer.is-next .nh-prayer-name,
 .nh-prayer.is-next .nh-prayer-time { color: var(--nh-ink); }
-.nh-prayer.is-due:active .nh-prayer-mark { transform: scale(0.9); }
+.nh-prayer.is-due:is(:active, [data-pressed]) .nh-prayer-mark { transform: scale(0.9); }
 
 /* ── II. The wird of the hour ──────────────────────────────────────── */
 .nh-wird {
@@ -209,7 +209,7 @@ html.light .nh-hero::before {
 .nh-counter-label b { font-size: 21px; font-weight: 800; }
 .nh-counter-label small { font-size: 12px; color: var(--nh-soft); }
 .nh-counter-label .nh-counter-once { font-size: 13.5px; font-weight: 800; color: var(--nh-ink); }
-.nh-counter:active { transform: scale(0.93); }
+.nh-counter:is(:active, [data-pressed]) { transform: scale(0.93); }
 
 .nh-wird.is-done { text-align: center; padding: 22px 18px 12px; }
 .nh-wird-done-mark {

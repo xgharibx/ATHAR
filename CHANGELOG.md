@@ -7,9 +7,9 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 ## 1.2.166 (build 179): every button answers
 
 - **What you press shows it.** Nearly a third of the buttons in «أفق», and more than a third in the
-  classic design, showed nothing under the finger. Each one now dims for as long as it is held, and
+  classic design, showed nothing when pressed. Each one now dims for as long as it is held, and
   those that open a page stay so until it is there. Buttons that moved or changed when pressed do
-  so as before.
+  so still, and now under the finger: on Android that came only once it had been lifted.
 - **One arrow back on a screen.** In «أفق» 22 screens had two, the bar's and their own; the bar's
   stays, and the title has the room. (On the prayer times, a place of the bottom bar, there is
   none.) The classic design has one, as before.
