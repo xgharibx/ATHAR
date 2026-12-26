@@ -302,8 +302,13 @@ const CASES = [
     const asked = [...adb("shell", "dumpsys", "input_method").matchAll(/imeOptions=0x([0-9a-f]+)/g)].map((m) => parseInt(m[1], 16) & 0xff);
     console.log(`  (the keys Android was asked for: ${asked.join(", ")}; 3 is «search»)`);
     const writing = await evaluate("document.activeElement?.tagName");
-    adb("shell", "input", "keyevent", "KEYCODE_ENTER");
-    await sleep(1200);
+    await evaluate(`window.heard = []; for (const t of ["keydown", "beforeinput", "blur"]) addEventListener(t, (e) => { window.heard.push([t, e.key ?? e.inputType ?? "", e.isComposing ? "composing" : ""].join(" ").trim()); }, true)`);
+    // The key itself, at the foot of the keyboard, where its lens stands. (An Enter sent by adb is one of a keyboard of
+    // keys: Android takes that for itself, to leave touch.)
+    const [width, height] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm", "size").trim()).slice(1).map(Number);
+    adb("shell", "input", "tap", String(Math.round(width * 0.92)), String(Math.round(height * 0.908)));
+    await sleep(1500);
+    console.log(`  (the page heard: ${(await evaluate("window.heard")).join(", ")})`);
     return [asked.includes(3) ? "search" : "another key", writing, (await evaluate("document.activeElement?.tagName")) === "INPUT" ? "still writing" : "away"];
   }, ["search", "INPUT", "away"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],

@@ -258,6 +258,31 @@ final class BackCheck: XCTestCase {
         XCTAssertTrue(felt.label.contains("hit:الولادة"), "a tap 6 points above it went elsewhere: \(felt.label)")
     }
 
+    /// The key of the keyboard is that of a search, and puts the keyboard away.
+    func testTheKeyOfASearch() {
+        openApp()
+        widget("/asma")
+        at("/asma", "a page with a search")
+        let box = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "بحث في أسماء الله الحسنى")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "the search")
+        box.tap()
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.waitForExistence(timeout: 10) else {
+            // A simulator with the Mac's keyboard joined to it shows none.
+            print("BACKCHECK   (no keyboard on the screen: its key was not tried)")
+            return
+        }
+        sleep(1)
+        let keys = keyboard.buttons.allElementsBoundByIndex.map { $0.label.isEmpty ? $0.identifier : $0.label }
+        print("BACKCHECK   the keys beside the letters: \(keys.joined(separator: ", "))")
+        let search = keyboard.buttons.matching(NSPredicate(format: "label ==[c] 'search' OR label == %@ OR identifier ==[c] 'search'", "بحث")).firstMatch
+        XCTAssertTrue(search.exists, "no key for a search among: \(keys)")
+        search.tap()
+        sleep(2)
+        XCTAssertFalse(keyboard.exists, "the keyboard is still there")
+        at("/asma", "the keyboard was put away")
+    }
+
     func testTheTabKeepsItsPage() {
         openApp()
         tab("القرآن")
