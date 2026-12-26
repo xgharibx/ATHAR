@@ -1,7 +1,8 @@
 /**
  * «القرآن الكريم», its home. Someone who comes to read finds their own mushaf open where they stopped,
- * one touch away; then their khatma; then «الحفظ والتسميع», which is the largest thing here after it,
- * with a door to each of its places; and then what one listens to, what one ponders, and one's own things.
+ * one touch away; then «الحفظ والتسميع», the largest thing here after it, whose name is seen before
+ * anyone scrolls (on a small phone too), with a door to each of its places; then their khatma; and then
+ * what one listens to, what one ponders, and one's own things.
  */
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
@@ -99,8 +100,8 @@ export default function Q2Hub() {
   return (
     <main className="q2-main qh">
       <OpenMushaf meta={m} text={text.data} place={lastRead} friday={friday} />
-      <ReadingCard meta={m} />
       <HifzPanel meta={m} text={text.data} open={lastRead ? pageOf(m, lastRead.s, lastRead.a) : 1} />
+      <ReadingCard meta={m} />
       <section>
         <Title>استمع</Title>
         <Rows rows={LISTEN} />

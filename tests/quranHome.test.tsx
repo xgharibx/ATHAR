@@ -147,6 +147,14 @@ describe("the open mushaf", () => {
   });
 });
 
+describe("the page's order", () => {
+  it("their mushaf, then «الحفظ والتسميع» and its places, then the khatma and the rest", async () => {
+    await open();
+    const order = all(".qh-book, .qh-go, .qh-ways, .qh-panel, .qh-doors, .qh-khatma, .qh-rows").map((x) => x.className.split(" ").find((c) => c.startsWith("qh-")));
+    expect(order).toEqual(["qh-book", "qh-go", "qh-ways", "qh-panel", "qh-doors", "qh-khatma", "qh-rows", "qh-rows", "qh-rows"]);
+  });
+});
+
 describe("the khatma", () => {
   it("says what today asks for, and shows the week", async () => {
     const bits = addBits(emptyBits(), Array.from({ length: 640 }, (_, i) => i)).bits;

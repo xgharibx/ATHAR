@@ -21,7 +21,7 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 - **It goes along with your account** to your other devices, and into the backup file; the voice
   never does.
 - **The Quran's home begins with your mushaf,** open at the printed lines where you stopped. Below it
-  the khatma and what today asks for, «الحفظ والتسميع» with a door to each of its places, and the
+  «الحفظ والتسميع» with a door to each of its places, the khatma and what today asks for, and the
   rest in short rows. On Friday, al-Kahf is one touch away.
 - **«ميزان التجويد»** has a page of its own: read aloud, and it weighs each word.
 - **From an ayah** you can recite or learn on from there.

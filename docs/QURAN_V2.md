@@ -304,9 +304,8 @@ No single app joins these together; several exist nowhere in Arabic:
     the voice.
 - «ميزان التجويد» (`pages/Tajweed.tsx`) is what was left of «التسميع»: reading aloud for the
   tajweed remarks of phases 6 to 8.
-- The home: the person's own mushaf open at the printed lines where they stopped, their khatma,
-  «الحفظ والتسميع» shown and begun from there with a door to each of its places, and rows for the
-  rest.
+- The home: the person's own mushaf open at the printed lines where they stopped, «الحفظ والتسميع»
+  shown and begun from there with a door to each of its places, their khatma, and rows for the rest.
 
 **Next**
 - Warsh (the model and the rules know it; the Warsh mushaf text is needed).
