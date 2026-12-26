@@ -9,7 +9,8 @@ import { useAlongScroll } from "@/hooks/useScrollRestoration";
 import { prefetchWhenIdle } from "@/lib/prefetch";
 import { NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Moon, Pause, Play, Radio, Search, Settings2, Sun, Trophy, X } from "lucide-react";
+import { ChevronRight, Moon, Pause, Play, Radio, Search, Settings2, Sun, SunMoon, Sunset, Trophy, X } from "lucide-react";
+import { DEFAULT_UFUQ_PALETTE, nextUfuqPalette, UFUQ_ROUND } from "@/lib/design";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { UpdatePill } from "@/components/layout/UpdatePill";
 import { getRadioState, stopRadio, subscribeRadio, toggleRadio } from "@/lib/radioPlayer";
@@ -19,7 +20,6 @@ import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { IconExplore, IconPrayer, IconQuran, IconTasbeeh, IconToday } from "@/components/ufuq/UfuqIcons";
 import { ListenMiniPlayer } from "@/components/listen/MiniPlayer";
 import { DesignSwitch } from "@/components/layout/DesignSwitch";
-import { ufuqPaletteNow } from "@/hooks/useApplyTheme";
 import { isUfuqTabRoot, ufuqTabFor, ufuqTitleFor, UFUQ_TABS, type UfuqTabId } from "@/components/ufuq/ufuqNav";
 
 import { LiveGardenLazy } from "@/components/ufuq/ufuqLazy";
@@ -85,30 +85,49 @@ function UfuqBrand({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** «أفق» at night or by day, from the top bar: a moon at night, a sun by day; a touch turns it. */
-function DayNightToggle() {
-  const palette = useNoorStore((s) => s.prefs.ufuqPalette);
+/** Each look of «أفق» in the top bar: its sign, and what it is called when it comes. */
+const LOOKS: Record<(typeof UFUQ_ROUND)[number], { sign: typeof Sun; size: number; name: string }> = {
+  day: { sign: Sun, size: 19, name: "نهار" },
+  dusk: { sign: Sunset, size: 19, name: "غروب" },
+  night: { sign: Moon, size: 18, name: "ليل" },
+  time: { sign: SunMoon, size: 19, name: "حسب الوقت" },
+};
+
+/**
+ * The hour of «أفق», from the top bar: day, dusk, night, and then by the hour itself (the prayer times). A touch
+ * goes on to the next, and says its name: by the hour it may look as it did before.
+ */
+function HourButton() {
+  const palette = useNoorStore((s) => s.prefs.ufuqPalette) ?? DEFAULT_UFUQ_PALETTE;
   const setPrefs = useNoorStore((s) => s.setPrefs);
-  const [night, setNight] = React.useState(() => ufuqPaletteNow(palette) === "night");
-  // «حسب الوقت» and «حسب الهاتف» turn by themselves: follow what is on <html>.
+  // «الهاتف», from the settings, turns by itself as well: it stands under the same sign.
+  const now = palette === "auto" ? "time" : palette;
+  const next = nextUfuqPalette(palette) as keyof typeof LOOKS;
+  const name = palette === "auto" ? "حسب الهاتف" : LOOKS[now].name;
+  // Its name shows as it is touched, and is gone in under a second. Not a toast: that would lie over the button, which is touched again.
+  const [said, setSaid] = React.useState(0);
   React.useEffect(() => {
-    const read = () => setNight(document.documentElement.dataset.ufuqPalette === "night");
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ufuq-palette"] });
-    return () => observer.disconnect();
-  }, [palette]);
+    if (!said) return;
+    const timer = window.setTimeout(() => setSaid(0), 900);
+    return () => window.clearTimeout(timer);
+  }, [said]);
   return (
     <button
       type="button"
-      className={`u-icon-btn u-daynight${night ? " is-night" : ""}`}
-      aria-label={night ? "النهار" : "الليل"}
-      title={night ? "بدّل إلى النهار" : "بدّل إلى الليل"}
-      aria-pressed={night}
-      onClick={() => setPrefs({ ufuqPalette: night ? "day" : "night" })}
+      className="u-icon-btn u-daynight"
+      data-now={now}
+      aria-label={`المظهر: ${name}. التالي: ${LOOKS[next].name}`}
+      title={`بدّل إلى: ${LOOKS[next].name}`}
+      onClick={() => {
+        setPrefs({ ufuqPalette: next });
+        setSaid((n) => n + 1);
+      }}
     >
-      <Sun size={19} aria-hidden="true" className="u-daynight-sun" />
-      <Moon size={18} aria-hidden="true" className="u-daynight-moon" />
+      {UFUQ_ROUND.map((of) => {
+        const { sign: Sign, size } = LOOKS[of];
+        return <Sign key={of} size={size} aria-hidden="true" className={`u-hour-${of}`} />;
+      })}
+      {said ? <span key={said} className="u-hour-name" aria-hidden="true">{name}</span> : null}
     </button>
   );
 }
@@ -145,7 +164,7 @@ function UfuqTopBar({ onSearch }: { onSearch: () => void }) {
         </div>
         <div className="u-topbar-end">
           <UpdatePill />
-          <DayNightToggle />
+          <HourButton />
           {/* «المتصدرون», quietly: a trophy on «اليوم», as games sit in a phone's own apps. */}
           {location.pathname === "/" ? (
             <NavLink to="/leaderboard" className="u-icon-btn u-hide-narrow" aria-label="المتصدرون">

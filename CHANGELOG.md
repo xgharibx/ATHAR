@@ -4,6 +4,17 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.169 (build 182): «أفق» by the hour
+
+- **«أفق» follows the hour** for whoever installs Athar now, or chooses that design in the settings:
+  day after sunrise, dusk at Maghrib, night after Isha, by the prayer times where one is. It opened
+  at night before. (What is set on a phone already stays.)
+- **The button in the top bar goes through four:** day, dusk, night and the hour itself. It had day
+  and night. Its name shows as it is touched, and is gone.
+- **Dusk can be chosen,** also in the settings: the garden in the amber and violet it had only
+  between Maghrib and Isha, and on plain paper a page of the same colours. A night that is chosen is
+  night at Maghrib as well.
+
 ## 1.2.168 (build 181): «الحفظ والتسميع», made anew, and a new home for the Quran
 
 - **«الحفظ والتسميع» is one section, and a new one.** Recite from anywhere: Athar finds where you

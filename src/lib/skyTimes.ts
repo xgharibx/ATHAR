@@ -40,3 +40,9 @@ export function isDarkOutside(now = new Date(), times: SkyTimes = readSkyTimes()
   const since = (from: number, to: number) => (((to - from) % 1440) + 1440) % 1440;
   return since(times.maghrib, minuteOf(now)) < since(times.maghrib, times.sunrise);
 }
+
+/** The light of dusk: from Maghrib until the red has left the sky, at Isha. */
+export function isDuskOutside(now = new Date(), times: SkyTimes = readSkyTimes() ?? ORDINARY_DAY): boolean {
+  const since = (from: number, to: number) => (((to - from) % 1440) + 1440) % 1440;
+  return since(times.maghrib, minuteOf(now)) < since(times.maghrib, times.isha);
+}
