@@ -10,6 +10,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   classic design, showed nothing when pressed. Each one now dims for as long as it is held, and
   those that open a page stay so until it is there. Buttons that moved or changed when pressed do
   so still, and now under the finger: on Android that came only once it had been lifted.
+- **A tap just beside a small button is that button's,** on an iPhone as well. It went to the page
+  behind it. Nothing looks larger.
 - **One arrow back on a screen.** In «أفق» 22 screens had two, the bar's and their own; the bar's
   stays, and the title has the room. (On the prayer times, a place of the bottom bar, there is
   none.) The classic design has one, as before.

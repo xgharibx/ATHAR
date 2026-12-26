@@ -18,6 +18,46 @@ const finger = (type: string, on: string, more: Partial<PointerEventInit> = {}) 
   }));
 const pressed = () => [...document.querySelectorAll("[data-pressed]")].map((e) => e.id);
 
+describe("a tap beside a small control", () => {
+  /** jsdom lays nothing out: the chip is 90 by 26 at (100, 100), the large one 200 by 60 at (100, 200). */
+  const boxes: Record<string, DOMRect> = { chip: new DOMRect(100, 100, 90, 26), large: new DOMRect(100, 200, 200, 60) };
+  const clicked: string[] = [];
+  beforeEach(() => {
+    clicked.length = 0;
+    document.body.innerHTML = '<div id="page"><p id="words">words</p><input id="find"><button id="chip">chip</button><button id="large">large</button></div>';
+    for (const [id, box] of Object.entries(boxes)) document.getElementById(id)!.getBoundingClientRect = () => box;
+    Object.defineProperty(document, "elementFromPoint", { configurable: true, value: (x: number, y: number) =>
+      document.getElementById(Object.keys(boxes).find((id) => x >= boxes[id]!.left && x < boxes[id]!.right && y >= boxes[id]!.top && y < boxes[id]!.bottom) ?? "words") });
+    for (const el of document.querySelectorAll("[id]")) el.addEventListener("click", (e) => { if (e.target === el) clicked.push(el.id); });
+  });
+  afterEach(() => void Reflect.deleteProperty(document, "elementFromPoint"));
+  const tap = (on: string, clientX: number, clientY: number, pointerType = "touch") => {
+    finger("pointerdown", on, { clientX, clientY, pointerType });
+    vi.advanceTimersByTime(50);
+    const seen = pressed();
+    finger("pointerup", on, { clientX, clientY, pointerType });
+    document.getElementById(on)!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX, clientY }));
+    vi.advanceTimersByTime(100);
+    return { seen, went: clicked.splice(0) };
+  };
+
+  it("is that control's, and it shows that it is pressed", () => {
+    expect(tap("words", 140, 94)).toEqual({ seen: ["chip"], went: ["chip"] });
+    expect(tap("words", 140, 133)).toEqual({ seen: ["chip"], went: ["chip"] });
+  });
+  it("but no further than makes it as large as a finger", () => {
+    expect(tap("words", 140, 90)).toEqual({ seen: [], went: ["words"] });
+    // It is wide enough: beside it is the page.
+    expect(tap("words", 96, 110)).toEqual({ seen: [], went: ["words"] });
+    expect(tap("words", 150, 196)).toEqual({ seen: [], went: ["words"] });
+  });
+  it("never what was meant for something else, and never under a mouse", () => {
+    expect(tap("find", 140, 94)).toEqual({ seen: [], went: ["find"] });
+    expect(tap("words", 140, 94, "mouse")).toEqual({ seen: [], went: ["words"] });
+    expect(tap("chip", 140, 110)).toEqual({ seen: ["chip"], went: ["chip"] });
+  });
+});
+
 describe("what is under a finger", () => {
   it("is marked while it is held, and the innermost alone", () => {
     finger("pointerdown", "icon");

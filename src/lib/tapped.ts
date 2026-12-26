@@ -54,6 +54,34 @@ export function arrived(): void {
 /** As in press.css, [data-lit]. */
 const LIT = "opacity(0.62)";
 
+/** What a tap is for already, and what has no need of one that missed it. */
+const TAKES_TAPS = `${TOUCHABLE}, summary, label, input, textarea, select, audio, video, [contenteditable="true"], [role="radio"], [role="switch"], [role="checkbox"], [role="option"], [role="slider"]`;
+/** How large a control is to a finger at least, and how far beside it a tap may fall for that. */
+const FINGER_PX = 44;
+const BESIDE_PX = 8;
+
+/**
+ * The small control that a tap beside it was meant for. Android's engine finds
+ * it by itself; an iPhone's gives the tap to the page behind (measured on both).
+ */
+function besideControl(target: EventTarget | null, x: number, y: number): Element | null {
+  if (!(target instanceof Element) || target.closest(TAKES_TAPS) || !document.elementFromPoint) return null;
+  let nearest: Element | null = null;
+  let least = Infinity;
+  for (const far of [BESIDE_PX / 2, BESIDE_PX]) {
+    for (const [across, down] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]] as const) {
+      const it = document.elementFromPoint(x + across * far, y + down * far)?.closest(PRESSED);
+      if (!it || it.matches(':disabled, [aria-disabled="true"]')) continue;
+      const box = it.getBoundingClientRect();
+      const [dx, dy] = [Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)];
+      // As far as makes it as large as a finger, and no further: a large one is not missed.
+      if (dx > Math.max(0, FINGER_PX - box.width) / 2 || dy > Math.max(0, FINGER_PX - box.height) / 2) continue;
+      if (Math.hypot(dx, dy) < least) [nearest, least] = [it, Math.hypot(dx, dy)];
+    }
+  }
+  return nearest;
+}
+
 /** What shows that it is pressed (press.css). */
 const PRESSED = `${TOUCHABLE}, summary, label, [role="radio"], [role="switch"], [role="checkbox"], [role="option"]`;
 /** A finger that only comes to scroll has moved on by then, and presses nothing. */
@@ -81,7 +109,7 @@ function followFinger(): () => void {
     leave();
     // A mouse has «:active» from the first moment.
     if (e.pointerType === "mouse" || !e.isPrimary) return;
-    const el = (e.target as Element | null)?.closest?.(PRESSED);
+    const el = (e.target as Element | null)?.closest?.(PRESSED) ?? besideControl(e.target, e.clientX, e.clientY);
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
     it = { el, id: e.pointerId, x: e.clientX, y: e.clientY };
     timer = window.setTimeout(show, PRESS_AFTER_MS);
@@ -114,14 +142,24 @@ function followFinger(): () => void {
 
 export function followTouches(): () => void {
   const stopFinger = followFinger();
+  let byFinger = false;
   const down = (e: PointerEvent) => {
-    const el = (e.target as Element | null)?.closest?.(TOUCHABLE) ?? null;
+    byFinger = e.pointerType !== "mouse";
+    const el = (e.target as Element | null)?.closest?.(TOUCHABLE) ?? (byFinger ? besideControl(e.target, e.clientX, e.clientY) : null);
     touch = { el, x: e.clientX, y: e.clientY, at: performance.now() };
     const to = el?.getAttribute("href");
     if (to?.startsWith("/")) void fetchScreen(to.split(/[?#]/, 1)[0]!);
   };
   // The second half of a double tap was meant for the screen that was there, not for what stands in its place now.
   const click = (e: MouseEvent) => {
+    const meant = byFinger ? besideControl(e.target, e.clientX, e.clientY) : null;
+    if (meant) {
+      e.preventDefault();
+      e.stopPropagation();
+      // (It comes through here again, as a tap on the control itself.)
+      meant.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+      return;
+    }
     const led = ledHere;
     if (!led) return;
     if (performance.now() - led.at > DOUBLE_MS) ledHere = null;
