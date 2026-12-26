@@ -25,7 +25,7 @@ function At({ location, children }: { location: Location; children: React.ReactN
  * one frame, as it was left. To the browser it is drawn anew then, and all that
  * makes an entrance would make it once more: that is over at once.
  */
-function Kept({ level, on, back, cards, children }: { level: Level; on: boolean; back: boolean; cards?: string; children: React.ReactNode }) {
+function Kept({ level, on, back, cards, keys, children }: { level: Level; on: boolean; back: boolean; cards?: string; keys?: string; children: React.ReactNode }) {
   const box = React.useRef<HTMLDivElement>(null);
   // How it comes and goes: screenMotion.ts. (What ends here runs once React has hidden it, and before anything is drawn.)
   React.useLayoutEffect(() => {
@@ -44,7 +44,7 @@ function Kept({ level, on, back, cards, children }: { level: Level; on: boolean;
     }
   }, [on, back]);
   return (
-    <div ref={box} className={`kept ${level}`} data-on={on ? "" : undefined} data-back={back ? "" : undefined} data-cards={cards}>
+    <div ref={box} className={`kept ${level}`} data-on={on ? "" : undefined} data-back={back ? "" : undefined} data-cards={cards} data-keys={keys}>
       <div className="held">
         <PresenceContext.Provider value={GOES_ON}>
           <React.Activity mode={on ? "visible" : "hidden"}>{children}</React.Activity>
@@ -58,7 +58,7 @@ const GOES_ON = { id: "kept", isPresent: true, keepValuesOnRemount: true, regist
 
 const Screen = React.memo(function Screen({ screen, on, pages }: { screen: KeptScreen; on: boolean; pages: React.ReactNode }) {
   return (
-    <Kept level="screen" on={on} back={screen.back} cards={cardsOf(screen.location.pathname) ?? undefined}>
+    <Kept level="screen" on={on} back={screen.back} cards={cardsOf(screen.location.pathname) ?? undefined} keys={screen.keys.join(" ")}>
       <div className="route-page-wrapper">
         <At location={screen.location}>
           <Routes>{pages}</Routes>

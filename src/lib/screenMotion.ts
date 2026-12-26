@@ -23,6 +23,8 @@ type Change = {
   side: 1 | -1 | 0;
   /** How far the page was scrolled. */
   y: number;
+  /** It was under the finger until now: how far, and which way. */
+  held?: Pose;
 };
 
 let change: Change | null = null;
@@ -56,7 +58,7 @@ function standAt(level: Level, padding: string): void {
     standing = new CSSStyleSheet();
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, standing];
   }
-  standing.replaceSync(Object.entries(stands).map(([of, at]) => `.${of}[data-leaving] > .held { padding: ${at}; }`).join("\n"));
+  standing.replaceSync(Object.entries(stands).map(([of, at]) => `.${of}:is([data-leaving], [data-beneath]) > .held { padding: ${at}; }`).join("\n"));
 }
 /** Gives an element a style for as long as the motion plays. */
 const wear = (el: HTMLElement, style: { [property: string]: string }): Animation =>
@@ -110,12 +112,132 @@ export const isSeen = (way: Way | undefined): boolean =>
 
 /** Nothing is left of a move that came to nothing. */
 function forget(): void {
+  change?.held?.letGo();
   hiding?.stop();
   hiding = null;
   change = null;
   leaving = null;
   coming = null;
   sky = null;
+}
+
+// ── Under the finger ─────────────────────────────────────────────────────────
+
+/**
+ * While Android's back gesture is held, the screen follows it: it shrinks a
+ * little and moves off with the finger, and gives way to the one beneath, which
+ * is seen as it was left. (One after the other: neither has a ground of its own,
+ * and their words would lie over each other for as long as the finger rests.)
+ * Let go, and back goes on from there (`beforeChange`, `play`).
+ */
+type Pose = { at: number; toward: 1 | -1; beneath: boolean; letGo: () => void };
+type Drag = { at: number; toward: 1 | -1; all: Animation[]; beneath: (() => void) | null; letGo: () => void };
+let drag: Drag | null = null;
+
+const AWAY_PX = 56;
+const SHRINK = 0.06;
+/** How far the finger has gone (0–1) when the one is no longer seen, and when the other begins to be, and is there. */
+const [GONE, SEEN, THERE] = [0.45, 0.3, 0.75];
+const comesFrom = () => Math.min(90, window.innerWidth * 0.2);
+
+/** `at`: how far the gesture has gone, 0–1; null: called off. `beneath`: the screen that back leads to, and how far it was scrolled. */
+export function dragBack(at: number | null, toward: 1 | -1, beneath: { key: string; y: number } | null): void {
+  if (at === null) {
+    release();
+    return;
+  }
+  drag ??= take(toward, beneath);
+  if (!drag) return;
+  drag.at = Math.min(1, Math.max(0, at));
+  for (const it of drag.all) it.currentTime = drag.at * 1000;
+}
+
+function take(toward: 1 | -1, beneath: { key: string; y: number } | null): Drag | null {
+  if (!isSeen("back") || calm() || !beneath) return null;
+  ending?.();
+  const box = findOnGlass(".screen");
+  const page = box?.querySelector<HTMLElement>(":scope > .held > .route-page-wrapper");
+  if (!box || !page) return null;
+  const held = (el: HTMLElement, frames: Keyframe[]): Animation => {
+    const it = el.animate(frames, { duration: 1000, fill: "both" });
+    it.pause();
+    return it;
+  };
+  const place = page.getBoundingClientRect();
+  const worn = [...page.querySelectorAll<HTMLElement>(FIXED)].filter((el) => getComputedStyle(el).position === "fixed").map((el) => hold(el, place));
+  // Only within its frame: the reader's page moves over the reader's own ground.
+  const under = box.closest(".frame")!.querySelector<HTMLElement>(`.screen[data-keys~="${CSS.escape(beneath.key)}"]:not([data-on])`);
+  const next = under?.querySelector<HTMLElement>(":scope > .held > .route-page-wrapper");
+  const transformOrigin = `50% ${window.innerHeight / 2 - place.top}px`;
+  const all = [held(page, [
+    { transform: "none", opacity: 1, transformOrigin },
+    ...(next ? [{ opacity: 0, offset: GONE }] : []),
+    { transform: `translate3d(${toward * AWAY_PX}px, 0, 0) scale(${1 - SHRINK})`, opacity: next ? 0 : 0.7, transformOrigin },
+  ])];
+  let hide: (() => void) | null = null;
+  if (under && next) {
+    const { top, left, right } = box.getBoundingClientRect();
+    standAt("screen", `${Math.round(top + window.scrollY)}px ${document.documentElement.clientWidth - right}px ${window.innerHeight}px ${left}px`);
+    under.setAttribute("data-beneath", "");
+    // (React had hidden it, and does not hear of this.)
+    next.style.removeProperty("display");
+    (under.firstElementChild as HTMLElement).scrollTop = beneath.y;
+    const bar = findOnGlass("[data-app-topbar]")?.getBoundingClientRect().bottom ?? 0;
+    const clip = wear(under, { clipPath: `inset(${Math.max(0, bar)}px 0 0)` });
+    const comes = held(next, [
+      { transform: `translate3d(${-toward * comesFrom()}px, 0, 0)`, opacity: 0 },
+      { opacity: 0, offset: SEEN },
+      { opacity: 1, offset: THERE },
+      { transform: `translate3d(${-toward * comesFrom() * 0.4}px, 0, 0)`, opacity: 1 },
+    ]);
+    all.push(comes);
+    hide = () => {
+      next.style.setProperty("display", "none", "important");
+      under.removeAttribute("data-beneath");
+      comes.cancel();
+      clip.cancel();
+    };
+  }
+  return { at: 0, toward, all, beneath: hide, letGo: () => [all[0]!, ...worn].forEach((it) => it.cancel()) };
+}
+
+/** Called off: it goes back to its place. */
+function release(): void {
+  const it = drag;
+  if (!it) return;
+  drag = null;
+  let over = false;
+  const end = () => {
+    if (over) return;
+    over = true;
+    if (ending === end) ending = null;
+    window.clearTimeout(timer);
+    it.beneath?.();
+    it.letGo();
+  };
+  const timer = window.setTimeout(end, DUR_QUICK + 200);
+  ending = end;
+  for (const one of it.all) {
+    one.updatePlaybackRate(-Math.max(0.5, (it.at * 1000) / DUR_QUICK));
+    one.play();
+  }
+  Promise.all(it.all.map((one) => one.finished)).then(end, () => undefined);
+}
+
+/** Back has been asked for: the screen goes on from where the finger let go of it. (Should nothing come of it, it returns.) */
+export function dropBack(): void {
+  const it = drag;
+  if (it) window.setTimeout(() => drag === it && release(), 1200);
+}
+
+/** What the one that leaves, and the one that comes, begin with. */
+function handOver(): Pose | undefined {
+  if (!drag) return undefined;
+  const { at, toward, beneath, letGo } = drag;
+  drag = null;
+  // React shows it itself now.
+  beneath?.();
+  return { at, toward, beneath: beneath !== null, letGo };
 }
 
 /** The printed page turns under the finger, with a motion of its own. */
@@ -129,11 +251,16 @@ const TURNS_ITSELF = /^\/quran\/page(\/|$)/;
 export function beforeChange(way: Way, level: Level, from: string, to: string, stays = false): void {
   ending?.();
   forget();
+  const pose = handOver();
+  if (!isSeen(way) || way !== "back") pose?.letGo();
   if (!isSeen(way) || (stays && TURNS_ITSELF.test(to))) return;
   const box = document.querySelector<HTMLElement>(level === "frame" ? ".frame[data-on]" : ".frame[data-on] .screen[data-on]");
-  if (!box?.firstElementChild) return;
+  if (!box?.firstElementChild) {
+    pose?.letGo();
+    return;
+  }
   const y = window.scrollY;
-  change = { level, side: calm() ? 0 : way === "on" ? 1 : way === "back" ? -1 : way === "next" ? turned(from, to) : 0, y };
+  change = { level, side: calm() ? 0 : way === "on" ? 1 : way === "back" ? -1 : way === "next" ? turned(from, to) : 0, y, held: way === "back" ? pose : undefined };
   if (stays) {
     coming = box;
     return;
@@ -192,6 +319,8 @@ export function play(left?: () => void): void {
   const out = leaving;
   const screen = coming;
   const page = screen?.querySelector<HTMLElement>(":scope > .held > .route-page-wrapper");
+  const pose = page ? now?.held : undefined;
+  if (pose) delete now!.held;
   forget();
   if (!now || !page) {
     left?.();
@@ -199,9 +328,9 @@ export function play(left?: () => void): void {
   }
   const moves: Animation[] = [];
   const worn: Animation[] = [];
-  const undo: Array<() => void> = [];
-  // In a right-to-left app, what lies further in lies to the left.
-  const from = now.side * (document.documentElement.dir === "ltr" ? 1 : -1) * Math.min(90, window.innerWidth * 0.2);
+  const undo: Array<() => void> = pose ? [pose.letGo] : [];
+  // In a right-to-left app, what lies further in lies to the left. (Under the finger, it went where that went.)
+  const from = pose ? -pose.toward * comesFrom() : now.side * (document.documentElement.dir === "ltr" ? 1 : -1) * comesFrom();
   const length = !from ? DUR_QUICK : now.side < 0 ? DUR_CLOSE : DUR_OPEN;
 
   /** The one before is hidden now, as React had asked. */
@@ -256,9 +385,11 @@ export function play(left?: () => void): void {
     if (now.level === "frame") fade.finished.then(gone, () => undefined);
     else if (from) moves.push(out.box.animate({ transform: ["none", `translate3d(${-from / 2}px, 0, 0)`] }, { duration: length, easing: EASE_OUT, fill: "forwards" }));
   }
+  // How much of it was there already, and how near, when the finger let go.
+  const [seen, near] = pose?.beneath ? [Math.min(1, Math.max(0, (pose.at - SEEN) / (THERE - SEEN))), 1 - 0.6 * pose.at] : [0, 1];
   // (Where nothing is seen leaving, the new page is there at once, or the screen would be empty for a moment.)
-  moves.push(page.animate({ opacity: [out ? 0 : 0.4, 1] }, { duration: COMES_MS, easing: "linear" }));
-  if (from) moves.push(page.animate({ transform: [`translate3d(${from}px, 0, 0)`, "none"] }, { duration: length, easing: EASE_OUT }));
+  if (seen < 1) moves.push(page.animate({ opacity: [out ? seen : 0.4, 1] }, { duration: COMES_MS, easing: "linear" }));
+  if (from) moves.push(page.animate({ transform: [`translate3d(${from * near}px, 0, 0)`, "none"] }, { duration: length, easing: EASE_OUT }));
 
   let over = false;
   const end = (meanwhile: boolean) => {

@@ -59,7 +59,10 @@ final class AtharBridgeViewController: CAPBridgeViewController {
 /// Turned off on the home, the way back to the home uncovered a white sheet. So
 /// it stays allowed, and is turned off at its edges.
 ///
-///   setEnabled({ enabled })
+/// While something is open over the page (`follow`), the same swipe is the
+/// app's own, and closes that (OpenSwipe).
+///
+///   setEnabled({ enabled, follow })
 @objc(BackSwipePlugin)
 public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "BackSwipePlugin"
@@ -70,22 +73,26 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// What the app asked for last.
     private static var enabled = false
+    private static var follow = false
     /// No pictures now: what the app asks for meanwhile waits.
     private static var held = false
 
     @objc func setEnabled(_ call: CAPPluginCall) {
         let enabled = call.getBool("enabled") ?? false
+        let follow = call.getBool("follow") ?? false
         DispatchQueue.main.async {
             Self.enabled = enabled
+            Self.follow = follow
             if let webView = self.bridge?.webView { Self.apply(to: webView) }
             call.resolve()
         }
     }
 
     private static func apply(to webView: WKWebView) {
+        OpenSwipe.shared.set(follow, in: webView)
         if held { return }
         webView.allowsBackForwardNavigationGestures = true
-        let edges = (webView.gestureRecognizers ?? []).compactMap { $0 as? UIScreenEdgePanGestureRecognizer }
+        let edges = (webView.gestureRecognizers ?? []).compactMap { $0 as? UIScreenEdgePanGestureRecognizer }.filter { $0 !== OpenSwipe.shared.edge }
         for edge in edges {
             edge.isEnabled = enabled
             edge.addTarget(BlankSheet.shared, action: #selector(BlankSheet.swiped(_:)))
@@ -106,7 +113,47 @@ public class BackSwipePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/// The page says when it lays screens in its history that have not been on the glass (src/lib/backSwipe.ts): iOS would
+/// The swipe from the edge while a sheet, a cover or a menu is open: that follows
+/// the finger and closes, and the page beneath stays where it is. The page moves
+/// it, as with Android's back gesture (src/lib/backStack.ts).
+private final class OpenSwipe: NSObject {
+    static let shared = OpenSwipe()
+    let edge = UIScreenEdgePanGestureRecognizer()
+
+    func set(_ on: Bool, in webView: WKWebView) {
+        if edge.view !== webView {
+            edge.addTarget(self, action: #selector(swiped(_:)))
+            webView.addGestureRecognizer(edge)
+            webView.scrollView.panGestureRecognizer.require(toFail: edge)
+        }
+        edge.edges = webView.effectiveUserInterfaceLayoutDirection == .rightToLeft ? .right : .left
+        // (Turned off under the finger that has just closed the last sheet, it is over: nothing is left to call off.)
+        edge.isEnabled = on
+    }
+
+    @objc private func swiped(_ edge: UIScreenEdgePanGestureRecognizer) {
+        guard let webView = edge.view as? WKWebView, webView.bounds.width > 0 else { return }
+        let inward: CGFloat = edge.edges == .right ? -1 : 1
+        let way = max(0, edge.translation(in: webView).x * inward) / webView.bounds.width
+        switch edge.state {
+        case .began, .changed:
+            // Two thirds of the way across is all of it.
+            tell(webView, "window.__atharBackPreview&&window.__atharBackPreview(\(min(1, way * 1.5)),'\(edge.edges == .right ? "right" : "left")')")
+        case .ended where way > 0.3 || edge.velocity(in: webView).x * inward > 500:
+            tell(webView, "window.__atharBackClose&&window.__atharBackClose()")
+        case .ended, .cancelled, .failed:
+            tell(webView, "window.__atharBackPreview&&window.__atharBackPreview('cancel')")
+        default:
+            break
+        }
+    }
+
+    private func tell(_ webView: WKWebView, _ script: String) {
+        webView.evaluateJavaScript(script, completionHandler: nil)
+    }
+}
+
+/// The page says when it lays screens in its history that have not been on the glass (src/lib/backPictures.ts): iOS would
 /// take the page that is there for their picture. By a message, and not by a plugin: it arrives in step with the history.
 private final class BackPictures: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

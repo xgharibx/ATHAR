@@ -12,11 +12,19 @@
  * held (predictive back): AtharActivity passes its progress to
  * window.__atharBackPreview, and the surface on top follows it, shrinking a
  * little and easing toward where it will leave; let go and it closes, cancel
- * and it springs back.
+ * and it springs back. With nothing open it is the screen that follows, and the
+ * one beneath is seen (dragBack, src/lib/screenMotion.ts).
+ *
+ * An iPhone's swipe from the edge moves pages, and knows nothing of a sheet over
+ * them. While something is open the app takes that swipe itself (BackSwipePlugin,
+ * src/lib/backSwipe.ts), and it does the same as Android's gesture. A browser's
+ * own back closes what is open too, and stays on the page (closesFirst).
  */
 import * as React from "react";
-import { pageBack } from "@/lib/appHistory";
+import { Capacitor } from "@capacitor/core";
+import { closesFirst, nextBeneath, pageBack } from "@/lib/appHistory";
 import { DUR_CLOSE, SPRING } from "@/lib/motion";
+import { dragBack, dropBack } from "@/lib/screenMotion";
 
 /** How a surface follows the back gesture: 0..1 while held, null when cancelled. */
 type Preview = (progress: number | null) => void;
@@ -29,14 +37,51 @@ type Entry = { id: number; close: () => void; preview?: Preview; kind?: Kind };
 
 const stack: Entry[] = [];
 let nextId = 1;
+/** Hears whenever something opens or closes: how many surfaces cover the page, and how many modes it has on. */
+type Hears = (open: { covers: number; modes: number }) => void;
+let hears: Hears | null = null;
+function tellOpen(): void {
+  hears?.({ covers: openCount(), modes: stack.length - openCount() });
+  watchBrowser();
+}
+/**
+ * Chrome on Android asks here before it goes back while something is open, also
+ * on the first page of a visit, with nothing beneath. Other browsers have gone by
+ * then, and are sent back (closesFirst).
+ */
+type Watcher = { onclose: (() => void) | null; destroy: () => void };
+let watcher: Watcher | null = null;
+function watchBrowser(): void {
+  const { CloseWatcher } = window as Window & { CloseWatcher?: new () => Watcher };
+  if (!CloseWatcher || Capacitor.isNativePlatform()) return;
+  if (openCount() === 0) {
+    watcher?.destroy();
+    watcher = null;
+  } else if (!watcher) {
+    watcher = new CloseWatcher();
+    watcher.onclose = () => {
+      watcher = null;
+      handleBack();
+    };
+  }
+}
+export function listenToOpen(tell: Hears): () => void {
+  hears = tell;
+  tellOpen();
+  return () => {
+    if (hears === tell) hears = null;
+  };
+}
 
 /** Registers something open; returns how to unregister it. */
 export function pushBack(close: () => void, preview?: Preview, kind?: Kind): () => void {
   const entry: Entry = { id: nextId++, close, preview, kind };
   stack.push(entry);
+  tellOpen();
   return () => {
     const at = stack.findIndex((e) => e.id === entry.id);
     if (at >= 0) stack.splice(at, 1);
+    tellOpen();
   };
 }
 
@@ -69,12 +114,17 @@ export function closeEverything(): void {
  */
 export function goBack(): "closed" | "back" | "root" {
   if (handleBack()) return "closed";
+  dropBack();
   return pageBack() ? "back" : "root";
 }
 
-/** The surface on top follows the back gesture (Android's predictive back). */
-export function previewBack(progress: number | null): void {
-  stack[stack.length - 1]?.preview?.(progress);
+/** The edge the finger came from. */
+type Edge = "left" | "right";
+/** The surface on top follows the back gesture, or the screen where none is open: 0–1 while it is held, null when it is called off. */
+export function previewBack(progress: number | null, edge: Edge = "right"): void {
+  const top = stack[stack.length - 1];
+  if (top) top.preview?.(progress);
+  if (!top || progress === null) dragBack(progress, edge === "left" ? 1 : -1, nextBeneath());
 }
 
 /**
@@ -132,13 +182,17 @@ declare global {
     /** Called by the Android app on back; "root" means that nothing is left to go back to. */
     __atharBack?: typeof goBack;
     /** Called by the Android app while the back gesture is held: 0..1, or "cancel". */
-    __atharBackPreview?: (progress: number | "cancel") => void;
+    __atharBackPreview?: (progress: number | "cancel", edge?: Edge) => void;
+    /** Called by the iPhone app when its swipe over something open is let go: closes that, and never the page. */
+    __atharBackClose?: () => boolean;
   }
 }
 
 if (typeof window !== "undefined") {
   window.__atharBack = goBack;
-  window.__atharBackPreview = (progress) => previewBack(progress === "cancel" ? null : progress);
+  window.__atharBackPreview = (progress, edge) => previewBack(progress === "cancel" ? null : progress, edge);
+  window.__atharBackClose = handleBack;
+  closesFirst(handleBack);
   // Escape: first, before any page or dialog library sees it, and only while
   // something covers the page (a page's own Escape still works when nothing does).
   window.addEventListener(

@@ -38,11 +38,21 @@ function scrolls(el: Element, page: Element): boolean {
   return true;
 }
 
+/**
+ * Where on the screen it is looked for. In both halves and at many heights: in two
+ * columns of cards the middle is the gap between them, and one height may be the
+ * gap between two rows (on «الأسماء الحسنى» nothing was found at one place in four).
+ */
+const LOOKED_AT = [
+  [0.5, 0.35], [0.5, 0.5], [0.7, 0.42], [0.3, 0.42], [0.5, 0.65],
+  [0.7, 0.36], [0.3, 0.48], [0.7, 0.54], [0.3, 0.6], [0.7, 0.66], [0.3, 0.3],
+] as const;
+
 export function spotOnScreen(): Spot | undefined {
   const root = screenOnGlass();
   if (!root || !document.elementsFromPoint) return undefined;
   const { innerWidth: w, innerHeight: h } = window;
-  for (const [across, down] of [[0.5, 0.35], [0.5, 0.5], [0.7, 0.42], [0.3, 0.42], [0.5, 0.65]] as const) {
+  for (const [across, down] of LOOKED_AT) {
     const el = document.elementsFromPoint(w * across, h * down).find((e) => root.contains(e) && e !== root);
     if (!(el instanceof HTMLElement) || el.offsetHeight > h || !scrolls(el, root)) continue;
     const words = wordsOf(el);

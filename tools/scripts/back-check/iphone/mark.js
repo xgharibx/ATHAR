@@ -23,6 +23,16 @@ addEventListener("DOMContentLoaded", () => {
   mark.setAttribute("role", "img");
   mark.style.cssText = "position:fixed;left:2px;bottom:40%;width:10px;height:10px;z-index:99999;pointer-events:none;background:#7f7f7f";
   document.body.appendChild(mark);
+  // And beside it, how often the iPhone's own swipe over something open has reached the page.
+  const heard = mark.cloneNode();
+  heard.style.left = "26px";
+  const times = { preview: 0, close: 0 };
+  const listen = (name, what) => {
+    const real = window[name];
+    if (!real || real.counted) return;
+    window[name] = Object.assign((...said) => { times[what]++; return real(...said); }, { counted: true });
+  };
+  document.body.appendChild(heard);
   let before = "";
   setInterval(() => {
     const at = `place:${location.pathname} y:${Math.round(scrollY)}`;
@@ -31,5 +41,8 @@ addEventListener("DOMContentLoaded", () => {
     const said = `${at}${moving} words:${at === before && seen ? wordsOn(seen) : ""}`;
     before = at;
     if (mark.getAttribute("aria-label") !== said) mark.setAttribute("aria-label", said);
+    listen("__atharBackPreview", "preview");
+    listen("__atharBackClose", "close");
+    heard.setAttribute("aria-label", `heard the swipe ${times.preview} times, and its end ${times.close}`);
   }, 100);
 });

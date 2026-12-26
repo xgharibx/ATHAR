@@ -7623,17 +7623,17 @@ html[data-platform="ios"] .shorts-lib.cover-card {
 /* The screens in the app's frames (src/components/KeptScreens.tsx). One that is
    left is held on the glass as it stood while it goes: the box is the glass, and
    `.held` scrolls in it as the page did (src/lib/screenMotion.ts moves both). */
-.kept[data-leaving] {
+.kept:is([data-leaving], [data-beneath]) {
   position: fixed;
   inset: 0;
   overflow: clip;
 }
-.kept[data-leaving]::after {
+.kept:is([data-leaving], [data-beneath])::after {
   content: "";
   position: absolute;
   inset: 0;
 }
-.kept[data-leaving] > .held {
+.kept:is([data-leaving], [data-beneath]) > .held {
   position: absolute;
   inset: 0;
   overflow: hidden;

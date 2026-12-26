@@ -76,7 +76,7 @@ async function until(expression, what, ms = 30_000) {
 }
 /** Where the app is, and that the page before has left it (src/lib/screenMotion.ts). */
 const place = async () => {
-  await until(`!document.querySelector("[data-leaving], [data-coming]")`, "the page before gone", 3000);
+  await until(`!document.querySelector("[data-leaving], [data-coming], [data-beneath]")`, "the page before gone", 3000);
   return evaluate("location.pathname");
 };
 const drawn = (path) => until(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector("main, .q2")?.textContent?.trim()`, `${path} on screen`, 60_000);
@@ -178,6 +178,40 @@ const CASES = [
     const found = await words();
     return [await place(), found === left ? "the same words" : `«${left}», now «${found}»`, ...await pressOut()];
   }, ["/asma", "the same words", "/explore", "/", "OUT"]],
+  ["the gesture: the page follows the finger, the one beneath is seen, and called off it returns", async () => {
+    adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
+    // The emulator has its animations off (device.sh), which a page hears as a wish for less motion: nothing would move.
+    for (const what of ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]) adb("shell", "settings", "put", "global", what, "1");
+    await sleep(6000);
+    await open();
+    await tab("اكتشف", "/explore");
+    await evaluate(`[...${SEEN}.querySelectorAll("a, button")].find((e) => e.textContent.includes("أسماء الله الحسنى")).click()`);
+    await drawn("/asma");
+    await sleep(1500);
+    const [width, height] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm", "size").trim()).slice(1).map(Number);
+    const finger = (what, x) => adb("shell", "input", "motionevent", what, String(Math.round(width * x)), String(Math.round(height * 0.45)));
+    const seen = () => evaluate(`document.querySelector("[data-beneath]")?.textContent.includes("القرآن الكريم") ? "the one beneath is seen" : "only the page"`);
+    await evaluate(`(() => { const real = window.__atharBackPreview; window.steps = 0; window.__atharBackPreview = (at, edge) => { if (at !== "cancel") window.steps++; real(at, edge); }; })()`);
+    const pull = async () => { finger("DOWN", 0.998); for (const x of [0.96, 0.9, 0.8, 0.7, 0.6, 0.5, 0.45]) finger("MOVE", x); await sleep(500); };
+    const callOff = async () => { for (const x of [0.6, 0.8, 0.95, 0.998]) finger("MOVE", x); finger("UP", 0.998); await sleep(1500); };
+    await pull();
+    console.log(`  (the page heard ${await evaluate("window.steps")} steps of the gesture; less motion asked for: ${await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")})`);
+    if (!(await evaluate("window.steps"))) {
+      await callOff();
+      adb("shell", "settings", "put", "global", "enable_back_animation", "1");
+      await sleep(4000);
+      await pull();
+      console.log(`  (with Android 14's developer setting for it: ${await evaluate("window.steps")})`);
+    }
+    const held = await seen();
+    await callOff();
+    const off = [await place(), await seen()];
+    await pull();
+    finger("UP", 0.45);
+    await drawn("/explore");
+    await sleep(900);
+    return [held, ...off, await place(), ...await pressOut()];
+  }, ["the one beneath is seen", "/asma", "only the page", "/explore", "/", "OUT"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 

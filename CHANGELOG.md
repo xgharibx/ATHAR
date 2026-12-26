@@ -4,6 +4,20 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.165 (build 178): back, under the finger
+
+- **On Android the page follows the back gesture.** Hold it and the page moves off with your finger,
+  and the one beneath shows, where you had left it. Let go and it goes on from there; take the
+  finger back and nothing has happened. (Android 14 and later; the reader's page moves over its
+  own ground. Sheets have followed the gesture before.)
+- **On an iPhone the swipe from the edge closes what is open first.** With a sheet open it moved the
+  page behind it, and the sheet stayed. Now the sheet follows the finger and closes, on every page,
+  and the page under it does not move. A quiz or an open search is left the same way.
+- **On the website the browser's back closes what is open first,** and stays on the page. It used to
+  leave the page, sheet and all.
+- **«الأسماء الحسنى» opens again exactly where it was** when the phone had closed the app. At one place
+  in four it came back about a row of cards away.
+
 ## 1.2.164 (build 177): going in and coming out
 
 - **No empty page.** The first time a screen was opened, the page stood empty for about a third of a

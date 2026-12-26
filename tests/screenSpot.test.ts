@@ -56,6 +56,19 @@ describe("what stands on the screen", () => {
     expect(wayToSpot(spot)).toBeUndefined();
   });
 
+  it("is found between two columns of cards, wherever the gap between two rows falls", () => {
+    // As on «الأسماء الحسنى»: cards of 195 px, 13 px between them, and as much between the columns.
+    const grid = $("main");
+    const card = $("p:last-child");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 402 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 874 });
+    for (let scrolled = 0; scrolled < 208; scrolled++) {
+      const at = (x: number, y: number) => ((y + scrolled) % 208 < 195 && Math.abs(x - 201) > 7 ? [card, grid] : [grid]);
+      Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: at });
+      expect(spotOnScreen()?.words, `scrolled by ${scrolled}`).toBe("الثانية");
+    }
+  });
+
   it("is never a bar that stays in place, a sheet over the page, or the whole page", () => {
     for (const el of ["header", "[role=dialog] p", "main"]) {
       atPoint = [$(el)];
