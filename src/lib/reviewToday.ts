@@ -1,9 +1,8 @@
 /**
  * «مراجعة اليوم» across the Quran and the hadith: one queue in two parts.
- * The Quran's memorisation session counts pages (quran2/hifz/plan.ts); the
+ * The Quran's side is the day's wird of «الحفظ والتسميع» (hifz2/ring.ts); the
  * hadith cards count cards due by the day (HadithMemoCard.due is YYYY-MM-DD).
- * Each side shows the other's count and opens it, and the daily memorisation
- * reminder names both.
+ * Each side shows the other's count and opens it, and the daily word names both.
  */
 import type { HadithMemoCard } from "@/data/hadithTypes";
 

@@ -1,32 +1,23 @@
 /**
- * «مراجعة اليوم»: the Quran pages and hadith cards waiting today, side by
- * side, each opening its own session (see lib/reviewToday.ts).
+ * «مراجعة اليوم»: the day's wird of the Quran and the hadith cards that wait today,
+ * side by side, each opening its own place (see lib/reviewToday.ts).
  */
 import { useNavigate } from "react-router-dom";
 import { BookOpen, ScrollText } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
-import { useHifzToday } from "@/quran2/hifz/useHifzToday";
+import { useWirdToday } from "@/hifz2/wirdToday";
 import { hadithDueOn, localDayKey } from "@/lib/reviewToday";
-import { arNum } from "@/lib/formatNumber";
 import { countAr, CARD } from "@/lib/arabicCount";
 
 export function ReviewTodayCard({ className = "" }: { className?: string }) {
   const navigate = useNavigate();
-  const today = useHifzToday();
+  const wird = useWirdToday();
   const hadithDue = useNoorStore((s) => hadithDueOn(s.hadithMemoCards, localDayKey()));
   const hadithCards = useNoorStore((s) => Object.keys(s.hadithMemoCards).length);
-  const { newPages, near, far } = today.plan;
-  const pages = newPages.length + near.length + far.length;
-  if (!today.memorised && !hadithCards) return null;
+  if (!wird && !hadithCards) return null;
 
   const rows = [
-    {
-      key: "quran",
-      icon: BookOpen,
-      label: "القرآن الكريم",
-      value: today.memorised ? (pages ? `${arNum(pages)} صفحة` : "لا شيء الآن") : "ابدأ الحفظ",
-      to: today.memorised && pages ? "/quran/hifz/session" : "/quran/hifz",
-    },
+    { key: "quran", icon: BookOpen, label: "القرآن الكريم", value: wird?.short ?? "ابدأ الحفظ", to: "/quran/hifz" },
     {
       key: "hadith",
       icon: ScrollText,

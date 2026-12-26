@@ -1,5 +1,5 @@
 /**
- * «التسميع»: how well the right pronunciation fits what the model heard — the
+ * «ميزان التجويد»: how well the right pronunciation fits what the model heard — the
  * "goodness of pronunciation" of each expected sound, from the model's own
  * probabilities rather than from its single best guess.
  *

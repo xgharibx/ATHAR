@@ -70,6 +70,8 @@ public class AtharActivity extends BridgeActivity {
         registerPlugin(NotificationActionsPlugin.class);
         registerPlugin(SystemSettingsPlugin.class);
         registerPlugin(NativeUIPlugin.class);
+        registerPlugin(EarPlugin.class);
+        registerPlugin(PocketPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Ask once a day, in the background, whether a newer version has been
@@ -355,16 +357,30 @@ public class AtharActivity extends BridgeActivity {
         return null;
     }
 
-    /** A shared hadith link (https://www.athark.org/hadith/bukhari/1) as its in-app path, or null. */
+    /** Where a sheikh's answer to a recitation is taken in (src/hifz2/pages/Radd.tsx). */
+    private static final String ANSWER = "/quran/hifz/radd";
+
+    /**
+     * A shared hadith link (https://www.athark.org/hadith/bukhari/1) as its in-app path, or null. And a sheikh's
+     * answer, which stands in the link itself: https://www.athark.org/radd/#…, or from the browser's button
+     * app.athar://open/quran/hifz/radd?d=….
+     */
     static String readSharedLink(Intent intent) {
         android.net.Uri uri = intent.getData();
         if (uri == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
         String host = uri.getHost();
         String path = uri.getPath();
+        if ("app.athar".equals(uri.getScheme()) && "open".equals(host) && ANSWER.equals(path)) return answer(uri.getQueryParameter("d"));
         if (!"https".equals(uri.getScheme()) || uri.getPort() != -1 || uri.getUserInfo() != null) return null;
         if (!"www.athark.org".equals(host) && !"athark.org".equals(host)) return null;
+        if (path != null && path.matches("/radd/?")) return answer(uri.getFragment());
         if (path == null || !path.matches("/hadith(/[a-z]+(/[0-9]+)?)?/?")) return null;
         return path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+    }
+
+    /** Only the letters such an answer is written in: nothing else comes near the page. */
+    private static String answer(String data) {
+        return data != null && data.matches("[A-Za-z0-9_-]{8,20000}") ? ANSWER + "?d=" + data : null;
     }
 
     /** Capture and deliver a widget route immediately when a warm intent arrives. */
@@ -401,7 +417,9 @@ public class AtharActivity extends BridgeActivity {
                     "(function(){" +
                         "var r=document.querySelector('#root');" +
                         "if(!r||!r.firstChild){return 'wait';}" +
-                        "if(location.pathname==='" + route + "'){return 'ok';}" +
+                        // Opened on it from the start (src/main.tsx), and it may have led further by now. For the first
+                        // seconds of the page, not once: while it loads, the web view can run this twice in one moment.
+                        "if(location.pathname==='" + route + "'||(window.__atharLaunched==='" + route + "'&&performance.now()<15000)){return 'ok';}" +
                         "history.pushState({},'','" + route + "');" +
                         "window.dispatchEvent(new PopStateEvent('popstate'));" +
                         "return 'ok';" +

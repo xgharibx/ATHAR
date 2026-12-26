@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -43,8 +44,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="app.athar" android:host="open" />
             </intent-filter>
-            <!-- Shared hadith links (www.athark.org/hadith/…) open here when the
-                 app is installed; verified by /.well-known/assetlinks.json. -->
+            <!-- Shared hadith links (www.athark.org/hadith/…) and a sheikh's answers
+                 (/radd/…) open here when the app is installed; verified by
+                 /.well-known/assetlinks.json. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,6 +55,7 @@
                 <data android:host="www.athark.org" />
                 <data android:host="athark.org" />
                 <data android:pathPrefix="/hadith/" />
+                <data android:pathPrefix="/radd/" />
             </intent-filter>
 
         </activity>
@@ -206,6 +209,12 @@
         <receiver
             android:name=".PrayerCountdownReceiver"
             android:exported="false" />
+
+        <!-- ONNX Runtime (EarModel) brings a sender of usage reports to Microsoft that starts by itself: taken out. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
 
         <!-- Native Quran recitation: media playback foreground service (Media3). -->
         <service
@@ -492,6 +501,48 @@
             </intent-filter>
         </service>
 
+        <!-- «في جيبي» of «الحفظ والتسميع»: Athar listens to a recitation with the phone locked. It begins from what
+             the person sees and touches, shows its card meanwhile, and nothing it hears leaves the phone. It is kept
+             there only for whoever has begun «مصحفي بصوتي». -->
+        <service
+            android:name=".EarService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <activity
+            android:name=".SammiActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/sammi_label"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!-- «سمّع لي»: its own name among the phone's apps, so that the phone's assistant can open it. There only
+             when the person asks for it (PocketPlugin). -->
+        <activity-alias
+            android:name=".Sammi"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/sammi_label"
+            android:targetActivity=".SammiActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <service
+            android:name=".SammiTileService"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_sammi"
+            android:label="@string/sammi_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Quick Settings tiles: the next prayer, and the tasbeeh counter. -->
         <service
             android:name=".PrayerTileService"
@@ -529,6 +580,9 @@
          a media playback foreground service (Android 14+ requires this type). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- «في جيبي»: listening to a recitation with the phone locked (EarService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Public MediaStore writes need this only on Android 9 and below. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />

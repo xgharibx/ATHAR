@@ -1,0 +1,170 @@
+# Recitations made of clear sounds, for the two sheikhs: the page's (src/hifz2/sitting.ts, sheikh.ts) and the one that
+# goes on with the phone locked (android/app/src/main/java/org/athark/ear/Pocket.java, Sheikh.java). Both must do the
+# same at the same moment: pocket.expected.txt, written by the page's one (RECORD_POCKET=1, tests/hifz2Pocket.test.ts).
+#
+# 67:2 is an ayah, 67:2:4 a word; «say 67:1-67:2:4» goes from the first word of one to that word of the other.
+# miss: leaves these out of the next say. as 2:58:6=7:161:7: says the second in place of the first. quiet, talk (sounds
+# that are nothing of the Quran), pause and call take milliseconds. «clip» plays a recorded recitation (ear.bin.gz),
+# with knocks only.
+
+scene a stop inside an ayah, and a word left out
+passage 67:1-67:4
+say 67:1
+quiet 900
+say 67:2:1-67:2:4
+quiet 1200
+say 67:2:5-67:2:7
+quiet 13000
+say 67:2:8-67:2
+quiet 1100
+miss 67:3:6
+say 67:3:1-67:3:11
+quiet 9000
+say 67:3:5-67:3
+quiet 1500
+say 67:4
+quiet 6000
+
+scene nobody answers: three words are given, and then it rests until the voice comes back
+passage 78:1-78:7
+say 78:1-78:3:2
+quiet 34000
+say 78:3:3-78:5
+quiet 800
+say 78:6-78:7
+quiet 5000
+
+scene from anywhere: the isti'adha, a surah and the next one, and the end of a surah is no stop
+anywhere
+opening
+quiet 600
+say 112:1-112:4
+quiet 1000
+say 113:1-113:5
+quiet 170000
+
+scene from anywhere: a stop at an ayah's end, and only one word is given
+anywhere
+say 18:1-18:2
+quiet 32000
+
+scene the mushaf lets one stop there, and he waits longer
+passage 2:285-2:286:12
+stops 2:285:8 2:285:14 2:286:5
+say 2:285:1-2:285:8
+quiet 4000
+say 2:285:9-2:285:20
+quiet 3100
+say 2:285:21-2:286:12
+quiet 5000
+
+scene gently: a letter is left for the record, a word is not
+passage 2:58-2:59
+level gentle
+voice off
+as 2:58:6=7:161:7
+say 2:58
+quiet 1000
+miss 2:59:4 2:59:5
+say 2:59
+quiet 7000
+
+scene as in a contest, and he slides into another surah
+passage 82:9-82:19
+level contest
+say 82:9-82:13
+say 83:23-83:26
+quiet 6000
+say 82:14-82:19
+quiet 5000
+
+scene two places to say again: he leads into each of them
+passage 67:5:4-67:5:9 67:19:3-67:19:11
+lead
+quiet 2000
+say 67:5:4-67:5:9
+quiet 5000
+say 67:19:3-67:19:11
+quiet 5000
+
+scene a call, a pause, and «ذكّرني»
+passage 36:1-36:7
+say 36:1-36:3
+call 5000
+quiet 1500
+say 36:4-36:5
+quiet 700
+help
+quiet 1200
+help
+quiet 900
+say 36:6:1-36:6:4
+pause 20000
+say 36:6:5-36:7
+quiet 5000
+
+scene he goes back to gather the thread, and is not helped with it
+passage 55:1-55:7
+say 55:1-55:4
+quiet 3000
+say 55:3-55:5
+quiet 700
+say 55:6-55:7
+quiet 5000
+
+scene people talk around him, and nobody recites any more: after five minutes it is over
+passage 82:1-82:19
+say 82:1-82:3
+quiet 600
+talk 350000
+
+scene he stops to talk with someone, with breaks in the talk; then he goes on, and stops for real
+passage 82:1-82:19
+say 82:1-82:4
+quiet 600
+talk 12000
+quiet 7000
+talk 6000
+quiet 9000
+say 82:5-82:6
+quiet 700
+say 82:7:1-82:7:2
+quiet 9000
+say 82:7:3-82:8
+quiet 5000
+
+scene he says his last words again and again, to find the next one: that is no talk
+passage 82:1-82:19
+say 82:1-82:4
+quiet 400
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 300
+say 82:5:1-82:5:3
+quiet 14000
+say 82:5:4-82:6
+quiet 5000
+
+scene a busy phone, the ear five seconds late: a breath before it has understood the last words is no stop, and a true stop is found when it has
+passage 82:1-82:19
+busy 5000
+say 82:1-82:6:2
+quiet 3600
+say 82:6:3-82:7:2
+quiet 14000
+busy 0
+say 82:7:3-82:8
+quiet 5000
+
+clip hifz-test-027
+clip hifz-train-036
+clip hifz-train-089

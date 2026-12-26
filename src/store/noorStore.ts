@@ -22,6 +22,7 @@ import {
 } from "@/lib/hadithIDB";
 import { adoptDataPacks, exportDataPacks, type NoorPack } from "@/data/packs";
 import { adoptQuran2, exportQuran2 } from "@/quran2/store";
+import { adoptHifz2, exportHifz2 } from "@/hifz2/travel";
 import { adoptHadithPrefs, exportHadithPrefs } from "@/lib/hadithPrefs";
 import { saveCustomReminders } from "@/lib/reminderStorage";
 import { rememberThemeForFirstPaint } from "@/lib/themeBootstrap";
@@ -380,6 +381,8 @@ export type ExportBlobV1 = {
   dataPacks?: NoorPack[];
   /** «القرآن الكريم»: memorisation, where you stopped and the section's settings. */
   quran2?: unknown;
+  /** «الحفظ والتسميع», line by line (hifz2/rows.ts). There once `travelReady` has been waited for. */
+  hifz2?: unknown;
   /** Hadith folders, reading plan and saved rows' text (lib/hadithPrefs.ts). */
   hadithPrefs?: unknown;
   customReminders?: CustomReminder[];
@@ -2250,6 +2253,7 @@ export const useNoorStore = create<NoorState>()(
           customPacks: s.customPacks,
           dataPacks: exportDataPacks(),
           quran2: exportQuran2(),
+          hifz2: exportHifz2(),
           hadithPrefs: exportHadithPrefs(),
           customReminders: s.customReminders,
           hadithBookmarks: s.hadithBookmarks,
@@ -2355,6 +2359,7 @@ export const useNoorStore = create<NoorState>()(
           weeklyReportSentISO: blob.weeklyReportSentISO ?? null,
         });
         if (blob.quran2) adoptQuran2(blob.quran2);
+        const arriving = blob.hifz2 ? adoptHifz2(blob.hifz2) : undefined;
         if (blob.hadithPrefs) adoptHadithPrefs(blob.hadithPrefs);
         if (blob.dataPacks && adoptDataPacks(blob.dataPacks)) {
           window.dispatchEvent(new CustomEvent("athar-data-packs-changed"));
@@ -2363,6 +2368,7 @@ export const useNoorStore = create<NoorState>()(
         await Promise.all([
           saveCustomReminders(restored.customReminders),
           idbReplaceHadithState({ bookmarks: restored.hadithBookmarks, progress: restored.hadithProgress, notes: restored.hadithNotes, memoCards: restored.hadithMemoCards }),
+          arriving,
         ]);
       },
 

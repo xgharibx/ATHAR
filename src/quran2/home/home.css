@@ -1,0 +1,146 @@
+/*
+ * The Quran's home (pages/Hub.tsx): an open mushaf, the khatma, «الحفظ والتسميع» and its doors, and
+ * rows for the rest. Its paper and inks are those of the printed page (--q2-madina-*).
+ */
+.qh { display: grid; gap: 22px; }
+.qh > section { display: grid; gap: 12px; min-width: 0; }
+.qh > section > .q2-section-title { justify-self: start; }
+
+/* The night page over «أفق»'s night: its own dark blue, as in «الحفظ والتسميع». */
+:root[data-ufuq-palette="night"] .q2[data-palette="afaq"] .qh { --q2-madina-paper: #0f1626; --q2-madina-ink: #f1ead8; --q2-madina-rule: #a8946a; --q2-madina-gold: #d8c08a; --q2-madina-soft: #cdbd95; --q2-madina-sel: rgba(216, 192, 138, 0.17); }
+
+/* ── The open mushaf ── */
+.qh-mushaf { gap: 14px; width: 100%; max-width: 560px; margin-inline: auto; }
+.qh-book { position: relative; container-type: inline-size; }
+/* The leaves seen at the page's outer edge: as many as lie there. */
+.qh-leaves {
+  position: absolute;
+  inset-block: 5px;
+  width: calc(4px + 9px * var(--leaves, 0.5));
+  border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 45%, transparent);
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--q2-madina-ink) 38%, var(--q2-madina-paper)) 0 0.8px, var(--q2-madina-paper) 0.8px 2.4px);
+}
+.qh-book.is-right .qh-leaves { right: 0; border-radius: 0 7px 7px 0; border-left: 0; }
+.qh-book.is-left .qh-leaves { left: 0; border-radius: 7px 0 0 7px; border-right: 0; }
+.qh-leaf {
+  position: relative;
+  display: grid;
+  gap: 1.4cqw;
+  padding: 3cqw 3.6cqw 2cqw;
+  color: var(--q2-madina-ink);
+  background: var(--q2-madina-paper);
+  border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 45%, transparent);
+  box-shadow: 0 12px 26px -16px rgba(30, 22, 8, 0.5);
+}
+/* It rounds into the fold on one side, and lies open on the other. */
+.qh-book.is-right .qh-leaf { margin-right: calc(4px + 9px * var(--leaves, 0.5)); border-radius: 13px 3px 3px 13px; background-image: linear-gradient(90deg, color-mix(in srgb, var(--q2-madina-ink) 15%, transparent), color-mix(in srgb, var(--q2-madina-ink) 4%, transparent) 4.5%, transparent 13%); }
+.qh-book.is-left .qh-leaf { margin-left: calc(4px + 9px * var(--leaves, 0.5)); border-radius: 3px 13px 13px 3px; background-image: linear-gradient(270deg, color-mix(in srgb, var(--q2-madina-ink) 15%, transparent), color-mix(in srgb, var(--q2-madina-ink) 4%, transparent) 4.5%, transparent 13%); }
+.qh-leaf-head, .qh-leaf-foot { font-family: "Amiri", var(--q2-serif); color: var(--q2-madina-soft); font-size: calc(clamp(13px, 3.7cqw, 19px) / var(--text-zoom, 1)); line-height: 1.5; }
+.qh-leaf-head { display: flex; justify-content: space-between; padding-inline: 1cqw; }
+.qh-leaf-foot { text-align: center; }
+/* The frame of the printed page: two fine lines. */
+.qh-window { padding: 1.2cqw 0; border-block: 3px double color-mix(in srgb, var(--q2-madina-rule) 60%, transparent); }
+.q2-madina.is-window { width: 100%; height: auto; grid-template-rows: auto; background: transparent; }
+.q2-madina.is-window .q2-madina-lines { grid-template-rows: none; grid-auto-rows: 10.6cqw; padding: 0 0.6cqw; }
+.q2-madina.is-window.is-opening .q2-madina-lines { grid-auto-rows: auto; gap: 0.28em; padding: 0.6cqw 2cqw; }
+.q2-madina.is-window .q2-glyph { cursor: inherit; }
+/* Where they stopped: a line under the ayah, and nothing over its words. */
+.qh-window .q2-glyph.is-sel { background: none; box-shadow: inset 0 -0.075em 0 color-mix(in srgb, var(--q2-madina-gold) 85%, transparent); border-radius: 0; }
+.qh-wait { display: block; height: 72cqw; border-radius: 8px; background: color-mix(in srgb, var(--q2-madina-ink) 4%, transparent); }
+.qh-touch { position: absolute; inset: 0; border-radius: 13px; }
+.qh-touch:is(:active, [data-pressed]) { background: color-mix(in srgb, var(--q2-madina-ink) 6%, transparent); }
+
+.qh-go { display: grid; grid-template-columns: 1.55fr 1fr; gap: 10px; }
+.qh-go .q2-btn { min-height: 54px; padding: 0 10px; font-size: 16px; }
+.qh-go .q2-btn span { display: grid; justify-items: start; line-height: 1.35; }
+.qh-go .q2-btn small { font-size: 12px; font-weight: 500; opacity: 0.86; }
+.qh-go .q2-btn.is-ghost { font-size: 14.5px; background: var(--q2-card); }
+.qh-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.qh-ways button { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 66px; border-radius: 18px; border: 1px solid var(--q2-line); background: var(--q2-card); color: var(--q2-ink); font-size: 13px; font-weight: 600; }
+.qh-ways svg { color: var(--q2-green); }
+.qh-friday { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; border-radius: 18px; border: 1px solid var(--q2-gold-line); background: var(--q2-card); font-size: 15px; font-weight: 700; color: var(--q2-ink); }
+.qh-friday svg { color: var(--q2-gold); }
+
+/* ── The khatma ── */
+.qh-khatma { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: start; }
+.qh-khatma-text { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.qh-khatma b { display: flex; align-items: baseline; gap: 9px; font-family: var(--q2-display); font-size: 16.5px; font-weight: 700; }
+.qh-khatma b em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--q2-green); }
+.qh-khatma small { font-size: 13px; line-height: 1.6; color: var(--q2-soft); }
+.qh-week { flex: none; display: flex; align-items: flex-end; gap: 5px; height: 52px; }
+.qh-week > span { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: end; gap: 3px; width: 12px; height: 100%; }
+.qh-week i { display: block; width: 6px; border-radius: 3px; background: color-mix(in srgb, var(--q2-green) 55%, transparent); box-shadow: 0 3px 0 -1px var(--q2-line); }
+.qh-week .is-today i { background: var(--q2-green); }
+.qh-week small { font-size: 10.5px; line-height: 1; }
+.qh-week .is-today small { color: var(--q2-ink); font-weight: 700; }
+
+/* ── «الحفظ والتسميع» ── */
+.qh-panel { display: grid; gap: 13px; padding: 18px 16px 8px; }
+.qh-panel-head { display: flex; align-items: center; gap: 10px; }
+.qh-panel h2 { font-family: var(--q2-title); font-size: 25px; font-weight: 700; line-height: 1.35; }
+.qh-panel > p { margin-top: -5px; font-size: 14.5px; line-height: 1.85; color: var(--q2-soft); }
+.qh-living { width: 100%; max-width: 480px; margin-inline: auto; }
+.qh-living .hz-sheet { padding: 10px 9px; container-type: inline-size; animation: none; }
+.qh-living .qh-wait { height: 32cqw; }
+.qh-says { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--q2-ink); }
+.qh-says.is-knock { color: var(--hz-no); }
+.qh-says.is-mended { color: var(--hz-ok); }
+.qh-ear { display: inline-flex; align-items: center; gap: 3px; height: 17px; }
+.qh-ear i { width: 3px; height: 100%; border-radius: 2px; background: var(--hz-gold); transform: scaleY(0.22); }
+.qh-says.is-going .qh-ear i { animation: qh-voice 0.9s ease-in-out infinite alternate; }
+.qh-ear i:nth-child(2) { animation-delay: -0.5s !important; }
+.qh-ear i:nth-child(3) { animation-delay: -0.8s !important; }
+.qh-ear i:nth-child(4) { animation-delay: -0.3s !important; }
+.qh-ear i:nth-child(5) { animation-delay: -0.65s !important; }
+@keyframes qh-voice { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+.qh-begin.q2-btn { width: 100%; max-width: 480px; margin-inline: auto; min-height: 58px; font-size: 17.5px; }
+.qh-wird { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 4px 2px; text-align: start; }
+.qh-wird > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.qh-wird b { font-size: 15px; font-weight: 700; }
+.qh-wird small { font-size: 13px; color: var(--q2-soft); }
+.qh-wird svg { flex: none; color: var(--q2-green); }
+
+.qh-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qh-doors button { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 8px 8px 13px; text-align: center; }
+.qh-doors b { margin-top: 9px; font-family: var(--q2-display); font-size: 16px; font-weight: 700; }
+.qh-doors small { font-size: 12.5px; line-height: 1.6; color: var(--q2-soft); }
+/* Each picture is a small leaf of the same paper. */
+.qh-pic { width: 100%; height: 94px; padding: 15px 10px; border-radius: 15px; background: var(--q2-madina-paper); border: 1px solid color-mix(in srgb, var(--q2-madina-rule) 26%, transparent); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.qh-pic text { fill: color-mix(in srgb, var(--q2-madina-ink) 70%, transparent); font: 600 11px var(--q2-ui); }
+.qh-pic text.is-on { fill: var(--q2-madina-paper); }
+.qh-pic .p-face { fill: color-mix(in srgb, var(--q2-madina-ink) 12%, var(--q2-madina-paper)); stroke: color-mix(in srgb, var(--q2-madina-ink) 62%, transparent); stroke-width: 1.8; }
+.qh-pic .p-line { stroke: color-mix(in srgb, var(--q2-madina-ink) 72%, transparent); stroke-width: 1.8; }
+.qh-pic .p-dim { stroke: color-mix(in srgb, var(--q2-madina-ink) 20%, transparent); stroke-width: 1.8; }
+.qh-pic .p-dim.is-wide { stroke-width: 3; }
+.qh-pic .p-goldline { stroke: var(--q2-madina-gold); stroke-width: 2; }
+.qh-pic .p-goldline.is-fine { stroke-width: 1.7; }
+.qh-pic .p-greenline { stroke: var(--q2-green); stroke-width: 2.2; }
+.qh-pic .p-redline { stroke: var(--q2-danger); stroke-width: 2; }
+.qh-pic .p-gold { fill: var(--q2-madina-gold); }
+.qh-pic .p-green { fill: var(--q2-green); }
+.qh-pic .p-hole { fill: color-mix(in srgb, var(--q2-madina-ink) 16%, var(--q2-madina-paper)); }
+.qh-pic .p-ring { fill: var(--q2-madina-paper); stroke: var(--q2-madina-gold); stroke-width: 2.4; }
+.qh-pic .p-cell { fill: color-mix(in srgb, var(--q2-madina-ink) 11%, transparent); }
+.qh-pic .p-lamp { fill: var(--q2-madina-gold); }
+.qh-pic .p-arch { stroke: color-mix(in srgb, var(--q2-madina-ink) 34%, transparent); stroke-width: 1.7; }
+.qh-pic .p-arch.is-on { stroke: var(--q2-green); stroke-width: 2.2; }
+.qh-pic .is-text { stroke-width: 4; }
+.qh-pic .p-pen { fill: var(--q2-danger); }
+.qh-pic .is-rest { opacity: 0.55; }
+
+/* ── The rest ── */
+.qh-rows { overflow: hidden; }
+.qh-rows button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 10px 16px; text-align: start; }
+.qh-rows button + button { border-top: 1px solid var(--q2-line); }
+.qh-rows button > svg:first-child { flex: none; color: var(--q2-green); }
+.qh-rows button > svg:last-child { flex: none; color: var(--q2-soft); }
+.qh-rows span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.qh-rows b { font-size: 15.5px; font-weight: 700; }
+.qh-rows small { font-size: 13px; line-height: 1.6; color: var(--q2-soft); }
+.qh-ayah { display: grid; justify-items: center; gap: 4px; padding: 18px 18px 16px; text-align: center; }
+.qh-ayah p { font-family: var(--q2-quran); line-height: 2.1; }
+.qh-ayah > div { display: flex; gap: 8px; margin-top: 4px; }
+.qh-ayah .q2-chip { min-height: 44px; color: var(--q2-ink); }
+
+@media (min-width: 720px) { .qh-doors { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .qh-says.is-going .qh-ear i { animation: none; } }

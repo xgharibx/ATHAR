@@ -4,6 +4,29 @@ What changed in each version of Athar, newest first. Store notes for a version
 live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 `docs/PLAY_WHATS_NEW_<version>.txt` (Google Play, 500 characters at most).
 
+## 1.2.168 (build 181): «الحفظ والتسميع», made anew, and a new home for the Quran
+
+- **«الحفظ والتسميع» is one section, and a new one.** Recite from anywhere: Athar finds where you
+  are, the words come back to their printed page as you say them, and a slip is told as a sheikh
+  tells it: a knock, then the last words again, then the word. It listens on the device alone.
+  Measured on 162 recitations from memory, it knocks without need at about two words in a thousand.
+- **What you hold comes back to you** in a cycle that fits the minutes you have: the near, the far,
+  the weak places and today's lesson, five ayahs at a time with the teacher. What you had in the
+  section before is brought in by itself, and its daily reminder goes on at the same hour.
+- **In your pocket** on Android: the phone locked, the knock in your ear, or on your wrist.
+- **«المفترقات»**, the places you mix up, on a map of your own. **«مصحفي بصوتي»**, the best
+  recitation of each page kept in your own voice, on the phone only. **«ما تصلي به»**, the day's
+  portion in your prayers. **Your sheikh** hears you beside you or from afar, and marks the words in
+  any browser, with no app and no account.
+- **It goes along with your account** to your other devices, and into the backup file; the voice
+  never does.
+- **The Quran's home begins with your mushaf,** open at the printed lines where you stopped. Below it
+  the khatma and what today asks for, «الحفظ والتسميع» with a door to each of its places, and the
+  rest in short rows. On Friday, al-Kahf is one touch away.
+- **«ميزان التجويد»** has a page of its own: read aloud, and it weighs each word.
+- **From an ayah** you can recite or learn on from there.
+- **The home-screen widget «حفظك اليوم»** says how long today's portion is and where it begins.
+
 ## 1.2.167 (build 180): the small things
 
 - **A page shows its shape while it is fetched.** The Quran's pages, listening and the hadith books

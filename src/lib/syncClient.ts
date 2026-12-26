@@ -16,6 +16,7 @@
  * hundreds of kilobytes, and this app already had to move hadith state out of
  * localStorage once to escape the 5 MB quota.
  */
+import { onTravel, travelReady } from "@/hifz2/travel";
 import { useHadithPrefs } from "@/lib/hadithPrefs";
 import Dexie, { type Table } from "dexie";
 import { useNoorStore } from "@/store/noorStore";
@@ -366,6 +367,13 @@ function localSnapshot(): SyncBlob {
   };
 }
 
+/** The lines of «الحفظ والتسميع» are at hand, as they are now. When the device does not let them be read, the rest goes without them. */
+async function hifzRead(): Promise<void> {
+  let late: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([travelReady().catch(() => undefined), new Promise<void>((resolve) => { late = setTimeout(resolve, 5000); })]);
+  clearTimeout(late);
+}
+
 async function readServerSnapshot(
   supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
   userId: string,
@@ -516,6 +524,8 @@ async function finishCommitted(
   isCurrent: () => boolean,
 ): Promise<boolean> {
   let pending = pendingRecord;
+  await hifzRead();
+  if (!isCurrent()) return false;
 
   if (pending.state === "prepared") {
     if (pending.mode !== "rpc") throw new Error("حالة المزامنة المحلية غير صحيحة");
@@ -916,6 +926,8 @@ async function runSync(generation: number): Promise<boolean> {
       const base = meta ? await kvGet<Partial<SyncBuckets>>(BASE_KEY) : null;
       if (!isCurrent()) return false;
       const lastSyncedAt = meta?.lastSyncedAt ?? 0;
+      await hifzRead();
+      if (!isCurrent()) return false;
       const localBlob = localSnapshot();
       const localBuckets = bucketize(localBlob);
       const server = await readServerSnapshot(supabase, userId, accessToken, isCurrent);
@@ -1130,6 +1142,10 @@ export function startCloudSync(): void {
     schedulePush();
   });
   stopFns.push(unsubStore);
+  // «الحفظ والتسميع» keeps its data in a database of its own (hifz2/travel.ts).
+  stopFns.push(onTravel(() => {
+    if (!applyingRemote) schedulePush();
+  }));
   // Hadith folders and the reading plan live in their own store; they sync with the rest.
   const unsubHadith = useHadithPrefs.subscribe((state, prev) => {
     if (applyingRemote) return;

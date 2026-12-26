@@ -17,7 +17,7 @@ import Photos
  *   shareImage({ base64, filename, text, title })
  *   saveImage({ base64, filename })
  *   shareText({ text, title })
- *   shareFile({ base64, filename, mimeType, title })
+ *   shareFile({ base64, filename, mimeType, title, text })
  */
 @objc(ShareBridgePlugin)
 public class ShareBridgePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -106,7 +106,9 @@ public class ShareBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let fileURL = directory.appendingPathComponent(filename, isDirectory: false)
             try data.write(to: fileURL, options: .atomic)
-            present([fileURL], call, cleanupDirectory: directory)
+            // The words that go with it, for the apps that take both.
+            let text = call.getString("text") ?? ""
+            present(text.isEmpty ? [fileURL] : [fileURL, text], call, cleanupDirectory: directory)
         } catch {
             call.reject("could not prepare file: \(error.localizedDescription)")
         }

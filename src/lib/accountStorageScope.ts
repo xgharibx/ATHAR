@@ -29,8 +29,17 @@ export function isAccountStorageOwnerTransitionInProgress(): boolean {
   return accountOwnerTransitionInProgress;
 }
 
+const ownerListeners = new Set<() => void>();
+/** For what is kept in memory of one account: another one, or none, has taken its place. */
+export function onAccountStorageOwner(listener: () => void): () => void {
+  ownerListeners.add(listener);
+  return () => void ownerListeners.delete(listener);
+}
+
 export function setAccountStorageOwner(owner: AccountStorageOwner): void {
+  if (owner === activeOwner) return;
   activeOwner = owner;
+  ownerListeners.forEach((listener) => listener());
 }
 
 export async function withAccountStorageWritesPaused<T>(

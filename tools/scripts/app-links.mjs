@@ -9,7 +9,8 @@
  * Both are public identifiers (they are in every signed copy of the app),
  * given as arguments; either may be empty.
  *
- * Only hadith pages are claimed (/hadith/…); everything else stays a web page.
+ * Only hadith pages (/hadith/…) and a sheikh's answers (/radd/…, src/hifz2/letter/post.ts) are claimed; everything else
+ * stays a web page, and so does the page on which he marks (/ard/…).
  * A file whose value is missing or malformed is skipped, not guessed.
  */
 import { mkdirSync, writeFileSync } from "fs";
@@ -17,7 +18,7 @@ import { join } from "path";
 import { fileURLToPath } from "url";
 
 export const APP_ID = "com.athar.adhkar";
-export const LINK_PATHS = ["/hadith/*"];
+export const LINK_PATHS = ["/hadith/*", "/radd/*"];
 
 export function appleAssociation(teamId) {
   if (!/^[A-Z0-9]{10}$/.test(teamId ?? "")) return null;

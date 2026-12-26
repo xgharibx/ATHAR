@@ -288,7 +288,7 @@ export function arrives(box: HTMLElement): void {
 }
 
 /** What is fixed to the glass within a page (`position: fixed`; a test keeps this list whole). A page that moves would take it along, to another place. */
-export const FIXED = ".fixed, .is-fixed, .q2-player, .q2-mushaf.is-full, .shorts-root, .shorts-lib, .sebha-focus";
+export const FIXED = ".fixed, .is-fixed, .q2-player, .q2-mushaf.is-full, .shorts-root, .shorts-lib, .sebha-focus, .hz-dark";
 
 /** Holds such an element where it stands on the glass, while `page` moves. */
 function hold(el: HTMLElement, page: DOMRect): Animation {

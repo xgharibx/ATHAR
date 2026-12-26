@@ -81,12 +81,12 @@ No single app joins these together; several exist nowhere in Arabic:
 
 - `src/quran2/`: the whole section, independent of the existing Quran code.
   - `data/`: text, metadata, morphology, timings, tafsir, Arabic normalisation.
-  - `hifz/`: the memory model and the memorisation store.
+  - `home/`: the section's home (`pages/Hub.tsx`). `hifz/`: the memory model (FSRS).
   - `pages/`, `components/`, `quran2.css`: the screens, in the section's own shell at `/quran`.
 - `reading/`: the khatma (one bit per ayah), the reading log, and the tracker that
   notices what is read.
-- `native/`: what V2 hands to the phone: the widget payload, the daily reminder, and
-  the sync that keeps both in step from app start.
+- Memorising and reciting are `src/hifz2/` (phase 9 below), with its phone parts
+  (`native.ts`: the widget «حفظك اليوم» and the daily word).
 - Audio: on the web, an audio element read every frame. In the iOS and Android apps,
   Athar's native player (AVPlayer, ExoPlayer) plays the surah, so the recitation goes on
   with the screen locked and shows on the lock screen; the page reads its position
@@ -286,6 +286,27 @@ No single app joins these together; several exist nowhere in Arabic:
 - The microphone is taken without the phone's noise suppression and gain control: they wear
   down long even sounds (a madd), and the model copes with room noise (pink noise) and a
   quiet voice (−24 dB) itself.
+
+**Phase 9: «الحفظ والتسميع», made anew, and a new home (1.2.168)**
+- «الحفظ» and «التسميع» are one section now, `src/hifz2/` at `/quran/hifz`; their earlier
+  addresses lead to the same thing in it (`redirectTarget.ts`), and what they knew is brought
+  in (`tend/bring.ts`; the old store fields stay for that and for older versions of the app).
+  - `ear/`: the listener, on the device alone: the tajweed engine's model, heard every 0.4 s
+    and laid over the whole Quran's sounds, so a recitation is found and followed from anywhere,
+    in any order (on Android it is native: `android/…/org/athark/ear`, `Ear*.java`).
+    `sheikh.ts` decides when to speak, by rules only. Measured on 162 recitations from memory:
+    2.2 right words in 1,000 marked wrong, and 85% of planted slips told.
+  - `tend/`: what is held, ayah by ayah, and the day's wird; `pray/`, `ramadan/`, `lesson/`,
+    `fork/` (places that are mixed up), `mine/` (one's own voice, on the device only),
+    `letter/` and `src/ard/` (the sheikh's page at `www.athark.org/ard`), `pocket.ts` (Android,
+    with the phone locked).
+  - `rows.ts`, `travel.ts`: it goes along with the account and the backup, line by line, but for
+    the voice.
+- «ميزان التجويد» (`pages/Tajweed.tsx`) is what was left of «التسميع»: reading aloud for the
+  tajweed remarks of phases 6 to 8.
+- The home: the person's own mushaf open at the printed lines where they stopped, their khatma,
+  «الحفظ والتسميع» shown and begun from there with a door to each of its places, and rows for the
+  rest.
 
 **Next**
 - Warsh (the model and the rules know it; the Warsh mushaf text is needed).

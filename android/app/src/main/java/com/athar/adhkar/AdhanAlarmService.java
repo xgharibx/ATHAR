@@ -73,6 +73,8 @@ public class AdhanAlarmService extends Service {
 
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0;
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this, title, false), type);
+        // Whoever is reciting listens to the adhan now, and so does «في جيبي».
+        EarService.ask(EarService.HOLD);
         play(sound);
         handler.removeCallbacksAndMessages(null);
         handler.postDelayed(this::stopRinging, MAX_RING_MS);

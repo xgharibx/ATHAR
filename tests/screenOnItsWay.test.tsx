@@ -227,7 +227,8 @@ describe("fetched ahead", () => {
     vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
     if (connection) Object.defineProperty(navigator, "connection", { configurable: true, value: connection });
     const stop = fetchAhead(["/", "/angels", "/wudu?from=home"]);
-    await new Promise((r) => setTimeout(r, 60));
+    // (A timer is only so fine: on Windows it takes fifteen thousandths of a second.)
+    await new Promise((r) => setTimeout(r, 250));
     stop();
     delete (navigator as { connection?: unknown }).connection;
     return asked;

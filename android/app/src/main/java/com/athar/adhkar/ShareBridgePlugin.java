@@ -44,7 +44,7 @@ import java.util.UUID;
  *
  * JS side: registerPlugin("ShareBridge").shareImage({ base64, filename, text })
  *          registerPlugin("ShareBridge").saveImage({ base64, filename })
- *          registerPlugin("ShareBridge").shareFile({ base64, filename, mimeType, title })
+ *          registerPlugin("ShareBridge").shareFile({ base64, filename, mimeType, title, text })
  */
 @CapacitorPlugin(name = "ShareBridge", permissions = {
     @Permission(alias = "gallery", strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE })
@@ -156,6 +156,9 @@ public class ShareBridgePlugin extends Plugin {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType(mimeType);
             send.putExtra(Intent.EXTRA_STREAM, uri);
+            // Under a video in a messenger, the words that go with it.
+            String text = call.getString("text", "");
+            if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
             send.setClipData(ClipData.newUri(getContext().getContentResolver(), filename, uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
