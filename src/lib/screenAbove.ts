@@ -6,7 +6,8 @@
 const ABOVE: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/hadith\/(?!memo$|today$)([^/]+)\/[^/]+$/, "/hadith/$1"],
   [/^\/hadith\/.+$/, "/hadith"],
-  [/^\/quran\/(hifz|tasmee|tafsir|roots)\/.+$/, "/quran/$1"],
+  [/^\/quran\/hifz\/(mine\/.+|radd)$/, "/quran/hifz/mine"],
+  [/^\/quran\/(hifz|tajweed|tafsir|roots)\/.+$/, "/quran/$1"],
   [/^\/quran\/.+$/, "/quran"],
   [/^\/listen\/reciter\/.+$/, "/listen/reciters"],
   [/^\/listen\/qiyam\/.+$/, "/listen/qiyam"],

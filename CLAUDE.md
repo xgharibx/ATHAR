@@ -23,7 +23,11 @@ the website (www.athark.org, GitHub Pages) and as iOS and Android apps
 - `src/App.tsx`: routes. `src/main.tsx`: start-up. `src/lib/packedData.ts`
   is imported first (iPhone data unpacking).
 - `src/pages/`: most sections. `src/quran2/`: the Quran section (data,
-  pages, reader, hifz, tasmee, tajweed engine; see `docs/QURAN_V2*.md`).
+  pages, reader, home, tajweed engine; see `docs/QURAN_V2*.md`).
+  `src/hifz2/`: «الحفظ والتسميع» at `/quran/hifz` (its listener on Android
+  is Java: `Ear*.java`, `Pocket*.java`, `org/athark/ear/`). `src/ard/`: the
+  sheikh's page, a small site of its own at `/ard`, built by
+  `tools/scripts/hifz2/ard.mjs` when the website is deployed.
 - `src/components/ufuq/`: the «أفق» design. Three designs exist: classic,
   the new classic home, and «أفق» (`prefs.designMode`).
 - `src/store/noorStore.ts`: the main persisted store (`noor_store_v1`).

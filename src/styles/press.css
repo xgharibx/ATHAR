@@ -32,10 +32,10 @@
     :has(:is(button, a[href], [role="button"]):active),
     :where(
       .a2-offer, .ayah-marker, .btn-count, .btn-count-big, .design-choice, .ds-switch,
-      .floating-nav-dots, .floating-nav-item, .floating-nav-more-item, .ijaz-back-btn,
+      .floating-nav-dots, .floating-nav-item, .floating-nav-more-item, .hz-btn, .hz-mic, .ijaz-back-btn,
       .ls-press, .ls-spot-go, .micro-lift, .nh-counter, .nh-press, .nh-prayer.is-due,
       .premium-share-primary, .premium-share-secondary, .press-effect, .press-menu-item,
-      .q2-end, .q2-icon-btn, .q2-press, .q2-pw, .q2-sheet-handle, .q2-world-card,
+      .q2-end, .q2-icon-btn, .q2-press, .q2-pw, .q2-sheet-handle, .qh-touch,
       .sebha-focus-exit, .settings-row-head.is-button, .shorts-action, .shorts-back,
       .shorts-lib-action, .shorts-lib-open, .shorts-library-open, .surah-card, .surah-card-v2,
       .u-card-press, .u-chip, .u-explore-row, .u-icon-btn, .u-path-row, .u-pill-btn, .u-tab,

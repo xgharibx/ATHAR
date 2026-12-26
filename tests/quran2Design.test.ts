@@ -55,8 +55,8 @@ describe("«مصحف المدينة»: the fifteen lines", () => {
   });
 });
 
-describe("«التسميع»: the log and its backup", () => {
-  it("keeps the latest recitations and restores only valid ones", () => {
+describe("the log of what was read aloud, and its backup", () => {
+  it("keeps the latest readings and restores only valid ones", () => {
     useQ2Store.setState({ tasmeeLog: [] });
     useQ2Store.getState().logTasmee({ at: 1, label: "الكهف ١–١٠", target: "/quran/tasmee/session?s=18&from=1&to=10&mode=hidden", said: 140, total: 150, missed: ["18:2:3"] });
     const blob = exportQuran2();
@@ -67,10 +67,10 @@ describe("«التسميع»: the log and its backup", () => {
     expect(useQ2Store.getState().tasmeeLog).toEqual([{ at: 3, label: "y", target: "/quran/tasmee", said: 1, total: 2, missed: ["2:3:4"] }]);
   });
 
-  it("reads the display mode, hidden by default", () => {
-    expect(readMode("cue")).toBe("cue");
+  it("reads for the tajweed with the text in sight, unless it is asked to be hidden", () => {
+    expect(readMode("hidden")).toBe("hidden");
     expect(readMode("shown")).toBe("shown");
-    expect(readMode(null)).toBe("hidden");
-    expect(readMode("anything")).toBe("hidden");
+    expect(readMode(null)).toBe("shown");
+    expect(readMode("cue")).toBe("shown");
   });
 });

@@ -2,15 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseTanzil } from "@/quran2/data/text";
 import { buildSimilarIndex, similarTo } from "@/quran2/data/similar";
-import { createReciteTracker, gradeFor } from "@/quran2/hifz/recite";
 import { exportQuran2, adoptQuran2 } from "@/quran2/store";
 import { useQ2Store } from "@/quran2/store";
 import { tafsirParagraphs } from "@/quran2/data/tafsir";
-import { buildDrill } from "@/quran2/hifz/similarDrill";
-import { plainKey } from "@/quran2/data/arabic";
 
 const text = parseTanzil(readFileSync("public/data/quran2/tanzil-uthmani.txt", "utf8"));
-const words = (s: number, a: number) => text.surahs[s - 1]!.ayahs[a - 1]!.words.map((w) => w.text);
 
 describe("Similar ayahs (computed from the text)", () => {
   const index = buildSimilarIndex(text);
@@ -36,42 +32,6 @@ describe("Similar ayahs (computed from the text)", () => {
   });
 });
 
-describe("Following a recitation", () => {
-  const fatiha2 = words(1, 2); // ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ
-
-  it("follows everyday spelling through a growing transcript", () => {
-    const t = createReciteTracker(fatiha2);
-    t.hear("1:0", "الحمد", false);
-    expect(t.position).toBe(0); // the last word of an unfinished segment waits
-    t.hear("1:0", "الحمد لله رب", false);
-    expect(t.position).toBe(2);
-    t.hear("1:0", "الحمد لله رب العالمين", true);
-    expect(t.summary()).toMatchObject({ said: 4, missed: 0, done: true, grade: 4 });
-  });
-
-  it("marks skipped words as missed and ignores noise", () => {
-    const t = createReciteTracker(fatiha2);
-    t.hear("s", "الحمد اه العالمين", true);
-    expect(t.marks).toEqual(["ok", "missed", "missed", "ok"]);
-    expect(t.summary().grade).toBe(1);
-  });
-
-  it("accepts a word Tanzil writes as two, said as two", () => {
-    const ayah = words(8, 6); // … بَعْدَ مَا تَبَيَّنَ …
-    const t = createReciteTracker(ayah);
-    t.hear("s", "يجادلونك في الحق بعد ما تبين", true);
-    expect(t.position).toBe(5);
-    expect(t.marks.slice(0, 5)).toEqual(["ok", "ok", "ok", "ok", "ok"]);
-  });
-
-  it("suggests a grade from the share said", () => {
-    expect(gradeFor(1)).toBe(4);
-    expect(gradeFor(0.9)).toBe(3);
-    expect(gradeFor(0.7)).toBe(2);
-    expect(gradeFor(0.3)).toBe(1);
-  });
-});
-
 describe("Backup of the section's progress", () => {
   it("exports and adopts the memorisation, validated", () => {
     const now = Date.now();
@@ -89,23 +49,5 @@ describe("Backup of the section's progress", () => {
 describe("Translation text", () => {
   it("keeps the meaning and drops footnote numbers", () => {
     expect(tafsirParagraphs("Lord<sup foot_note=195933>1</sup> of the worlds -")).toEqual(["Lord of the worlds -"]);
-  });
-});
-
-describe("Similar-ayah drills", () => {
-  const index = buildSimilarIndex(text);
-  let seed = 7;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-
-  it("asks only questions whose answer is the ayah's own continuation", () => {
-    const ayahs = text.surahs.flatMap((s) => s.ayahs.map((a) => ({ s: a.s, a: a.a })));
-    const qs = buildDrill({ text, index, ayahs, count: 25, random });
-    expect(qs.length).toBe(25);
-    for (const q of qs) {
-      const ayah = text.surahs[q.s - 1]!.ayahs[q.a - 1]!.words.map((w) => w.text).join(" ");
-      expect(ayah).toContain(`${q.lead} ${q.options[q.answer]}`);
-      expect(new Set(q.options.map(plainKey)).size).toBe(q.options.length);
-      expect(q.options.length).toBeGreaterThanOrEqual(2);
-    }
   });
 });

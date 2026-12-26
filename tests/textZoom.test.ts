@@ -64,9 +64,11 @@ describe("what must keep its size", () => {
     expect(view).not.toContain("parseFloat(getComputedStyle(line).fontSize)");
   });
 
-  it("lets the hero arch grow with its words instead of spilling over the top bar", () => {
-    expect(quran).not.toContain(".q2-niche.is-hero > .q2-niche-body { position: absolute; inset: 0; }");
-    expect(quran).toContain(".q2-niche.is-hero > .q2-niche-body { position: relative; flex: 1;");
+  it("draws the open mushaf of the Quran's home as large as the page is, whatever the phone's font size", () => {
+    const home = read("src/quran2/home/home.css");
+    expect(home).toContain("font-size: calc(clamp(13px, 3.7cqw, 19px) / var(--text-zoom, 1));");
+    // Its lines are the printed page's own (the rule above), each as high as the page asks for.
+    expect(home).toContain("grid-auto-rows: 10.6cqw;");
   });
 
   it("keeps fixed controls' words to their room: the design switch, the tab bars", () => {

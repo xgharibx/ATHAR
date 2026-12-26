@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("back is never a dead end", () => {
   it("lays the screen above and the home beneath a screen that a widget opened first", async () => {
-    open("/quran/hifz/session");
+    open("/quran/hifz/recite");
     expect(await pressBackOut()).toEqual(["/quran/hifz", "/"]);
     open("/prayer-times");
     expect(await pressBackOut()).toEqual(["/"]);
@@ -258,12 +258,12 @@ describe("sections, sessions and books", () => {
     open("/");
     go("/quran");
     go("/quran/hifz");
-    go("/quran/hifz/session");
+    go("/quran/hifz/recite");
     endAt("/quran/hifz");
     await arrivesAt("/quran/hifz");
     expect(await pressBackOut()).toEqual(["/quran", "/"]);
     // Opened from elsewhere, its end takes its place.
-    go("/quran/hifz/session");
+    go("/quran/hifz/recite");
     endAt("/quran/hifz");
     expect(at()).toBe("/quran/hifz");
     expect(await pressBackOut()).toEqual(["/"]);
@@ -354,8 +354,8 @@ describe("a widget or a notification, with the app open", () => {
 
   it("over the home, lays the screen above in between, as when it opens the app", async () => {
     open("/");
-    fromOutside("/quran/hifz/session");
-    expect(at()).toBe("/quran/hifz/session");
+    fromOutside("/quran/hifz/recite");
+    expect(at()).toBe("/quran/hifz/recite");
     expect(await pressBackOut()).toEqual(["/quran/hifz", "/"]);
   });
 
@@ -441,8 +441,11 @@ describe("in the router", () => {
 
 describe("one way back for the whole app", () => {
   const sources = (dir: string): string[] =>
-    readdirSync(resolve(process.cwd(), dir), { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []);
+    readdirSync(resolve(process.cwd(), dir), { withFileTypes: true }).flatMap((e) => {
+      // (With Windows' own slashes the names below would match nothing.)
+      const path = join(dir, e.name).replaceAll("\\", "/");
+      return e.isDirectory() ? sources(path) : /\.tsx?$/.test(e.name) ? [path] : [];
+    });
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), "utf8");
 
   it("no screen goes through the browser's history by itself", () => {

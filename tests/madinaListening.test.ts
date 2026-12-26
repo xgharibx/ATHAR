@@ -48,6 +48,5 @@ describe("carrying on past the page", () => {
 
   it("leaves talqeen and «repeat the page» as they were", () => {
     expect(hook).toContain("const continuing = () => Boolean(flowRef.current?.onReach) && !cfg.current.talqeen && !cfg.current.loop;");
-    expect(readFileSync("src/quran2/pages/HifzSession.tsx", "utf8")).toContain("usePageAudio(ayahs, reciter, talqeenTimes)");
   });
 });

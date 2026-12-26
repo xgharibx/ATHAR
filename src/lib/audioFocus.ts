@@ -2,9 +2,10 @@
  * Only one long-form player plays at a time in the web player: when the Quran
  * radio starts, the listening section stops, and the other way round. (In the
  * Android and iOS apps they share one native player, which already hands
- * over on its own; see nativeRecitation.ts.)
+ * over on its own; see nativeRecitation.ts.) Whoever recites in «الحفظ والتسميع»
+ * comes first too: the listener must hear nobody else.
  */
-export type AudioOwner = "radio" | "listen";
+export type AudioOwner = "radio" | "listen" | "hifz";
 
 const stoppers = new Map<AudioOwner, () => void>();
 

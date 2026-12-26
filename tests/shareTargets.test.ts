@@ -118,6 +118,19 @@ describe("web fallbacks", () => {
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: "ATHAR نسخة احتياطية" }));
   });
 
+  it("puts a file among the downloads when it was made too long after the touch for the browser's sheet", async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    vi.stubGlobal("URL", { createObjectURL: vi.fn(() => "blob:page"), revokeObjectURL: vi.fn() });
+    const refused = (name: string) => vi.fn().mockRejectedValue(Object.assign(new Error(name), { name }));
+    Object.assign(navigator, { share: refused("NotAllowedError"), canShare: () => true });
+    expect(await mod.shareFileBlob(new Blob(["page"], { type: "video/mp4" }), { filename: "page.mp4" })).toBe("downloaded");
+    expect(click).toHaveBeenCalledTimes(1);
+    // Closed by the person: nothing is put anywhere.
+    Object.assign(navigator, { share: refused("AbortError") });
+    expect(await mod.shareFileBlob(new Blob(["page"], { type: "video/mp4" }), { filename: "page.mp4" })).toBe("cancelled");
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
   it("downloads when the browser cannot share files", async () => {
     expect(await mod.shareImageBlob(blob())).toBe("downloaded");
   });

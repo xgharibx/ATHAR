@@ -43,7 +43,7 @@ describe("prayer alerts on a watch", () => {
     for (const watch of ["Wear OS", "Galaxy", "هواوي", "شاومي", "Amazfit"]) expect(names).toContain(watch);
     expect(IOS_WATCH_GUIDE.steps).toContain("مطابقة الآيفون");
     // The id is free: the other single notifications are 97xx.
-    expect(readFileSync("src/quran2/native/reminder.ts", "utf8")).not.toContain("9801");
+    expect(readFileSync("src/hifz2/ring.ts", "utf8")).not.toContain("9801");
   });
 
   it("stops the Adhan from a watch: the phone handles «إيقاف الأذان» without opening the app", () => {

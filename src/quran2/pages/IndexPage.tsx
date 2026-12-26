@@ -26,7 +26,7 @@ export default function Q2Index() {
   const order = params.get("order") === "revelation" ? "revelation" : params.get("order") === "mushaf" ? "mushaf" : savedOrder;
   // From «مصحف المدينة» (its «رجوع»): a surah or juz chosen opens there, on its page.
   const toPage = params.get("open") === "page";
-  const [tab, setTab] = React.useState<"surahs" | "juz">("surahs");
+  const [tab, setTab] = React.useState<"surahs" | "juz">(params.get("by") === "juz" ? "juz" : "surahs");
   const [q, setQ] = React.useState("");
 
   const setOrder = (next: "mushaf" | "revelation") => {

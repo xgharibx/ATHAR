@@ -21,9 +21,9 @@ describe("the Madina mushaf: in and out", () => {
   });
 
   it("continues where you stopped in «مصحف المدينة»", () => {
-    const hub = read("src/quran2/pages/Hub.tsx");
-    expect(hub).toContain("navigate(meta.data ? `/quran/page/${pageOf(meta.data, lastRead.s, lastRead.a)}` : \"/quran/page\")");
-    expect(hub).not.toContain("navigate(`/quran/read/${lastRead.s}?a=${lastRead.a}`)");
+    const book = read("src/quran2/home/OpenMushaf.tsx");
+    expect(book).toContain("const page = place ? pageOf(meta, place.s, place.a) : 1;");
+    expect(book).toContain("const read = () => navigate(`/quran/page/${page}`);");
   });
 
   it("opens a page chooser from the page number", () => {

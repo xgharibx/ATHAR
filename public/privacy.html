@@ -65,7 +65,7 @@
       <p class="eyebrow">أثر — أذكار وقرآن وصلاة</p>
       <h1>سياسة الخصوصية</h1>
       <p class="intro">توضح هذه السياسة كيف يتعامل تطبيق أثر (ATHAR)، الذي يقدمه المطوّر <span lang="en" dir="ltr">Gharib</span>، وموقع <span dir="ltr">www.athark.org</span> مع بياناتك، وما يمكنك اختياره أو حذفه.</p>
-      <p class="date">آخر تحديث: <time datetime="2026-12-25">٢٥ ديسمبر ٢٠٢٦</time></p>
+      <p class="date">آخر تحديث: <time datetime="2026-12-26">٢٦ ديسمبر ٢٠٢٦</time></p>
       <nav aria-label="روابط السياسة والدعم">
         <a href="#policy-ar">العربية</a><a href="#policy-en" lang="en" dir="ltr">English</a><a href="#delete-account">حذف الحساب والبيانات</a><a href="#contact">التواصل</a><a href="#sources">مصادر المحتوى</a><a href="/support.html">الدعم الفني</a>
       </nav>
@@ -80,7 +80,7 @@
         <section>
           <h2>٢. الحساب والمزامنة الاختيارية</h2>
           <p>عند اختيار تسجيل الدخول بالبريد الإلكتروني أو Google، تعالج Supabase بيانات المصادقة، ومنها بريدك ومعرّف حسابك وبيانات الملف التي يتيحها مزود تسجيل الدخول، مثل الاسم والصورة. تُحفَظ جلسة الدخول محليًا. تتولى Google إجراءات الدخول وفق سياستها.</p>
-          <p>يتيح تسجيل الدخول مزامنة بيانات التطبيق إلى Supabase وبين أجهزتك: التقدم وسجلات النشاط والصلاة، المفضلة، مواضع القراءة، الملاحظات والتظليل، التذكيرات وعناوينها ومواعيدها، الإعدادات والمدن المفضلة، سجل المشاهدة وتفضيلات المحتوى، والمحتوى المخصص وهوية الترتيب. يُرسل أيضًا معرّف عشوائي للتثبيت وبيانات توقيت ومراجعة المزامنة لتنسيق التحديثات.</p>
+          <p>يتيح تسجيل الدخول مزامنة بيانات التطبيق إلى Supabase وبين أجهزتك: التقدم وسجلات النشاط والصلاة، المفضلة، مواضع القراءة، الملاحظات والتظليل، وما تحفظه من القرآن ومحاضر تلاوتك وخطة حفظك (دون صوتك)، التذكيرات وعناوينها ومواعيدها، الإعدادات والمدن المفضلة، سجل المشاهدة وتفضيلات المحتوى، والمحتوى المخصص وهوية الترتيب. يُرسل أيضًا معرّف عشوائي للتثبيت وبيانات توقيت ومراجعة المزامنة لتنسيق التحديثات.</p>
           <p>إذا وجدت بيانات سابقة دون حساب، يعرض التطبيق خيار نسخها إلى الحساب أو إبقائها منفصلة. لا تدخل محادثات «اسأل أثر» في المزامنة السحابية؛ اختيار نقل سجلها ينقل نسخة محلية إلى مساحة الحساب على الجهاز نفسه. تسجيل الخروج لا يحذف الحساب أو النسخة السحابية أو النسخ المحلية المحفوظة.</p>
         </section>
         <section>
@@ -107,9 +107,11 @@
           <p>يُحسب اتجاه القبلة من الإحداثيات على الجهاز، وتُستخدم مستشعرات الاتجاه إن كانت متاحة. لا يستخدم التطبيق تتبعًا مستمرًا للموقع في الخلفية. يمكنك رفض الإذن أو سحبه من إعدادات الجهاز أو المتصفح، واستخدام مواقيت المدينة. رفض الإذن وحده لا يمحو موقع صلاة سبق حفظه؛ يمكنك حذفه من إعدادات الموقع بالتطبيق.</p>
         </section>
         <section>
-          <h2>٦. الميكروفون والعد بالصوت والتسميع</h2>
-          <p>إذا فعّلت العد بالصوت في السبحة أو المتابعة الصوتية في التسميع، يُستخدم الميكروفون والتعرف على الكلام الذي يوفره المتصفح أو نظام التشغيل. على iOS، قد يُرسل الصوت إلى Apple لمعالجته والتعرّف على الكلام؛ وتحدد إعدادات الجهاز وسياسة Apple طريقة المعالجة والاحتفاظ. وفي الأنظمة الأخرى قد يرسله المتصفح أو مزود النظام إلى خوادمه وفق إعداداته وسياساته. لا يضمن أثر أن التعرف يتم داخل الجهاز.</p>
-          <p>يستخدم التطبيق النص الناتج لمطابقة الذكر أو كلمات التلاوة، ولا يحفظ تسجيلات صوتية في سجل التطبيق أو يرسلها إلى OpenAI. يمكنك إيقاف الوضع الصوتي وسحب إذن الميكروفون. تظل وسائل العد والتسميع اليدوية متاحة.</p>
+          <h2>٦. الميكروفون: تلاوتك، والعد بالصوت</h2>
+          <p><strong>«الحفظ والتسميع» و«ميزان التجويد»:</strong> يسمعان تلاوتك على جهازك نفسه، بنموذج يُنزَّل مرة واحدة، ولا يُرسل صوتك إلى أثر ولا إلى غيره. يبدأ السماع حين تضغط زر البدء، وينتهي حين تنهي جلستك. وعلى أندرويد تستمر الجلسة التي بدأتها، إن شئت، والهاتف مقفل أو التطبيق مغلق، ولها طوال ذلك إشعار ظاهر تنهيها منه.</p>
+          <p>ويبقى صوت الجلسة على جهازك مؤقتًا، لتسمع نفسك في موضع منها، ثم يزول. ولا يُحفظ إلا إذا فعّلت «مصحفي بصوتي»، فتُحفظ تلاواتك على هذا الجهاز وحده، ولا تدخل في المزامنة ولا في ملف النسخة الاحتياطية، وتحذفها كلها من صفحتها. ولا تذهب تلاوة إلى شيخك أو غيره إلا إذا أرسلتها أنت، بالتطبيق الذي تختاره. وما يُحفظ من جلساتك بعد ذلك كلام لا صوت: ما تحفظه من القرآن، ومواضع التنبيه، ومحاضر عروضك، وخطتك.</p>
+          <p><strong>العد بالصوت في السبحة، والبحث في القرآن بالتلاوة:</strong> إذا استخدمت أحدهما، يعمل التعرف على الكلام الذي يوفره المتصفح أو نظام التشغيل. على iOS، قد يُرسل الصوت إلى Apple لمعالجته والتعرّف على الكلام؛ وتحدد إعدادات الجهاز وسياسة Apple طريقة المعالجة والاحتفاظ. وفي الأنظمة الأخرى قد يرسله المتصفح أو مزود النظام إلى خوادمه وفق إعداداته وسياساته. لا يضمن أثر أن هذا التعرف يتم داخل الجهاز. ويُستخدم النص الناتج لمطابقة الذكر أو الآية وحدها، ولا يُحفظ له تسجيل ولا يُرسل إلى OpenAI.</p>
+          <p>يمكنك سحب إذن الميكروفون متى شئت، ويبقى العد باللمس والتسميع في النفس والبحث بالكتابة متاحة.</p>
         </section>
         <section>
           <h2>٧. المحتوى والخدمات الخارجية</h2>
@@ -168,7 +170,7 @@
             <li><strong>الصرف والإعراب والجذور:</strong> المدوّنة القرآنية العربية (corpus.quran.com، الإصدار ٠٫٤) بالنسخة العربية المنقّحة من مشروع quran-morphology، برخصة GNU GPL الإصدار ٣.</li>
             <li><strong>كتب الحديث:</strong> نصوص الصحيحين والسنن الأربع والموطأ والأربعين النووية والقدسية من مشروع <a href="https://github.com/fawazahmed0/hadith-api" rel="noopener noreferrer">hadith-api</a> المفتوح (ملك عام برخصة The Unlicense)، مع أرقامها المطبوعة وأحكامها كما فيه؛ وأحكام المحدّثين والتخريج من الموسوعة الحديثية في <a href="https://dorar.net" rel="noopener noreferrer">الدرر السنية</a>؛ والشروح الميسّرة من <a href="https://hadeethenc.com" rel="noopener noreferrer">موسوعة الأحاديث النبوية</a> (HadeethEnc) كما نشرتها بمراجعة علمية.</li>
             <li><strong>السماع:</strong> التلاوات من mp3quran.net، وقيام الحرمين من QuranicAudio، والتواشيح والابتهالات من أرشيف الإنترنت (archive.org)، وتُبث من مصادرها مباشرة؛ وراديو القرآن من Qurango وRadiojar.</li>
-            <li><strong>محرك التجويد في التسميع:</strong> نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0، ومنه رأس التفخيم والترقيق) ومحرّك أحكامه، مع مُصوِّت quran-transcript (رخصة MIT)، يعملان على جهازك عبر ONNX Runtime Web (رخصة MIT).</li>
+            <li><strong>المستمع في «الحفظ والتسميع» و«ميزان التجويد»:</strong> نموذج HisnLabs Tajweed v2 (رخصة Apache 2.0، ومنه رأس التفخيم والترقيق) ومحرّك أحكامه، مع مُصوِّت quran-transcript (رخصة MIT)، يعملان على جهازك عبر ONNX Runtime (رخصة MIT). ورُوجع سمعه بتلاوات منشورة لمن قرؤوا من أنحاء العالم: quranic_audio_dataset من RetaSy (المشاع الإبداعي، النسبة ٤٫٠)، وqdat_bench (رخصة Apache 2.0)، وquran-recitation-errors (رخصة MIT)، ولا شيء من أصواتهم في التطبيق.</li>
           </ul>
         </section>
       </article>
@@ -178,7 +180,7 @@
         <p class="eyebrow">ATHAR — Adhkar, Quran &amp; Prayer</p>
         <h1>Privacy Policy</h1>
         <p class="intro">This policy explains how the ATHAR (أثر) app, provided by developer Gharib, and the www.athark.org website handle your data and the choices available to you.</p>
-        <p class="date">Last updated: <time datetime="2026-12-25">25 December 2026</time></p>
+        <p class="date">Last updated: <time datetime="2026-12-26">26 December 2026</time></p>
         <nav aria-label="English policy links"><a href="#policy-ar" lang="ar">العربية</a><a href="#delete-account-en">Account and data deletion</a><a href="#contact-en">Contact</a><a href="#sources-en">Content sources</a></nav>
         <div class="summary"><p>Core features are available without an account. Much of your data is stored on your device, while sync, AI, rankings, location services and online content send the data described below.</p></div>
         <section>
@@ -189,7 +191,7 @@
         <section>
           <h2>2. Optional accounts and cloud sync</h2>
           <p>If you choose email or Google sign-in, Supabase processes authentication information, including your email, account ID and profile details provided by the sign-in provider, such as name and picture. The sign-in session is stored locally. Google handles its sign-in process under its own policy.</p>
-          <p>Signing in enables sync to Supabase and between your devices: progress and activity/prayer records, favorites, reading positions, notes/highlights, reminder text and schedules, preferences and favorite cities, viewing history/content preferences, custom content and ranking identity. A random installation ID and sync timestamps/revision information coordinate updates.</p>
+          <p>Signing in enables sync to Supabase and between your devices: progress and activity/prayer records, favorites, reading positions, notes/highlights, what you hold of the Quran with the records of your recitations and your plan (never your voice), reminder text and schedules, preferences and favorite cities, viewing history/content preferences, custom content and ranking identity. A random installation ID and sync timestamps/revision information coordinate updates.</p>
           <p>If you already have data without an account, the app offers to copy it into the account or keep it separate. Companion conversations are excluded from cloud sync; choosing to copy their history creates a local copy in the account’s storage on the same device. Signing out does not delete the account, cloud records or saved local copies.</p>
         </section>
         <section>
@@ -216,9 +218,11 @@
           <p>Qibla direction is calculated on the device, with orientation sensors where available. ATHAR does not continuously track background location. You can refuse/revoke permission in device/browser settings and use city prayer times. Revoking permission does not erase an already saved prayer location; you can remove it in the app’s location settings.</p>
         </section>
         <section>
-          <h2>6. Microphone, voice counting and recitation practice</h2>
-          <p>If you activate voice counting in the tasbeeh counter or voice following in recitation practice (Tasmee), microphone input is handled by the browser/operating system’s speech-recognition service. On iOS, audio may be sent to Apple for processing and recognition; device settings and Apple’s policy govern how it is processed and retained. On other platforms, the browser or operating-system provider may send it to its servers under its settings and policies. ATHAR does not guarantee on-device recognition.</p>
-          <p>The app uses recognized text to match a dhikr phrase or recitation words. It does not save audio recordings in the app’s history or send them to OpenAI. You can stop voice mode or revoke microphone access. Manual counting and recitation practice remain available.</p>
+          <h2>6. Microphone: your recitation, and counting by voice</h2>
+          <p><strong>Memorising and reciting («الحفظ والتسميع»), and the tajweed check («ميزان التجويد»):</strong> these hear your recitation on your own device, with a model that is downloaded once. Your voice is not sent to ATHAR or to anyone else. Listening begins when you press the button to begin, and ends when you end the session. On Android a session you began can go on, if you wish, with the phone locked or the app closed; a visible notification stays there all the while, and you can end the session from it.</p>
+          <p>The sound of a session stays on your device for a short time, so that you can hear yourself at a place in it, and is then gone. It is kept only if you turn on “My mushaf in my voice” («مصحفي بصوتي»): your recitations are then stored on this device alone, are not part of cloud sync or of the backup file, and can all be deleted from their page. A recitation goes to your teacher or anyone else only if you send it yourself, with the app you choose. What else is kept of your sessions is text, not sound: what you hold of the Quran, the places where you were alerted, the records of your recitations, and your plan.</p>
+          <p><strong>Counting dhikr by voice, and searching the Quran by reciting:</strong> if you use either, speech recognition provided by the browser or operating system is at work. On iOS, audio may be sent to Apple for processing and recognition; device settings and Apple’s policy govern how it is processed and retained. On other platforms, the browser or operating-system provider may send it to its servers under its settings and policies. ATHAR does not guarantee that this recognition is on the device. The recognized text is used only to match the dhikr or the ayah; no recording of it is kept or sent to OpenAI.</p>
+          <p>You can revoke microphone access at any time. Counting by touch, reciting in your mind and searching by typing remain available.</p>
         </section>
         <section>
           <h2>7. External content and services</h2>
@@ -277,7 +281,7 @@
             <li><strong>Morphology, grammar and roots:</strong> the Quranic Arabic Corpus (corpus.quran.com, version 0.4), in the revised Arabic edition of the quran-morphology project, under GNU GPL version 3.</li>
             <li><strong>Hadith books:</strong> the texts of the two Sahihs, the four Sunan, the Muwatta and the Nawawi and Qudsi forties from the open <a href="https://github.com/fawazahmed0/hadith-api" rel="noopener noreferrer">hadith-api</a> project (public domain under The Unlicense), with their printed numbers and gradings as given there; scholars’ rulings and takhrij from the hadith encyclopedia of <a href="https://dorar.net" rel="noopener noreferrer">Dorar</a>; and the plain explanations from the <a href="https://hadeethenc.com" rel="noopener noreferrer">Encyclopedia of Translated Prophetic Hadiths</a> (HadeethEnc), as published with scholarly review.</li>
             <li><strong>Listening:</strong> recitations from mp3quran.net, the night prayers of the two Harams from QuranicAudio, tawasheeh and ibtihalat from the Internet Archive (archive.org), streamed from their sources; the Quran radio from Qurango and Radiojar.</li>
-            <li><strong>The tajweed engine for recitation practice:</strong> the HisnLabs Tajweed v2 model (Apache 2.0, including its tafkhim/tarqiq head) and its rule engine, with the quran-transcript phonetizer (MIT), running on your device through ONNX Runtime Web (MIT).</li>
+            <li><strong>The listener of “Memorising and reciting” and of the tajweed check:</strong> the HisnLabs Tajweed v2 model (Apache 2.0, including its tafkhim/tarqiq head) and its rule engine, with the quran-transcript phonetizer (MIT), running on your device through ONNX Runtime (MIT). Its hearing was checked with published recitations by people around the world: quranic_audio_dataset by RetaSy (Creative Commons Attribution 4.0), qdat_bench (Apache 2.0) and quran-recitation-errors (MIT); none of their voices is in the app.</li>
           </ul>
         </section>
       </article>

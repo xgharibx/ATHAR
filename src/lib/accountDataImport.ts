@@ -9,6 +9,8 @@ import { copyReminderDataBetweenOwners } from "@/lib/reminderStorage";
 import { copyConversationsBetweenOwners, listConversations, listPins } from "@/lib/companionHistory";
 import { copyKeepsBetweenOwners, listKeeps } from "@/athar2/keeps";
 import { copyTalksBetweenOwners, listTalks } from "@/athar2/talks";
+import { copyVoiceBetweenOwners } from "@/hifz2/mine/store";
+import { travelReady, type Travel } from "@/hifz2/travel";
 import { hydrateAccountStorageOwner } from "@/store/noorStore";
 import { useNoorStore } from "@/store/noorStore";
 import { bucketize, debucketize, emptyBuckets, mergeDoc, SYNC_KINDS, type SyncBlob } from "@/lib/syncMerge";
@@ -28,6 +30,7 @@ const COMPANION_LOCAL_KEYS = [
 const COMPANION_LOCAL_CHOICES = ["athar2_revise_v1", "athar2_friday_v1"] as const;
 
 export async function hasLocalDataToImport(): Promise<boolean> {
+  await travelReady().catch(() => undefined);
   const state = useNoorStore.getState().exportState() as unknown as Record<string, unknown>;
   if (state.onboardingDone === true) return true;
   const ignored = new Set(["version", "exportedAt", "prefs", "reminders", "weeklyReportSentISO"]);
@@ -39,6 +42,11 @@ export async function hasLocalDataToImport(): Promise<boolean> {
       const q = value as { hifz?: object; lastRead?: unknown; marks?: object; readLog?: object };
       const filled = (o?: object) => Boolean(o && Object.keys(o).length > 0);
       if (filled(q.hifz) || q.lastRead || filled(q.marks) || filled(q.readLog)) return true;
+      continue;
+    }
+    // «الحفظ والتسميع»: something held, recited, written or sent; its choices alone are no data.
+    if (key === "hifz2") {
+      if (Object.keys((value as Travel).rows).some((row) => /^[hsfnlr]/.test(row))) return true;
       continue;
     }
     // Hadith folders, reading plan and saved rows' text: data only when there is some.
@@ -133,6 +141,8 @@ export async function copyLocalDataIntoAccount(
 
   await hydrateAccountStorageOwner("local");
   if (!shouldContinue()) return;
+  await travelReady().catch(() => undefined);
+  if (!shouldContinue()) return;
   const localStore = useNoorStore.getState().exportState() as unknown as SyncBlob;
   const localIdentity = peekLeaderboardIdentity();
 
@@ -183,7 +193,13 @@ export async function copyLocalDataIntoAccount(
     if (!shouldContinue()) return;
   }
 
+  // «مصحفي بصوتي»: the voice itself stays on this device, and is the account's there too.
+  await copyVoiceBetweenOwners("local", targetOwner);
+  if (!shouldContinue()) return;
+
   await hydrateAccountStorageOwner(targetOwner);
+  if (!shouldContinue()) return;
+  await travelReady().catch(() => undefined);
   if (!shouldContinue()) return;
   const accountStore = useNoorStore.getState().exportState() as unknown as SyncBlob;
   const accountIdentity = peekLeaderboardIdentity();

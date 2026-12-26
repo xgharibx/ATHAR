@@ -54,7 +54,7 @@ type ShareBridge = {
   shareImage(o: { base64: string; filename?: string; text?: string; title?: string }): Promise<void>;
   saveImage(o: { base64: string; filename?: string }): Promise<void>;
   shareText(o: { text: string; title?: string }): Promise<void>;
-  shareFile(o: { base64: string; filename: string; mimeType: string; title?: string }): Promise<void>;
+  shareFile(o: { base64: string; filename: string; mimeType: string; title?: string; text?: string }): Promise<void>;
 };
 
 let cachedBridge: ShareBridge | null | undefined;
@@ -97,16 +97,17 @@ export type SaveResult = "saved" | "shared" | "downloaded" | "failed";
 /** Share a file on native/web, or download it in a desktop browser. */
 export async function shareFileBlob(
   blob: Blob,
-  opts: { filename?: string; title?: string } = {},
+  opts: { filename?: string; title?: string; /** Goes with the file where the other app takes it: under a picture or a video in a messenger. */ text?: string } = {},
 ): Promise<FileShareResult> {
   const filename = opts.filename ?? "athar-file";
+  const words = opts.text ? { text: opts.text } : {};
   const mimeType = blob.type || "application/octet-stream";
   const title = opts.title ?? "أثر";
 
   const bridge = nativeBridge();
   if (bridge) {
     try {
-      await bridge.shareFile({ base64: await blobToBase64(blob), filename, mimeType, title });
+      await bridge.shareFile({ base64: await blobToBase64(blob), filename, mimeType, title, ...words });
       return "shared";
     } catch {
       // A native WebView has no download manager, so never claim success by
@@ -142,10 +143,12 @@ export async function shareFileBlob(
   }
   if (canShareFile) {
     try {
-      await webShare!({ files: [file!], title });
+      await webShare!.call(navigator, { files: [file!], title, ...words });
       return "shared";
     } catch (error) {
-      return error instanceof Error && error.name === "AbortError" ? "cancelled" : "failed";
+      if (error instanceof Error && error.name === "AbortError") return "cancelled";
+      // Made after the touch, and the browser's sheet wants a fresh one: the file is put among the downloads.
+      if (!(error instanceof Error && error.name === "NotAllowedError")) return "failed";
     }
   }
 
@@ -200,9 +203,9 @@ export async function shareImageBlob(
   }
 }
 
-/** Share plain text, with the app invitation appended. */
-export async function shareText(raw: string, title = "أثر"): Promise<ShareResult> {
-  const text = withInvite(raw);
+/** Share plain text, with the app invitation appended (`invite`: not under a message to one person). */
+export async function shareText(raw: string, title = "أثر", invite = true): Promise<ShareResult> {
+  const text = invite ? withInvite(raw) : raw;
 
   const bridge = nativeBridge();
   if (bridge) {

@@ -266,6 +266,7 @@ async function load(opts: {
     getAccountStorageOwner: () => `user:${userId}`,
     normalizeAccountStorageOwner: (id: string | null) => id ? `user:${id}` : "local",
     setAccountStorageOwner: () => {},
+    onAccountStorageOwner: () => () => {},
   }));
 
   const { setAccountStorageOwner } = await import("@/lib/accountStorageScope");

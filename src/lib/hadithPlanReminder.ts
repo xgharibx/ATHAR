@@ -7,7 +7,7 @@
  */
 import { Capacitor } from "@capacitor/core";
 import { getAccountStorageOwner } from "@/lib/accountStorageScope";
-import { parseTime } from "@/quran2/native/reminder";
+import { parseTime } from "@/lib/clockTime";
 
 export const HADITH_PLAN_REMINDER_ID = 9702;
 const CHANNEL_ID = "athar-hadith-plan";

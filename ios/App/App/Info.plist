@@ -95,11 +95,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Athar uses your location to calculate prayer times, find Qibla direction, and search for nearby mosques.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Athar uses the microphone for optional voice-counted tasbeeh and Quran recitation practice. The tajweed check listens on this device only; for live word following, audio may be sent to Apple for speech recognition. In Ask Athar, it hears the question you ask aloud, after you press the microphone.</string>
+	<string>Athar uses the microphone to hear your Quran recitation, on this device only, when you ask it to listen. It is also used for optional voice-counted tasbeeh and for searching the Quran by reciting, where audio may be sent to Apple for speech recognition. In Ask Athar, it hears the question you ask aloud, after you press the microphone.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Athar can ring the Adhan as an alarm, even on silent, for the prayers you choose.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Athar uses Apple's speech-recognition service to transcribe optional dhikr counting and Quran recitation. Audio may be sent to Apple for processing. It also writes down a question you ask Athar aloud. Only the written words are sent, never your voice.</string>
+	<string>Athar uses Apple's speech-recognition service to transcribe optional dhikr counting and what you recite to search the Quran. Audio may be sent to Apple for processing. It also writes down a question you ask Athar aloud. Only the written words are sent, never your voice.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIApplicationShortcutItems</key>

@@ -77,7 +77,7 @@ describe("one arrow back on a screen", () => {
     let marked = 0;
     for (const path of files("src/pages", ".tsx")) {
       const text = read(path);
-      const name = path.split("/").at(-1)!;
+      const name = path.split(/[\\/]/).at(-1)!;
       for (const { index } of text.matchAll(/onClick=\{goBack\}/g)) {
         // The whole tag it stands in.
         const tag = text.slice(text.lastIndexOf("<", index), text.indexOf(">\n", index) + 1 || undefined);

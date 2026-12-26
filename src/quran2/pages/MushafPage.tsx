@@ -28,7 +28,6 @@ import { Q2_RECITERS } from "../data/timings";
 import { Q2Sheet, Q2Error, Q2Loading } from "../components/ui";
 import { AyahSheet } from "../reader/AyahSheet";
 import { PagePicker } from "../reader/PagePicker";
-import { learnPage } from "../hifz/actions";
 import { ayahText, type Q2Text } from "../data/text";
 import { dayKey, forever, useQ2Meta, useQ2Text } from "../hooks";
 import { useQ2Store, type Q2MarkColor, type Q2NightTone } from "../store";
@@ -168,7 +167,6 @@ export default function Q2MushafPage() {
   const tone: PageTone = dark ? nightTone : "light";
   const fontKind: MadinaFontKind = tajweed ? (dark ? "tajweed-dark" : "tajweed") : "plain";
   const reciter = useQ2Store((s) => s.prefs.reciter);
-  const hifz = useQ2Store((s) => s.hifz);
   const setPrefs = useQ2Store((s) => s.setPrefs);
   // The ayah touched: lit on the page, with its sheet open (colours, bookmark, note, tafsir, and more).
   const [picked, setPicked] = React.useState<{ s: number; a: number } | null>(null);
@@ -455,7 +453,6 @@ export default function Q2MushafPage() {
           text={ayahText(t.surahs[picked.s - 1]!.ayahs[picked.a - 1]!)}
           surahName={pickedName}
           page={pageOf(m, picked.s, picked.a)}
-          inHifz={Boolean(hifz[pageOf(m, picked.s, picked.a)])}
           canPlay
           onPlay={() => {
             // On this page, from this ayah (it carries on past the page).
@@ -464,7 +461,6 @@ export default function Q2MushafPage() {
             audio.startAt(key);
           }}
           onLastRead={() => setLastRead(picked.s, picked.a)}
-          onHifz={() => learnPage(pageOf(m, picked.s, picked.a))}
         />
       ) : null}
     </Q2Sheet>

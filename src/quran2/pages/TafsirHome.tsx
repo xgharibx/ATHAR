@@ -108,7 +108,7 @@ export default function Q2TafsirHome() {
         </div>
       </div>
 
-      <Niche lamp={false} className="q2-rise" style={{ marginTop: 18, padding: "64px 18px 18px" }}>
+      <Niche className="q2-rise" style={{ marginTop: 18, padding: "64px 18px 18px" }}>
         <div className="q2-eyebrow" style={{ textAlign: "center" }}>افتح آية</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 96px", gap: 8, marginTop: 10 }}>
           <Select className="q2-input" title="اختر السورة" value={surah} onChange={(e) => { setSurah(Number(e.target.value)); setAyah(1); }} aria-label="السورة">
