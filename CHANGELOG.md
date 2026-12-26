@@ -15,6 +15,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
   and the page under it does not move. A quiz or an open search is left the same way.
 - **On the website the browser's back closes what is open first,** and stays on the page. It used to
   leave the page, sheet and all.
+- **«الأسماء الحسنى» opens again exactly where it was** when the phone had closed the app. At one place
+  in four it came back about a row of cards away.
 
 ## 1.2.164 (build 177): going in and coming out
 
