@@ -60,10 +60,10 @@ html[data-sky] .ls-mini { background: color-mix(in srgb, var(--bg) 97%, transpar
 /* The top bar is the bar it always was, clear at the top of a page; once the page
    scrolls under it, it takes the sky's own colour, so no word shows through.
    Over the Quran section's own page it keeps the shade it has there. */
-html[data-sky] body:not(:has(.q2-backdrop:not([style*="display: none"]))) [data-app-topbar] > div > .glass { transition: background-color var(--dur-quick) ease; }
-html[data-sky][data-sky-scrolled] body:not(:has(.q2-backdrop:not([style*="display: none"]))) [data-app-topbar] > div > .glass { background: var(--sky-bar); }
-html[data-sky][data-sky-scrolled]:not(.light) body:has(.q2-backdrop:not([style*="display: none"])) [data-app-topbar] > div > .glass { background: rgb(52 53 56); }
-html[data-sky][data-sky-scrolled].light body:has(.q2-backdrop:not([style*="display: none"])) [data-app-topbar] > div > .glass { background: rgb(247 240 226); }
+html[data-sky] body:not([data-quran-sky]) [data-app-topbar] > div > .glass { transition: background-color var(--dur-quick) ease; }
+html[data-sky][data-sky-scrolled] body:not([data-quran-sky]) [data-app-topbar] > div > .glass { background: var(--sky-bar); }
+html[data-sky][data-sky-scrolled]:not(.light) body[data-quran-sky] [data-app-topbar] > div > .glass { background: rgb(52 53 56); }
+html[data-sky][data-sky-scrolled].light body[data-quran-sky] [data-app-topbar] > div > .glass { background: rgb(247 240 226); }
 
 /* The greeting stands on the open sky, beside the Moon. */
 html[data-sky]:not([data-sky="paper"]) [data-open-sky] {

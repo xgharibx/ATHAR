@@ -74,7 +74,11 @@ async function until(expression, what, ms = 30_000) {
   }
   throw new Error(`${what}: not after ${ms / 1000} s`);
 }
-const place = () => evaluate("location.pathname");
+/** Where the app is, and that the page before has left it (src/lib/screenMotion.ts). */
+const place = async () => {
+  await until(`!document.querySelector("[data-leaving], [data-coming]")`, "the page before gone", 3000);
+  return evaluate("location.pathname");
+};
 const drawn = (path) => until(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector("main, .q2")?.textContent?.trim()`, `${path} on screen`, 60_000);
 
 // ── The phone ────────────────────────────────────────────────────────────────

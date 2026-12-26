@@ -48,6 +48,7 @@ final class BackCheck: XCTestCase {
         XCTAssertTrue(here.waitForExistence(timeout: seconds), "\(what): \(place()), not \(path)")
         sleep(1)
         let label = here.label
+        XCTAssertFalse(label.contains(" moving "), "\(what): the page before has still not left: \(label)")
         print("BACKCHECK ✓ \(what): \(label)")
         let y = label.components(separatedBy: " y:").last?.components(separatedBy: " ").first ?? ""
         return Int(y) ?? -1

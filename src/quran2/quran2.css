@@ -185,19 +185,20 @@
 .q2-backdrop[data-palette="night"]::after { background-image: url("/data/quran2/ornament/vine-night.svg"); opacity: 0.1; }
 
 /* The section's sky is opaque: the app's own background (its drifting, blurred
-   glows) would go on moving under it, unseen, every frame. */
-body:has(.q2-backdrop:not([style*="display: none"])) .athar-bg { display: none; }
+   glows) would go on moving under it, unseen, every frame. (While the one
+   gives way to the other, both are there: src/lib/screenMotion.ts.) */
+body[data-quran-sky]:not([data-sky-comes]) .athar-bg { display: none; }
 
 /* The classic header over the section's sky. Its glass is nearly clear, so a
    dark theme's light ink and logo stood on the cream paper (and a light
    theme's dark ink on the night): it takes the bottom bar's own surface.
    Dark themes carry only their own name on <html> («forest»…), light ones
    also «light»: hence «not light». */
-html:not(.light) body:has(.q2-backdrop[data-palette="paper"]:not([style*="display: none"])) [data-app-topbar] .glass {
+html:not(.light) body[data-quran-sky][data-quran-sky="paper"] [data-app-topbar] .glass {
   background: rgba(10, 12, 18, 0.82);
   border-color: rgba(255, 255, 255, 0.1);
 }
-html.light body:has(.q2-backdrop[data-palette="night"]:not([style*="display: none"])) [data-app-topbar] .glass {
+html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass {
   background: color-mix(in srgb, var(--bg) 92%, var(--fg));
   border-color: var(--stroke);
 }

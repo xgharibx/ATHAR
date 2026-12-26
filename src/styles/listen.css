@@ -604,7 +604,7 @@
 }
 /* An open sheet is the whole screen: the bar steps aside below it, as the
    tab bar does (in «أفق» it rides in the tab bar, which steps aside itself). */
-body:has([role="dialog"][data-state="open"]:not([style*="display: none"], [style*="display: none"] *)) .ls-mini:not(.is-ufuq) {
+body[data-sheet][data-sheet] .ls-mini:not(.is-ufuq) {
   transform: translate3d(0, calc(100% + 24px), 0);
   opacity: 0;
   pointer-events: none;

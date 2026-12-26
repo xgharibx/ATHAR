@@ -405,8 +405,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     let timer = 0;
     const onScroll = (e: Event) => {
-      // A page that is come back to is put where it was left: nobody scrolls.
-      if (e.target === document && wasPut(window.scrollY)) return;
+      // A page that is come back to is put where it was left, and one that leaves is held as it stood (screenMotion.ts): nobody scrolls.
+      if (e.target === document ? wasPut(window.scrollY) : (e.target as Element).matches(".held")) return;
       // Only when it changes: re-adding a class that is already there still
       // rewrites the attribute, once per scroll event for the whole fling.
       if (!document.body.classList.contains("is-scrolling")) document.body.classList.add("is-scrolling");

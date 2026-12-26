@@ -6,11 +6,18 @@
  */
 import * as React from "react";
 
-export type PreloadableComponent<P extends object> = React.FC<P> & { preload: () => Promise<unknown> };
+export type PreloadableComponent<P extends object> = React.FC<P> & {
+  preload: () => Promise<unknown>;
+  /** Its code is here: it renders at once. */
+  loaded: () => boolean;
+};
 
-export function lazyWithPreload<P extends object>(load: () => Promise<{ default: React.ComponentType<P> }>): PreloadableComponent<P> {
-  let loaded: React.ComponentType<P> | null = null;
-  let pending: Promise<{ default: React.ComponentType<P> }> | null = null;
+// (The component's type is found as React.lazy finds it.)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyWithPreload<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>): PreloadableComponent<React.ComponentProps<T>> {
+  type P = React.ComponentProps<T>;
+  let loaded: T | null = null;
+  let pending: Promise<{ default: T }> | null = null;
   const preload = () =>
     (pending ??= load().then(
       (m) => {
@@ -24,7 +31,12 @@ export function lazyWithPreload<P extends object>(load: () => Promise<{ default:
       },
     ));
   const Lazy = React.lazy(preload);
-  const Preloadable = ((props: P) => React.createElement(loaded ?? Lazy, props)) as PreloadableComponent<P>;
+  const Preloadable = ((props: P) => {
+    // Chosen once: drawn again later, it is the same component still, and keeps what is in it.
+    const [Component] = React.useState(() => (loaded ?? Lazy) as React.ComponentType<P>);
+    return React.createElement(Component, props);
+  }) as PreloadableComponent<P>;
   Preloadable.preload = preload;
+  Preloadable.loaded = () => loaded !== null;
   return Preloadable;
 }

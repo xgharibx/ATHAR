@@ -15,6 +15,7 @@ import type { FlatDhikr } from "@/data/types";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
 import { shareFileBlob } from "@/lib/shareTargets";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
+import { useOnBody } from "@/hooks/useOnBody";
 import { useBackClose } from "@/lib/backStack";
 import { SkyIcon } from "@/components/icons/SkyIcon";
 import { Num } from "@/components/ui/Num";
@@ -36,6 +37,7 @@ export function CommandPalette(props: Props) {
   const quranLastRead = useNoorStore((s) => s.quranLastRead);
   // Android's back button closes the search first.
   useBackClose(props.open, () => props.setOpen(false));
+  useOnBody("sheet", props.open && "open");
 
   const onQuickBackup = async () => {
     try {

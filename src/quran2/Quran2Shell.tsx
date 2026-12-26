@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowRight, Headphones, Moon, Search, Sparkles, Sun } from "lucide-react";
 import { useNoorStore } from "@/store/noorStore";
 import { useThemeColorOverride } from "@/hooks/useApplyTheme";
+import { useOnBody } from "@/hooks/useOnBody";
 import { useTopbarSlot } from "@/hooks/useTopbarSlot";
 import { openMediaPanel } from "@/lib/mediaPanel";
 import "./quran2.css";
@@ -28,6 +29,8 @@ function useThemeColor(look: QuranLook) {
  * apart from the page (which moves as it enters), so it stays still.
  */
 function Q2Backdrop({ look }: { look: Exclude<QuranLook, "afaq"> }) {
+  // The app's own sky, and the shade of its bar, give way to it.
+  useOnBody("quranSky", look);
   return createPortal(<div className="q2-backdrop" data-palette={look} aria-hidden="true" />, document.body);
 }
 

@@ -7,7 +7,6 @@ import { useQadaa } from "@/hooks/useQadaa";
 import { useTodayKey } from "@/hooks/useTodayKey";
 import { isKhatmaDateWithinPlan } from "@/lib/quranKhatma";
 import { useBackClose } from "@/lib/backStack";
-import { findOnGlass } from "@/lib/onGlass";
 import { openTab } from "@/lib/appHistory";
 import { plainClick } from "@/components/UpLink";
 import { usePresence } from "@/hooks/usePresence";
@@ -58,8 +57,8 @@ const CSS_HIDDEN_NAV_MODES = [
 ] as const;
 
 function hasCssHiddenNavSurface(): boolean {
-  return CSS_HIDDEN_NAV_MODES.some((mode) => document.body.classList.contains(mode))
-    || findOnGlass('[role="dialog"][data-state="open"], .sebha-focus') !== null;
+  const { classList, dataset } = document.body;
+  return CSS_HIDDEN_NAV_MODES.some((mode) => classList.contains(mode)) || dataset.sheet !== undefined || dataset.tasbeehFocus !== undefined;
 }
 
 export function FloatingNav() {
@@ -98,12 +97,8 @@ export function FloatingNav() {
     const updateSurfaceVisibility = () => setSurfaceHidden(hasCssHiddenNavSurface());
     updateSurfaceVisibility();
     const observer = new MutationObserver(updateSurfaceVisibility);
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ["class", "data-state"],
-      childList: true,
-      subtree: true,
-    });
+    // (What covers the page says so on <body>: useOnBody.)
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class", "data-sheet", "data-tasbeeh-focus"] });
     return () => observer.disconnect();
   }, []);
 

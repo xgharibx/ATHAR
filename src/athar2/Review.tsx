@@ -10,6 +10,7 @@ import { BellRing, CalendarClock, Check, ChevronLeft, Eye, Trash2, Undo2, X } fr
 import { toast } from "react-hot-toast";
 import { Modal } from "@/components/ui/Modal";
 import { TimeField } from "@/components/ui/Pickers";
+import { useOnBody } from "@/hooks/useOnBody";
 import { useBackClose } from "@/lib/backStack";
 import { arNum } from "@/lib/formatNumber";
 import { format12h } from "@/lib/prayerSchedule";
@@ -31,7 +32,7 @@ const dayOf = (at: number): string => new Date(at).toLocaleDateString("ar-EG-u-n
 function Session({ list, open, onClose }: { list: Keep[]; open: (source: Opened) => void; onClose: () => void }) {
   const [queue, setQueue] = React.useState(() => dueOf(list)), [at, setAt] = React.useState(0), [shown, setShown] = React.useState(false), [last, setLast] = React.useState<Keep | null>(null), ref = React.useRef<HTMLDivElement>(null), first = React.useRef<HTMLButtonElement>(null);
   const one = queue[at], over = !one, all = queue.length;
-  useBackClose(true, onClose, { ref }); useScrollLock(true);
+  useBackClose(true, onClose, { ref }); useScrollLock(true); useOnBody("sheet", "open");
   React.useEffect(() => { document.body.classList.add("a2-voice-on"); return () => { document.body.classList.remove("a2-voice-on"); hushRecital(); }; }, []);
   React.useLayoutEffect(() => { const s = ref.current; s?.toggleAttribute("data-full", s.scrollHeight > s.clientHeight + 4); });
   React.useEffect(() => { ref.current?.scrollTo?.({ top: 0 }); first.current?.focus({ preventScroll: true }); }, [at, shown]);

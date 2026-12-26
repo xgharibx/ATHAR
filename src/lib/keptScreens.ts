@@ -46,17 +46,26 @@ const goesOn = (from: string, to: string): boolean => {
   return what !== undefined && what === GOES_ON.exec(to)?.[1];
 };
 
+/** Which wait for the person: those that back or the bottom bar can still lead to. */
+function waits(s: KeptScreen, now: KeptScreen, live: ReadonlySet<string> | null): boolean {
+  // Two of one sort are not kept together: their parts carry the same names.
+  return s.id !== now.id && s.sort !== now.sort && !ENDS_OUT_OF_SIGHT.test(s.location.pathname) && (live === null || s.keys.some((k) => live.has(k)));
+}
+
 /**
- * `location` is on screen now; `inPlace`: in the place of the one before it, and
- * not on top. `live` are the places that back or the bottom bar can still lead
- * to (all of them where it is not known).
+ * `location` is on screen now. `live` are the places that back or the bottom
+ * bar can still lead to (all of them where it is not known).
+ *
+ * `inPlace`: it has taken the place of the one before it, and does not lie on
+ * top. `seen`: the one that is left is seen leaving (screenMotion.ts). It may be
+ * one that does not wait: `tidy` takes it away once it has left.
  */
 export function show(
   kept: Kept,
   location: Location,
   live: ReadonlySet<string> | null,
-  sortOf: (path: string) => { frame: string; sort: string },
-  inPlace = false,
+  kindOf: (path: string) => { frame: string; sort: string },
+  { inPlace = false, seen = false }: { inPlace?: boolean; seen?: boolean } = {},
 ): Kept {
   const { key, pathname } = location;
   const before = kept.screens.find((s) => s.id === kept.on);
@@ -65,27 +74,28 @@ export function show(
   const stays = before !== undefined && (before.location.pathname === pathname || (inPlace && goesOn(before.location.pathname, pathname)));
   const same = known ?? (stays ? before : undefined);
   const turn = kept.turn + 1;
-  const reached = (k: string) => live === null || live.has(k);
+  const { frame, sort } = kindOf(pathname);
   const now: KeptScreen = same
     ? {
         ...same,
-        ...sortOf(pathname),
-        keys: [...same.keys.filter((k) => k !== key && reached(k)), key],
+        frame,
+        sort,
+        keys: [...same.keys.filter((k) => k !== key && (live === null || live.has(k))), key],
         location,
         turn,
         back: same.back || same !== before,
       }
-    : { id: turn, ...sortOf(pathname), keys: [key], location, turn, back: false };
+    : { id: turn, frame, sort, keys: [key], location, turn, back: false };
 
-  let screens = kept.screens.filter((s) => {
-    if (s.id === now.id) return true;
-    // Two of one sort are not kept together: their parts carry the same names.
-    return s.sort !== now.sort && s.keys.some(reached) && !ENDS_OUT_OF_SIGHT.test(s.location.pathname);
-  });
-  screens = same ? screens.map((s) => (s.id === now.id ? now : s)) : [...screens, now];
-  while (screens.length > KEEP) {
-    const oldest = screens.reduce((a, b) => (b.turn < a.turn ? b : a));
-    screens = screens.filter((s) => s !== oldest);
-  }
-  return { screens, on: now.id, turn };
+  const waiting = kept.screens.filter((s) => waits(s, now, live)).sort((a, b) => b.turn - a.turn).slice(0, KEEP - 1);
+  const stay = kept.screens.filter((s) => s.id === now.id || waiting.includes(s) || (seen && s === before));
+  return { screens: same ? stay.map((s) => (s.id === now.id ? now : s)) : [...stay, now], on: now.id, turn };
+}
+
+/** The one that was left has gone: only those that wait remain beneath the one on screen. */
+export function tidy(kept: Kept, live: ReadonlySet<string> | null): Kept {
+  const now = kept.screens.find((s) => s.id === kept.on);
+  if (!now) return kept;
+  const screens = kept.screens.filter((s) => s === now || waits(s, now, live));
+  return screens.length === kept.screens.length ? kept : { ...kept, screens };
 }

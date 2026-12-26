@@ -37,13 +37,15 @@ xcrun simctl install "$DEVICE" "$APP"
 # A simulator that has just been set up works for minutes on its own. Asked anything meanwhile, it may
 # answer too late, or not start the app at all: the tests begin once the machine has come to rest.
 rest() {
-  local idle=0
-  for _ in $(seq 1 40); do
-    idle=$(top -l 2 -s 3 -n 0 | awk -F'[ ,%]+' '/CPU usage/ { for (i = 2; i <= NF; i++) if ($i == "idle") at = $(i - 1) } END { print int(at) }')
-    if [ "${idle:-0}" -ge 55 ]; then break; fi
+  local said idle=0
+  # (Two minutes at most: a small machine may never be at rest.)
+  for _ in $(seq 1 18); do
+    said=$(top -l 2 -s 3 -n 0 | grep "CPU usage" | tail -1 || true)
+    idle=$(echo "$said" | sed -nE 's/.* ([0-9]+)(\.[0-9]+)?% idle.*/\1/p')
+    if [ "${idle:-0}" -ge 40 ]; then break; fi
     sleep 3
   done
-  echo "$(date -u +%H:%M:%S) $1: $idle in 100 at rest"
+  echo "$(date -u +%H:%M:%S) $1: $said"
 }
 
 cd "$HERE/iphone"

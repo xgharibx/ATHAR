@@ -89,6 +89,8 @@ describe("coming back to a page", () => {
       .filter((l) => !/meta\[name|link\[|script\[|style\[|data-app-topbar|floating-nav-item|#feedback/.test(l));
     expect(lookups.sort()).toEqual([
       "src/components/layout/IjazShell.tsx .ijaz-shell",
+      // (How one page gives way to the next: it looks at both.)
+      "src/lib/screenMotion.ts .q2-backdrop",
       "src/quran2/pages/Reader.tsx .q2-top:focus-within, .q2-player:focus-within",
     ]);
   });

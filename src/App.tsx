@@ -4,11 +4,13 @@ import { Capacitor } from "@capacitor/core";
 
 import { useApplyTheme } from "@/hooks/useApplyTheme";
 import { AppShell } from "@/components/layout/AppShell";
-import { KeptScreens, type Frame } from "@/components/KeptScreens";
+import { KeptScreens } from "@/components/KeptScreens";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { LeaderboardSyncBridge } from "@/components/leaderboard/LeaderboardSyncBridge";
 import { useNoorStore } from "@/store/noorStore";
 import { UfuqHomeLazy } from "@/components/ufuq/ufuqLazy";
+import { lazyWithPreload } from "@/lib/lazyPreload";
+import { fetchAhead, knowFrames, type Frame } from "@/lib/screens";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { FirstRunPermissions } from "@/components/onboarding/FirstRunPermissions";
 import { AnswerArrived } from "@/components/companion/AnswerArrived";
@@ -41,6 +43,7 @@ import { indexAppForSpotlight } from "@/lib/spotlight";
 import { followTravel } from "@/lib/travelLocation";
 import { startContinueReadingShortcut } from "@/lib/continueReading";
 import { useScrollPlace } from "@/hooks/useScrollRestoration";
+import { lyingBeneath } from "@/lib/appHistory";
 import { FeedbackPage } from "@/pages/Feedback";
 
 /** Wraps a lazy route element with Suspense + per-route RouteErrorBoundary */
@@ -63,116 +66,120 @@ function S({ children }: { children: React.ReactNode }) {
 }
 
 const loadHomeRoute = () => import("@/pages/Home").then((m) => ({ default: m.HomePage }));
-const ClassicHomePage = React.lazy(loadHomeRoute);
-const ClassicNewHomePage = React.lazy(() => import("@/pages/HomeNew").then((m) => ({ default: m.ClassicNewHomePage })));
-const ExplorePage = React.lazy(() => import("@/pages/Explore"));
+const ClassicHomePage = lazyWithPreload(loadHomeRoute);
+const ClassicNewHomePage = lazyWithPreload(() => import("@/pages/HomeNew").then((m) => ({ default: m.ClassicNewHomePage })));
+const ExplorePage = lazyWithPreload(() => import("@/pages/Explore"));
 
 /** «اليوم» in «أفق», the reorganised home in «الكلاسيكي الجديد», the classic home otherwise. */
+const HOMES: { [design: string]: typeof ClassicHomePage } = { ufuq: UfuqHomeLazy, "classic-new": ClassicNewHomePage };
+const homeOf = (design = "") => HOMES[design] ?? ClassicHomePage;
+const homeNow = () => homeOf(useNoorStore.getState().prefs.designMode);
 function HomePage() {
   const design = useNoorStore((s) => s.prefs.designMode);
-  if (design === "ufuq") return <UfuqHomeLazy />;
-  if (design === "classic-new") return <ClassicNewHomePage />;
-  return <ClassicHomePage />;
+  const Home = homeOf(design);
+  return <Home />;
 }
-const CategoryPage = React.lazy(() => import("@/pages/Category").then((m) => ({ default: m.CategoryPage })));
-const SearchPage = React.lazy(() => import("@/pages/Search").then((m) => ({ default: m.SearchPage })));
-const FavoritesPage = React.lazy(() => import("@/pages/Favorites").then((m) => ({ default: m.FavoritesPage })));
-const SettingsPage = React.lazy(() => import("@/pages/Settings").then((m) => ({ default: m.SettingsPage })));
-const SourcesPage = React.lazy(() => import("@/pages/Sources").then((m) => ({ default: m.SourcesPage })));
-const InsightsPage = React.lazy(() => import("@/pages/Insights").then((m) => ({ default: m.InsightsPage })));
-const LeaderboardPage = React.lazy(() => import("@/pages/Leaderboard").then((m) => ({ default: m.LeaderboardPage })));
-const NotFoundPage = React.lazy(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFoundPage })));
-const PrayerTimesPage = React.lazy(() => import("@/pages/PrayerTimes").then((m) => ({ default: m.PrayerTimesPage })));
-const SebhaPage = React.lazy(() => import("@/pages/Sebha").then((m) => ({ default: m.SebhaPage })));
-const AskPage = React.lazy(() => import("@/athar2/AskPage"));
-const RemindersPage = React.lazy(() => import("@/pages/Reminders").then((m) => ({ default: m.RemindersPage })));
-const HadithSharhPage = React.lazy(() => import("@/pages/HadithSharh").then((m) => ({ default: m.HadithSharhPage })));
-const QiblaPage = React.lazy(() => import("@/pages/Qibla").then((m) => ({ default: m.QiblaPage })));
+HomePage.preload = () => homeNow().preload();
+HomePage.loaded = () => homeNow().loaded();
+const CategoryPage = lazyWithPreload(() => import("@/pages/Category").then((m) => ({ default: m.CategoryPage })));
+const SearchPage = lazyWithPreload(() => import("@/pages/Search").then((m) => ({ default: m.SearchPage })));
+const FavoritesPage = lazyWithPreload(() => import("@/pages/Favorites").then((m) => ({ default: m.FavoritesPage })));
+const SettingsPage = lazyWithPreload(() => import("@/pages/Settings").then((m) => ({ default: m.SettingsPage })));
+const SourcesPage = lazyWithPreload(() => import("@/pages/Sources").then((m) => ({ default: m.SourcesPage })));
+const InsightsPage = lazyWithPreload(() => import("@/pages/Insights").then((m) => ({ default: m.InsightsPage })));
+const LeaderboardPage = lazyWithPreload(() => import("@/pages/Leaderboard").then((m) => ({ default: m.LeaderboardPage })));
+const NotFoundPage = lazyWithPreload(() => import("@/pages/NotFound").then((m) => ({ default: m.NotFoundPage })));
+const PrayerTimesPage = lazyWithPreload(() => import("@/pages/PrayerTimes").then((m) => ({ default: m.PrayerTimesPage })));
+const SebhaPage = lazyWithPreload(() => import("@/pages/Sebha").then((m) => ({ default: m.SebhaPage })));
+const AskPage = lazyWithPreload(() => import("@/athar2/AskPage"));
+const RemindersPage = lazyWithPreload(() => import("@/pages/Reminders").then((m) => ({ default: m.RemindersPage })));
+const HadithSharhPage = lazyWithPreload(() => import("@/pages/HadithSharh").then((m) => ({ default: m.HadithSharhPage })));
+const QiblaPage = lazyWithPreload(() => import("@/pages/Qibla").then((m) => ({ default: m.QiblaPage })));
 
 // C1-C7: New content pages
-const AsmaAlHusnaPage = React.lazy(() => import("@/pages/AsmaAlHusna").then((m) => ({ default: m.AsmaAlHusnaPage })));
-const DuasPage = React.lazy(() => import("@/pages/Duas").then((m) => ({ default: m.DuasPage })));
-const QuranVocabPage = React.lazy(() => import("@/pages/QuranVocab").then((m) => ({ default: m.QuranVocabPage })));
-const ProphetStoriesPage = React.lazy(() => import("@/pages/ProphetStories").then((m) => ({ default: m.ProphetStoriesPage })));
-const KnowledgeSectionPage = React.lazy(() => import("@/pages/KnowledgeSection").then((m) => ({ default: m.KnowledgeSectionPage })));
+const AsmaAlHusnaPage = lazyWithPreload(() => import("@/pages/AsmaAlHusna").then((m) => ({ default: m.AsmaAlHusnaPage })));
+const DuasPage = lazyWithPreload(() => import("@/pages/Duas").then((m) => ({ default: m.DuasPage })));
+const QuranVocabPage = lazyWithPreload(() => import("@/pages/QuranVocab").then((m) => ({ default: m.QuranVocabPage })));
+const ProphetStoriesPage = lazyWithPreload(() => import("@/pages/ProphetStories").then((m) => ({ default: m.ProphetStoriesPage })));
+const KnowledgeSectionPage = lazyWithPreload(() => import("@/pages/KnowledgeSection").then((m) => ({ default: m.KnowledgeSectionPage })));
 // Each knowledge section's text (~10–25 KB each, ~100 KB together) loads with its own
 // page, not with the app: they used to sit in the bundle every launch has to read.
 const knowledgeSection = (load: () => Promise<{ default: React.ComponentProps<typeof KnowledgeSectionPage>["config"] }>) =>
-  React.lazy(() => load().then((m) => ({ default: () => <KnowledgeSectionPage config={m.default} /> })));
+  lazyWithPreload(() => load().then((m) => ({ default: () => <KnowledgeSectionPage config={m.default} /> })));
 const AngelsPage = knowledgeSection(() => import("@/data/angels").then((m) => ({ default: m.ANGELS_SECTION })));
 const DivineBooksPage = knowledgeSection(() => import("@/data/divineBooks").then((m) => ({ default: m.DIVINE_BOOKS_SECTION })));
 const IslamPillarsPage = knowledgeSection(() => import("@/data/islamPillars").then((m) => ({ default: m.ISLAM_PILLARS_SECTION })));
 const FaithPillarsPage = knowledgeSection(() => import("@/data/faithPillars").then((m) => ({ default: m.FAITH_PILLARS_SECTION })));
 const FaithBranchesPage = knowledgeSection(() => import("@/data/faithBranches").then((m) => ({ default: m.FAITH_BRANCHES_SECTION })));
 const MajorSinsPage = knowledgeSection(() => import("@/data/majorSins").then((m) => ({ default: m.MAJOR_SINS_SECTION })));
-const PrayerGuidePage = React.lazy(() => import("@/pages/PrayerGuide").then((m) => ({ default: m.PrayerGuidePage })));
-const WuduGuidePage = React.lazy(() => import("@/pages/WuduGuide").then((m) => ({ default: m.WuduGuidePage })));
-const RuqyahPage = React.lazy(() => import("@/pages/Ruqyah").then((m) => ({ default: m.RuqyahPage })));
-const LibraryPage = React.lazy(() => import("@/pages/Library").then((m) => ({ default: m.LibraryPage })));
-const LibraryItemPage = React.lazy(() => import("@/pages/LibraryItem").then((m) => ({ default: m.LibraryItemPage })));
-const VideoLibraryPage = React.lazy(() => import("@/pages/VideoLibrary").then((m) => ({ default: m.VideoLibraryPage })));
-const HadithBooksPage = React.lazy(() => import("@/pages/HadithBooks").then((m) => ({ default: m.HadithBooksPage })));
-const HadithBookViewPage = React.lazy(() => import("@/pages/HadithBookView").then((m) => ({ default: m.HadithBookViewPage })));
-const HadithReaderPage = React.lazy(() => import("@/pages/HadithReader").then((m) => ({ default: m.HadithReaderPage })));
-const HadithMemoPage = React.lazy(() => import("@/pages/HadithMemo").then((m) => ({ default: m.HadithMemoPage })));
-const HadithTodayPage = React.lazy(() => import("@/pages/HadithToday").then((m) => ({ default: m.HadithTodayPage })));
-const CompanionsPage = React.lazy(() => import("@/pages/Companions"));
-const SeerahPage = React.lazy(() => import("@/pages/SeerahTimeline"));
-const QadaaPage = React.lazy(() => import("@/pages/Qadaa").then((m) => ({ default: m.QadaaPage })));
-const WirdPage = React.lazy(() => import("@/pages/Wird").then((m) => ({ default: m.WirdPage })));
-const MuhasabaPage = React.lazy(() => import("@/pages/Muhasaba").then((m) => ({ default: m.MuhasabaPage })));
-const CustomAdhkarPage = React.lazy(() => import("@/pages/CustomAdhkar").then((m) => ({ default: m.CustomAdhkarPage })));
-const NearbyMosquesPage = React.lazy(() => import("@/pages/NearbyMosques").then((m) => ({ default: m.NearbyMosquesPage })));
-const ShortsPage = React.lazy(() => import("@/pages/Shorts").then((m) => ({ default: m.ShortsPage })));
+const PrayerGuidePage = lazyWithPreload(() => import("@/pages/PrayerGuide").then((m) => ({ default: m.PrayerGuidePage })));
+const WuduGuidePage = lazyWithPreload(() => import("@/pages/WuduGuide").then((m) => ({ default: m.WuduGuidePage })));
+const RuqyahPage = lazyWithPreload(() => import("@/pages/Ruqyah").then((m) => ({ default: m.RuqyahPage })));
+const LibraryPage = lazyWithPreload(() => import("@/pages/Library").then((m) => ({ default: m.LibraryPage })));
+const LibraryItemPage = lazyWithPreload(() => import("@/pages/LibraryItem").then((m) => ({ default: m.LibraryItemPage })));
+const VideoLibraryPage = lazyWithPreload(() => import("@/pages/VideoLibrary").then((m) => ({ default: m.VideoLibraryPage })));
+const HadithBooksPage = lazyWithPreload(() => import("@/pages/HadithBooks").then((m) => ({ default: m.HadithBooksPage })));
+const HadithBookViewPage = lazyWithPreload(() => import("@/pages/HadithBookView").then((m) => ({ default: m.HadithBookViewPage })));
+const HadithReaderPage = lazyWithPreload(() => import("@/pages/HadithReader").then((m) => ({ default: m.HadithReaderPage })));
+const HadithMemoPage = lazyWithPreload(() => import("@/pages/HadithMemo").then((m) => ({ default: m.HadithMemoPage })));
+const HadithTodayPage = lazyWithPreload(() => import("@/pages/HadithToday").then((m) => ({ default: m.HadithTodayPage })));
+const CompanionsPage = lazyWithPreload(() => import("@/pages/Companions"));
+const SeerahPage = lazyWithPreload(() => import("@/pages/SeerahTimeline"));
+const QadaaPage = lazyWithPreload(() => import("@/pages/Qadaa").then((m) => ({ default: m.QadaaPage })));
+const WirdPage = lazyWithPreload(() => import("@/pages/Wird").then((m) => ({ default: m.WirdPage })));
+const MuhasabaPage = lazyWithPreload(() => import("@/pages/Muhasaba").then((m) => ({ default: m.MuhasabaPage })));
+const CustomAdhkarPage = lazyWithPreload(() => import("@/pages/CustomAdhkar").then((m) => ({ default: m.CustomAdhkarPage })));
+const NearbyMosquesPage = lazyWithPreload(() => import("@/pages/NearbyMosques").then((m) => ({ default: m.NearbyMosquesPage })));
+const ShortsPage = lazyWithPreload(() => import("@/pages/Shorts").then((m) => ({ default: m.ShortsPage })));
 
 // ── الإعجاز العلمي (MIRC) section ──
 import { IjazShell } from "@/components/layout/IjazShell";
 import { syncBackSwipe } from "@/lib/backSwipe";
 // «القرآن الكريم»: a second Quran section, built separately from the first (docs/QURAN_V2.md).
-const Quran2Shell = React.lazy(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.Quran2Shell })));
-const QuranReadingShell = React.lazy(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.QuranReadingShell })));
-const QuranRedirect = React.lazy(() => import("@/quran2/redirects").then((m) => ({ default: m.QuranRedirect })));
-const Q2Hub = React.lazy(() => import("@/quran2/pages/Hub"));
-const Q2Downloads = React.lazy(() => import("@/quran2/pages/Downloads"));
-const Q2Index = React.lazy(() => import("@/quran2/pages/IndexPage"));
-const Q2Reader = React.lazy(() => import("@/quran2/pages/Reader"));
-const Q2Hifz = React.lazy(() => import("@/quran2/pages/Hifz"));
-const Q2HifzSession = React.lazy(() => import("@/quran2/pages/HifzSession"));
-const Q2Roots = React.lazy(() => import("@/quran2/pages/Roots"));
-const Q2RootPage = React.lazy(() => import("@/quran2/pages/RootPage"));
-const Q2Search = React.lazy(() => import("@/quran2/pages/SearchPage"));
-const Q2Numbers = React.lazy(() => import("@/quran2/pages/Numbers"));
-const Q2SimilarDrill = React.lazy(() => import("@/quran2/pages/SimilarDrill"));
-const Q2TafsirCompare = React.lazy(() => import("@/quran2/pages/TafsirCompare"));
-const Q2Marks = React.lazy(() => import("@/quran2/pages/Marks"));
-const Q2Khatma = React.lazy(() => import("@/quran2/pages/Khatma"));
-const Q2MushafPage = React.lazy(() => import("@/quran2/pages/MushafPage"));
-const Q2TafsirHome = React.lazy(() => import("@/quran2/pages/TafsirHome"));
-const Q2TafsirRead = React.lazy(() => import("@/quran2/pages/TafsirRead"));
-const Q2TasmeeHome = React.lazy(() => import("@/quran2/pages/TasmeeHome"));
-const Q2TasmeeSession = React.lazy(() => import("@/quran2/pages/TasmeeSession"));
-const IjazHome          = React.lazy(() => import("@/ijaz/pages/IjazHome"));
-const IjazMiracles      = React.lazy(() => import("@/ijaz/pages/IjazMiracles"));
-const IjazMiracleDetail = React.lazy(() => import("@/ijaz/pages/IjazMiracleDetail"));
-const IjazCategory      = React.lazy(() => import("@/ijaz/pages/IjazCategory"));
-const IjazJourney       = React.lazy(() => import("@/ijaz/pages/IjazJourney"));
-const IjazRefute        = React.lazy(() => import("@/ijaz/pages/IjazRefute"));
-const IjazTimeline      = React.lazy(() => import("@/ijaz/pages/IjazTimeline"));
-const IjazVerseExplorer = React.lazy(() => import("@/ijaz/pages/IjazVerseExplorer"));
-const IjazSearch        = React.lazy(() => import("@/ijaz/pages/IjazSearch"));
-const ListenHomePage = React.lazy(() => import("@/pages/listen/ListenHome").then((m) => ({ default: m.ListenHomePage })));
-const ListenReciterPage = React.lazy(() => import("@/pages/listen/ListenReciter").then((m) => ({ default: m.ListenReciterPage })));
-const ListenRecitersPage = React.lazy(() => import("@/pages/listen/ListenReciter").then((m) => ({ default: m.ListenRecitersPage })));
-const ListenStatsPage = React.lazy(() => import("@/pages/listen/ListenStats").then((m) => ({ default: m.ListenStatsPage })));
-const ListenSurahPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenSurahPage })));
-const ListenGoldenPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenGoldenPage })));
-const ListenQiyamIndexPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenQiyamIndexPage })));
-const ListenQiyamPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenQiyamPage })));
-const ListenTawasheehPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenTawasheehPage })));
-const ListenAlbumPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenAlbumPage })));
-const ListenFavoritesPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenFavoritesPage })));
-const ListenDownloadsPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenDownloadsPage })));
-const ListenPlaylistPage = React.lazy(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenPlaylistPage })));
+const Quran2Shell = lazyWithPreload(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.Quran2Shell })));
+const QuranReadingShell = lazyWithPreload(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.QuranReadingShell })));
+const QuranRedirect = lazyWithPreload(() => import("@/quran2/redirects").then((m) => ({ default: m.QuranRedirect })));
+const Q2Hub = lazyWithPreload(() => import("@/quran2/pages/Hub"));
+const Q2Downloads = lazyWithPreload(() => import("@/quran2/pages/Downloads"));
+const Q2Index = lazyWithPreload(() => import("@/quran2/pages/IndexPage"));
+const Q2Reader = lazyWithPreload(() => import("@/quran2/pages/Reader"));
+const Q2Hifz = lazyWithPreload(() => import("@/quran2/pages/Hifz"));
+const Q2HifzSession = lazyWithPreload(() => import("@/quran2/pages/HifzSession"));
+const Q2Roots = lazyWithPreload(() => import("@/quran2/pages/Roots"));
+const Q2RootPage = lazyWithPreload(() => import("@/quran2/pages/RootPage"));
+const Q2Search = lazyWithPreload(() => import("@/quran2/pages/SearchPage"));
+const Q2Numbers = lazyWithPreload(() => import("@/quran2/pages/Numbers"));
+const Q2SimilarDrill = lazyWithPreload(() => import("@/quran2/pages/SimilarDrill"));
+const Q2TafsirCompare = lazyWithPreload(() => import("@/quran2/pages/TafsirCompare"));
+const Q2Marks = lazyWithPreload(() => import("@/quran2/pages/Marks"));
+const Q2Khatma = lazyWithPreload(() => import("@/quran2/pages/Khatma"));
+const Q2MushafPage = lazyWithPreload(() => import("@/quran2/pages/MushafPage"));
+const Q2TafsirHome = lazyWithPreload(() => import("@/quran2/pages/TafsirHome"));
+const Q2TafsirRead = lazyWithPreload(() => import("@/quran2/pages/TafsirRead"));
+const Q2TasmeeHome = lazyWithPreload(() => import("@/quran2/pages/TasmeeHome"));
+const Q2TasmeeSession = lazyWithPreload(() => import("@/quran2/pages/TasmeeSession"));
+const IjazHome          = lazyWithPreload(() => import("@/ijaz/pages/IjazHome"));
+const IjazMiracles      = lazyWithPreload(() => import("@/ijaz/pages/IjazMiracles"));
+const IjazMiracleDetail = lazyWithPreload(() => import("@/ijaz/pages/IjazMiracleDetail"));
+const IjazCategory      = lazyWithPreload(() => import("@/ijaz/pages/IjazCategory"));
+const IjazJourney       = lazyWithPreload(() => import("@/ijaz/pages/IjazJourney"));
+const IjazRefute        = lazyWithPreload(() => import("@/ijaz/pages/IjazRefute"));
+const IjazTimeline      = lazyWithPreload(() => import("@/ijaz/pages/IjazTimeline"));
+const IjazVerseExplorer = lazyWithPreload(() => import("@/ijaz/pages/IjazVerseExplorer"));
+const IjazSearch        = lazyWithPreload(() => import("@/ijaz/pages/IjazSearch"));
+const ListenHomePage = lazyWithPreload(() => import("@/pages/listen/ListenHome").then((m) => ({ default: m.ListenHomePage })));
+const ListenReciterPage = lazyWithPreload(() => import("@/pages/listen/ListenReciter").then((m) => ({ default: m.ListenReciterPage })));
+const ListenRecitersPage = lazyWithPreload(() => import("@/pages/listen/ListenReciter").then((m) => ({ default: m.ListenRecitersPage })));
+const ListenStatsPage = lazyWithPreload(() => import("@/pages/listen/ListenStats").then((m) => ({ default: m.ListenStatsPage })));
+const ListenSurahPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenSurahPage })));
+const ListenGoldenPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenGoldenPage })));
+const ListenQiyamIndexPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenQiyamIndexPage })));
+const ListenQiyamPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenQiyamPage })));
+const ListenTawasheehPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenTawasheehPage })));
+const ListenAlbumPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenAlbumPage })));
+const ListenFavoritesPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenFavoritesPage })));
+const ListenDownloadsPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenDownloadsPage })));
+const ListenPlaylistPage = lazyWithPreload(() => import("@/pages/listen/ListenCollections").then((m) => ({ default: m.ListenPlaylistPage })));
 
 /**
  * The app's three frames, and the screens drawn in each. A screen stays alive
@@ -183,6 +190,7 @@ const FRAMES: readonly Frame[] = [
   {
     // «القرآن الكريم»: reading, the printed page, memorising and reciting take the whole screen.
     id: "reading",
+    code: [QuranReadingShell],
     around: (screens) => <S><QuranReadingShell>{screens}</QuranReadingShell></S>,
     pages: (
       <>
@@ -318,6 +326,8 @@ const FRAMES: readonly Frame[] = [
   },
 ];
 
+knowFrames(FRAMES);
+
 export default function App() {
   const accountScope = useCloudSync();
   const location = useLocation();
@@ -405,6 +415,16 @@ export default function App() {
 
 function AppContent() {
   useApplyTheme();
+  React.useEffect(() => {
+    let stop = () => {};
+    const cancel = afterStartupReady(() => {
+      stop = fetchAhead(lyingBeneath());
+    });
+    return () => {
+      cancel();
+      stop();
+    };
+  }, []);
   const navigate = useNavigate();
   const [reminderScheduleRevision, setReminderScheduleRevision] = React.useState(0);
   const ensureDailyResets = useNoorStore((s) => s.ensureDailyResets);

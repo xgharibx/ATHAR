@@ -16,6 +16,7 @@ import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X as XIcon } from "lucide-react";
 import { sheetEventProps } from "@/components/ui/FocusManagedDialog";
+import { useOnBody } from "@/hooks/useOnBody";
 import { slideSheetOut, useSheetDrag } from "@/hooks/useSheetDrag";
 import { useBackClose } from "@/lib/backStack";
 import { useScrollLock } from "@/lib/scrollLock";
@@ -79,6 +80,7 @@ export function Modal(props: {
   useSheetDrag({ sheet: sheetRef, handle: handleRef, backdrop: backdropRef, enabled: props.open && mounted, onClose: dragClose });
 
   useScrollLock(props.open);
+  useOnBody("sheet", mounted && "open");
 
   if (!mounted) return null;
 

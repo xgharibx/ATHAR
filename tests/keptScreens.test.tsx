@@ -16,7 +16,7 @@ import { useAsItOpens, useOnChange, useOnReturn, useReread } from "@/hooks/useOn
 import { useLoadedFor } from "@/hooks/useLoadedFor";
 import { usePresence } from "@/hooks/usePresence";
 import { appNavigator, endAt, openTab, pageBack, resetAppHistoryForTests, startAppHistory } from "@/lib/appHistory";
-import { KEEP, NOTHING_KEPT, show, type Kept } from "@/lib/keptScreens";
+import { KEEP, NOTHING_KEPT, show, tidy, type Kept } from "@/lib/keptScreens";
 import { REOPEN_MS } from "@/lib/lastOpen";
 import { allOnGlass, findOnGlass, screenOnGlass } from "@/lib/onGlass";
 import { Resting } from "@/lib/resting";
@@ -24,7 +24,7 @@ import { useNoorStore } from "@/store/noorStore";
 
 const at = (pathname: string, key: string, search = ""): Location => ({ pathname, search, hash: "", state: null, key });
 const sortOf = (path: string) => ({ frame: path.startsWith("/quran/read") ? "reading" : "app", sort: path.replace(/\d+/g, "*") });
-const go = (kept: Kept, location: Location, live: string[] | null = null, inPlace = false) => show(kept, location, live && new Set([...live, location.key]), sortOf, inPlace);
+const go = (kept: Kept, location: Location, live: string[] | null = null, inPlace = false) => show(kept, location, live && new Set([...live, location.key]), sortOf, { inPlace });
 const paths = (kept: Kept) => kept.screens.map((s) => s.location.pathname);
 
 describe("which screens stay alive", () => {
@@ -38,6 +38,20 @@ describe("which screens stay alive", () => {
     expect([paths(kept), kept.on]).toEqual([["/", "/hadith"], hadith]);
     // It is simply there again; one that is opened makes its entrance.
     expect(kept.screens.map((s) => s.back)).toEqual([false, true]);
+  });
+
+  it("the one that is left too, whatever it is, for as long as it is seen leaving", () => {
+    const seen = (kept: Kept, location: Location, live: string[]) => show(kept, location, new Set([...live, location.key]), sortOf, { seen: true });
+    for (const path of ["/hadith/7", "/hadith/bukhari", "/quran/hifz/session"]) {
+      let kept = go(go(NOTHING_KEPT, at("/", "a")), at(path, "b"), ["a"]);
+      kept = seen(kept, at("/hadith/8", "c"), ["a"]);
+      expect(paths(kept)).toEqual(["/", path, "/hadith/8"]);
+      // Another move meanwhile: it goes, and the one left now is seen.
+      expect(paths(seen(kept, at("/", "a"), []))).toEqual(["/", "/hadith/8"]);
+      kept = tidy(kept, new Set(["a", "c"]));
+      expect(paths(kept)).toEqual(["/", "/hadith/8"]);
+      expect(tidy(kept, new Set(["a", "c"]))).toBe(kept);
+    }
   });
 
   it("the same screen for a sheet or a filter with an address of its own", () => {
