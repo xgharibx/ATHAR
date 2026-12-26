@@ -135,12 +135,14 @@ final class BackCheck: XCTestCase {
         app.swipeDown(velocity: .slow)
         sleep(2)
         let y = at("/explore", "scrolled down")
+        let heard = app.images.matching(NSPredicate(format: "label BEGINSWITH 'heard '")).firstMatch
         // (A button that says it opens a dialog is no "button" to iOS.)
         let tasbeeh = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "تسبيح سريع")).firstMatch
         XCTAssertTrue(tasbeeh.waitForExistence(timeout: 10), "the quick tasbeeh's button")
         tasbeeh.tap()
         // (While it is open iOS tells of nothing behind it, nor of the mark that says where the page is.)
-        let sheet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "اضغط للعد")).firstMatch
+        // (Its big button, by a whole word: iOS takes a letter with its shadda for another letter.)
+        let sheet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "اضغط ")).firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 10), "the quick tasbeeh did not open")
         sleep(1)
         for attempt in 1...4 {
@@ -149,7 +151,12 @@ final class BackCheck: XCTestCase {
             if !sheet.exists { break }
             print("BACKCHECK   (missed: the sheet did not move; attempt \(attempt))")
         }
-        XCTAssertFalse(sheet.exists, "the sheet is still open")
+        if sheet.exists {
+            app.buttons["إغلاق"].firstMatch.tap()
+            sleep(2)
+            XCTFail("the swipe did not close the sheet; \(heard.label)")
+        }
+        print("BACKCHECK   the page \(heard.label)")
         XCTAssertEqual(at("/explore", "the sheet closed, and its page stayed"), y)
         swipeBack(to: "/", "the next swipe is the page's again")
     }
