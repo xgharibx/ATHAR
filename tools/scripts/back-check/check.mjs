@@ -180,6 +180,8 @@ const CASES = [
   }, ["/asma", "the same words", "/explore", "/", "OUT"]],
   ["the gesture: the page follows the finger, the one beneath is seen, and called off it returns", async () => {
     adb("shell", "cmd", "overlay", "enable-exclusive", "--category", "com.android.internal.systemui.navbar.gestural");
+    // The emulator has its animations off (device.sh), which a page hears as a wish for less motion: nothing would move.
+    for (const what of ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]) adb("shell", "settings", "put", "global", what, "1");
     await sleep(6000);
     await open();
     await tab("اكتشف", "/explore");
@@ -189,12 +191,20 @@ const CASES = [
     const [width, height] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm", "size").trim()).slice(1).map(Number);
     const finger = (what, x) => adb("shell", "input", "motionevent", what, String(Math.round(width * x)), String(Math.round(height * 0.45)));
     const seen = () => evaluate(`document.querySelector("[data-beneath]")?.textContent.includes("القرآن الكريم") ? "the one beneath is seen" : "only the page"`);
+    await evaluate(`(() => { const real = window.__atharBackPreview; window.steps = 0; window.__atharBackPreview = (at, edge) => { if (at !== "cancel") window.steps++; real(at, edge); }; })()`);
     const pull = async () => { finger("DOWN", 0.998); for (const x of [0.96, 0.9, 0.8, 0.7, 0.6, 0.5, 0.45]) finger("MOVE", x); await sleep(500); };
+    const callOff = async () => { for (const x of [0.6, 0.8, 0.95, 0.998]) finger("MOVE", x); finger("UP", 0.998); await sleep(1500); };
     await pull();
+    console.log(`  (the page heard ${await evaluate("window.steps")} steps of the gesture; less motion asked for: ${await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")})`);
+    if (!(await evaluate("window.steps"))) {
+      await callOff();
+      adb("shell", "settings", "put", "global", "enable_back_animation", "1");
+      await sleep(4000);
+      await pull();
+      console.log(`  (with Android 14's developer setting for it: ${await evaluate("window.steps")})`);
+    }
     const held = await seen();
-    for (const x of [0.6, 0.8, 0.95, 0.998]) finger("MOVE", x);
-    finger("UP", 0.998);
-    await sleep(1500);
+    await callOff();
     const off = [await place(), await seen()];
     await pull();
     finger("UP", 0.45);
