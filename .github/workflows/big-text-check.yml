@@ -56,6 +56,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Kept between runs: fetched anew by every job, Maven Central refuses them (429). By the files that a new
+          # version of the app does not change.
+          cache: gradle
+          cache-dependency-path: |
+            app/android/variables.gradle
+            app/android/build.gradle
+            app/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Build the app (debug)
         working-directory: app
