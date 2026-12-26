@@ -15,6 +15,8 @@ live in `ios/fastlane/metadata/*/release_notes.txt` (App Store) and
 - **The keyboard's key says «بحث»** in every search box, and puts the keyboard away.
 - **Numbers are written one way,** ١٢٣, also on the adhkar and the tasbeeh in «أفق». (The text of a
   dhikr, names, titles and the version stay as they are.)
+- **A phone with a pen or a mouse is a phone.** Its browser says that the pointer is a fine one, and
+  the app was a web page there: a long press selected its text, and the keyboard stayed.
 - **No green strip behind the bars on older Android phones** after the app has opened: it has the
   colour of the theme.
 

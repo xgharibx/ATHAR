@@ -8,8 +8,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Capacitor } from "@capacitor/core";
 import { PageShape } from "@/components/ui/PageShape";
 import { installAppShellBehaviour } from "@/lib/appShellBehaviour";
+import { isTouchScreen } from "@/lib/touchScreen";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const files = (dir: string): string[] =>
@@ -63,6 +65,30 @@ describe("the key of the keyboard, where one searches", () => {
       expect(enter("name")).toBe(true);
     });
     it("not while a word is still being put together", () => expect(enter("find", { isComposing: true })).toBe(true));
+  });
+});
+
+describe("a touch screen", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  it("is what the installed app is on, whatever the browser says of the pointer", () => {
+    // A phone with a pen or a mouse joined to it, and Android's emulator.
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    expect(isTouchScreen()).toBe(false);
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    expect(isTouchScreen()).toBe(true);
+    const stop = installAppShellBehaviour();
+    expect(document.documentElement.classList.contains("app-shell-touch")).toBe(true);
+    stop();
+  });
+  it("on the website, what the browser says", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("pointer: coarse") }));
+    expect(isTouchScreen()).toBe(true);
+  });
+  it("is asked in one place, and the styles go by its answer", () => {
+    const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(join(dir, e.name)) : /\.(tsx?|css)$/.test(e.name) ? [join(dir, e.name)] : []));
+    const asking = sources("src").filter((path) => /pointer: ?coarse\)/.test(read(path).replace(/\/\*[\s\S]*?\*\//g, "")));
+    expect(asking).toEqual([join("src", "lib", "touchScreen.ts")]);
+    expect(read("src/styles/globals.css")).toContain(":where(.app-shell-touch) body {");
   });
 });
 

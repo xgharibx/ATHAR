@@ -308,7 +308,7 @@ const CASES = [
     const [width, height] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm", "size").trim()).slice(1).map(Number);
     adb("shell", "input", "tap", String(Math.round(width * 0.92)), String(Math.round(height * 0.908)));
     await sleep(1500);
-    console.log(`  (the page heard: ${(await evaluate("window.heard")).join(", ")})`);
+    console.log(`  (the page heard: ${(await evaluate("window.heard")).join(", ")}; a coarse pointer: ${await evaluate("matchMedia('(pointer: coarse)').matches")})`);
     return [asked.includes(3) ? "search" : "another key", writing, (await evaluate("document.activeElement?.tagName")) === "INPUT" ? "still writing" : "away"];
   }, ["search", "INPUT", "away"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],

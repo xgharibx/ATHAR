@@ -4,13 +4,15 @@
  * Keep touch interactions focused on the app while preserving pinch-to-zoom
  * for users who need browser magnification.
  *
- * Scoped to touch devices. On a desktop browser athark.org is still a website,
- * and taking away text selection or ctrl+scroll zoom there would be hostile —
- * so the CSS half of this lives behind `@media (pointer: coarse)`.
+ * Scoped to touch devices (touchScreen.ts). On a desktop browser athark.org is
+ * still a website, and taking away text selection or ctrl+scroll zoom there
+ * would be hostile — so the CSS half of this goes by the class set here.
  *
  * `touch-action: manipulation` removes the double-tap zoom delay while still
  * allowing pinch magnification. The Mushaf handles its own font-scale pinch.
  */
+
+import { isTouchScreen } from "@/lib/touchScreen";
 
 let installed = false;
 
@@ -18,9 +20,7 @@ export function installAppShellBehaviour(): () => void {
   if (installed || typeof window === "undefined") return () => {};
   installed = true;
 
-  const isTouch =
-    typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-  if (!isTouch) {
+  if (!isTouchScreen()) {
     installed = false;
     return () => {};
   }
