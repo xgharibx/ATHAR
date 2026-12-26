@@ -11,6 +11,7 @@ import { useAsItOpens, useReread } from "@/hooks/useOnReturn";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { findOnGlass } from "@/lib/onGlass";
 import { Q2Error, Q2Loading } from "@/quran2/components/ui";
+import { useQ2Store } from "@/quran2/store";
 import "@/styles/hifz2.css";
 import { lastSittings } from "../db";
 import { theEar } from "../ear/ear";
@@ -40,7 +41,7 @@ import { ramadanLine } from "../ramadan/names";
 import { numbersOf, type SittingRecord } from "../record";
 import { countAlerts, countForks, countNotes, countOthers, countPages, countTimes, howLong, howMuch, inDays } from "../say";
 import { setSettings, useSettings, type InPocket, type Way } from "../settings";
-import { noteOf, syncBack, syncRing } from "../ring";
+import { noteOf, readNote, syncBack, syncRing } from "../ring";
 import { addressOf, inWords } from "../tend/names";
 import { useTend } from "../tend/useTend";
 import { spans } from "../tend/wird";
@@ -80,6 +81,9 @@ function HomeView({ quran }: { quran: Quran }) {
   const going = pocket?.there ? pocket : null;
   // The hour, read again when the page is come back to.
   const [now] = useReread(() => Date.now());
+  // What they hold is known from the first moment: from the last visit, or from the section before, until the phone has been read.
+  const [before] = React.useState(() => readNote()?.pages ?? Object.keys(useQ2Store.getState().hifz).length);
+  const pages = tend.data ? tend.data.held.reduce((n, h) => n + tend.data!.shape.page(h.id), 0) : before;
   const pray = tend.data?.wird ? prayLine(quran, tend.data, now) : null;
   const ramadan = tend.data ? ramadanLine(quran, tend.data, settings.arda?.year === tend.data.ramadan.month.year) : null;
   const supported = earSupported();
@@ -201,9 +205,9 @@ function HomeView({ quran }: { quran: Quran }) {
       {settings.plan === null ? (
         <section className="hz-card hz-today">
           <div className="hz-head"><b>يومك</b></div>
-          {tend.data?.held.length ? (
+          {pages ? (
             <>
-              <p className="hz-line">عندي ما تحفظه: {howMuch(tend.data.held.reduce((n, h) => n + tend.data!.shape.page(h.id), 0))}. قل لي كم دقيقة في يومك، وأعيده إليك كله في دورة لا تغيب عنها صفحة.</p>
+              <p className="hz-line">عندي ما تحفظه: {howMuch(pages)}. قل لي كم دقيقة في يومك، وأعيده إليك كله في دورة لا تغيب عنها صفحة.</p>
               <button type="button" className="hz-btn is-wide is-quiet" onClick={() => navigate("/quran/hifz/plan")}>كم دقيقة في يومك؟</button>
               <button type="button" className="hz-chip" onClick={() => navigate("/quran/hifz/held")}>عدّل ما تحفظ</button>
             </>

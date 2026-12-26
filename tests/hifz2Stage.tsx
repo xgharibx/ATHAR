@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { vi } from "vitest";
 import { AppRouter } from "@/components/AppRouter";
-import { getHeld, getProgress, keepDay, keepProgress, release, removeSitting, sittingsBetween } from "@/hifz2/db";
+import { getHeld, getProgress, keepBrought, keepDay, keepProgress, release, removeSitting, sittingsBetween } from "@/hifz2/db";
 import type { QuranSounds } from "@/hifz2/ear/quran";
 import ArdaPage from "@/hifz2/pages/Arda";
 import ForkPage from "@/hifz2/pages/Fork";
@@ -56,6 +56,7 @@ export async function clear(q: QuranSounds): Promise<void> {
   for (const p of await getProgress()) await keepProgress({ ...p, done: 0, day: -9, through: false });
   for (const r of await sittingsBetween(0, Infinity)) await removeSitting(q, r);
   await release((await getHeld()).map((h) => h.id));
+  await keepBrought([], [], { pages: {}, at: 0 });
   await keepDay({ day: -9, wird: { near: [], cycle: [], weak: [], fresh: null, time: { near: 0, cycle: 0, weak: 0, fresh: 0 }, days: 7, since: -9, round: 7, lightened: false, over: null }, wish: "", held: 0 });
 }
 

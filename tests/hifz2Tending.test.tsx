@@ -67,6 +67,25 @@ beforeEach(async () => {
 });
 afterEach(() => stage.close());
 
+describe("whoever comes from the section before", () => {
+  it("is never asked for what is known, from the page's first moment", async () => {
+    const day = 5;
+    useQ2Store.setState({ hifz: Object.fromEntries(Array.from({ length: 23 }, (_, i) => [604 - i, { s: 9, d: 5, last: Date.now() - DAY, due: Date.now(), reps: 3, lapses: 0, learnedAt: Date.now() - day * DAY }])) });
+    const told = new Set<string>();
+    const watch = new MutationObserver(() => told.add(text(".hz-today")));
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await open("/quran/hifz");
+    await until(() => text(".hz-today"));
+    for (let i = 0; i < 300 && !(await getHeld()).length; i++) await wait(10);
+    expect((await getHeld()).length).toBeGreaterThan(0);
+    await wait(100);
+    watch.disconnect();
+    told.delete("");
+    expect([...told]).toHaveLength(1);
+    expect([...told][0]).toMatch(/^يومكعندي ما تحفظه: .+قل لي كم دقيقة في يومك/);
+  });
+});
+
 describe("what you hold, in thirty taps", () => {
   it("a tap for a juz, its pages for a part of it, the minutes, and the day is there", async () => {
     await open("/quran/hifz");
