@@ -7647,10 +7647,6 @@ html[data-platform="ios"] .shorts-lib.cover-card {
   position: relative;
 }
 
-/* What was touched to open a screen stays lit until that is there (src/lib/tapped.ts). */
-[data-lit] {
-  opacity: 0.62;
-}
 /* A slow connection: a quiet line at the head of the screen says that it is on its way. */
 [data-on-its-way]::after {
   content: "";

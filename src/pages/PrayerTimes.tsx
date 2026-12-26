@@ -1320,7 +1320,7 @@ export function PrayerTimesPage() {
           <Button variant="secondary" size="sm" aria-label="تحديث المواقيت" onClick={() => void refreshPrayerTimes()} disabled={manualRefreshing || prayerTimes.isFetching}>
             <RefreshCw size={15} aria-hidden="true" className={manualRefreshing || prayerTimes.isFetching ? "animate-spin" : ""} />
           </Button>
-          <Button variant="outline" size="sm" aria-label="رجوع" onClick={goBack}>
+          <Button variant="outline" size="sm" aria-label="رجوع" data-page-back="" onClick={goBack}>
             <ArrowRight size={15} aria-hidden="true" />
             رجوع
           </Button>

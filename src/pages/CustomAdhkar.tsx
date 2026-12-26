@@ -399,6 +399,7 @@ export function CustomAdhkarPage() {
       {/* Header */}
       <div className="flex items-center gap-3 px-1">
         <button type="button"
+          data-page-back=""
           onClick={goBack}
           className="p-2 rounded-xl hover:bg-(--card) transition-colors opacity-60 hover:opacity-100"
           aria-label="رجوع"

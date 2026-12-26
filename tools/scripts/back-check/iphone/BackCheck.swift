@@ -230,6 +230,25 @@ final class BackCheck: XCTestCase {
 
     /// Each place of the bar keeps what is open in it. (The film of the screen begins a
     /// while after the first test, by name: not this one, whose first swipe is worth a look.)
+    /// A control with no press of its own is seen to be pressed, and a tap a little beside a small one is its own.
+    func testAFingerOnASmallControl() {
+        openApp()
+        widget("/seerah")
+        at("/seerah", "a page with small controls")
+        let felt = app.images.matching(NSPredicate(format: "label BEGINSWITH 'felt:'")).firstMatch
+        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "الولادة")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "the control")
+        let middle = chip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 1)
+        sleep(1)
+        print("BACKCHECK   a control \(Int(chip.frame.height)) points high, held: \(felt.label)")
+        XCTAssertTrue(felt.label.contains("opacity(0.62)"), "the control does not show that it is pressed: \(felt.label)")
+        middle.withOffset(CGVector(dx: 0, dy: -chip.frame.height / 2 - 6)).tap()
+        sleep(1)
+        print("BACKCHECK   tapped 6 points above it: \(felt.label)")
+        XCTAssertTrue(felt.label.contains("hit:الولادة"), "a tap 6 points above it went elsewhere: \(felt.label)")
+    }
+
     func testTheTabKeepsItsPage() {
         openApp()
         tab("القرآن")

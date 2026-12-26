@@ -48,11 +48,11 @@ export function arrived(): void {
   document.documentElement.removeAttribute("data-on-its-way");
   touch = null;
   for (const el of putOut()) {
-    if (el.closest(".screen") && !reducedMotion()) el.animate?.([{ opacity: LIT }, { opacity: 1 }], { duration: DUR_OPEN, easing: "ease-out" });
+    if (el.closest(".screen") && !reducedMotion()) el.animate?.([{ filter: LIT }, { filter: "opacity(1)" }], { duration: DUR_OPEN, easing: "ease-out" });
   }
 }
-/** As in globals.css, [data-lit]. */
-const LIT = 0.62;
+/** As in press.css, [data-lit]. */
+const LIT = "opacity(0.62)";
 
 export function followTouches(): () => void {
   const down = (e: PointerEvent) => {

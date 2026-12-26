@@ -81,7 +81,7 @@ export default function Companions() {
         <Card className="relative overflow-hidden p-5">
           <div className="pointer-events-none absolute inset-0 dhikr-card-stars" aria-hidden />
           <div className="flex items-center gap-3 mb-4">
-            <IconButton aria-label="رجوع" onClick={goBack}><ArrowRight size={18} /></IconButton>
+            <IconButton aria-label="رجوع" data-page-back="" onClick={goBack}><ArrowRight size={18} /></IconButton>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <Users size={19} aria-hidden="true" className="text-(--accent)" />

@@ -489,6 +489,8 @@
 
 .u-tab {
   position: relative;
+  /* The mark of the open tab lies beneath its icon, not beneath the bar (where there is no blur, as on Android, it did). */
+  isolation: isolate;
   flex: 1 1 0;
   min-width: 0;
   display: flex;

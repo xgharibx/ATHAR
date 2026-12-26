@@ -185,7 +185,7 @@ export function RuqyahPage() {
       {/* Header */}
       <Card className="p-5">
         <div className="flex items-center gap-2 mb-3">
-          <IconButton aria-label="رجوع" onClick={goBack}>
+          <IconButton aria-label="رجوع" data-page-back="" onClick={goBack}>
             <ArrowRight size={18} aria-hidden="true" />
           </IconButton>
           <div className="flex items-center gap-2">

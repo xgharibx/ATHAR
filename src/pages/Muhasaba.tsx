@@ -76,7 +76,7 @@ export function MuhasabaPage() {
 
   const header = (
     <div className="flex items-center gap-3">
-      <button type="button" onClick={goBack} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
+      <button type="button" data-page-back="" onClick={goBack} aria-label="رجوع" className="w-10 h-10 rounded-2xl bg-(--card) flex items-center justify-center">
         <ChevronRight size={20} />
       </button>
       <div className="flex-1">

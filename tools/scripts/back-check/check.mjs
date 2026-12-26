@@ -212,6 +212,28 @@ const CASES = [
     await sleep(900);
     return [held, ...off, await place(), ...await pressOut()];
   }, ["the one beneath is seen", "/asma", "only the page", "/explore", "/", "OUT"]],
+  ["a finger on a small control: it is seen to be pressed, and a tap beside it is its own", async () => {
+    await open("/seerah");
+    await evaluate(`(() => {
+      window.felt = null;
+      const control = (e) => e.target.closest("button, a");
+      addEventListener("pointerdown", (e) => { window.felt = { x: e.clientX, y: e.clientY }; const it = control(e); setTimeout(() => { window.felt.look = it && getComputedStyle(it).filter; }, 300); }, true);
+      addEventListener("click", (e) => { window.felt.hit = control(e)?.textContent.trim(); }, true);
+    })()`);
+    const chip = await evaluate(`(() => { const e = [...${SEEN}.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith("الولادة")); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, half: b.height / 2, dpr: devicePixelRatio, name: e.textContent.trim() }; })()`);
+    const shell = (...what) => adb("shell", "input", ...what.map((n) => (typeof n === "number" ? String(Math.round(n * chip.dpr)) : n)));
+    shell("motionevent", "DOWN", chip.x, chip.y);
+    await sleep(700);
+    const pressed = await evaluate("window.felt");
+    shell("motionevent", "UP", chip.x, chip.y);
+    await sleep(700);
+    console.log(`  (the finger was at ${Math.round(pressed?.x)},${Math.round(pressed?.y)} for ${Math.round(chip.x)},${Math.round(chip.y)}; a control ${Math.round(chip.half * 2)} px high)`);
+    await evaluate("window.felt = null");
+    shell("tap", chip.x, chip.y - chip.half - 6);
+    await sleep(900);
+    const near = await evaluate("window.felt");
+    return [pressed?.look, near?.hit === chip.name ? "the tap beside it was its own" : `the tap beside it went to «${near?.hit}»`];
+  }, ["opacity(0.62)", "the tap beside it was its own"]],
   ["the search is open: back closes it first", async () => { await open(); await tap("[data-app-search]"); await until("!!document.querySelector('[role=dialog]')", "the search"); await sleep(900); return pressOut(); }, ["closed", "OUT"]],
 ];
 
