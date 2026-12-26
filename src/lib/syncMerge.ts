@@ -31,6 +31,7 @@
  */
 
 import { createDhikrItemId } from "@/lib/dhikrItemIdentity";
+import { pickRow, type Travel } from "@/hifz2/rows";
 
 export const SYNC_KINDS = [
   "progress",
@@ -113,6 +114,10 @@ const FIELD_KIND: Record<string, SyncKind> = {
   libraryFavorites: "favorites",
   videoLibraryBookmarks: "favorites",
   favoriteCities: "favorites",
+  // «الحفظ والتسميع»: some thousand lines for whoever holds much of the Quran.
+  // It lies with what changes least, not with the settings: that document is
+  // sent anew at every page read.
+  hifz2: "favorites",
 
   // — bookmarks (Quran + hadith reading position and annotations) —
   quranBookmarks: "bookmarks",
@@ -156,6 +161,7 @@ const FIELD_KIND: Record<string, SyncKind> = {
  *  listById   object[] keyed by `id`            — union by identity
  *  strList    string[]                          — union
  *  maxNum     number                            — larger wins
+ *  hifz       lines of «الحفظ والتسميع»          — per line, by what it says (hifz2/rows.ts)
  *  scalar     anything else                     — newer writer wins
  */
 type Rule =
@@ -173,6 +179,7 @@ type Rule =
   | "identity"
   | "packs"
   | "customPacks"
+  | "hifz"
   | "scalar";
 
 const FIELD_RULE: Record<string, Rule> = {
@@ -256,6 +263,7 @@ const FIELD_RULE: Record<string, Rule> = {
 
   leaderboardIdentity: "identity",
   dataPacks: "packs",
+  hifz2: "hifz",
 };
 
 /** Which bucket a field belongs to (exported for tests and diagnostics). */
@@ -865,6 +873,30 @@ function mergeIdentity(local: unknown, remote: unknown): unknown {
   return li <= ri ? local : remote;
 }
 
+/**
+ * «الحفظ والتسميع», line by line. Where both devices changed the same line, the
+ * line itself says which stands (what was recited last); for words and choices
+ * of the person the newer writer does. A line that is missing was taken away
+ * only if the three speak of the same beginning (`born`): a device that lost
+ * its database starts anew, and that is no request to delete everything.
+ */
+function mergeHifz(local: unknown, remote: unknown, base: unknown, hasBase: boolean, remoteNewer: boolean): unknown {
+  const usable = (v: unknown): v is Travel => isRecord(v) && typeof v.born === "number" && isRecord(v.rows);
+  if (!usable(local)) return usable(remote) ? remote : local;
+  if (!usable(remote)) return local;
+  const B = hasBase && usable(base) && base.born === local.born && base.born === remote.born ? base.rows : null;
+  const rows: Record<string, unknown> = {};
+  for (const k of unionKeys(local.rows, remote.rows)) {
+    if (keyDecision(k, local.rows, remote.rows, B) === "drop") continue;
+    if (!(k in local.rows)) { rows[k] = remote.rows[k]; continue; }
+    if (!(k in remote.rows)) { rows[k] = local.rows[k]; continue; }
+    const hb = Boolean(B && k in B);
+    rows[k] = threeWay<unknown>(local.rows[k], remote.rows[k], B?.[k], hb, (a, b) =>
+      (typeof a === "string" && typeof b === "string" ? pickRow(k, a, b) : null) ?? (remoteNewer ? b : a));
+  }
+  return { born: Math.min(local.born, remote.born), rows };
+}
+
 function mergeListById(
   local: unknown,
   remote: unknown,
@@ -962,6 +994,7 @@ function mergeFieldValue(
     case "customPacks":
       return mergeCustomPacks(local, remote, hasBase ? base : null, remoteNewer);
     case "identity": return mergeIdentity(local, remote);
+    case "hifz": return mergeHifz(local, remote, base, hasBase, remoteNewer);
     default: return threeWay(local, remote, base, hasBase,
       (a, c) => (remoteNewer ? c : a));
   }
@@ -996,6 +1029,13 @@ export function mergeDoc(local: SyncBlob, remote: SyncBlob, opts: MergeOptions):
     // A field only one side knows about needs no merge — but if base had it and
     // one side dropped it, a deletion wins only when the remaining copy is
     // unchanged. A changed surviving field is a concurrent edit.
+    // Nobody takes the whole of their hifz away at once: a side without it is
+    // a device that could not read it, or an older version of the app.
+    if (rule === "hifz" && (l === undefined || r === undefined)) {
+      out[field] = l === undefined ? r : l;
+      continue;
+    }
+
     if (!(field in normalizedLocal)) {
       // Leaderboard identity is an account credential, not a user-removable
       // preference. Missing local export means storage is unavailable, so it

@@ -99,9 +99,10 @@ const navigationHandler = new NetworkFirst({
   ],
 });
 const navigationRoute = new NavigationRoute(navigationHandler, {
-  // Let GitHub Pages serve the independent feedback HTML and the apps' video
-  // player page (public/embed) instead of the cached SPA shell.
-  denylist: [/^\/api\//, /^\/__/, /^\/feedback(?:\/|$)/, /^\/embed\//],
+  // Let GitHub Pages serve the independent feedback HTML, the apps' video
+  // player page (public/embed) and the sheikh's page (src/ard) instead of the
+  // cached SPA shell.
+  denylist: [/^\/api\//, /^\/__/, /^\/feedback(?:\/|$)/, /^\/embed\//, /^\/(?:ard|radd)(?:\/|$)/],
 });
 registerRoute(navigationRoute);
 setCatchHandler(async ({ request }) => {

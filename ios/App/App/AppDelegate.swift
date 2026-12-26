@@ -183,7 +183,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             Self.deliverRoute(route)
             return true
         }
-        // A shared hadith link (https://www.athark.org/hadith/bukhari/1): open it here.
+        // A shared hadith link (https://www.athark.org/hadith/bukhari/1), or a sheikh's answer (/radd/#…): open it here.
         if userActivity.activityType == NSUserActivityTypeBrowsingWeb,
            let url = userActivity.webpageURL,
            let route = Self.sharedLinkRoute(from: url) {
@@ -216,12 +216,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return isSafeRoute(route) ? route : nil
     }
 
-    /// `https://www.athark.org/hadith/bukhari/1` → `/hadith/bukhari/1`. Only hadith pages are claimed.
+    /// `https://www.athark.org/hadith/bukhari/1` → `/hadith/bukhari/1`. Only hadith pages are claimed, and a sheikh's
+    /// answer to a recitation, which stands in the link itself: `/radd/#…` → `/quran/hifz/radd?d=…`.
     static func sharedLinkRoute(from url: URL) -> String? {
         guard url.scheme?.lowercased() == "https", url.port == nil,
               let host = url.host?.lowercased(), host == "www.athark.org" || host == "athark.org" else { return nil }
         var path = url.path
         if path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        if path == "/radd" {
+            guard let answer = url.fragment, answer.count <= 20_000,
+                  answer.range(of: "^[A-Za-z0-9_-]{8,}$", options: .regularExpression) != nil else { return nil }
+            return "/quran/hifz/radd?d=" + answer
+        }
         guard path.range(of: "^/hadith(/[a-z]+(/[0-9]+)?)?$", options: .regularExpression) != nil else { return nil }
         return path
     }

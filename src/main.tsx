@@ -30,6 +30,7 @@ import { DESIGN_BOOTSTRAP_STORAGE_KEY } from "@/lib/design";
 import { applyTextZoom } from "@/lib/textZoom";
 import { nativePlatform } from "@/lib/nativeUI";
 import { keepGoodCopies, repairAllSaves, takeRecoveryNotes } from "@/lib/safePersist";
+import { keepHifzInStep } from "@/hifz2/inStep";
 
 const APP_RUNTIME_VERSION = (import.meta.env.VITE_RUNTIME_VERSION as string | undefined) ?? "local-dev";
 const APP_RUNTIME_VERSION_KEY = "noor_app_runtime_version";
@@ -197,6 +198,7 @@ const queryClient = new QueryClient({
     queries: { staleTime: 1000 * 60 * 60, retry: 1 }
   }
 });
+keepHifzInStep(queryClient);
 
 // How the phone opened the app (AtharActivity.LaunchRoute; AtharBridgeViewController on iPhone).
 // A widget tap on a closed Android app: start on the widget's page instead of
@@ -207,8 +209,10 @@ try {
   const launch = (window as unknown as { AtharLaunch?: { take(): string; reopened?(): boolean } }).AtharLaunch;
   reopened = launch?.reopened?.() === true;
   const launchRoute = launch?.take();
-  if (launchRoute && /^\/[A-Za-z0-9/_-]*$/.test(launchRoute) && window.location.pathname === "/") {
+  if (launchRoute && /^\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9_=&-]*)?$/.test(launchRoute) && window.location.pathname === "/") {
     window.history.replaceState(window.history.state, "", launchRoute);
+    // The app hands the same address over once more when it is on the screen: it has been answered.
+    (window as unknown as { __atharLaunched?: string }).__atharLaunched = launchRoute;
   }
 } catch {
   // No bridge (a browser): nothing to do.

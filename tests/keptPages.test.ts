@@ -11,6 +11,8 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const root = resolve(process.cwd());
+/** (Windows writes its paths the other way.) */
+const named = (file: string) => relative(root, file).replace(/\\/g, "/");
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 
@@ -37,7 +39,7 @@ function setsBack(): string[] {
         const calls = ts.isBlock(effect.body) ? effect.body.statements.flatMap((s) => (ts.isExpressionStatement(s) ? [s.expression] : [])) : [effect.body];
         for (const call of calls) {
           if (ts.isCallExpression(call) && /^set[A-Z]/.test(call.expression.getText(src)) && blank(call.arguments[0])) {
-            found.push(`${relative(root, file)} ${call.expression.getText(src)}`);
+            found.push(`${named(file)} ${call.expression.getText(src)}`);
           }
         }
       }
@@ -85,7 +87,7 @@ describe("coming back to a page", () => {
     // By name in the whole document, only what there is one of: the bars, the page's own elements, what is not React's.
     const lookups = files(join(root, "src"))
       .filter((f) => !/onGlass\.ts$/.test(f))
-      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/document\.querySelector(?:All)?(?:<[^>]*>)?\(\s*["'`]([^"'`]*)["'`]/g)].map((m) => `${relative(root, f)} ${m[1]}`))
+      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/document\.querySelector(?:All)?(?:<[^>]*>)?\(\s*["'`]([^"'`]*)["'`]/g)].map((m) => `${named(f)} ${m[1]}`))
       .filter((l) => !/meta\[name|link\[|script\[|style\[|data-app-topbar|floating-nav-item|#feedback/.test(l));
     expect(lookups.sort()).toEqual([
       "src/components/layout/IjazShell.tsx .ijaz-shell",

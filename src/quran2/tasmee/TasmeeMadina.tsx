@@ -1,12 +1,12 @@
 /**
- * «التسميع» on «مصحف المدينة»: the passage on its printed pages, the King Fahd
- * Complex's own fonts and lines. The words to recite are blanks on their lines
- * (the page keeps its shape, as it is remembered), each one coming back as it is
- * said; the page turns by itself when the recitation reaches the next one; at the
- * end every word carries its verdict where it stands on the page. Words around the
- * passage on the same page stay as printed, quieter.
+ * Reading for the tajweed on «مصحف المدينة»: the passage on its printed pages, the King
+ * Fahd Complex's own fonts and lines. When the text is hidden its words are blanks on
+ * their lines (the page keeps its shape), each one coming back as it is said; the page
+ * turns by itself when the reading reaches the next one; at the end every word carries
+ * its verdict where it stands on the page. Words around the passage on the same page stay
+ * as printed, quieter.
  *
- * The session (TasmeeSession) does the listening and judging; this draws it.
+ * The page (TajweedSession) does the listening and judging; this draws it.
  */
 import * as React from "react";
 import { useQueries } from "@tanstack/react-query";
@@ -22,7 +22,7 @@ import { ourN } from "./glyphWords";
 import { findOnGlass } from "@/lib/onGlass";
 
 /** How a word of the passage looks now. */
-export type WordLook = "hidden" | "cue" | "shown" | "said" | "missed" | "jali" | "khafi" | "ok";
+export type WordLook = "hidden" | "shown" | "said" | "missed" | "jali" | "khafi" | "ok";
 
 /** The surah that begins on the page after, and the line its first word is on (its title may stand at this page's foot). */
 function nextStart(after: MadinaPage | undefined): { s: number; line: number } | null {
@@ -32,16 +32,15 @@ function nextStart(after: MadinaPage | undefined): { s: number; line: number } |
   return word ? { s: first.s, line: word.line } : null;
 }
 
-export function TasmeeMadina({ meta, text, keys, look, lit, stuck, playing, listening, onWord }: {
+export function TasmeeMadina({ meta, text, keys, look, lit, playing, listening, onWord }: {
   meta: Q2Meta;
   text: Q2Text;
   /** The passage's words, in order ("s:a:n"). */
   keys: string[];
   /** How word i looks. */
   look: (i: number) => WordLook;
-  /** The word the reciter is on (listening), and the one waiting to be said again (strict). */
+  /** The word the reciter is on (listening). */
   lit: number;
-  stuck: number;
   /** The word being played ("s:a:n"). */
   playing: string | null;
   listening: boolean;
@@ -97,10 +96,9 @@ export function TasmeeMadina({ meta, text, keys, look, lit, stuck, playing, list
     if (i === undefined) return "is-out";
     const cls = [`tm-${look(i)}`];
     if (listening && i === lit) cls.push("is-lit");
-    if (listening && i === stuck) cls.push("is-stuck");
     if (playing === keys[i]) cls.push("is-playing");
     return cls.join(" ");
-  }, [index, look, listening, lit, stuck, playing, keys]);
+  }, [index, look, listening, lit, playing, keys]);
 
   const onGlyph = React.useCallback((g: MadinaGlyph) => {
     if (!g.n) return;
@@ -113,7 +111,7 @@ export function TasmeeMadina({ meta, text, keys, look, lit, stuck, playing, list
   const onPage = keys.reduce((n, k, i) => n + (pageOfWord(i) === page ? 1 : 0), 0);
 
   return (
-    <section className="q2-tasmee-madina" aria-label={`التسميع على مصحف المدينة، الصفحة ${arDigits(page)}`}>
+    <section className="q2-tasmee-madina" aria-label={`مصحف المدينة، الصفحة ${arDigits(page)}`}>
       {pages.length > 1 ? (
         <div className="q2-tm-pager">
           <button type="button" className="q2-icon-btn q2-press" disabled={listening || at === 0} onClick={() => go(at - 1)} aria-label="الصفحة السابقة">

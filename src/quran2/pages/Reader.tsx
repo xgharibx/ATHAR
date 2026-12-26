@@ -15,7 +15,6 @@ import { useQ2Player, type ReaderLoop, type ReaderSleep, type RepeatMode } from 
 import { WordLens } from "../reader/WordLens";
 import { AyahSheet } from "../reader/AyahSheet";
 import { OfflineRow } from "../reader/OfflineRow";
-import { learnPage } from "../hifz/actions";
 import { useReadingTracker } from "../reading/useReadingTracker";
 import { QuranPrint } from "../components/QuranPrint";
 import { LOOK_CHOICES, useQuranLook } from "../look";
@@ -216,7 +215,6 @@ export default function Q2Reader() {
   const setPrefs = useQ2Store((st) => st.setPrefs);
   const setLastRead = useQ2Store((st) => st.setLastRead);
   const looks = useQuranLook();
-  const hifz = useQ2Store((st) => st.hifz);
   const allMarks = useQ2Store((st) => st.marks);
   const timing = useQ2Timing(prefs.reciter, s);
   const translation = useQ2Translation(prefs.translation, s);
@@ -734,7 +732,6 @@ export default function Q2Reader() {
             text={ayahText(openAyah)}
             surahName={`سورة ${info.name}`}
             page={pages[openAyah.a - 1]!}
-            inHifz={Boolean(hifz[pages[openAyah.a - 1]!])}
             canPlay={canPlay}
             onPlay={() => {
               player.playFrom(openAyah.a);
@@ -743,15 +740,6 @@ export default function Q2Reader() {
             onLastRead={() => {
               setLastRead(s, openAyah.a);
               toast.success(`حُفظ موضعك: الآية ${arDigits(openAyah.a)}`);
-            }}
-            onHifz={() => {
-              const page = pages[openAyah.a - 1]!;
-              if (hifz[page]) {
-                navigate(`/quran/hifz?page=${page}`);
-                return;
-              }
-              learnPage(page);
-              toast.success(`أُضيفت الصفحة ${arDigits(page)} إلى حفظك`);
             }}
           />
         ) : null}

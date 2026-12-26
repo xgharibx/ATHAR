@@ -10,7 +10,7 @@
  * It is used in the tajweed worker too, where nothing of the page is at hand
  * (src/lib/packedData.ts wraps the page's own fetch only).
  */
-export async function fetchGzJson<T>(url: string): Promise<T> {
+export async function fetchGz(url: string): Promise<Uint8Array> {
   const packed = await fetch(url);
   const res = packed.ok ? packed : await fetch(url.replace(/\.gz$/, ""));
   if (!res.ok) throw new Error(`${url}: HTTP ${packed.status}`);
@@ -18,7 +18,11 @@ export async function fetchGzJson<T>(url: string): Promise<T> {
   // The .gz as it is; or its text, already unpacked by the server or by Android's build.
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    return JSON.parse(await new Response(stream).text()) as T;
+    return new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
+  return bytes;
+}
+
+export async function fetchGzJson<T>(url: string): Promise<T> {
+  return JSON.parse(new TextDecoder().decode(await fetchGz(url))) as T;
 }

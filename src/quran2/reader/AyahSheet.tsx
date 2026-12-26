@@ -1,9 +1,12 @@
 import * as React from "react";
-import { BookmarkCheck, Brain, Columns3, Copy, ImageIcon, Play, Share2 } from "lucide-react";
+import { BookmarkCheck, Brain, Columns3, Copy, ImageIcon, Mic, Play, Share2 } from "lucide-react";
 import { ShareAyahSheet } from "../share/ShareAyahSheet";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { useQ2Tafsir, useQ2Translation } from "../hooks";
+import { useQ2Meta, useQ2Tafsir, useQ2Translation } from "../hooks";
+import { ayahIndex, pageRange, refFromIndex } from "../data/meta";
+import { enter, wayHere } from "@/hifz2/enter";
+import { lessonAddress, reciteAddress } from "@/hifz2/plan";
 import { Q2_TAFSIRS } from "../data/tafsir";
 import { Q2_TRANSLATIONS, getTranslation } from "../data/translations";
 import { markKey, useQ2Store } from "../store";
@@ -54,20 +57,25 @@ function TranslationPanel({ s, a }: { s: number; a: number }) {
 }
 
 /** One ayah: what to do with it, seven tafsirs side by side, its similar ayahs and its translations. */
-export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay, onLastRead, onHifz, initialTab }: {
+export function AyahSheet({ s, a, text, surahName, page, canPlay, onPlay, onLastRead, initialTab }: {
   s: number;
   a: number;
   text: string;
   surahName: string;
   page: number;
-  inHifz: boolean;
   canPlay: boolean;
   onPlay: () => void;
   onLastRead: () => void;
-  onHifz: () => void;
   initialTab?: Tab;
 }) {
   const navigate = useNavigate();
+  const meta = useQ2Meta();
+  /** The surah's last ayah on this page: so far one recites, and learns five at most. */
+  const until = React.useMemo(() => {
+    if (!meta.data) return a;
+    const [ls, la] = refFromIndex(meta.data, pageRange(meta.data, page)[1]);
+    return Math.max(a, ls === s ? la : meta.data.surahs[s - 1]!.ayahs);
+  }, [meta.data, page, s, a]);
   const color = useQ2Store((st) => st.marks[markKey(s, a)]?.color);
   const [tab, setTab] = React.useState<Tab>(initialTab ?? "tafsir");
   const [imageOpen, setImageOpen] = React.useState(false);
@@ -96,8 +104,11 @@ export function AyahSheet({ s, a, text, surahName, page, inHifz, canPlay, onPlay
         <button type="button" className="q2-chip q2-press" onClick={onLastRead}>
           <BookmarkCheck size={15} aria-hidden="true" /> وقفتُ هنا
         </button>
-        <button type="button" className={`q2-chip q2-press${inHifz ? " is-on" : ""}`} onClick={onHifz}>
-          <Brain size={15} aria-hidden="true" /> {inHifz ? "صفحتها في حفظك" : "أضف صفحتها إلى حفظك"}
+        <button type="button" className="q2-chip q2-press" onClick={() => enter(navigate, reciteAddress(wayHere(), `s=${s}&from=${a}&to=${until}`))}>
+          <Mic size={15} aria-hidden="true" /> سمّع من هنا
+        </button>
+        <button type="button" className="q2-chip q2-press" disabled={!meta.data} onClick={() => meta.data && enter(navigate, lessonAddress([ayahIndex(meta.data, s, a), ayahIndex(meta.data, s, Math.min(until, a + 4)) + 1]))}>
+          <Brain size={15} aria-hidden="true" /> احفظ من هنا
         </button>
         <button
           type="button"

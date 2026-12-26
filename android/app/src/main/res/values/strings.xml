@@ -29,7 +29,7 @@
     <string name="widget_sunnah_description" translatable="false">حديث اليوم الحقيقي من موسوعة الحديث</string>
     <string name="widget_asma_description" translatable="false">اسم من أسماء الله الحسنى كل يوم مع معناه</string>
     <string name="widget_qadaa_description" translatable="false">ما بقي عليك من قضاء الصلوات وحصة اليوم منه</string>
-    <string name="widget_q2_hifz_description" translatable="false">صفحات جلسة الحفظ اليوم وما حفظته من القرآن</string>
+    <string name="widget_q2_hifz_description" translatable="false">وِردك من «الحفظ والتسميع» اليوم، وما في حفظك من القرآن</string>
     <string name="widget_qadaa_board_description" translatable="false">سجّل قضاء كل صلاة بزر واحد من الشاشة الرئيسية</string>
     <string name="widget_wirdtable_description" translatable="false">أورادك اليوم وما أتممتَ منها</string>
     <string name="widget_listen_description" translatable="false">ما يُتلى الآن، وشريط يسير مع التلاوة، وتشغيل وإيقاف وتنقّل دون فتح التطبيق</string>
@@ -89,4 +89,34 @@
         <item quantity="other">Saved %1$d recitations for listening offline</item>
     </plurals>
     <string name="downloads_listen_done_some">Saved %1$d of %2$d recitations for listening offline</string>
+    <!-- «في جيبي»: Athar listens with the phone locked (EarService, PocketCard). In Arabic everywhere, as the app itself is. -->
+    <string name="pocket_channel" translatable="false">العَرْض والهاتف مقفل</string>
+    <string name="pocket_soon" translatable="false">لحظات…</string>
+    <string name="pocket_opening" translatable="false">أثر يستعد ليسمعك</string>
+    <string name="pocket_anywhere" translatable="false">اتلُ من أي موضع</string>
+    <string name="pocket_seeks" translatable="false">أثر يسمعك، ويبحث عن موضعك</string>
+    <string name="pocket_hears" translatable="false">أثر يسمعك</string>
+    <string name="pocket_speaking" translatable="false">القارئ يذكّرك</string>
+    <string name="pocket_resting" translatable="false">أنتظرك متى شئت</string>
+    <string name="pocket_paused" translatable="false">توقفتُ. لا أسمع الآن</string>
+    <string name="pocket_paused_short" translatable="false">توقفتُ</string>
+    <string name="pocket_taken" translatable="false">انشغل الميكروفون. أنتظرك</string>
+    <string name="pocket_busy" translatable="false">الميكروفون مشغول بتطبيق آخر</string>
+    <string name="pocket_mute" translatable="false">صوت الهاتف مكتوم</string>
+    <string name="pocket_done" translatable="false">تمّ العرض</string>
+    <!-- All of it stands in the title, and there is no other line: phones cut the feet of Arabic letters in the smaller one below. -->
+    <string name="pocket_over" translatable="false">تمّ العرض: %1$s. %2$s</string>
+    <string name="pocket_help" translatable="false">ذكّرني</string>
+    <string name="pocket_pause" translatable="false">أوقف</string>
+    <string name="pocket_go" translatable="false">أكمل</string>
+    <string name="pocket_finish" translatable="false">انتهيت</string>
+    <!-- «سمّع لي»: the name by which the phone's assistant, its tile and its long press begin it (SammiActivity, SammiTileService). -->
+    <string name="sammi_label" translatable="false">سمّع لي</string>
+    <string name="sammi_subtitle" translatable="false">اتلُ، وأثر يسمعك</string>
+    <string name="sammi_lost" translatable="false">أغلقه، ثم قلها مرة أخرى.</string>
+    <string name="sammi_begin" translatable="false">اتلُ من أي موضع. أقفل الهاتف إن شئت، والتسميع ماضٍ.</string>
+    <!-- The tap on a watch or a band that has no Athar of its own (WearTap). -->
+    <string name="wrist_channel" translatable="false">نقرة على المعصم أثناء العَرْض</string>
+    <string name="wrist_tap" translatable="false">تنبيه</string>
+    <string name="wrist_voice" translatable="false">القارئ يذكّرك</string>
 </resources>

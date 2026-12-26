@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What this watch can do for the phone: the sheikh's tap on the wrist (TapService; WearTap on the phone). -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>athar_tap</item>
+    </string-array>
+</resources>

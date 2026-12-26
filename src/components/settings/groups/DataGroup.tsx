@@ -6,6 +6,7 @@ import { shareFileBlob } from "@/lib/shareTargets";
 import { SettingsRow, SettingsSection } from "@/components/settings/SettingsUI";
 import { HadithOfflineCard } from "@/components/hadith/HadithOfflineCard";
 import { HADITH_BOOKS_STATIC } from "@/data/hadithTypes";
+import { travelReady } from "@/hifz2/travel";
 
 type ClearChoice = "adhkar" | "quran" | "all";
 
@@ -33,9 +34,12 @@ export function DataGroup() {
   const resetAdhkarProgress = useNoorStore((s) => s.resetAdhkarProgress);
   const resetQuranData = useNoorStore((s) => s.resetQuranData);
   const [confirming, setConfirming] = React.useState<ClearChoice | null>(null);
+  // At hand before «حفظ نسخة احتياطية» is touched: a browser shares a file only right after a touch.
+  React.useEffect(() => void travelReady().catch(() => undefined), []);
 
   const backup = async () => {
     try {
+      await travelReady().catch(() => undefined);
       const data = exportState();
       const result = await shareFileBlob(
         new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),

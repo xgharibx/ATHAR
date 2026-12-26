@@ -8,7 +8,7 @@
 import { Capacitor } from "@capacitor/core";
 import { accountScopedLocalStorage, getAccountStorageOwner } from "@/lib/accountStorageScope";
 import { localDayKey } from "@/lib/reviewToday";
-import { parseTime } from "@/quran2/native/reminder";
+import { parseTime } from "@/lib/clockTime";
 import { type Keep, listKeeps } from "./keeps";
 import { questions } from "./revise";
 

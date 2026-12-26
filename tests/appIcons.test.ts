@@ -13,14 +13,16 @@ const title = (name: string) => name[0]!.toUpperCase() + name.slice(1);
 describe("alternate app icons", () => {
   it("keeps the original launcher entry name, so home-screen icons survive the update", () => {
     const launchers = [...manifest.matchAll(/<activity-alias[\s\S]*?android:name="([^"]+)"[\s\S]*?android:enabled="(true|false)"[\s\S]*?<\/activity-alias>/g)];
-    expect(launchers.map((m) => [m[1], m[2]])).toEqual([
+    const icons = launchers.filter((m) => m[0].includes('android:targetActivity=".AtharActivity"'));
+    expect(icons.map((m) => [m[1], m[2]])).toEqual([
       [".MainActivity", "true"],
       ...variants.map((v) => [`.MainActivity${title(v)}`, "false"]),
     ]);
+    // «سمّع لي» (SammiActivity) is a second name among the phone's apps, there only for whoever asks for it.
+    expect(manifest).toMatch(/android:name="\.Sammi"\s+android:enabled="false"/);
     // The real activity no longer declares the launcher itself.
     const activity = manifest.match(/<activity\s[^>]*android:name="\.AtharActivity"[\s\S]*?<\/activity>/)![0];
     expect(activity).not.toContain("android.intent.category.LAUNCHER");
-    for (const alias of launchers) expect(alias[0]).toContain('android:targetActivity=".AtharActivity"');
   });
 
   it("offers the same five icons on Android, iPhone and in Settings", () => {

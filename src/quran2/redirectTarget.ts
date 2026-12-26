@@ -25,3 +25,27 @@ export function quranTargetFor(from: "mushaf" | "q2" | "tafsir", pathname: strin
   return "/quran/page";
 }
 
+/**
+ * «الحفظ» and «التسميع» were two sections, and «الحفظ والتسميع» is one (src/hifz2): links that
+ * were saved, widgets on the home screen, notifications and older builds lead to the same thing in it.
+ * A passage that was recited there is recited here; with its text in sight it was for the tajweed.
+ */
+export function hifzTargetFor(pathname: string, search: string): string {
+  if (/^\/quran\/hifz2(\/|$)/.test(pathname)) return pathname.replace("hifz2", "hifz") + search;
+  if (pathname.startsWith("/quran/hifz/similar")) return "/quran/hifz/forks";
+  if (!/^\/quran\/(hifz|tasmee)\/session\/?$/.test(pathname)) return "/quran/hifz";
+  const q = new URLSearchParams(search);
+  const kept = new URLSearchParams();
+  const ayahs = q.get("ayahs");
+  const page = toNumber(q.get("page")) ?? toNumber(q.get("pages")?.split(",")[0] ?? null);
+  const s = toNumber(q.get("s"));
+  if (ayahs && /^[\d:,]+$/.test(ayahs)) kept.set("ayahs", ayahs);
+  else if (page && page <= 604) kept.set("page", String(page));
+  else if (s && s <= 114) {
+    kept.set("s", String(s));
+    for (const k of ["from", "to"]) if (toNumber(q.get(k))) kept.set(k, String(toNumber(q.get(k))));
+  } else return "/quran/hifz";
+  const what = kept.toString().replaceAll("%3A", ":").replaceAll("%2C", ",");
+  return q.get("mode") === "shown" ? `/quran/tajweed/session?${what}` : `/quran/hifz/recite?way=front&${what}`;
+}
+

@@ -42,7 +42,7 @@ describe("which screens stay alive", () => {
 
   it("the one that is left too, whatever it is, for as long as it is seen leaving", () => {
     const seen = (kept: Kept, location: Location, live: string[]) => show(kept, location, new Set([...live, location.key]), sortOf, { seen: true });
-    for (const path of ["/hadith/7", "/hadith/bukhari", "/quran/hifz/session"]) {
+    for (const path of ["/hadith/7", "/hadith/bukhari", "/quran/hifz/recite"]) {
       let kept = go(go(NOTHING_KEPT, at("/", "a")), at(path, "b"), ["a"]);
       kept = seen(kept, at("/hadith/8", "c"), ["a"]);
       expect(paths(kept)).toEqual(["/", path, "/hadith/8"]);
@@ -87,7 +87,7 @@ describe("which screens stay alive", () => {
   });
 
   it("never a session, a video or the compass", () => {
-    for (const path of ["/quran/hifz/session", "/quran/tasmee/session", "/video-library/watch/12", "/shorts", "/qibla"]) {
+    for (const path of ["/quran/hifz/recite", "/quran/hifz/pocket", "/quran/hifz/lesson", "/quran/tajweed/session", "/video-library/watch/12", "/shorts", "/qibla"]) {
       const kept = go(go(go(NOTHING_KEPT, at("/", "a")), at(path, "b")), at("/settings", "c"));
       expect(paths(kept)).toEqual(["/", "/settings"]);
     }
@@ -133,7 +133,7 @@ const FRAMES: Frame[] = [
         <Route index element={<Page name="home" />} />
         <Route path="quran" element={<Page name="quran" />} />
         <Route path="quran/search" element={<Page name="search" />} />
-        <Route path="quran/hifz/session" element={<Page name="session" />} />
+        <Route path="quran/hifz/recite" element={<Page name="session" />} />
         <Route path="explore" element={<Page name="explore" />} />
         <Route path="*" element={<Page name="other" />} />
       </>
@@ -220,7 +220,7 @@ describe("going on and coming back", () => {
 
   it("does not keep a session", async () => {
     await open();
-    await push("/quran/hifz/session");
+    await push("/quran/hifz/recite");
     await push("/quran");
     expect(document.querySelectorAll(".screen")).toHaveLength(2);
     await move(() => endAt("/"), "/");
@@ -361,7 +361,7 @@ describe("a phone that closed the app", () => {
   it("does not open a session again, nor twice what brought it down", async () => {
     await open();
     await tab("/quran");
-    await push("/quran/hifz/session");
+    await push("/quran/hifz/recite");
     await close();
     await open("/", { reopened: true });
     expect(shown()).toBe("/quran");

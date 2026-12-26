@@ -323,48 +323,75 @@ struct AtharQiblaWidget: Widget {
 
 // ─── «القرآن الكريم»: today's memorisation (حفظك اليوم) ───────────────────────────
 
-/// Written by src/quran2/native/widget.ts. `dues` holds each older page's next
-/// revision (ms), so the far-review count is made on the day the widget draws.
+/// Written by src/hifz2/native.ts, its words included: what to say until the next
+/// day begins (`until`, ms), and what from then on.
 private struct HifzPayload: Decodable {
-    let memorised: Int
-    let day: String?
-    let newToday: Int?
-    let newLater: Int?
-    let near: Int?
-    let nearLater: Int?
-    let dues: [Double]?
+    struct Face: Decodable {
+        let big: String
+        let line: String
+    }
+    let until: Double?
+    let today: Face?
+    let later: Face?
+    /// Printed pages held, of 604.
+    let pages: Int?
+    /// The same, as the section before «الحفظ والتسميع» wrote it: until the app's first run after an update.
+    let memorised: Int?
     /// Each hadith card's due day (yyyy-MM-dd): the hadith side of «مراجعة اليوم».
     let hadithDues: [String]?
+
+    static func read() -> HifzPayload? { morePayload("noor_widget_q2_hifz_v1", as: HifzPayload.self) }
+    /// When the words change.
+    var change: Date? { until.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 / 1000) : nil } }
 }
 
 private struct HifzToday {
-    let memorised: Int
-    let fresh: Int
-    let near: Int
-    let far: Int
+    let big: String
+    let line: String
+    let pages: Int
     /// Hadith cards due by this day.
     let hadith: Int
-    var total: Int { fresh + near + far }
-    var percent: Int { min(100, Int((Double(memorised) / 604.0 * 100).rounded())) }
+    var percent: Int { pages == 0 ? 0 : max(1, min(100, Int((Double(pages) / 604.0 * 100).rounded()))) }
 
     init(at date: Date) {
-        let payload = morePayload("noor_widget_q2_hifz_v1", as: HifzPayload.self)
-        memorised = max(0, payload?.memorised ?? 0)
+        let payload = HifzPayload.read()
+        let face = (payload?.change).map { date < $0 } == true ? payload?.today : payload?.later
+        big = face?.big ?? "اتلُ"
+        line = face?.line ?? "وأثر يسمعك كلمةً كلمة"
+        pages = max(0, min(604, payload?.pages ?? payload?.memorised ?? 0))
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd"
-        let sameDay = payload?.day == formatter.string(from: date)
-        fresh = max(0, sameDay ? (payload?.newToday ?? 0) : (payload?.newLater ?? 0))
-        near = max(0, sameDay ? (payload?.near ?? 0) : (payload?.nearLater ?? payload?.near ?? 0))
-        let calendar = Calendar.current
-        let endOfDay = calendar.date(byAdding: DateComponents(day: 1, second: -1), to: calendar.startOfDay(for: date)) ?? date
-        let limit = endOfDay.timeIntervalSince1970 * 1000
-        // The app revises at most twenty far pages a day.
-        far = min(20, (payload?.dues ?? []).filter { $0 <= limit }.count)
         let todayKey = formatter.string(from: date)
         hadith = (payload?.hadithDues ?? []).filter { $0 <= todayKey }.count
+    }
+
+    /// «وبطاقة حديث»، «وبطاقتا حديث»، «و٣ بطاقات حديث».
+    var cards: String {
+        switch hadith {
+        case 1: return "وبطاقة حديث"
+        case 2: return "وبطاقتا حديث"
+        default: return "و\(arabicDigits(hadith)) \((3...10).contains(hadith % 100) ? "بطاقات" : "بطاقة") حديث"
+        }
+    }
+}
+
+/// Redraws when the next day of the wird begins, and at midnight for the hadith cards.
+private struct HifzProvider: TimelineProvider {
+    func placeholder(in context: Context) -> MoreEntry { MoreEntry(date: Date()) }
+
+    func getSnapshot(in context: Context, completion: @escaping (MoreEntry) -> Void) {
+        completion(MoreEntry(date: Date()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MoreEntry>) -> Void) {
+        let now = Date()
+        var dates = [now, Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) ?? now]
+        if let change = HifzPayload.read()?.change, change > now { dates.append(change) }
+        dates.sort()
+        completion(Timeline(entries: dates.map { MoreEntry(date: $0) }, policy: .after(dates[dates.count - 1].addingTimeInterval(60))))
     }
 }
 
@@ -379,7 +406,7 @@ private struct HifzWidgetView: View {
             Gauge(value: Double(today.percent), in: 0...100) {
                 Text("حفظ")
             } currentValueLabel: {
-                Text(today.memorised > 0 ? arabicDigits(today.total) : "–")
+                Text(today.pages > 0 ? "\(arabicDigits(today.percent))٪" : "–")
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .atharAccessoryBackground()
@@ -388,39 +415,33 @@ private struct HifzWidgetView: View {
             MoreCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("حفظك اليوم").font(.headline).foregroundColor(moreGold)
-                    if today.memorised == 0 {
-                        Text("ابدأ الحفظ من «القرآن الكريم»").font(.subheadline).foregroundColor(.white.opacity(0.8))
-                    } else if today.total == 0 {
-                        Text("✓ لا مراجعة اليوم").font(.title3.weight(.bold)).foregroundColor(moreMint)
-                    } else {
-                        Text("\(arabicDigits(today.total)) \(today.total == 1 ? "صفحة" : "صفحات")")
-                            .font(.title3.weight(.bold)).foregroundColor(.white)
-                        Text("جديد \(arabicDigits(today.fresh))، قريب \(arabicDigits(today.near))، بعيد \(arabicDigits(today.far))")
-                            .font(.footnote).foregroundColor(.white.opacity(0.8))
-                    }
+                    Text(today.big).font(.title3.weight(.bold)).foregroundColor(.white)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(today.line).font(.footnote).foregroundColor(.white.opacity(0.8))
+                        .lineLimit(2).minimumScaleFactor(0.8)
                     if today.hadith > 0 {
-                        Text("ومعها \(arabicDigits(today.hadith)) \(today.hadith == 1 ? "بطاقة حديث" : "بطاقات حديث")")
-                            .font(.footnote).foregroundColor(moreMint)
+                        Text(today.cards).font(.footnote).foregroundColor(moreMint)
                     }
-                    if today.memorised > 0 {
+                    if today.pages > 0 {
                         ProgressView(value: Double(today.percent), total: 100).tint(moreMint)
-                        Text("\(arabicDigits(today.memorised)) صفحة محفوظة، \(arabicDigits(today.percent))٪ من المصحف")
+                        Text("\(arabicDigits(today.pages)) \((3...10).contains(today.pages) ? "صفحات" : "صفحة") في حفظك، \(arabicDigits(today.percent))٪ من المصحف")
                             .font(.caption2).foregroundColor(.white.opacity(0.7))
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
             }
-            .widgetURL(moreURL(today.total > 0 ? "/quran/hifz/session" : "/quran/hifz"))
+            .widgetURL(moreURL("/quran/hifz"))
         }
     }
 }
 
 struct AtharHifzWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "AtharHifzWidget", provider: MoreProvider()) { entry in
+        StaticConfiguration(kind: "AtharHifzWidget", provider: HifzProvider()) { entry in
             HifzWidgetView(entry: entry)
         }
         .configurationDisplayName("حفظك اليوم")
-        .description("صفحات جلسة الحفظ اليوم وما حفظته من القرآن")
+        .description("وِردك من «الحفظ والتسميع» اليوم، وما في حفظك من القرآن")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }

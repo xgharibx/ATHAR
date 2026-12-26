@@ -139,25 +139,40 @@ import { syncBackSwipe } from "@/lib/backSwipe";
 const Quran2Shell = lazyWithPreload(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.Quran2Shell })));
 const QuranReadingShell = lazyWithPreload(() => import("@/quran2/Quran2Shell").then((m) => ({ default: m.QuranReadingShell })));
 const QuranRedirect = lazyWithPreload(() => import("@/quran2/redirects").then((m) => ({ default: m.QuranRedirect })));
+const HifzRedirect = lazyWithPreload(() => import("@/quran2/redirects").then((m) => ({ default: m.HifzRedirect })));
 const Q2Hub = lazyWithPreload(() => import("@/quran2/pages/Hub"));
 const Q2Downloads = lazyWithPreload(() => import("@/quran2/pages/Downloads"));
 const Q2Index = lazyWithPreload(() => import("@/quran2/pages/IndexPage"));
 const Q2Reader = lazyWithPreload(() => import("@/quran2/pages/Reader"));
-const Q2Hifz = lazyWithPreload(() => import("@/quran2/pages/Hifz"));
-const Q2HifzSession = lazyWithPreload(() => import("@/quran2/pages/HifzSession"));
 const Q2Roots = lazyWithPreload(() => import("@/quran2/pages/Roots"));
 const Q2RootPage = lazyWithPreload(() => import("@/quran2/pages/RootPage"));
 const Q2Search = lazyWithPreload(() => import("@/quran2/pages/SearchPage"));
 const Q2Numbers = lazyWithPreload(() => import("@/quran2/pages/Numbers"));
-const Q2SimilarDrill = lazyWithPreload(() => import("@/quran2/pages/SimilarDrill"));
 const Q2TafsirCompare = lazyWithPreload(() => import("@/quran2/pages/TafsirCompare"));
 const Q2Marks = lazyWithPreload(() => import("@/quran2/pages/Marks"));
 const Q2Khatma = lazyWithPreload(() => import("@/quran2/pages/Khatma"));
 const Q2MushafPage = lazyWithPreload(() => import("@/quran2/pages/MushafPage"));
 const Q2TafsirHome = lazyWithPreload(() => import("@/quran2/pages/TafsirHome"));
 const Q2TafsirRead = lazyWithPreload(() => import("@/quran2/pages/TafsirRead"));
-const Q2TasmeeHome = lazyWithPreload(() => import("@/quran2/pages/TasmeeHome"));
-const Q2TasmeeSession = lazyWithPreload(() => import("@/quran2/pages/TasmeeSession"));
+const Q2Tajweed = lazyWithPreload(() => import("@/quran2/pages/Tajweed"));
+const Q2TajweedSession = lazyWithPreload(() => import("@/quran2/pages/TajweedSession"));
+// «الحفظ والتسميع» (src/hifz2).
+const Hifz2Home = lazyWithPreload(() => import("@/hifz2/pages/Home"));
+const Hifz2Recite = lazyWithPreload(() => import("@/hifz2/pages/Recite"));
+const Hifz2Pocket = lazyWithPreload(() => import("@/hifz2/pages/Pocket"));
+const Hifz2Record = lazyWithPreload(() => import("@/hifz2/pages/Record"));
+const Hifz2Lesson = lazyWithPreload(() => import("@/hifz2/pages/Lesson"));
+const Hifz2Held = lazyWithPreload(() => import("@/hifz2/pages/Held"));
+const Hifz2Plan = lazyWithPreload(() => import("@/hifz2/pages/Plan"));
+const Hifz2Light = lazyWithPreload(() => import("@/hifz2/pages/Light"));
+const Hifz2Pray = lazyWithPreload(() => import("@/hifz2/pages/Pray"));
+const Hifz2Arda = lazyWithPreload(() => import("@/hifz2/pages/Arda"));
+const Hifz2Forks = lazyWithPreload(() => import("@/hifz2/pages/Forks"));
+const Hifz2Fork = lazyWithPreload(() => import("@/hifz2/pages/Fork"));
+const Hifz2Mine = lazyWithPreload(() => import("@/hifz2/pages/Mine"));
+const Hifz2OwnPage = lazyWithPreload(() => import("@/hifz2/pages/OwnPage"));
+const Hifz2Radd = lazyWithPreload(() => import("@/hifz2/pages/Radd"));
+const Hifz2Person = lazyWithPreload(() => import("@/hifz2/pages/Person"));
 const IjazHome          = lazyWithPreload(() => import("@/ijaz/pages/IjazHome"));
 const IjazMiracles      = lazyWithPreload(() => import("@/ijaz/pages/IjazMiracles"));
 const IjazMiracleDetail = lazyWithPreload(() => import("@/ijaz/pages/IjazMiracleDetail"));
@@ -197,11 +212,29 @@ const FRAMES: readonly Frame[] = [
         <Route path="quran/read/:surah" element={<S><Q2Reader /></S>} />
         <Route path="quran/page" element={<S><Q2MushafPage /></S>} />
         <Route path="quran/page/:page" element={<S><Q2MushafPage /></S>} />
-        <Route path="quran/hifz/session" element={<S><Q2HifzSession /></S>} />
-        <Route path="quran/tasmee/session" element={<S><Q2TasmeeSession /></S>} />
+        <Route path="quran/tajweed/session" element={<S><Q2TajweedSession /></S>} />
+        <Route path="quran/hifz/recite" element={<S><Hifz2Recite /></S>} />
+        <Route path="quran/hifz/pocket" element={<S><Hifz2Pocket /></S>} />
+        <Route path="quran/hifz/record/:at" element={<S><Hifz2Record /></S>} />
+        <Route path="quran/hifz/lesson" element={<S><Hifz2Lesson /></S>} />
+        <Route path="quran/hifz/held" element={<S><Hifz2Held /></S>} />
+        <Route path="quran/hifz/plan" element={<S><Hifz2Plan /></S>} />
+        <Route path="quran/hifz/light" element={<S><Hifz2Light /></S>} />
+        <Route path="quran/hifz/pray" element={<S><Hifz2Pray /></S>} />
+        <Route path="quran/hifz/arda" element={<S><Hifz2Arda /></S>} />
+        <Route path="quran/hifz/forks" element={<S><Hifz2Forks /></S>} />
+        <Route path="quran/hifz/fork" element={<S><Hifz2Fork /></S>} />
+        <Route path="quran/hifz/mine" element={<S><Hifz2Mine /></S>} />
+        <Route path="quran/hifz/mine/:page" element={<S><Hifz2OwnPage /></S>} />
+        <Route path="quran/hifz/radd" element={<S><Hifz2Radd /></S>} />
+        <Route path="quran/hifz/person" element={<S><Hifz2Person /></S>} />
         {/* The app's earlier Quran addresses (links, widgets, notifications, shortcuts) land in it. */}
         <Route path="mushaf/:page?" element={<S><QuranRedirect from="mushaf" /></S>} />
         <Route path="q2/*" element={<S><QuranRedirect from="q2" /></S>} />
+        <Route path="quran/hifz/session" element={<S><HifzRedirect /></S>} />
+        <Route path="quran/hifz/similar" element={<S><HifzRedirect /></S>} />
+        <Route path="quran/hifz2/*" element={<S><HifzRedirect /></S>} />
+        <Route path="quran/tasmee/*" element={<S><HifzRedirect /></S>} />
       </>
     ),
   },
@@ -239,8 +272,8 @@ const FRAMES: readonly Frame[] = [
           <Route path="index" element={<S><Q2Index /></S>} />
           <Route path="about" element={<Navigate to="/quran" replace />} />
           <Route path="downloads" element={<S><Q2Downloads /></S>} />
-          <Route path="hifz" element={<S><Q2Hifz /></S>} />
-          <Route path="hifz/similar" element={<S><Q2SimilarDrill /></S>} />
+          <Route path="hifz" element={<S><Hifz2Home /></S>} />
+          <Route path="tajweed" element={<S><Q2Tajweed /></S>} />
           <Route path="roots" element={<S><Q2Roots /></S>} />
           <Route path="roots/:root" element={<S><Q2RootPage /></S>} />
           <Route path="search" element={<S><Q2Search /></S>} />
@@ -248,7 +281,6 @@ const FRAMES: readonly Frame[] = [
           <Route path="tafsir" element={<S><Q2TafsirHome /></S>} />
           <Route path="tafsir/read/:surah" element={<S><Q2TafsirRead /></S>} />
           <Route path="tafsir/:surah/:ayah" element={<S><Q2TafsirCompare /></S>} />
-          <Route path="tasmee" element={<S><Q2TasmeeHome /></S>} />
           <Route path="marks" element={<S><Q2Marks /></S>} />
           <Route path="khatma" element={<S><Q2Khatma /></S>} />
           <Route path="plans" element={<Navigate to="/quran/khatma" replace />} />
@@ -276,7 +308,7 @@ const FRAMES: readonly Frame[] = [
         <Route path="ask" element={<S><AskPage /></S>} />
         <Route path="reminders" element={<S><RemindersPage /></S>} />
         <Route path="library/sharh" element={<S><HadithSharhPage /></S>} />
-        <Route path="tasmee" element={<Navigate to="/quran/tasmee" replace />} />
+        <Route path="tasmee" element={<Navigate to="/quran/hifz" replace />} />
         <Route path="qibla" element={<S><QiblaPage /></S>} />
         <Route path="mosques" element={<S><NearbyMosquesPage /></S>} />
         <Route path="prayer-times" element={<S><PrayerTimesPage /></S>} />
@@ -754,14 +786,14 @@ function AppContent() {
     return () => window.removeEventListener("athar-data-packs-changed", onPacks);
   }, [queryClient]);
 
-  // «القرآن الكريم»: on phones, the "حفظك اليوم" widget and the memorisation
-  // reminder; everywhere, its bookmarks, notes and reading kept in step with
-  // the rest of the app and the account.
+  // «القرآن الكريم»: on phones, the widget «حفظك اليوم» and the daily word of
+  // «الحفظ والتسميع», also on days it is not opened; everywhere, its bookmarks,
+  // notes and reading kept in step with the rest of the app and the account.
   React.useEffect(() => {
     const stops: Array<() => void> = [];
     let cancelled = false;
-    void import("@/quran2/native/sync").then((m) => {
-      if (!cancelled) stops.push(m.startQuran2Native());
+    void import("@/hifz2/native").then((m) => {
+      if (!cancelled) stops.push(m.startHifzNative());
     });
     void import("@/quran2/bridge").then((m) => {
       if (!cancelled) stops.push(m.startQuranBridge());

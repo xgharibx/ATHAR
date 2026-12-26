@@ -13,7 +13,7 @@ import { markWordMeanings } from "@/lib/hadithWords";
 import { savedHadithsText, type SavedHadith } from "@/lib/useSavedHadiths";
 import { adoptHadithPrefs, exportHadithPrefs, useHadithPrefs } from "@/lib/hadithPrefs";
 import { hadithDueOn, localDayKey } from "@/lib/reviewToday";
-import { reminderBody } from "@/quran2/native/reminder";
+import { ringsFrom } from "@/hifz2/ring";
 import { hadithShareUrl } from "@/data/hadithNumbers";
 import { bookHadithGrade, libraryLinkFor } from "@/lib/libraryHadithLinks";
 import { HADITH_PLANS, planDef, planPerDay, planToday } from "@/lib/hadithPlans";
@@ -229,10 +229,14 @@ describe("K1: one review queue with the Quran", () => {
     expect(localDayKey(new Date(2026, 0, 5, 10).getTime())).toBe("2026-01-05");
   });
 
-  it("the memorisation reminder names the hadith cards too", () => {
-    expect(reminderBody(2)).toBe("صفحتان تنتظرانك في جلسة اليوم.");
-    expect(reminderBody(2, 1)).toBe("صفحتان تنتظرانك في جلسة اليوم. ومعها بطاقة حديث واحدة للمراجعة.");
-    expect(reminderBody(0, 5)).toContain("٥ بطاقات حديث");
+  it("the daily word of «الحفظ والتسميع» names the hadith cards too", () => {
+    const now = new Date(2026, 11, 26, 9).getTime();
+    const note = { day: -1, done: false, today: "", later: "وردك ينتظرك." };
+    const said = (cards: number) => ringsFrom({ at: "20:00" }, note, now, 1, () => cards)[0]!.body;
+    expect(said(0)).toBe("وردك ينتظرك.");
+    expect(said(1)).toBe("وردك ينتظرك. ومعه بطاقة حديث.");
+    expect(said(2)).toBe("وردك ينتظرك. ومعه بطاقتا حديث.");
+    expect(said(5)).toContain("٥ بطاقات حديث");
   });
 });
 
@@ -243,7 +247,7 @@ describe("L3: shared links open the hadith in the app", () => {
 
   it("writes the link files only from valid values", () => {
     expect(appleAssociation("AB12CD34EF")).toEqual({
-      applinks: { details: [{ appIDs: ["AB12CD34EF.com.athar.adhkar"], components: [{ "/": "/hadith/*" }] }] },
+      applinks: { details: [{ appIDs: ["AB12CD34EF.com.athar.adhkar"], components: [{ "/": "/hadith/*" }, { "/": "/radd/*" }] }] },
     });
     expect(appleAssociation("bad")).toBeNull();
     expect(appleAssociation(undefined)).toBeNull();

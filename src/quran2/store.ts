@@ -1,12 +1,13 @@
 /**
- * «القرآن الكريم» — the section's own state: preferences, where you stopped, and your
- * memorisation. Kept on the device only.
+ * «القرآن الكريم» — the section's own state: preferences, where you stopped, your marks and
+ * your khatma. What the memorising sections before «الحفظ والتسميع» (src/hifz2) kept is still
+ * here: it is read from here into the new one (tend/bring.ts), and an older version of the app
+ * on another device of the same person goes on with it.
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { keepMatchingTypes, safeJSONStorage } from "@/lib/safePersist";
 import type { CardState } from "./hifz/fsrs";
-import type { HifzDirection } from "./hifz/plan";
 import { addBits, emptyBits, TOTAL_AYAHS } from "./reading/khatma";
 
 export type Q2Palette = "paper" | "night";
@@ -34,7 +35,7 @@ export type Q2Khatma = {
   finished: number[];
 };
 
-/** One recitation from memory in «التسميع». */
+/** One reading aloud: for the tajweed («/quran/tajweed/…»), or, from before «الحفظ والتسميع», from memory. */
 export type Q2TasmeeEntry = {
   at: number;
   /** What was recited, as shown: «الكهف ١–١٠» or «الصفحة ٢٩٣». */
@@ -47,6 +48,8 @@ export type Q2TasmeeEntry = {
   missed: string[];
   /** Words said only after a slip (strict mode: said wrongly or skipped, then again), "s:a:w". */
   slips?: string[];
+  /** Words the tajweed engine had nothing to say of. */
+  clean?: number;
 };
 
 export type Q2HifzPage = CardState & {
@@ -61,17 +64,15 @@ export type Q2Prefs = {
   scale: number;
   follow: boolean;
   order: Q2Order;
-  /** New pages a day for memorisation: ¼, ½, 1 or 2. */
+  /** Of the section before «الحفظ والتسميع»: new pages a day, how many of the latest came back daily, and from which end. */
   newPerDay: number;
-  /** How many of your latest pages are revised every day (the near review). */
   nearCount: number;
-  /** Memorise from the end of the mushaf (Juz' 'Amma first) or from its start. */
-  direction: HifzDirection;
+  direction: "end" | "start";
   /** Translation shown under each ayah in the reader (Quran.com id), or none. */
   translation: number | null;
   /** Talqeen: how many times each ayah is recited before the next. */
   talqeenTimes: number;
-  /** A daily reminder for the memorisation session (phones only). */
+  /** Of the section before: its daily reminder, taken over by «الحفظ والتسميع» (hifz2/native.ts). */
   hifzReminder: { enabled: boolean; time: string };
   /** Word-by-word meanings: the language (Quran.com code), or none. */
   wordLang: string | null;
@@ -83,13 +84,13 @@ export type Q2Prefs = {
   ufuqDay?: Exclude<Q2UfuqPalette, "night">;
   /** Tajweed colours on the Madina page (King Fahd's colour fonts). */
   tajweed: boolean;
-  /** «التسميع»: check the tajweed too, with the engine on the device (once it is downloaded). */
+  /** Of the section before: weigh the tajweed too. */
   tajweedCheck: boolean;
   /** The reader's recitation carries on into the next surah when one ends. */
   continuous: boolean;
-  /** «التسميع» strict: the recitation does not move on past a word until it is said right. */
+  /** Of the section before: not to move on past a word until it is said right. */
   tasmeeStrict: boolean;
-  /** «التسميع» drawn on the Madina mushaf's own pages, or as flowing text. */
+  /** Reading for the tajweed: on the Madina mushaf's own pages, or as flowing text. */
   tasmeeView: "madina" | "text";
   /** The printed page at night: deep green (the mushaf's own night), or true black (OLED). */
   nightTone: Q2NightTone;
@@ -100,24 +101,20 @@ export type Q2Prefs = {
 type State = {
   prefs: Q2Prefs;
   lastRead: { s: number; a: number; at: number } | null;
-  /** Page number (1–604) → its memory. */
+  /** Of the section before «الحفظ والتسميع»: page number (1–604) → its memory; and day → pages first learned that day. */
   hifz: Record<number, Q2HifzPage>;
-  /** Day (YYYY-MM-DD) → pages first learned that day, for the last month. */
   learnedLog: Record<string, number[]>;
   /** "surah:ayah" → your bookmark, colour and note on it. */
   marks: Record<string, Q2Mark>;
   khatma: Q2Khatma;
   /** Day (YYYY-MM-DD) → ayahs of the khatma read that day, for the last year. */
   readLog: Record<string, number>;
-  /** The latest recitations from memory, newest first. */
+  /** The latest readings aloud, newest first. */
   tasmeeLog: Q2TasmeeEntry[];
   /** The app's earlier Quran section's bookmarks, notes and colours were brought in (once). */
   adoptedOld: boolean;
   setPrefs: (patch: Partial<Q2Prefs>) => void;
   setLastRead: (s: number, a: number) => void;
-  putHifz: (page: number, card: Q2HifzPage) => void;
-  removeHifz: (page: number) => void;
-  logLearned: (day: string, page: number) => void;
   /** Change an ayah's mark; an empty mark is removed. */
   setMark: (s: number, a: number, patch: Partial<Omit<Q2Mark, "at">>) => void;
   /** Ayahs read (mushaf indexes 0–6235) on a day. */
@@ -125,8 +122,6 @@ type State = {
   setKhatmaGoal: (days: number | null) => void;
   newKhatma: () => void;
   logTasmee: (entry: Q2TasmeeEntry) => void;
-  /** Memorised pages slipped on in a recitation: due again now, whatever their next date was. */
-  bringForward: (pages: number[], now: number) => void;
 };
 
 export const markKey = (s: number, a: number) => `${s}:${a}`;
@@ -177,22 +172,6 @@ export const useQ2Store = create<State>()(
       // Called on every scroll frame of the reader: only a new ayah is saved, or
       // the whole store was written to storage once per frame while reading.
       setLastRead: (s, a) => set((st) => (st.lastRead?.s === s && st.lastRead?.a === a ? st : { lastRead: { s, a, at: Date.now() } })),
-      putHifz: (page, card) => set((s) => ({ hifz: { ...s.hifz, [page]: card } })),
-      removeHifz: (page) =>
-        set((s) => {
-          const next = { ...s.hifz };
-          delete next[page];
-          return { hifz: next };
-        }),
-      logLearned: (day, page) =>
-        set((s) => {
-          const log: Record<string, number[]> = {};
-          const cutoff = new Date(Date.now() - 31 * 86_400_000).toISOString().slice(0, 10);
-          for (const [d, pages] of Object.entries(s.learnedLog)) if (d >= cutoff) log[d] = pages;
-          const today = log[day] ?? [];
-          log[day] = today.includes(page) ? today : [...today, page];
-          return { learnedLog: log };
-        }),
       setMark: (s, a, patch) =>
         set((st) => {
           const key = markKey(s, a);
@@ -219,14 +198,6 @@ export const useQ2Store = create<State>()(
       setKhatmaGoal: (days) => set((st) => ({ khatma: { ...st.khatma, goalDays: days } })),
       newKhatma: () => set((st) => ({ khatma: { ...freshKhatma(), goalDays: st.khatma.goalDays, finished: st.khatma.finished } })),
       logTasmee: (entry) => set((st) => ({ tasmeeLog: [entry, ...st.tasmeeLog].slice(0, 60) })),
-      bringForward: (pages, now) =>
-        set((st) => {
-          const moved = pages.filter((p) => st.hifz[p] && st.hifz[p]!.due > now);
-          if (!moved.length) return {};
-          const hifz = { ...st.hifz };
-          for (const p of moved) hifz[p] = { ...hifz[p]!, due: now };
-          return { hifz };
-        }),
     }),
     {
       name: "athar_quran2_v1",
@@ -312,6 +283,7 @@ function validTasmeeLog(raw: unknown): Q2TasmeeEntry[] | null {
       const entry: Q2TasmeeEntry = { ...e, target: e.target.replace(/^\/q2\//, "/quran/"), label: e.label.slice(0, 120), missed: keys(e.missed) };
       if (Array.isArray(e.slips)) entry.slips = keys(e.slips);
       else delete entry.slips;
+      if (!num(e.clean)) delete entry.clean;
       return entry;
     })
     .slice(0, 60);

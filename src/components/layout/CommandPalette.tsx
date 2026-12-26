@@ -13,6 +13,7 @@ import { useNoorStore } from "@/store/noorStore";
 import type { NoorTheme } from "@/store/noorStore";
 import type { FlatDhikr } from "@/data/types";
 import { getSectionIdentity } from "@/lib/sectionIdentity";
+import { travelReady } from "@/hifz2/travel";
 import { shareFileBlob } from "@/lib/shareTargets";
 import { CuratedIcon } from "@/components/hadith/CuratedIcon";
 import { useOnBody } from "@/hooks/useOnBody";
@@ -41,6 +42,7 @@ export function CommandPalette(props: Props) {
 
   const onQuickBackup = async () => {
     try {
+      await travelReady().catch(() => undefined);
       const backup = exportState();
       const result = await shareFileBlob(
         new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }),

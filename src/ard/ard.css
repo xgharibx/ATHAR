@@ -1,0 +1,25 @@
+/* What the app's own sheet gives everywhere, for a page that stands apart from it. */
+:root { --dur-instant: 120ms; --dur-quick: 180ms; --dur-open: 340ms; --ease-out: ease-out; -webkit-text-size-adjust: 100%; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #f6f0e2; }
+body { min-height: 100dvh; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; }
+button { cursor: pointer; touch-action: manipulation; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-size: inherit; font-weight: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-color-scheme: dark) { html { background: #070c0b; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+.ard-mark { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--q2-soft); }
+.ard-mark b { font-family: var(--q2-title); font-size: 21px; color: var(--q2-ink); }
+.ard-begin { flex: 1; display: grid; align-content: center; gap: 16px; padding: 10px 4px 24px; }
+.ard-begin h1 { font-family: var(--q2-title); font-size: 30px; font-weight: 700; line-height: 1.45; text-align: center; }
+.ard-begin h1 small { display: block; font-family: var(--q2-ui); font-size: 16px; font-weight: 500; color: var(--q2-soft); }
+.ard-steps { display: grid; gap: 14px; counter-reset: step; }
+.ard-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; font-size: 16px; line-height: 1.75; counter-increment: step; }
+.ard-steps li::before { content: counter(step, arabic-indic); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-weight: 700; color: var(--hz-gold); background: var(--hz-gold-soft); }
+.ard-from { font-size: 12.5px; line-height: 1.9; color: var(--q2-soft); }
+.ard-from a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ard-head { display: flex; align-items: center; gap: 10px; min-height: 40px; flex: none; }
+.ard-head h1 { flex: 1; min-width: 0; font-family: var(--q2-title); font-size: 19px; font-weight: 700; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

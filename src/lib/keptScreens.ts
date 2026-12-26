@@ -33,7 +33,7 @@ export const NOTHING_KEPT: Kept = { screens: [], on: 0, turn: 0 };
 export const KEEP = typeof navigator !== "undefined" && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 ? 5 : 9;
 
 /** A session, and a page that plays or measures as long as it is there, end when they are left: nothing of them goes on out of sight. */
-export const ENDS_OUT_OF_SIGHT = /^\/(shorts|qibla)(\/|$)|^\/video-library\/watch\/|^\/quran\/(hifz|tasmee)\/session(\/|$)/;
+export const ENDS_OUT_OF_SIGHT = /^\/(shorts|qibla)(\/|$)|^\/video-library\/watch\/|^\/quran\/tajweed\/session(\/|$)|^\/quran\/hifz\/(recite|pocket|lesson)(\/|$)/;
 
 /**
  * The reader and the mushaf go on by themselves: under the finger, and with the

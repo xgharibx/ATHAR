@@ -68,7 +68,7 @@ const FRAMES: Frame[] = [
       <>
         <Route path="quran/read/:n" element={<Page name="reader" />} />
         <Route path="quran/page/:n" element={<Page name="mushaf" />} />
-        <Route path="quran/hifz/session" element={<Page name="session" />} />
+        <Route path="quran/hifz/recite" element={<Page name="session" />} />
       </>
     ),
   },
@@ -246,10 +246,10 @@ describe("one screen gives way to the next", () => {
 
   it("a session is seen leaving too, and is over", async () => {
     await open();
-    await push("/quran/hifz/session");
+    await push("/quran/hifz/recite");
     await finish();
     await back("/");
-    expect(screens()).toContain("/quran/hifz/session seen leaving");
+    expect(screens()).toContain("/quran/hifz/recite seen leaving");
     await finish();
     expect(screens()).toEqual(["/ seen"]);
   });

@@ -11,8 +11,8 @@ android {
         applicationId "com.athar.adhkar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion 36
-        versionCode 180
-        versionName "1.2.167"
+        versionCode 181
+        versionName "1.2.168"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Which store this build is destined for: play (default) or huawei.
         //   ./gradlew bundleRelease -Pstore=huawei
@@ -24,6 +24,12 @@ android {
             throw new GradleException("Unknown -Pstore=" + storeName + " (expected play or huawei)")
         }
         resValue "string", "athar_store", storeName
+        // The listener of «الحفظ والتسميع» (EarPlugin) runs on ONNX Runtime, native code for four kinds of
+        // processor. Google Play gives each phone its own from the bundle; AppGallery gets one APK for all,
+        // so that one carries the phones' kinds only.
+        if (storeName == "huawei") {
+            ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
+        }
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -99,6 +105,9 @@ dependencies {
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
     // Material 3 time and date pickers (NativeUIPlugin), in place of the 2014-era system dialogs.
     implementation "com.google.android.material:material:1.12.0"
+    // The listener of «الحفظ والتسميع» (EarModel): Microsoft's ONNX Runtime (MIT), the version the website uses too.
+    // Its own usage reports are taken out in the manifest and turned off in the code.
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.31.1"
 }
 
 apply from: 'capacitor.build.gradle'

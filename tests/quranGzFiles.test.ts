@@ -87,7 +87,7 @@ describe("the Quran's gzipped files are found with no connection", () => {
       });
     const alone = code("src").filter((p) => {
       const text = readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-      return /\.gz\b/.test(text) && !text.includes("fetchGzJson");
+      return /\.gz\b/.test(text) && !/\bfetchGz(Json)?\b/.test(text);
     });
     // packedData.ts reads what the iPhone's build packed, on the iPhone only.
     expect(alone.map((p) => p.split(path.sep).join("/"))).toEqual(["src/lib/packedData.ts"]);

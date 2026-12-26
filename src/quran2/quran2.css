@@ -690,59 +690,13 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-strip > i.is-zero { background: var(--q2-line); height: 2px !important; opacity: 1; }
 .q2-strip-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--q2-faint); margin-top: 4px; }
 
-/* Memory map: 604 pages */
-/* The memory map: 30 juz, each a small square of its pages. */
-.q2-juzmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; direction: rtl; }
-.q2-juz { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 56px; padding: 5px 5px 6px; border-radius: 10px; border: 1px solid var(--q2-line); background: color-mix(in srgb, var(--q2-ink) 3%, transparent); color: var(--q2-soft); }
-.q2-juz:focus-visible { outline: 2px solid var(--q2-green); outline-offset: 2px; }
-.q2-juz-n { font-size: 10.5px; line-height: 1; text-align: start; font-variant-numeric: tabular-nums; }
-.q2-juz-cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5px; direction: rtl; }
-.q2-juz-cells > i { aspect-ratio: 1; border-radius: 1.5px; }
-.q2-juz-cells > i.is-today { outline: 1px solid var(--q2-gold); }
-/* A juz opened: its pages, big enough to touch. */
-.q2-juzpages { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; margin-top: 14px; direction: rtl; }
-.q2-juzpages > button { min-height: 48px; border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--q2-ink); background: color-mix(in srgb, var(--c) 26%, transparent); border: 1.5px solid var(--c); }
-.q2-juzpages > button[data-none] { background: transparent; border-style: dashed; color: var(--q2-soft); }
-.q2-juzpages > button[data-weak] { background: color-mix(in srgb, var(--c) 34%, transparent); }
-.q2-juzpages > button.is-today { box-shadow: 0 0 0 2px var(--q2-gold); }
-.q2-legend { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--q2-soft); }
-.q2-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-
-/* Memorisation test */
+/* Reading with the text hidden */
 /* A hidden word: a blank line to fill from memory, as wide as the word. */
 .q2-hide { color: transparent; user-select: none; background: linear-gradient(var(--q2-faint), var(--q2-faint)) bottom 0.45em left 0 / 100% 2px no-repeat; }
-.q2-cue { color: var(--q2-green); }
 .q2-said { color: var(--q2-green); }
-.q2-missed { color: var(--q2-danger); text-decoration: underline wavy color-mix(in srgb, var(--q2-danger) 60%, transparent); text-underline-offset: 0.35em; }
-.q2-turn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--q2-gold);
-}
-.q2-turn::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: currentColor; animation: q2-pulse 1s ease-in-out infinite; }
-@keyframes q2-pulse { 50% { opacity: 0.3; } }
-.q2-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.q2-grade button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-height: 60px;
-  justify-content: center;
-  border-radius: 16px;
-  border: 1px solid var(--q2-line);
-  font-size: 13.5px;
-  font-weight: 800;
-  color: var(--q2-ink);
-  background: var(--q2-card);
-}
-.q2-grade button small { font-size: 11px; font-weight: 600; color: var(--q2-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .q2-press, .q2-sheet, .q2-sheet-back, .q2-ayah, .q2-w, .q2-nav a.active::before, .q2-rise, .q2-lamp-glow { animation: none !important; transition: none !important; }
+  .q2-press, .q2-sheet, .q2-sheet-back, .q2-ayah, .q2-w, .q2-nav a.active::before, .q2-rise { animation: none !important; transition: none !important; }
 }
 
 /* ── Tafsirs side by side ───────────────────────────────────────────── */
@@ -791,7 +745,7 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-pw.is-now { background: radial-gradient(90% 130% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 50%, transparent), transparent 75%); }
 .q2-pw .q2-end { padding: 0; }
 
-/* ── «مشكاة»: the niche, the lamp, the orbit ─────────────────────────── */
+/* ── «مشكاة»: the niche ─────────────────────────── */
 .q2-niche { position: relative; isolation: isolate; width: 100%; }
 .q2-niche-fill,
 .q2-niche-lattice {
@@ -822,50 +776,11 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-niche-line path { fill: none; stroke: var(--q2-gold-line); stroke-width: 1.2; }
 .q2-niche-line path.is-inner { stroke: color-mix(in srgb, var(--q2-gold) 22%, transparent); stroke-width: 1; }
 .q2-niche-body { position: relative; z-index: 1; }
-.q2-lamp { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); color: var(--q2-gold); z-index: 1; display: grid; place-items: center; }
-.q2-lamp-glow {
-  position: absolute;
-  top: 44%;
-  left: 50%;
-  width: 150px;
-  height: 150px;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--q2-lamp) 70%, transparent), transparent);
-  animation: q2-breathe 6s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes q2-breathe { 0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.92); } 50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.06); } }
-
-.q2-orbit { display: grid; justify-items: center; text-align: center; position: relative; }
-.q2-orbit svg { display: block; }
-.q2-orbit-track { fill: none; stroke: var(--q2-line); stroke-width: 4; }
-.q2-orbit-arc { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dasharray 0.8s ease; }
-.q2-orbit-arc.is-green { stroke: var(--q2-green); }
-.q2-orbit-arc.is-gold { stroke: var(--q2-gold); }
-.q2-orbit b { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 72px; font-family: var(--q2-display); font-size: 17px; font-weight: 600; line-height: 28px; }
-.q2-orbit span { margin-top: 6px; font-size: 12px; color: var(--q2-soft); }
-
 /* Rising in, staggered. */
 .q2-rise { animation: q2-rise-in var(--dur-slow) var(--ease-out) both; }
 @keyframes q2-rise-in { from { opacity: 0; transform: translateY(14px); } }
 
-/* A world on the home: an arch-topped tile with its star medallion. */
-.q2-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 14px 14px;
-  min-height: 150px;
-  text-align: start;
-  border-radius: 999px 999px 22px 22px / 64px 64px 22px 22px;
-  border: 1px solid var(--q2-line);
-  background:
-    radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--q2-lamp) 16%, transparent), transparent 70%),
-    var(--q2-card);
-  box-shadow: var(--q2-shadow);
-}
+/* A round medal for a sign. */
 .q2-tile-medal {
   align-self: center;
   width: 46px;
@@ -877,64 +792,13 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
   background: radial-gradient(circle, var(--q2-green-soft) 0 66%, color-mix(in srgb, var(--q2-green) 28%, transparent) 67% 69%, var(--q2-green-soft) 70%);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--q2-gold) 35%, transparent);
 }
-.q2-tile b { font-family: var(--q2-display); font-size: 17px; font-weight: 600; text-align: center; }
-.q2-tile span { font-size: 12px; line-height: 1.6; color: var(--q2-soft); text-align: center; }
-.q2-tile.is-feature { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; border-radius: 26px; padding: 16px; }
-.q2-tile.is-feature b, .q2-tile.is-feature span { text-align: start; }
-.q2-tile.is-feature .q2-tile-medal { align-self: center; width: 56px; height: 56px; color: #fff; background: radial-gradient(circle, transparent 0 66%, rgba(255, 255, 255, 0.4) 67% 69%, transparent 70%), linear-gradient(160deg, color-mix(in srgb, var(--q2-green) 86%, #fff), var(--q2-green)); box-shadow: 0 0 0 1px var(--q2-gold-line), 0 8px 18px -8px color-mix(in srgb, var(--q2-green) 60%, transparent); }
-.q2[data-palette="night"] .q2-tile.is-feature .q2-tile-medal { color: #06120e; }
 .q2-badge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-family: var(--q2-display); font-size: 11px; font-weight: 600; color: var(--q2-gold); border: 1px solid var(--q2-gold-line); }
 .q2-section-title { display: flex; align-items: center; gap: 8px; font-family: var(--q2-display); font-size: 18px; font-weight: 600; }
 .q2-section-title svg { color: var(--q2-gold); }
-.q2-world-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.q2-world-card {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  min-width: 0;
-  min-height: 154px;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  overflow: hidden;
-  padding: 14px 14px 36px;
-  text-align: start;
-  border: 1px solid var(--q2-line);
-  border-radius: 21px;
-  background:
-    radial-gradient(115% 85% at 100% 0%, color-mix(in srgb, var(--q2-green) 9%, transparent), transparent 70%),
-    var(--q2-card);
-  box-shadow: var(--q2-shadow);
-  transition: transform var(--dur-quick) ease, border-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
-}
-.q2-world-card.is-primary { border-color: color-mix(in srgb, var(--q2-green) 27%, var(--q2-line)); }
-.q2-world-card:is(:active, [data-pressed]) { transform: scale(0.985); }
-.q2-world-card:focus-visible { outline: 2px solid var(--q2-green); outline-offset: 3px; }
-.q2-world-card-top { display: flex; align-items: center; justify-content: space-between; }
-.q2-world-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid color-mix(in srgb, var(--q2-green) 18%, transparent); border-radius: 14px; color: var(--q2-green); background: color-mix(in srgb, var(--q2-green) 9%, var(--q2-card)); }
-.q2-world-index { color: var(--q2-faint); font-variant-numeric: tabular-nums; font-size: 10px; font-weight: 600; }
-.q2-world-copy { display: grid; min-width: 0; gap: 4px; }
-.q2-world-copy b { font-family: var(--q2-display); font-size: 15px; font-weight: 650; line-height: 1.4; }
-.q2-world-copy > span { display: -webkit-box; overflow: hidden; color: var(--q2-soft); font-size: 11px; line-height: 1.55; text-align: start; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.q2-world-arrow { position: absolute; inset-inline-start: 14px; bottom: 13px; color: var(--q2-green); opacity: 0.78; transition: transform var(--dur-quick) ease; }
-.q2-world-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--q2-green) 38%, var(--q2-line)); box-shadow: var(--q2-shadow), 0 8px 20px -14px color-mix(in srgb, var(--q2-green) 60%, transparent); }
-.q2-world-card:hover .q2-world-arrow { transform: translateX(-3px); }
-@media (max-width: 360px) {
-  .q2-world-grid { gap: 8px; }
-  .q2-world-card { min-height: 148px; padding-inline: 11px; }
-  .q2-world-copy b { font-size: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .q2-world-card, .q2-world-arrow { transition: none; }
-}
-/* The hero arch: its shape is a least height. Bigger text (the phone's font
-   size, a long ayah, a narrow screen) makes it taller rather than spilling out
-   over the page's top bar; the lamp keeps its room at the top. */
-.q2-niche.is-hero { display: flex; flex-direction: column; }
-.q2-niche.is-hero > .q2-niche-body { position: relative; flex: 1; display: flex; flex-direction: column; padding-top: max(96px, 26%); }
-.q2-niche.is-hero > .q2-niche-body > * { flex: 1; }
+/* Over «أفق»'s sky and garden a heading stands in a box of its own. */
+.q2[data-palette="afaq"] .q2-section-title { width: fit-content; min-height: 38px; padding: 0 14px; border-radius: 13px; font-size: 17px; background: var(--q2-card); border: 1px solid var(--q2-line); }
 
-/* ── «التسميع» ──────────────────────────────────────────────────────── */
+/* ── «ميزان التجويد» ──────────────────────────────────────────────────────── */
 .q2-tw { position: relative; border-radius: 8px; padding: 0 1px; cursor: pointer; transition: background-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* A short word («لَمْ»، «قُلْ») is narrower than a fingertip: its touch reaches a
    little into the spaces around it, without moving a letter of the line. */
@@ -943,8 +807,6 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-tw.is-lit { background: radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 55%, transparent), transparent 70%); box-shadow: 0 2px 0 var(--q2-gold); }
 .q2-tw.is-playing { background: var(--q2-green-soft); color: var(--q2-green); }
 /* Strict: the word said wrongly or left out, waiting to be said again. */
-.q2-tw.is-stuck { background: color-mix(in srgb, var(--q2-danger) 16%, transparent); box-shadow: 0 2px 0 var(--q2-danger); }
-.q2-hide.q2-tw.is-stuck { background: linear-gradient(var(--q2-danger), var(--q2-danger)) bottom 0.45em left 0 / 100% 3px no-repeat, color-mix(in srgb, var(--q2-danger) 12%, transparent); }
 .q2-hide.q2-tw { background: linear-gradient(var(--q2-faint), var(--q2-faint)) bottom 0.45em left 0 / 100% 2px no-repeat; }
 .q2-hide.q2-tw.is-lit { background: linear-gradient(var(--q2-gold), var(--q2-gold)) bottom 0.45em left 0 / 100% 3px no-repeat, radial-gradient(80% 120% at 50% 100%, color-mix(in srgb, var(--q2-lamp) 45%, transparent), transparent 70%); }
 
@@ -1043,8 +905,9 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
   animation: q2-spin 0.9s linear infinite, q2-mwait-in var(--dur-quick) ease 0.4s forwards;
 }
 @keyframes q2-mwait-in { to { opacity: 0.8; } }
-/* No page font yet (a website offline): the Complex's Uthmanic Hafs on the same lines. */
-.q2-madina-lines.is-text { font-family: "UthmanicHafs", "Amiri Quran", serif; font-size: calc(clamp(12px, 4.7cqw, 30px) / var(--text-zoom, 1)); }
+/* No page font yet (a website offline): the section's own Quran font on the same lines. The Complex's
+   Uthmanic Hafs has other codes for some marks than our text (Tanzil's): it drew a black disc on a silent alif. */
+.q2-madina-lines.is-text { font-family: var(--q2-quran); font-size: calc(clamp(12px, 4.7cqw, 30px) / var(--text-zoom, 1)); }
 .q2-mushaf.is-full.has-chrome .q2-mstage {
   top: calc(var(--q2-top) + 72px);
   bottom: calc(var(--q2-bottom) + 72px);
@@ -1287,7 +1150,7 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-offline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--q2-soft); }
 .q2-offline.is-done { color: var(--q2-green); font-weight: 600; }
 
-/* «التسميع» with the tajweed engine: each word's verdict, the voice meter, a remark. */
+/* «ميزان التجويد»: each word's verdict, the voice meter, a remark. */
 .q2-tw.q2-tj-ok { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--q2-green) 70%, transparent); }
 .q2-tw.q2-tj-khafi { box-shadow: inset 0 -3px 0 var(--q2-gold); background: var(--q2-gold-soft); }
 .q2-tw.q2-tj-jali { box-shadow: inset 0 -3px 0 var(--q2-danger); background: color-mix(in srgb, var(--q2-danger) 12%, transparent); }
@@ -1341,7 +1204,7 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 .q2-pagepick-cell { min-height: 44px; border-radius: 14px; border: 1px solid var(--q2-line, color-mix(in srgb, currentColor 14%, transparent)); background: var(--q2-card, transparent); color: var(--q2-ink, inherit); font-family: var(--q2-display); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .q2-pagepick-cell.is-on { border-color: var(--q2-gold); background: var(--q2-gold-soft); color: var(--q2-ink, inherit); }
 
-/* ── «التسميع» on «مصحف المدينة» ───────────────────────────────────────
+/* ── The same on «مصحف المدينة» ───────────────────────────────────────
    The passage on its printed page: the words to recite are blanks on their own
    lines (the page keeps the shape it has in memory), each one coming back as it
    is said; after the verdict each word carries it where it stands. */
@@ -1377,8 +1240,6 @@ html.light body[data-quran-sky][data-quran-sky="night"] [data-app-topbar] .glass
 /* Left out while reciting. */
 .q2-glyph.tm-missed { color: var(--q2-danger, #c2412f); background: color-mix(in srgb, var(--q2-danger, #c2412f) 10%, transparent); }
 /* Strict: waiting to be said again. */
-.q2-glyph.is-stuck { background: color-mix(in srgb, var(--q2-danger, #c2412f) 16%, transparent); box-shadow: inset 0 -0.08em 0 var(--q2-danger, #c2412f); }
-.q2-glyph.tm-hidden.is-stuck { background: linear-gradient(var(--q2-danger, #c2412f), var(--q2-danger, #c2412f)) bottom 0.18em left 6% / 88% 2.5px no-repeat, color-mix(in srgb, var(--q2-danger, #c2412f) 10%, transparent); }
 /* The verdict, where the word stands: a clear mistake, a point of tajweed; a word said well stays as printed. */
 .q2-glyph.tm-jali { background: color-mix(in srgb, #d0453a 18%, transparent); box-shadow: inset 0 -0.08em 0 #c8463b; }
 .q2-glyph.tm-khafi { background: color-mix(in srgb, #d9a441 22%, transparent); box-shadow: inset 0 -0.08em 0 #c4902f; }

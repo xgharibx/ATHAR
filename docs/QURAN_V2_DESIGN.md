@@ -92,3 +92,9 @@ The eight-point star read as cheap, and the first Madina page was too far from t
 - **No dock.** The section lives inside the app's own frame (the classic header and bottom bar, or «أفق»'s), its places in a row of tabs under the header, «التسميع» in gold.
 - **«أفق»** as a palette of its own: in that design the section takes «أفق»'s colours over its sky and garden; reading keeps the garden behind a calm veil.
 - **The Madina page as printed, full screen:** the juz' named in words at the top right and the surah at the top left, above the frame; thin dark-green rules around a band of vine with green leaves and pink and red flowers (`madina-band.svg`, a night version too); surah titles in a framed band with two rosettes; the hizb marks as small flowers in the outer margin; the page number under the frame. The controls float over the page and step aside; a tap on the margin brings them back. The tajweed colours are the King Fahd Complex's own colour fonts.
+
+## Revision, 1.2.168: the home
+
+- **The open mushaf** takes the niche's place at the top of the home: the printed lines where the reader stopped, on the page's own paper, at its own side of the fold, with as many leaves at its edge as were read or are left. The lamp is gone from the interface; what is being read or recited is lit on the page itself.
+- **Pictures** on the home's doors are drawn in the printed page's two inks, on leaves of its paper, and out of the person's own data (what they hold, their voice, what they mixed up). No clip-art, and nothing moves by itself but the one living page.
+- **Over «أفق»'s garden** a heading stands in a box of its own.

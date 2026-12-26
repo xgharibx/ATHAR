@@ -1,6 +1,4 @@
-/** How the text is shown while reciting from memory. */
-export type TasmeeMode = "hidden" | "cue" | "shown";
+/** How the text is shown while reading for the tajweed: in sight, or hidden for whoever reads from memory. */
+export type TasmeeMode = "shown" | "hidden";
 
-export function readMode(value: string | null): TasmeeMode {
-  return value === "cue" || value === "shown" ? value : "hidden";
-}
+export const readMode = (value: string | null): TasmeeMode => (value === "hidden" ? "hidden" : "shown");

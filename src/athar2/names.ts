@@ -259,8 +259,8 @@ export const clock = (c: { hour: number; minute: number }): string => `${String(
 export const PLACES: Array<{ section: string; to: string; title: string; names: string }> = [
   { section: "quran", to: "/quran", title: "القرآن الكريم", names: "المصحف|القرآن|القرآن الكريم|the quran|quran|mushaf" },
   { section: "khatma", to: "/quran/khatma", title: "الختمة", names: "الختمة|ختمتي|خطة الختمة|my khatma" },
-  { section: "hifz", to: "/quran/hifz", title: "الحفظ", names: "الحفظ|حفظي|خطة الحفظ|المراجعة" },
-  { section: "tasmee", to: "/quran/tasmee", title: "التسميع", names: "التسميع" },
+  { section: "hifz", to: "/quran/hifz", title: "الحفظ والتسميع", names: "الحفظ|حفظي|خطة الحفظ|المراجعة|الحفظ والتسميع" },
+  { section: "tasmee", to: "/quran/hifz", title: "الحفظ والتسميع", names: "التسميع" },
   { section: "tafsir", to: "/quran/tafsir", title: "التفسير", names: "التفسير|التفاسير" },
   { section: "listen", to: "/listen", title: "السماع", names: "السماع|القراء|التلاوات" },
   { section: "hadith", to: "/hadith", title: "الأحاديث", names: "الأحاديث|كتب الحديث|الحديث|hadith" },

@@ -34,6 +34,9 @@ const PATCH = {
   bytes: 8612,
 };
 
+/** The same files for the listener of «الحفظ والتسميع» (src/hifz2/ear), which is this model heard another way. */
+export const ENGINE_FILES = { model: MODEL, wasm: WASM } as const;
+
 export const ENGINE_MB = Math.round((MODEL.bytes + WASM.bytes) / 1_000_000);
 
 export function engineSupported(): boolean {
@@ -47,7 +50,7 @@ export async function engineInstalled(): Promise<boolean> {
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-async function fetchVerified(file: typeof MODEL, onBytes: (n: number) => void, signal?: AbortSignal): Promise<ArrayBuffer> {
+export async function fetchVerified(file: typeof MODEL, onBytes: (n: number) => void, signal?: AbortSignal): Promise<ArrayBuffer> {
   const res = await fetch(file.url, { signal });
   if (!res.ok || !res.body) throw new Error(`download: HTTP ${res.status}`);
   const reader = res.body.getReader();
