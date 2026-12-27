@@ -4,18 +4,18 @@ Fastlane reads the listing and screenshots from this release directory. Arabic (
 
 ## Screenshots
 
-- Eight iPhone 6.9-inch screenshots: `1320 × 2868` JPEG.
-- Eight iPad 13-inch screenshots: `2064 × 2752` JPEG.
-- Order: existing Athar logo/splash, home, morning adhkar, Quran, prayer times, tasbeeh, hadith, then Sadaqah Jariyah.
-- The first image uses the existing Athar splash/logo asset. Screenshots 02–08 are captures of the running app in an Android 16 emulator, then sized for the corresponding App Store slots. No app screen content was generated or retouched; these are not captures from physical iPhone/iPad devices.
-- System status indicators (time, battery, and notification icons) are hidden. Floating add-dhikr and quick-tasbeeh shortcuts are suppressed only in the morning-adhkar capture where they cover featured content; the app itself is unchanged.
+- Ten iPhone 6.9-inch pictures: `1320 × 2868` JPEG.
+- Ten iPad 13-inch pictures: `2064 × 2752` JPEG.
+- Order: cover, Madina mushaf, adhkar and the garden, memorising and reciting, «اسأل أثر», listening, the Quran's miracles, the courses, prayer times, everything in two designs.
+- They are designed pictures, not plain screenshots. The screens in them are captures of the 1.2.169 website at phone and iPad sizes, with sample data. The device frames, status bars, garden and headlines are drawn around them. They were not taken on an iPhone or iPad.
+- The earlier English pictures are kept in `archive/screenshots-en-US`, outside the uploaded folder. Every language folder inside `screenshots/` is uploaded, whatever the `languages` setting says, and a folder for a language the listing does not have adds that language to it, with no description.
 
-Review these images before uploading. The metadata workflow uploads the listing text and screenshots only; it does not upload a build or submit the app for review.
+Review these images before uploading. The metadata workflow uploads the listing text and screenshots only; it does not upload a build or submit the app for review. It runs by itself on any push to `main` that changes this folder, and Apple accepts it only for a version that can still be edited (not one waiting for review or in review).
 
 ## Checks required before App Review
 
 - Core features and Ask Athar are available without sign-in. Optional cloud sync and account deletion require account access through an email magic link. App Review notes explain the no-sign-in path; check the iOS build for any unexpected account gate before submission. Do not commit credentials here.
-- Screenshots 02–08 currently come from an Android 16 emulator and are resized for Apple’s device slots. Check them against the iOS TestFlight build before submission; replace any image that does not accurately represent the iOS app. The existing logo cover is intentionally first, as requested.
+- The screens in the pictures come from the website. Compare them with the iOS TestFlight build before submission, and replace any picture that does not accurately represent the iOS app.
 - App Review requires a working phone contact in App Store Connect. The phone number is intentionally entered manually and is not stored in this repository.
 
 
