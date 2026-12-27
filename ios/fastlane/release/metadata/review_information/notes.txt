@@ -6,6 +6,8 @@ Permissions are all optional and requested in context:
 - Location (when in use): prayer times, qibla direction, nearby mosques. Never tracked in the background.
 - Notifications: prayer and adhkar reminders.
 - Photos (add only): saving shared dhikr/verse images.
+- Microphone: hearing your Quran recitation, on the device only (Quran > memorising and reciting); also optional voice-counted tasbeeh, searching the Quran by reciting, and asking Ask Athar aloud. For the tasbeeh count and the search, Apple's speech recognition may receive the audio. For a spoken question only the written words are sent to our server.
+- Camera: only when you choose to photograph a text to have it checked in Ask Athar. The picture is not sent until you ask for it to be read.
 
 "Ask Athar" is an optional AI assistant for Islamic questions. It needs internet; requests pass through our server on Supabase to OpenAI. Each sentence about religion links to its source, and what has no source is not said. A picture is sent only after the user picks it and presses the button that reads it. It works without an account. Prayer times can use Aladhan; nearby mosque search can use Overpass/OpenStreetMap. The privacy policy is at https://www.athark.org/privacy.html and is linked in the app.
 On iOS, the first AI message requires the user's explicit approval before it is sent. Users can withdraw that approval in Settings; future messages remain unsent until they approve again.
