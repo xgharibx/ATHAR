@@ -8,7 +8,7 @@ Fastlane reads the listing and screenshots from this release directory. Arabic (
 - Ten iPad 13-inch pictures: `2064 × 2752` JPEG.
 - Order: cover, Madina mushaf, adhkar and the garden, memorising and reciting, «اسأل أثر», listening, the Quran's miracles, the courses, prayer times, everything in two designs.
 - They are designed pictures, not plain screenshots. The screens in them are captures of the 1.2.169 website at phone and iPad sizes, with sample data. The device frames, status bars, garden and headlines are drawn around them. They were not taken on an iPhone or iPad.
-- The folder `screenshots/en-US` still holds the earlier eight and eight. The upload sends it too (the run of 2026-11-28 shows it), whatever the `languages` setting says.
+- The earlier English pictures are kept in `archive/screenshots-en-US`, outside the uploaded folder. Every language folder inside `screenshots/` is uploaded, whatever the `languages` setting says, and a folder for a language the listing does not have adds that language to it, with no description.
 
 Review these images before uploading. The metadata workflow uploads the listing text and screenshots only; it does not upload a build or submit the app for review. It runs by itself on any push to `main` that changes this folder, and Apple accepts it only for a version that can still be edited (not one waiting for review or in review).
 
