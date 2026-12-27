@@ -6,6 +6,7 @@ Fastlane reads the listing and screenshots from this release directory. Arabic (
 
 - Ten iPhone 6.9-inch pictures: `1320 × 2868` JPEG.
 - Ten iPad 13-inch pictures: `2064 × 2752` JPEG.
+- Two Apple Watch (Series 10) pictures: `416 × 496` JPEG, the prayers and tasbeeh screens captured on a watchOS simulator by the «Apple Watch screenshots» workflow (run of 2026-12-09). They must stay in this folder: the upload deletes every picture set of the language before it uploads, so a set that is not here is lost from the listing.
 - Order: cover, Madina mushaf, adhkar and the garden, memorising and reciting, «اسأل أثر», listening, the Quran's miracles, the courses, prayer times, everything in two designs.
 - They are designed pictures, not plain screenshots. The screens in them are captures of the 1.2.169 website at phone and iPad sizes, with sample data. The device frames, status bars, garden and headlines are drawn around them. They were not taken on an iPhone or iPad.
 - The earlier English pictures are kept in `archive/screenshots-en-US`, outside the uploaded folder. Every language folder inside `screenshots/` is uploaded, whatever the `languages` setting says, and a folder for a language the listing does not have adds that language to it, with no description.
