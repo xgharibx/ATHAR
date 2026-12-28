@@ -58,7 +58,7 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/preferences": "^8.0.1",
-    "@capgo/capacitor-media-session": "^8.1.11",
+    "@capgo/capacitor-media-session": "^9.0.1",
     "@fontsource-variable/cairo": "^5.3.0",
     "@fontsource-variable/noto-naskh-arabic": "^5.3.0",
     "@fontsource-variable/reem-kufi": "^5.3.0",
